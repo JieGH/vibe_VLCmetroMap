@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { Search, X, MapPin, Navigation } from 'lucide-react';
 import metroData from '../data/metro_lines.json';
 import gtfsData from '../data/gtfs_expanded.json';
@@ -15,6 +15,34 @@ import { nearestFeature } from '../utils/geoUtils';
 
 const ADDRESS_MIN_CHARS = 3;
 const ADDRESS_DEBOUNCE_MS = 300;
+
+// Dropdown fit: it reaches the viewport bottom minus this margin (and the safe-area inset); the gap is its offset below the field.
+const BOTTOM_MARGIN = 12;
+const DROPDOWN_GAP = 10;
+// shortcut: row heights are estimated constants (one-line row, two-line row, group heading, divider, list padding);
+// a real font scale that differs only leaves a little slack or a small inner scroll. Upgrade to measuring if rows stop being uniform.
+const ROW_ONE = 38;
+const ROW_TWO = 54;
+const GROUP_HEAD = 30;
+const GROUP_SEP = 9;
+const LIST_PAD = 12;
+
+/** Keeps whole rows, group by group in order, while they fit in `avail` px; stops at the first group that is cut. */
+const fitGroups = (groups, avail) => {
+  let left = avail - LIST_PAD;
+  let first = true;
+  let cut = false;
+  return groups.map(({ rows, rowH }) => {
+    if (!rows.length || cut) return [];
+    const need = GROUP_HEAD + (first ? 0 : GROUP_SEP);
+    const n = Math.min(rows.length, Math.floor((left - need) / rowH));
+    if (n < rows.length) cut = true;
+    if (n <= 0) return [];
+    left -= need + n * rowH;
+    first = false;
+    return rows.slice(0, n);
+  });
+};
 
 // gtfs_expanded.json is the canonical station set for the whole network; the
 // handful of points in metro_lines.json are a much older subset.
@@ -62,6 +90,22 @@ const SearchBar = ({
   const inputRef    = useRef(null);
   const [suggestStyle, setSuggestStyle] = useState({});
   const [addr, setAddr] = useState({ q: '', places: [] });
+  const probeRef = useRef(null);
+  const [avail, setAvail] = useState(null);
+
+  // Space from the field's bottom edge to the viewport bottom, kept up to date on resize and rotation.
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    const measure = () => {
+      if (!dropdownRef.current) return;
+      const inset = probeRef.current?.getBoundingClientRect().height || 0;
+      const top = dropdownRef.current.getBoundingClientRect().bottom + DROPDOWN_GAP;
+      setAvail(Math.max(0, window.innerHeight - top - BOTTOM_MARGIN - inset));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [isOpen]);
 
   useEffect(() => {
     if (autoFocus && inputRef.current) {
@@ -76,7 +120,7 @@ const SearchBar = ({
     : [];
 
   // Filtered results with Valencian accent-insensitive fuzzy search; bus stops only when the host can open them.
-  const { filteredLines, filteredBusLines, filteredStations, filteredBusStops, allItems } = buildSearchResults({
+  const found = buildSearchResults({
     query,
     lines,
     busLines: getRealBusLines(),
@@ -98,7 +142,25 @@ const SearchBar = ({
     return () => { clearTimeout(timer); ac.abort(); };
   }, [addrQ, isOpen, onSelectStation]);
   const addressItems = addrQ.length >= ADDRESS_MIN_CHARS && addr.q === addrQ ? addr.places : [];
-  const items = [...allItems, ...addressItems.map(data => ({ type: 'address', data }))];
+  // Addresses lead; once they are in, every group keeps only the rows that fit the dropdown.
+  const trim = addressItems.length > 0 && avail !== null;
+  const [shownAddresses, filteredLines, filteredBusLines, filteredStations, filteredBusStops] = trim
+    ? fitGroups([
+      { rows: addressItems, rowH: ROW_ONE },
+      { rows: found.filteredLines, rowH: ROW_ONE },
+      { rows: found.filteredBusLines, rowH: ROW_TWO },
+      { rows: found.filteredStations, rowH: ROW_TWO },
+      { rows: found.filteredBusStops, rowH: ROW_TWO },
+    ], avail)
+    : [addressItems, found.filteredLines, found.filteredBusLines, found.filteredStations, found.filteredBusStops];
+  const items = [
+    ...shownAddresses.map(data => ({ type: 'address', data })),
+    ...filteredLines.map(data => ({ type: 'line', data })),
+    ...filteredBusLines.map(data => ({ type: 'busLine', data })),
+    ...filteredStations.map(data => ({ type: 'station', data })),
+    ...filteredBusStops.map(data => ({ type: 'busStop', data })),
+  ];
+  const addrFirst = shownAddresses.length > 0;
 
   // The suggestions are wider than the search field, so place them inside the viewport.
   useEffect(() => {
@@ -248,6 +310,7 @@ const SearchBar = ({
 
   return (
     <div ref={dropdownRef} className="search-bar" style={{ position: 'relative', width: '100%' }}>
+      <div ref={probeRef} aria-hidden="true" style={{ position: 'absolute', width: 0, height: 'env(safe-area-inset-bottom)', visibility: 'hidden', pointerEvents: 'none' }} />
       {/* Input row */}
       <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '8px' }}>
         <Search size={18} color="var(--text-secondary)" className="search-bar-icon" aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -355,7 +418,7 @@ const SearchBar = ({
             top: 'calc(100% + 10px)',
             left: 0,
             right: 0,
-            maxHeight: '320px',
+            maxHeight: avail === null ? '320px' : `${avail}px`,
             overflowY: 'auto',
             zIndex: 200,
             padding: '6px 0',
@@ -364,9 +427,37 @@ const SearchBar = ({
           }}
           role="listbox"
         >
+          {/* Addresses section */}
+          {addrFirst && (
+            <div style={{ padding: '4px 0' }}>
+              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+                {t('searchBar.addresses')}
+              </div>
+              {shownAddresses.map((place, i) => {
+                const idx = itemIdx++;
+                return (
+                  <ResultOption
+                    key={`addr-${i}`}
+                    idx={idx}
+                    highlighted={highlighted === idx}
+                    onPick={() => handleSelectAddress(place)}
+                    onHover={setHighlighted}
+                  >
+                    <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: '0.88rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {place.name}
+                    </div>
+                  </ResultOption>
+                );
+              })}
+            </div>
+          )}
           {/* Lines section */}
           {filteredLines.length > 0 && (
             <div style={{ padding: '4px 0' }}>
+              {addrFirst && (
+                <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
+              )}
               <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
                 {t('searchBar.lines')}
               </div>
@@ -400,7 +491,7 @@ const SearchBar = ({
           {/* EMT Bus Lines section */}
           {filteredBusLines.length > 0 && (
             <div style={{ padding: '4px 0' }}>
-              {(filteredLines.length > 0) && (
+              {(filteredLines.length > 0 || addrFirst) && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#ff6369', fontWeight: 800 }}>
@@ -436,7 +527,7 @@ const SearchBar = ({
           {/* Stations section */}
           {filteredStations.length > 0 && (
             <div style={{ padding: '4px 0' }}>
-              {filteredLines.length > 0 && (
+              {(filteredLines.length > 0 || addrFirst) && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
               <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
@@ -503,32 +594,6 @@ const SearchBar = ({
             </div>
           )}
 
-          {/* Addresses section */}
-          {addressItems.length > 0 && (
-            <div style={{ padding: '4px 0' }}>
-              <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
-              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
-                {t('searchBar.addresses')}
-              </div>
-              {addressItems.map((place, i) => {
-                const idx = itemIdx++;
-                return (
-                  <ResultOption
-                    key={`addr-${i}`}
-                    idx={idx}
-                    highlighted={highlighted === idx}
-                    onPick={() => handleSelectAddress(place)}
-                    onHover={setHighlighted}
-                  >
-                    <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
-                    <div style={{ fontSize: '0.88rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {place.name}
-                    </div>
-                  </ResultOption>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
     </div>

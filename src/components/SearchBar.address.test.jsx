@@ -64,3 +64,55 @@ describe('address ping', () => {
     expect(to.value).toBe(place.name);
   });
 });
+
+describe('SearchBar address-first fit', () => {
+  const places = [1, 2, 3, 4].map(n => ({ kind: 'pin', name: `Carrer Reina ${n}, València`, coordinates: [-0.37, 39.47] }));
+  const setHeight = (h) => Object.defineProperty(window, 'innerHeight', { value: h, configurable: true });
+  const open = () => {
+    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    type('reina');
+  };
+  const labels = () => screen.getAllByRole('option').map(o => o.textContent);
+  afterEach(() => setHeight(768));
+
+  it('with a small dropdown only addresses render, in order', async () => {
+    searchAddresses.mockResolvedValueOnce(places);
+    setHeight(150);
+    open();
+    await screen.findByText('Carrer Reina 1, València');
+    expect(labels().every(l => l.startsWith('Carrer Reina'))).toBe(true);
+    expect(screen.getByRole('listbox').style.maxHeight).toBe('128px');
+  });
+
+  it('with room, addresses come first and the other groups follow', async () => {
+    searchAddresses.mockResolvedValueOnce(places);
+    setHeight(2000);
+    open();
+    await screen.findByText('Carrer Reina 1, València');
+    const l = labels();
+    expect(l.slice(0, 4).every(x => x.startsWith('Carrer Reina'))).toBe(true);
+    expect(l.length).toBeGreaterThan(4);
+  });
+
+  it('keyboard Enter picks the first displayed row, an address', async () => {
+    searchAddresses.mockResolvedValueOnce(places);
+    setHeight(2000);
+    const onSelectStation = vi.fn();
+    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    type('reina');
+    await screen.findByText('Carrer Reina 1, València');
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSelectStation.mock.calls[0][0].properties.label).toBe('Carrer Reina 1, València');
+  });
+
+  it('while addresses load, and when the lookup returns nothing, the other results show', async () => {
+    searchAddresses.mockResolvedValueOnce([]);
+    setHeight(150);
+    open();
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+    await waitFor(() => expect(searchAddresses).toHaveBeenCalled());
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+  });
+});
