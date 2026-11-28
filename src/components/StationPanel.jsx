@@ -73,7 +73,7 @@ export const EXPANDED_SHEET_HEIGHT =
 const PILL_BUTTON_PADDING = '7px 0';
 
 // Now | Timetable switch under the header of a single-station panel.
-const ViewPill = ({ view, onChange, t }) => (
+export const ViewPill = ({ view, onChange, t }) => (
   <div
     role="tablist"
     aria-label={t('stationPanel.viewAria')}
@@ -103,13 +103,13 @@ const ViewPill = ({ view, onChange, t }) => (
 );
 
 // One banner for both live failures, replacing the plain fetch-error line on the Now tab.
-export const LiveFailureBanner = ({ kind, detail, onOpen, t }) => (
+export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
   <div role="status" style={{
     margin: '8px 0', padding: '8px 10px', borderRadius: 8,
     background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
   }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t('stationPanel.liveFailEmpty')}</span>
+      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t(emptyKey)}</span>
       <button
         type="button"
         onClick={onOpen}

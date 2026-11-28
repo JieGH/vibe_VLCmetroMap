@@ -20,7 +20,7 @@ const projectRoot = path.resolve(__dirname, '..');
 // Newest feed wins — see the same note in generate_gtfs_geojson.cjs.
 const newestFeed = () => {
   const dated = fs.readdirSync(projectRoot)
-    .filter(name => /^\d{8}_\d{6}_/.test(name))
+    .filter(name => /^\d{8}_\d{6}_Metro_Valencia$/.test(name))
     .filter(name => fs.existsSync(path.join(projectRoot, name, 'stops.txt')))
     .sort()
     .reverse();

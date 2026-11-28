@@ -1,0 +1,130 @@
+// Builds the Stop Timetable data (#166) from the newest EMT GTFS feed.
+//
+// Output: src/data/stop-timetables/ (same shape as scripts/build_station_timetables.cjs)
+//   calendar.json  { feedEnd, dates: { YYYYMMDD: [service] } }
+//   L<line>.json   { line, patterns: [{ h, s, o }], starts: { service: { patternIdx: [minutes] } } }
+// Lines are grouped by route_short_name (several route_ids share one). Services are
+// renumbered "0", "1", ... to keep `dates` small. The calendar is calendar.txt weekday
+// flags between start_date and end_date, then calendar_dates.txt (1 = add, 2 = remove).
+//
+// Usage: node scripts/build_stop_timetables.cjs [gtfsDir]
+
+const fs = require('fs');
+const path = require('path');
+
+const projectRoot = path.resolve(__dirname, '..');
+
+const newestFeed = () => {
+  const dated = fs.readdirSync(projectRoot)
+    .filter(name => /^\d{8}_\d{6}_EMT_Valencia$/.test(name))
+    .filter(name => fs.existsSync(path.join(projectRoot, name, 'stops.txt')))
+    .sort()
+    .reverse();
+  if (!dated.length) throw new Error('No EMT GTFS feed directory found (npm run fetch:gtfs:emt)');
+  return path.join(projectRoot, dated[0]);
+};
+
+// Quote-aware split: stops.txt has quoted names with commas.
+const splitCsvLine = (line) => {
+  const out = [];
+  let cur = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const c = line[i];
+    if (c === '"') {
+      if (quoted && line[i + 1] === '"') { cur += '"'; i += 1; } else quoted = !quoted;
+    } else if (c === ',' && !quoted) { out.push(cur); cur = ''; } else cur += c;
+  }
+  out.push(cur);
+  return out;
+};
+
+const parseCsv = (text) => {
+  const [head, ...lines] = text.trim().split(/\r?\n/);
+  const keys = splitCsvLine(head).map(s => s.trim());
+  return lines.map((line) => {
+    const parts = splitCsvLine(line);
+    if (parts.length !== keys.length) throw new Error(`unexpected field count in "${line}"`);
+    return Object.fromEntries(keys.map((k, i) => [k, parts[i].trim()]));
+  });
+};
+
+const DAY_FLAGS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const keyOf = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+const dateOfKey = (k) => new Date(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8)));
+
+/** { YYYYMMDD: [service_id] } from calendar rows and calendar_dates rows. */
+const expandCalendar = (calendar, calendarDates) => {
+  const dates = {};
+  const add = (key, sid) => { const list = (dates[key] ||= []); if (!list.includes(sid)) list.push(sid); };
+  for (const c of calendar) {
+    for (let d = dateOfKey(c.start_date); keyOf(d) <= c.end_date; d.setDate(d.getDate() + 1)) {
+      if (c[DAY_FLAGS[d.getDay()]] === '1') add(keyOf(d), c.service_id);
+    }
+  }
+  for (const e of calendarDates) {
+    if (e.exception_type === '1') add(e.date, e.service_id);
+    else if (e.exception_type === '2' && dates[e.date]) dates[e.date] = dates[e.date].filter(s => s !== e.service_id);
+  }
+  for (const k of Object.keys(dates)) if (!dates[k].length) delete dates[k];
+  return dates;
+};
+
+const toMinutes = (hhmmss) => {
+  const [h, m] = hhmmss.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const main = () => {
+  const gtfsDir = process.argv[2] || newestFeed();
+  const outDir = path.join(projectRoot, 'src', 'data', 'stop-timetables');
+  const read = (name) => parseCsv(fs.readFileSync(path.join(gtfsDir, name), 'utf8'));
+
+  const dates = expandCalendar(read('calendar.txt'), read('calendar_dates.txt'));
+  const feedEnd = Object.keys(dates).sort().pop();
+  const serviceIds = new Map(); // GTFS service_id -> short id
+  const shortId = (sid) => { if (!serviceIds.has(sid)) serviceIds.set(sid, String(serviceIds.size)); return serviceIds.get(sid); };
+  for (const k of Object.keys(dates)) dates[k] = dates[k].map(shortId);
+
+  const lineOfRoute = Object.fromEntries(read('routes.txt').map(r => [r.route_id, r.route_short_name]));
+  const trips = Object.fromEntries(read('trips.txt').map(t => [t.trip_id, t]));
+
+  const runs = {}; // trip_id -> [{ seq, stop, min }]
+  for (const st of read('stop_times.txt')) {
+    (runs[st.trip_id] ||= []).push({ seq: Number(st.stop_sequence), stop: st.stop_id, min: toMinutes(st.departure_time) });
+  }
+
+  const lines = {};
+  for (const [tripId, run] of Object.entries(runs)) {
+    const trip = trips[tripId];
+    if (!trip || !serviceIds.has(trip.service_id)) continue; // trip never runs inside the feed range
+    run.sort((a, b) => a.seq - b.seq);
+    const start = run[0].min;
+    const pattern = { h: trip.trip_headsign, s: run.map(r => r.stop).join(' '), o: run.map(r => r.min - start).join(' ') };
+    const line = (lines[lineOfRoute[trip.route_id]] ||= { patterns: [], index: new Map(), starts: {} });
+    const key = JSON.stringify(pattern);
+    if (!line.index.has(key)) { line.index.set(key, line.patterns.length); line.patterns.push(pattern); }
+    const idx = line.index.get(key);
+    (((line.starts[serviceIds.get(trip.service_id)] ||= {})[idx]) ||= []).push(start);
+  }
+
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  const write = (file, data) => fs.writeFileSync(path.join(outDir, file), JSON.stringify(data));
+  write('calendar.json', { feedEnd, dates });
+  for (const [line, { patterns, starts }] of Object.entries(lines)) {
+    for (const byPattern of Object.values(starts)) {
+      for (const [idx, list] of Object.entries(byPattern)) {
+        list.sort((a, b) => a - b);
+        byPattern[idx] = list.map((v, i) => (i ? v - list[i - 1] : v));
+      }
+    }
+    write(`L${line}.json`, { line, patterns, starts });
+  }
+  let total = 0;
+  for (const f of fs.readdirSync(outDir).sort()) total += fs.statSync(path.join(outDir, f)).size;
+  console.log(`Wrote ${outDir}: ${fs.readdirSync(outDir).length} files, ${total} bytes (feed ${path.basename(gtfsDir)}, ends ${feedEnd})`);
+};
+
+if (require.main === module) main();
+module.exports = { expandCalendar, splitCsvLine };

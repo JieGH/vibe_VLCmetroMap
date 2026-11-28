@@ -9,10 +9,12 @@ import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
+import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
+import StationTimetable, { TimetableFill } from './StationTimetable';
 import {
   fetchStopArrivals,
   getEmtCachedArrivals,
+  getEmtLastFailure,
   normalizeStopCode,
   EMT_CACHE_TTL_MS,
 } from '../services/emtArrivalService';
@@ -70,6 +72,28 @@ export const BusStopBoard = ({
   const [liveArrivals, setLiveArrivals] = useState(() => (cleanCode ? getEmtCachedArrivals(cleanCode) : null));
   const [hasAttemptedFetch, setHasAttemptedFetch] = useState(() => Boolean(cleanCode && getEmtCachedArrivals(cleanCode)));
 
+  // Now | Timetable (#166): opens on Now, resets per stop, never persisted.
+  const [viewState, setViewState] = useState({ id: null, view: 'now' });
+  const bodyRef = useRef(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [viewState]);
+  const pillRef = useRef(null);
+  const [pillHeight, setPillHeight] = useState(0);
+  useEffect(() => {
+    const el = pillRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setPillHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewState]);
+  // Outcome of the last fetch per stop: the service swallows failures, so "failed" and "no buses" look alike in the list.
+  const [liveResult, setLiveResult] = useState({ id: null, failed: false });
+  const [now, setNow] = useState(Date.now);
+  // Ticks like StationPanel's clock, so Leave now and the 2 h fill window stay current between fetches.
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   // Adjust state during render when cleanCode changes (React recommended pattern)
   if (activeCode !== cleanCode) {
     setActiveCode(cleanCode);
@@ -88,10 +112,12 @@ export const BusStopBoard = ({
         if (isMounted) {
           setLiveArrivals(results);
           setHasAttemptedFetch(true);
+          setLiveResult({ id: cleanCode, failed: Boolean(getEmtLastFailure(cleanCode)) });
         }
       } catch {
         if (isMounted) {
           setHasAttemptedFetch(true);
+          setLiveResult({ id: cleanCode, failed: true });
         }
       }
     };
@@ -141,6 +167,13 @@ export const BusStopBoard = ({
       : null;
   const arrivals = (liveArrivals !== null) ? liveArrivals : (handedIn || []);
   const isLoading = liveArrivals === null && handedIn === null && !hasAttemptedFetch;
+
+  const view = viewState.id === cleanCode ? viewState.view : 'now';
+  const viewPill = <ViewPill view={view} onChange={(v) => setViewState({ id: cleanCode, view: v })} t={t} />;
+  // Nothing while the first fetch for this stop is still loading.
+  const settled = liveResult.id === cleanCode;
+  const liveFailure = settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
+  const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
 
   return (
     <aside
@@ -379,6 +412,7 @@ export const BusStopBoard = ({
 
       {/* Departures Table */}
       <div
+        ref={bodyRef}
         className="station-panel-body"
         style={{
           flex: '1 1 auto',
@@ -387,6 +421,21 @@ export const BusStopBoard = ({
           padding: '0 10px 8px',
         }}
       >
+        {view === 'timetable' ? (
+          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={stopLines} now={now} pill={viewPill} />
+        ) : (
+          <>
+        <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+          {viewPill}
+        </div>
+        {liveFailure && (
+          <LiveFailureBanner
+            kind={liveFailure}
+            emptyKey="stationPanel.liveFailEmptyBus"
+            onOpen={() => setViewState({ id: cleanCode, view: 'timetable' })}
+            t={t}
+          />
+        )}
         {isLoading ? (
           <p
             data-testid="arrivals-loading"
@@ -401,7 +450,7 @@ export const BusStopBoard = ({
             <WaveDots size={6} />
           </p>
         ) : arrivals.length === 0 ? (
-          <p
+          !liveFailure && <p
             data-testid="no-live-arrivals"
             style={{
               padding: '24px 16px',
@@ -419,7 +468,7 @@ export const BusStopBoard = ({
             <thead>
               <tr style={{
                 fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
-                position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
+                position: 'sticky', top: pillHeight, background: 'var(--bg-panel-solid)', zIndex: 1,
               }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
                 <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
@@ -517,8 +566,14 @@ export const BusStopBoard = ({
                   </tr>
                 );
               })}
+              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={stopLines} arrivals={fillArrivals} now={now} />
             </tbody>
           </table>
+        )}
+        {!isLoading && arrivals.length === 0 && (
+          <TimetableFill kind="bus" stopId={cleanCode} lineIds={stopLines} arrivals={fillArrivals} now={now} />
+        )}
+          </>
         )}
       </div>
     </aside>

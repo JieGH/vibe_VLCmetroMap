@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import { createRequire } from 'module';
+import { departuresFor, timetableFill } from './stationTimetable';
+
+const { expandCalendar, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
+
+describe('build_stop_timetables calendar expansion (#166)', () => {
+  // 2026-11-09 is a Monday.
+  const cal = [{ service_id: 'W', monday: '1', tuesday: '1', wednesday: '0', thursday: '0', friday: '0', saturday: '0', sunday: '0', start_date: '20261109', end_date: '20261111' }];
+
+  it('expands weekday flags between start and end date', () => {
+    expect(expandCalendar(cal, [])).toEqual({ 20261109: ['W'], 20261110: ['W'] });
+  });
+
+  it('applies exceptions: 2 removes a day, 1 adds one', () => {
+    const dates = expandCalendar(cal, [
+      { service_id: 'W', date: '20261110', exception_type: '2' },
+      { service_id: 'X', date: '20261112', exception_type: '1' },
+    ]);
+    expect(dates).toEqual({ 20261109: ['W'], 20261112: ['X'] });
+  });
+
+  it('splits quoted CSV fields with commas', () => {
+    expect(splitCsvLine('1,"Xàtiva, Estació",39.4')).toEqual(['1', 'Xàtiva, Estació', '39.4']);
+  });
+});
+
+describe('bus stop departures (#166)', () => {
+  const calendar = { feedEnd: '20261216', dates: { 20261128: ['0'], 20261129: ['0'] } };
+  // C1 runs stop 100 -> 200 -> 300; starts (delta-encoded) 600, 615, 1450 (24:10).
+  const c1 = { line: 'C1', patterns: [{ h: 'Centre', s: '100 200 300', o: '0 5 9' }], starts: { 0: { 0: [600, 15, 835] } } };
+  const now = new Date(2026, 10, 28, 10, 0);
+
+  it('lists departures at a stop, skipping the terminus', () => {
+    expect(departuresFor([c1], calendar, '200', '20261128').map((d) => [d.min, d.line])).toEqual([[605, 'C1'], [620, 'C1'], [1455, 'C1']]);
+    expect(departuresFor([c1], calendar, '300', '20261128')).toEqual([]);
+  });
+
+  it('fills the next 2 h after the last live bus, gating by line when the destination differs', () => {
+    const rows = timetableFill([c1], calendar, '200', [{ line: 'C1', destination: 'Torrefiel', seconds: 600 }], now);
+    expect(rows.map((r) => r.min)).toEqual([620]); // 605 is before live 610 + 2 min
+  });
+});

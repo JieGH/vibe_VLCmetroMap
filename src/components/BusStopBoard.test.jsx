@@ -2,6 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import BusStopBoard from './BusStopBoard';
+import { LiveFailureBanner } from './StationPanel';
+import { translate } from '../i18n';
 
 describe('BusStopBoard component', () => {
   const sampleStop = {
@@ -298,5 +300,19 @@ describe('#144 loading mark', () => {
     expect((html.match(/class="wave-dot"/g) || []).length).toBe(6);
     expect(html).toContain('role="status"');
     expect(html).toContain('Loading arrivals');
+  });
+
+  it('shows the Now | Timetable pill, opening on Now (#166)', () => {
+    const html = renderToStaticMarkup(<BusStopBoard stop={{ stopCode: '1002', stopName: 'Colón', lines: ['19'] }} theme="dark" onClose={() => {}} />);
+    expect(html).toMatch(/aria-selected="true"[^>]*>Now</);
+    expect(html).toMatch(/aria-selected="false"[^>]*>Timetable</);
+    expect(html).not.toContain('station-timetable-row');
+  });
+
+  it('the bus banner words "no buses" with the bus key and "failed" with the shared one (#166)', () => {
+    const t = (key) => translate('en', key);
+    const empty = JSON.stringify(LiveFailureBanner({ kind: 'empty', emptyKey: 'stationPanel.liveFailEmptyBus', onOpen() {}, t }));
+    expect(empty).toContain('No live buses right now. Check the timetable.');
+    expect(JSON.stringify(LiveFailureBanner({ kind: 'fetch', emptyKey: 'stationPanel.liveFailEmptyBus', onOpen() {}, t }))).toContain("Live times aren't loading");
   });
 });

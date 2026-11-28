@@ -46,8 +46,17 @@ function extractTagContent(chunk, tagName) {
   return cleanCdata(match[1]);
 }
 
+// stopCode -> failure kind of its last fetch; cleared by the next success. Lets the board tell "failed" from "no buses".
+const lastFailure = new Map();
+
+/** Failure kind of the last fetch for a stop, or null when it succeeded or never ran. */
+export function getEmtLastFailure(stopCode) {
+  return lastFailure.get(normalizeStopCode(stopCode)) ?? null;
+}
+
 /** Files one failed EMT request with the diagnostics and the refusal tracker. */
 function noteFailure(verdict, code) {
+  lastFailure.set(code, verdict.kind);
   recordApiFailure('bus', verdict);
   emtRefusal.recordFailure(verdict.kind, code);
 }
@@ -168,6 +177,7 @@ export function parseEmtArrivalXml(xmlString, now = new Date()) {
 export function clearEmtCache() {
   emtCache.clear();
   inFlightRequests.clear();
+  lastFailure.clear();
   emtRefusal.recordSuccess();
 }
 
@@ -270,6 +280,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
       }
 
       emtRefusal.recordSuccess();
+      lastFailure.delete(code);
       recordApiSuccess('bus');
       const arrivals = parseEmtArrivalXml(xmlText, now);
       emtCache.set(code, {
