@@ -134,8 +134,6 @@ export default {
     ttDaysAria: 'Día',
     ttStepAria: 'Hora de salida',
     ttBack1h: 'Atrasar 1 hora',
-    ttBack5: 'Atrasar 5 minutos',
-    ttFwd5: 'Adelantar 5 minutos',
     ttFwd1h: 'Adelantar 1 hora',
     ttExpired: 'Horarios desactualizados',
     ttNoMore: 'No hay más trenes este día',

@@ -14,7 +14,7 @@ export const BADGE_PX = 24;
 const GAP_PX = 6;
 
 const CHIPS = [['first', 'ttFirst'], ['hour', 'ttHour'], ['last', 'ttLast']];
-const STEPS = [[-60, '−1h', 'ttBack1h'], [-5, '−5', 'ttBack5'], [5, '+5', 'ttFwd5'], [60, '+1h', 'ttFwd1h']];
+const STEPS = [[-60, '−1h', 'ttBack1h'], [60, '+1h', 'ttFwd1h']];
 
 const buttonStyle = (selected) => ({
   padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
@@ -161,13 +161,13 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
               ))}
             </div>
             <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t('stationPanel.ttStepAria')}>
-              {STEPS.slice(0, 2).map(([delta, label, aria]) => (
+              {STEPS.slice(0, 1).map(([delta, label, aria]) => (
                 <button key={delta} type="button" aria-label={t(`stationPanel.${aria}`)} style={{ ...buttonStyle(false), flex: 1 }} onClick={() => stepTo(pick.min + delta)}>{label}</button>
               ))}
               <span style={{ flex: 1.4, textAlign: 'center', fontWeight: 800, fontSize: '1.2rem', fontVariantNumeric: 'tabular-nums' }}>
                 {formatMinutes(pick.min)}
               </span>
-              {STEPS.slice(2).map(([delta, label, aria]) => (
+              {STEPS.slice(1).map(([delta, label, aria]) => (
                 <button key={delta} type="button" aria-label={t(`stationPanel.${aria}`)} style={{ ...buttonStyle(false), flex: 1 }} onClick={() => stepTo(pick.min + delta)}>{label}</button>
               ))}
             </div>

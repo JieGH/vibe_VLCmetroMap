@@ -138,8 +138,6 @@ export default {
     ttDaysAria: 'Day',
     ttStepAria: 'Departure time',
     ttBack1h: 'Back 1 hour',
-    ttBack5: 'Back 5 minutes',
-    ttFwd5: 'Forward 5 minutes',
     ttFwd1h: 'Forward 1 hour',
     ttExpired: 'Timetable out of date',
     ttNoMore: 'No more trains this day',
