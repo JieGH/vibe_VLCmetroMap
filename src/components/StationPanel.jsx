@@ -142,6 +142,9 @@ const StationPanel = ({
   const [isExpanded, setIsExpanded] = useState(false);
   // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.
   const [viewState, setViewState] = useState({ id: null, view: 'now' });
+  // Switching Now/Timetable shows a new list: start at the top so the pill stays in view.
+  const bodyRef = useRef(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [viewState]);
   // Outcome of the last live fetch for this station. The arrival store drops an empty or failed
   // result from its cache view, so the panel keeps what its own fetch returned to tell "failed" from "no trains".
   const [liveResult, setLiveResult] = useState({ id: null, error: null });
@@ -786,6 +789,7 @@ const StationPanel = ({
       ) : (
         /* Baseline view for other variants and existing tests */
         <div
+          ref={bodyRef}
           className="station-panel-body"
           style={{
             flex: '1 1 auto',
