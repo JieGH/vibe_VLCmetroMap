@@ -77,8 +77,9 @@
  * @property {Place} destination
  * @property {string} serviceDate 'YYYY-MM-DD'
  * @property {number} plannedAtMin "Now", in service-day minutes.
- * @property {'ok'|'walkOnly'|'noServiceNow'} status
+ * @property {'ok'|'walkOnly'|'noServiceNow'|'noJourney'} status
  *   walkOnly: the Destination is within walking reach or walking is fastest; one walking Journey.
+ *   noJourney: neither today nor the next Service Day gives a Journey and no walk applies; journeys is empty.
  *   noServiceNow: nothing runs now; journeys are the next Service Day's first (serviceDate moves), plus walking under 45 min.
  * @property {Journey[]} journeys Up to 5, Pareto on (arrival, transfers), sorted by arrival, then fewer transfers, then less walking.
  */
@@ -91,3 +92,12 @@ export const formatClock = (min) => {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
+
+/** The first Ride Leg of a Journey, or undefined for a walk-only Journey. */
+export const firstRide = (journey) => journey.legs.find((l) => l.type === 'ride');
+
+/** The Departure a Ride Leg plans to catch. */
+export const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin === ride.departMin);
+
+/** True when the planned first departure comes from live Arrivals. */
+export const isLive = (journey) => Boolean(plannedDeparture(firstRide(journey))?.live);

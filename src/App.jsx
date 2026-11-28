@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
 const mapViewPromise = import('./components/MapView');
 // A chunk that 404s after a deploy reloads once to pick up the new build; the pending promise keeps the
@@ -383,6 +383,7 @@ function App() {
     });
   };
   const beforePrompt = () => requestRationaleRef.current?.() ?? Promise.resolve(true);
+  const getFix = useCallback(() => locate({ beforePrompt: android ? () => requestRationaleRef.current?.() ?? Promise.resolve(true) : undefined }), [android]);
 
   // A locate press enters centre-pin mode (#135), keeping the fix so the blue dot stays where it was.
   const enterCentreMode = (fix) => setCentre({ fix });
@@ -965,7 +966,7 @@ function App() {
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           userLocation={userLocation}
-          getFix={() => locate({ beforePrompt: android ? beforePrompt : undefined })}
+          getFix={getFix}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -998,7 +999,7 @@ function App() {
             }
           }}
           userLocation={userLocation}
-          getFix={() => locate({ beforePrompt: android ? beforePrompt : undefined })}
+          getFix={getFix}
           onSelectLine={(lineId) => {
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);

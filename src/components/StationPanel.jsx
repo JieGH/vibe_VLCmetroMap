@@ -200,7 +200,7 @@ const StationPanel = ({
   const stationCoords = station?.geometry?.coordinates;
   const journeyName = station ? hubDisplayName(station.properties?.name, t) : '';
   const journeyDestination = useMemo(
-    () => (stationCoords ? { kind: isPinPlace ? 'pin' : 'station', id: station.properties?.stop_id, name: journeyName, coordinates: stationCoords } : null),
+    () => (stationCoords ? { kind: isPinPlace ? 'pin' : 'station', id: isPinPlace ? undefined : station.properties?.stop_id, name: journeyName, coordinates: stationCoords } : null),
     [stationCoords, isPinPlace, station, journeyName],
   );
   const journey = useGetMeHere(station?.properties?.name, userLocation, getFix);

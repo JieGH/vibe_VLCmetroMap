@@ -128,6 +128,7 @@ export default {
     walkTo: 'Camina a {{name}}',
     stops: '{{n}} parades',
     noService: 'Sense servei ara',
+    noJourney: 'No s’ha trobat cap trajecte',
     planning: 'Planificant el trajecte…',
     waitingForLocation: 'Esperant la teua ubicació…',
     error: 'No s’ha pogut planificar este trajecte.',

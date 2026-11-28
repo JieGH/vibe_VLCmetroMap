@@ -7,6 +7,8 @@ import JourneyUI from './JourneyUI';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import * as planHook from './useJourneyPlan';
 
+vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
+
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const station = { geometry: { coordinates: [-0.37, 39.47] }, properties: { name: 'Colón', stop_id: '70', lines: ['3', '5'] } };
@@ -26,10 +28,10 @@ describe('Get me here on the Station sheet', () => {
     expect(screen.queryByTestId('get-me-here')).toBeNull();
   });
 
-  it('opens the list, then detail, and back returns step by step to the sheet', () => {
+  it('opens the list, then detail, and back returns step by step to the sheet', async () => {
     render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
     fireEvent.click(screen.getByTestId('get-me-here'));
-    expect(screen.getAllByTestId('journey-row').length).toBe(SAMPLE_JOURNEY_PLAN.journeys.length);
+    expect((await screen.findAllByTestId('journey-row')).length).toBe(SAMPLE_JOURNEY_PLAN.journeys.length);
     fireEvent.click(screen.getAllByTestId('journey-row')[0]);
     expect(screen.getAllByTestId('journey-step').length).toBe(SAMPLE_JOURNEY_PLAN.journeys[0].legs.length);
     fireEvent.click(screen.getByLabelText('All journeys'));
@@ -71,7 +73,57 @@ describe('Get me here on the Station sheet', () => {
 });
 
 describe('JourneyUI states', () => {
-  const withPlan = (patch) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, ...patch }, loading: false, error: null });
+  const withPlan = (patch, extra = {}) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, ...patch }, loading: false, error: null, ...extra });
+
+  it('shows "No journey found" instead of "No service now" for noJourney', () => {
+    withPlan({ status: 'noJourney', journeys: [] });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('No journey found')).toBeTruthy();
+    expect(screen.queryByText('No service now')).toBeNull();
+    expect(screen.queryAllByTestId('journey-row')).toHaveLength(0);
+  });
+
+  it('shows the planning and error states', () => {
+    vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: true, error: null });
+    const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText(/Planning your journey/)).toBeTruthy();
+    unmount();
+    vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: false, error: new Error('x') });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('Could not plan this journey.')).toBeTruthy();
+  });
+
+  it('derives "Leave within" from the plan base, right after midnight', () => {
+    // 00:30 on the previous Service Day: plan base 1470, first ride leaves at 1476, plan resolved 2 min ago.
+    const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
+    const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 1476, legs: [{ ...ride, departMin: 1476, departures: [{ atMin: 1476, live: false }] }] };
+    withPlan({ plannedAtMin: 1470, journeys: [j] }, { plannedAtWallMs: Date.now() - 2 * 60000 });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('4 min')).toBeTruthy();
+  });
+
+  it('derives "Leave within" on the next-day path (negative plan base)', () => {
+    const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
+    const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 330, legs: [{ ...ride, departMin: 330, departures: [{ atMin: 330, live: false }] }] };
+    withPlan({ status: 'noServiceNow', plannedAtMin: -360, journeys: [j] }, { plannedAtWallMs: Date.now() });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('690 min')).toBeTruthy();
+  });
+
+  it('a Station sheet destination id resolves to a station in the router network', async () => {
+    const gtfs = (await import('../../data/gtfs_expanded.json')).default;
+    const f = gtfs.features.find((x) => x.geometry.type === 'Point' && x.properties.stop_id === '70');
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    render(<StationPanel station={{ geometry: f.geometry, properties: f.properties }} theme="dark" onClose={() => {}} userLocation={fix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const dest = spy.mock.calls.at(-1)[1];
+    expect(dest.kind).toBe('station');
+    const { getNetwork } = await vi.importActual('../../services/journeyPlanner/index');
+    const net = await getNetwork();
+    const stop = net.stops.find((s) => s.mode === 'metro' && s.id === dest.id);
+    expect(stop?.name).toBe(f.properties.name);
+  });
+
 
   it('shows "No service now" above the journeys', () => {
     withPlan({ status: 'noServiceNow' });
@@ -88,14 +140,14 @@ describe('JourneyUI states', () => {
     expect(screen.getByText('Leave now')).toBeTruthy();
   });
 
-  it('hides GO without onGo and shows it with onGo', () => {
+  it('hides GO without onGo and shows it with onGo', async () => {
     const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
-    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
     expect(screen.queryByTestId('journey-go')).toBeNull();
     unmount();
     const onGo = vi.fn();
     render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} onGo={onGo} />);
-    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
     fireEvent.click(screen.getByTestId('journey-go'));
     expect(onGo).toHaveBeenCalledTimes(1);
   });

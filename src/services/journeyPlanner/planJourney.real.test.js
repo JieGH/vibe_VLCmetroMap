@@ -25,7 +25,8 @@ describe('planJourney on the real timetables', () => {
     const bus = plan.journeys.find((j) => j.transfers === 0 && j.legs.some((l) => l.mode === 'bus' && l.lines.includes('32')));
     // Metro: 18 min on the timetable, 3 under the video's 21 (the video had live times).
     expect(Math.abs(metro.totalMin - 21)).toBeLessThanOrEqual(3);
-    // Bus 32: the timetable gives 28 min (ride to Carrer de la Pau, then a 454 m walk); the video's 34 is 6 more. Reported, not fudged.
+    // Bus 32: Peter accepted the timetable figure (28 min: ride to Carrer de la Pau, then a 454 m walk) on 2026-11-28.
+    // The video's ~34 min reflects live times, which #173 re-checks.
     expect(bus.totalMin).toBe(28);
     expect(warm).toBeLessThan(300);
   });

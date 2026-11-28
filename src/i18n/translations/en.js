@@ -132,6 +132,7 @@ export default {
     walkTo: 'Walk to {{name}}',
     stops: '{{n}} stops',
     noService: 'No service now',
+    noJourney: 'No journey found',
     planning: 'Planning your journey…',
     waitingForLocation: 'Waiting for your location…',
     error: 'Could not plan this journey.',

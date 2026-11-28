@@ -13,6 +13,7 @@ const PLATFORM_MIN = 2;
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
 const MAX_JOURNEYS = 5;
+export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the best one
 const MAX_ACCESS_STOPS = 12; // one RAPTOR run per access stop, so a bus 32 option is not hidden by a faster Metro one
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -198,7 +199,7 @@ const choose = (candidates) => {
   const first = (j) => { const r = j.legs.find((l) => l.type === 'ride'); return `${r.mode}:${r.lines}`; };
   const all = [...byId.values()].sort(order);
   const kept = all.filter((j) => !all.some((o) => o !== j && first(o) === first(j) && o.arriveMin <= j.arriveMin && o.transfers <= j.transfers && order(o, j) < 0));
-  return kept.slice(0, MAX_JOURNEYS);
+  return kept.filter((j) => j.arriveMin - kept[0].arriveMin <= MAX_LATER_THAN_BEST_MIN).slice(0, MAX_JOURNEYS);
 };
 
 const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace) => {
@@ -240,6 +241,10 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
   const next = transitJourneys(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps);
-  const quick = walk.totalMin < WALK_FALLBACK_MAX_MIN ? [{ ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned }] : [];
-  return { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned, status: 'noServiceNow', journeys: [...quick, ...next].slice(0, MAX_JOURNEYS) };
+  const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
+  const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
+  // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
+  const quick = walk.totalMin < WALK_FALLBACK_MAX_MIN ? [nextWalk] : [];
+  const later = [...quick, ...next].slice(0, MAX_JOURNEYS);
+  return { ...nextBase, status: later.length ? 'noServiceNow' : 'noJourney', journeys: later };
 };

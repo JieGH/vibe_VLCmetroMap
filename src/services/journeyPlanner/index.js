@@ -9,6 +9,7 @@ const METRO_LINES = lineIds(import.meta.glob('../../data/station-timetables/L*.j
 const BUS_LINES = lineIds(import.meta.glob('../../data/stop-timetables/L*.json'));
 
 let network = null;
+const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
 
 const loadNetwork = async () => {
   const [metro, bus, gtfs, emt] = await Promise.all([
@@ -27,6 +28,9 @@ const loadNetwork = async () => {
   return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces } });
 };
 
+/** The loaded network index (exposed for tests that check id spaces). */
+export { getNetwork };
+
 /**
  * Plan a Journey for leaving now.
  * @param {import('./journeyShape').Place} from the Origin (the user fix)
@@ -34,6 +38,5 @@ const loadNetwork = async () => {
  * @returns {Promise<import('./journeyShape').JourneyPlan>}
  */
 export const planJourney = async (from, to, when = new Date()) => {
-  network ??= loadNetwork().catch((err) => { network = null; throw err; });
-  return plan(await network, from, to, when);
+  return plan(await getNetwork(), from, to, when);
 };

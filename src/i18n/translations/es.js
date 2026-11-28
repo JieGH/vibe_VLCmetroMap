@@ -128,6 +128,7 @@ export default {
     walkTo: 'Camina a {{name}}',
     stops: '{{n}} paradas',
     noService: 'Sin servicio ahora',
+    noJourney: 'No se ha encontrado ningún trayecto',
     planning: 'Planificando tu trayecto…',
     waitingForLocation: 'Esperando tu ubicación…',
     error: 'No se pudo planificar este trayecto.',

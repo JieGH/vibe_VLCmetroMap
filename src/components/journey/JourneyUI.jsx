@@ -6,20 +6,19 @@ import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
-import { formatClock, leaveWithin } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, leaveWithin, firstRide, isLive } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 
 const TICK_MS = 30000;
-const minutesNow = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
 
-// "Now" in service-day minutes, refreshed every 30 s.
-function useNowMin() {
-  const [now, setNow] = useState(minutesNow);
+// "Now" in the plan's service-day minutes: the plan's own base plus the wall time since it resolved. Refreshed every 30 s.
+function useNowMin(plan, plannedAtWallMs) {
+  const [wall, setWall] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => setNow(minutesNow()), TICK_MS);
+    const id = setInterval(() => setWall(Date.now()), TICK_MS);
     return () => clearInterval(id);
   }, []);
-  return now;
+  return plan ? plan.plannedAtMin + Math.max(0, wall - (plannedAtWallMs ?? wall)) / 60000 : 0;
 }
 
 const quiet = { fontSize: '.7rem', color: 'var(--text-secondary)', fontWeight: 700 };
@@ -67,10 +66,6 @@ const Chain = ({ legs }) => (
     ))}
   </div>
 );
-
-const firstRide = (journey) => journey.legs.find((l) => l.type === 'ride');
-const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin === ride.departMin);
-const isLive = (journey) => Boolean(plannedDeparture(firstRide(journey))?.live);
 
 function LeaveArrive({ journey, nowMin }) {
   const { t } = useTranslation();
@@ -208,8 +203,8 @@ function Detail({ journey, nowMin, theme, onBack, onGo }) {
  */
 export default function JourneyUI({ origin, destination, theme = 'dark', onBack, onGo, failure, onRetry }) {
   const { t } = useTranslation();
-  const { plan, loading, error } = useJourneyPlan(origin, destination);
-  const nowMin = useNowMin();
+  const { plan, plannedAtWallMs, loading, error } = useJourneyPlan(origin, destination);
+  const nowMin = useNowMin(plan, plannedAtWallMs);
   const [selectedId, setSelectedId] = useState(null);
   const selected = plan?.journeys.find((j) => j.id === selectedId);
 
@@ -228,6 +223,7 @@ export default function JourneyUI({ origin, destination, theme = 'dark', onBack,
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
+        {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noJourney')}</div>}
         {plan.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => setSelectedId(j.id)} />)}
       </div>
     );

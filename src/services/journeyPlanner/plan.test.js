@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildNetwork } from './buildNetwork';
-import { plan } from './plan';
+import { plan, MAX_LATER_THAN_BEST_MIN } from './plan';
 
 // Fixture: metro 5 and 7 share A(1) > B(2) > C(3); bus 9 runs X(100) > Y(101). Y is ~170 m from B.
 // 0.001 deg lat = 111 m, 0.001 deg lon = ~86 m.
@@ -61,6 +61,7 @@ describe('plan', () => {
   });
 
   it('reports noServiceNow and returns the next Service Day', () => {
+    // At default pace walking would beat the 9:00 train; it must not hide "No service now".
     const p = plan(net, nearA, nearC, at(3, 0));
     expect(p.status).toBe('noServiceNow');
     expect(p.serviceDate).toBe('2026-11-28');
@@ -73,5 +74,21 @@ describe('plan', () => {
     expect(p.status).toBe('walkOnly');
     expect(p.journeys).toHaveLength(1);
     expect(p.journeys[0].legs.map((l) => l.type)).toEqual(['walk']);
+  });
+
+  it('returns noJourney when nothing runs today or tomorrow and the walk is too long', () => {
+    const p = plan(net, nearA, nearC, at(3, 0, 30));
+    expect(p.status).toBe('noJourney');
+    expect(p.journeys).toEqual([]);
+  });
+
+  it('drops Journeys arriving more than the cut-off after the best, never the best', () => {
+    const p = plan(net, nearA, nearC, at(8, 55));
+    const best = p.journeys[0].arriveMin;
+    for (const j of p.journeys) expect(j.arriveMin - best).toBeLessThanOrEqual(MAX_LATER_THAN_BEST_MIN);
+    // 25:10 train is far later than the 9:00 one: it must not appear.
+    const late = plan(net, nearA, nearC, at(9, 31));
+    expect(late.journeys.length).toBeGreaterThan(0);
+    expect(late.journeys.every((j) => j.arriveMin - late.journeys[0].arriveMin <= MAX_LATER_THAN_BEST_MIN)).toBe(true);
   });
 });
