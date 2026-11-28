@@ -26,6 +26,7 @@ export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
  * @returns {Promise<{atMin: number, line: string, headsign: string}[]>}
  */
 export const fetchLegArrivals = async (leg, toMin) => {
+  if (import.meta.env.DEV && globalThis.__xarxaSim) return globalThis.__xarxaSim.live?.(leg, toMin) ?? []; // GPS emulator (src/dev/gpsSim)
   let rows;
   if (leg.mode === 'metro') {
     if (metroLiveId(leg.from) == null) return [];
