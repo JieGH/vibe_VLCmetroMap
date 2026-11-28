@@ -73,7 +73,8 @@ export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs }) =
                 {r.line}
               </span>
             </td>
-            <td style={{ ...cell, padding: '4px 6px 4px 2px', maxWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</td>
+            {/* width 100% + maxWidth 0: destination takes the free width, then ellipsizes */}
+            <td style={{ ...cell, padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</td>
             <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</td>
           </tr>
         ))}
