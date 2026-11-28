@@ -7,6 +7,7 @@ import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
 import { useJourneySheet } from './journey/useJourneySheet';
+import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
@@ -58,7 +59,9 @@ export const BusStopBoard = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
 
-  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange });
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange, onClose });
+  const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
+  guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -166,10 +169,10 @@ export const BusStopBoard = ({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         e.preventDefault();
         e.stopPropagation();
-        triggerDismiss();
+        guardRef.current(triggerDismiss); // On trip this asks first
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -209,6 +212,7 @@ export const BusStopBoard = ({
   const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
 
   return (
+    <>
     <aside
       ref={cardRef}
       className="glass-panel station-panel bus-stop-board"
@@ -413,7 +417,7 @@ export const BusStopBoard = ({
           </button>
 
           <button
-            onClick={triggerDismiss}
+            onClick={() => journeySheet.guard(triggerDismiss)}
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close"
             aria-label={t('stationPanel.closeAria')}
@@ -599,6 +603,8 @@ export const BusStopBoard = ({
       </div>
       )}
     </aside>
+    {journeySheet.endDialog && <EndTripDialog {...journeySheet.endDialog} />}
+    </>
   );
 };
 

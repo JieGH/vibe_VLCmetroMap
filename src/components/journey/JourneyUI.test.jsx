@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import StationPanel from '../StationPanel';
 import JourneyUI from './JourneyWithPill';
@@ -158,7 +158,35 @@ describe('JourneyUI states', () => {
     expect(steps.map((s) => s.dataset.status)).toEqual(['current', 'next', 'next']);
     expect(screen.getByText('Get off here')).toBeTruthy();
     fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+  });
+});
+
+describe('End your trip? confirmation', () => {
+  const startTrip = async () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+  };
+  it('End asks first; Keep going, Escape and the backdrop change nothing; End trip ends it', async () => {
+    await startTrip();
+    for (const dismiss of [
+      () => fireEvent.click(screen.getByText('Keep going')),
+      () => fireEvent.keyDown(window, { key: 'Escape' }),
+      () => fireEvent.click(screen.getByTestId('end-trip-backdrop')),
+    ]) {
+      fireEvent.click(screen.getByTestId('journey-end'));
+      const dialog = screen.getByRole('alertdialog');
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      expect(document.activeElement).toBe(screen.getByText('Keep going'));
+      dismiss();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    }
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    expect(screen.queryByTestId('journey-on-trip')).toBeNull();
   });
 });
 

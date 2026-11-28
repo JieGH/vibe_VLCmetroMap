@@ -1,6 +1,6 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
 // Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, LogOut, Navigation, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
@@ -9,6 +9,7 @@ import { walkTo } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
 import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import EndTripDialog from './EndTripDialog';
 import { lineColor } from '../../utils/lineColor';
 
 function StepCard({ status, children }) {
@@ -60,6 +61,7 @@ function StopList({ leg, at }) {
  */
 export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
   const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
   const { arrived } = progress;
   const lastStep = progress.steps.length - 1;
@@ -86,7 +88,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
           {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
           {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
         </span>
-        <button type="button" onClick={onEnd} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+        <button type="button" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
           <X size={18} />
         </button>
       </div>
@@ -153,6 +155,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
           );
         })}
       </div>
+      {confirming && <EndTripDialog onKeep={() => setConfirming(false)} onEnd={() => { setConfirming(false); onEnd(); }} />}
     </div>
   );
 }

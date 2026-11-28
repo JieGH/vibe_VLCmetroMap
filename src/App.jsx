@@ -50,6 +50,7 @@ import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
 import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
+import EndTripDialog from './components/journey/EndTripDialog';
 import { getRealBusLines } from './data/emtData';
 import './index.css';
 
@@ -680,8 +681,11 @@ function App() {
 
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.
+  const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
   const backStateRef = useRef({});
   backStateRef.current = {
+    endTripOpen: Boolean(backCloseAsk),
+    onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
     searchOpen: isSearchOpen,
     feedbackOpen: isFeedbackOpen,
@@ -695,6 +699,12 @@ function App() {
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
   };
+  const runBackClose = (action) => {
+    if (action === 'close-bus-stop') { setSelectedBusStop(null); restoreReturnContext(); }
+    else if (!restoreReturnContext()) setSelectedStation(null);
+  };
+  const runBackCloseRef = useRef(runBackClose);
+  runBackCloseRef.current = runBackClose;
   useEffect(() => {
     if (!android) return undefined;
     let handle = null;
@@ -705,7 +715,8 @@ function App() {
       const searchFocused = Boolean(
         st.searchOpen || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))
       );
-      switch (resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused })) {
+      const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused });
+      switch (action) {
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
         case 'close-feedback': setIsFeedbackOpen(false); break;
         case 'close-whats-new': handleCloseWhatsNew(); break;
@@ -715,8 +726,10 @@ function App() {
         case 'exit-dashboard': selectModeRef.current('map'); break;
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
-        case 'close-bus-stop': setSelectedBusStop(null); restoreReturnContext(); break;
-        case 'close-station': if (!restoreReturnContext()) setSelectedStation(null); break;
+        case 'keep-trip': setBackCloseAsk(null); break;
+        case 'close-bus-stop': case 'close-station':
+          if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
+          break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();
       }
@@ -1034,6 +1047,12 @@ function App() {
       />
 
       {/* What's New Popout Modal */}
+      {backCloseAsk && (
+        <EndTripDialog
+          onKeep={() => setBackCloseAsk(null)}
+          onEnd={() => { const a = backCloseAsk; setBackCloseAsk(null); runBackClose(a); }}
+        />
+      )}
       <WhatsNewModal
         isOpen={isWhatsNewOpen}
         onClose={handleCloseWhatsNew}

@@ -13,6 +13,7 @@ import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdown
 import { lineColor } from '../utils/lineColor';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
 import { useJourneySheet } from './journey/useJourneySheet';
+import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
@@ -178,7 +179,9 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
-  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange });
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange, onClose });
+  const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
+  guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -290,10 +293,10 @@ const StationPanel = ({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         e.preventDefault();
         e.stopPropagation();
-        triggerDismiss();
+        guardRef.current(triggerDismiss); // On trip this asks first
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -680,7 +683,7 @@ const StationPanel = ({
           </button>
 
           <button
-            onClick={triggerDismiss}
+            onClick={() => journeySheet.guard(triggerDismiss)}
             className="station-panel-close"
             aria-label={t('stationPanel.closeAria')}
             style={{
@@ -900,6 +903,7 @@ const StationPanel = ({
       )}
 
     </aside>
+    {journeySheet.endDialog && <EndTripDialog {...journeySheet.endDialog} />}
   </>
 );
 };

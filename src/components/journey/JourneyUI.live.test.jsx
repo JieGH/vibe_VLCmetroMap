@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import JourneyUI from './JourneyWithPill';
 import * as planHook from './useJourneyPlan';
@@ -151,6 +151,7 @@ describe('the held departure and the pace end with the trip / the opened Journey
     fireEvent.click(screen.getByTestId('get-me-here'));
     await act(async () => { channel.publish(fix(AT_STOP)); }); // at the stop: AT+10 is held
     fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     vi.setSystemTime(Date.now() + 12 * 60000);
     await act(async () => { channel.publish(fix(FAR)); });
     fireEvent.click(screen.getByTestId('get-me-here'));
@@ -167,6 +168,7 @@ describe('the held departure and the pace end with the trip / the opened Journey
     fireEvent.click(screen.getByTestId('get-me-here'));
     expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
     fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
   });
 
@@ -175,6 +177,7 @@ describe('the held departure and the pace end with the trip / the opened Journey
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
     fireEvent.click(screen.getByTestId('get-me-here'));
     fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     fireEvent.click(screen.getByLabelText('All journeys'));
     fireEvent.click(screen.getAllByTestId('journey-row')[0]);
     expect(screen.getByTestId('get-me-here').textContent).toContain('Go');

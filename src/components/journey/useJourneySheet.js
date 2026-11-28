@@ -7,13 +7,15 @@ import { journeySheetHeight } from '../../utils/journeySheet';
  * and `handleClick` onto its drag handle. Peek is On trip only. The overlay goes on to the map with `peek` added,
  * so the camera re-frames when the sheet changes size.
  */
-export function useJourneySheet({ landscape, onOverlayChange }) {
+export function useJourneySheet({ landscape, onOverlayChange, onClose }) {
   const [overlay, setOverlay] = useState(null);
   const [peek, setPeek] = useState(false);
   const [goSignal, setGoSignal] = useState(0);
+  const [pending, setPending] = useState(null); // an action waiting on the End your trip? dialog
   const view = overlay?.view ?? null;
   const trip = view === 'trip';
   const peeking = trip && peek;
+  const onTripActive = Boolean(overlay?.onTrip);
 
   const onOverlay = useCallback((o) => {
     setOverlay(o);
@@ -31,10 +33,16 @@ export function useJourneySheet({ landscape, onOverlayChange }) {
     goSignal,
     go: () => setGoSignal((n) => n + 1),
     height,
+    // Runs `action` at once, or after the user confirms when a trip is active. Render EndTripDialog from `endDialog`.
+    guard: (action) => (onTripActive ? setPending({ run: action }) : action()),
+    endDialog: pending && {
+      onKeep: () => setPending(null),
+      onEnd: () => { setPending(null); pending.run(); },
+    },
     trip: trip && !landscape,
-    // Down from half peeks (On trip), up from peek restores; the sheet never dismisses under a journey.
+    // Down from half peeks (On trip), up from peek restores; a swipe-dismiss only asks, and only on a trip.
     dragProps: height
-      ? { isExpanded: !peeking, onExpand: () => setPeek(false), onCollapse: () => { if (trip) setPeek(true); }, allowDismiss: false }
+      ? { isExpanded: !peeking, onExpand: () => setPeek(false), onCollapse: () => { if (trip) setPeek(true); }, allowDismiss: onTripActive, confirmDismiss: () => setPending({ run: () => onClose?.() }) }
       : null,
     handleClick: trip && !landscape ? () => setPeek((p) => !p) : undefined,
   };

@@ -6,6 +6,9 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({})).toBe('exit');
     expect(resolveBackAction()).toBe('exit');
   });
+  it('back keeps the trip when the End your trip? dialog is open', () => {
+    expect(resolveBackAction({ endTripOpen: true, stationOpen: true })).toBe('keep-trip');
+  });
   it('closes each layer on its own', () => {
     expect(resolveBackAction({ rationaleOpen: true })).toBe('decline-rationale');
     expect(resolveBackAction({ feedbackOpen: true })).toBe('close-feedback');

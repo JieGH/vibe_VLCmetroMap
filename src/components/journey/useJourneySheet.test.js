@@ -52,4 +52,35 @@ describe('useJourneySheet', () => {
     expect(land.result.current.height).toBeNull();
     expect(land.result.current.handleClick).toBeUndefined();
   });
+
+  it('guard runs at once with no trip; on a trip it asks, Keep going does nothing, End trip runs it', () => {
+    const { result } = setup();
+    const action = vi.fn();
+    act(() => result.current.guard(action));
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(result.current.endDialog).toBeFalsy();
+    act(() => result.current.onOverlay({ view: 'detail', onTrip: true }));
+    act(() => result.current.guard(action));
+    expect(action).toHaveBeenCalledTimes(1);
+    act(() => result.current.endDialog.onKeep());
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(result.current.endDialog).toBeFalsy();
+    act(() => result.current.guard(action));
+    act(() => result.current.endDialog.onEnd());
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(result.current.endDialog).toBeFalsy();
+  });
+
+  it('swipe-dismiss asks only on a trip', () => {
+    const onClose = vi.fn();
+    const { result } = renderHook(() => useJourneySheet({ landscape: false, onClose }));
+    act(() => result.current.onOverlay({ view: 'trip', onTrip: true }));
+    expect(result.current.dragProps.allowDismiss).toBe(true);
+    act(() => result.current.dragProps.confirmDismiss());
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => result.current.endDialog.onEnd());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => result.current.onOverlay({ view: 'detail', onTrip: false }));
+    expect(result.current.dragProps.allowDismiss).toBe(false);
+  });
 });

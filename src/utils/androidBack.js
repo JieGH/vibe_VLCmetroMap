@@ -2,6 +2,7 @@
 // open layer wins, top-most first, so back peels the interface one layer at a
 // time and only leaves the app when nothing is left to close.
 export const BACK_PRIORITY = [
+  ['endTripOpen', 'keep-trip'],
   ['rationaleOpen', 'decline-rationale'],
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
