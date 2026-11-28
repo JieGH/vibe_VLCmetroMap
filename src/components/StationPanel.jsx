@@ -140,6 +140,7 @@ const StationPanel = ({
   const landscape = useIsLandscape();
   const [activeTab, setActiveTab] = useState('split');
   const [isExpanded, setIsExpanded] = useState(false);
+  const wasExpanded = useRef(false); // size before Timetable opened
   // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.
   const [viewState, setViewState] = useState({ id: null, view: 'now' });
   // Switching Now/Timetable shows a new list: start at the top so the pill stays in view.
@@ -292,7 +293,14 @@ const StationPanel = ({
   const stationLines = focus.servedLines || [];
   const stationId = station.properties?.name;
   const view = viewState.id === stationId ? viewState.view : 'now';
-  const viewPill = <ViewPill view={view} onChange={(v) => setViewState({ id: stationId, view: v })} t={t} />;
+  // Timetable opens the panel; Now restores the previous size.
+  const changeView = (v) => {
+    if (v !== view) {
+      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+    }
+    setViewState({ id: stationId, view: v });
+  };
+  const viewPill = <ViewPill view={view} onChange={changeView} t={t} />;
   // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
   const settled = liveResult.id === stationId;
   const liveError = focus.fetchError || (settled ? liveResult.error : null);
@@ -826,7 +834,7 @@ const StationPanel = ({
                 <LiveFailureBanner
                   kind={liveFailure}
                   detail={liveError ? (liveError.startsWith('arrivals.errors.') ? t(liveError) : liveError) : null}
-                  onOpen={() => setViewState({ id: stationId, view: 'timetable' })}
+                  onOpen={() => changeView('timetable')}
                   t={t}
                 />
               )}

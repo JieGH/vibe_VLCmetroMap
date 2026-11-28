@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, formatMinutes, timetableFill,
+  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, hourToMin, stepHour, HOURS, formatMinutes, timetableFill,
 } from './stationTimetable';
 import ayoraCalendar from '../data/station-timetables/calendar.json';
 import ayoraL5 from '../data/station-timetables/L5.json';
@@ -104,16 +104,13 @@ describe('chipStart', () => {
   it('First trains starts at the first departure of the selected day', () => {
     expect(chipStart('first', { deps, dayIndex: 1, now })).toEqual({ dayIndex: 1, min: 303 });
   });
-  it('In 1 hour is today, now + 60', () => {
-    expect(chipStart('hour', { deps, dayIndex: 2, now })).toEqual({ dayIndex: 0, min: 1150 });
-  });
   it('Leave now is today, now', () => {
     expect(chipStart('now', { deps, dayIndex: 2, now })).toEqual({ dayIndex: 0, min: 1090 });
   });
-  it('Last trains starts at 23:30 when service runs past it', () => {
-    expect(chipStart('last', { deps, dayIndex: 0, now })).toEqual({ dayIndex: 0, min: 1410 });
+  it('Last trains starts at 23:00 when service runs past it', () => {
+    expect(chipStart('last', { deps, dayIndex: 0, now })).toEqual({ dayIndex: 0, min: 1380 });
   });
-  it('Last trains starts at the final 5 when service ends before 23:30', () => {
+  it('Last trains starts at the final 5 when service ends before 23:00', () => {
     const early = [300, 320, 340, 360, 380, 400, 420].map((min) => ({ min, line: '3', headsign: 'X' }));
     expect(chipStart('last', { deps: early, dayIndex: 0, now })).toEqual({ dayIndex: 0, min: 340 });
   });
@@ -190,5 +187,42 @@ describe('timetableFill (Now tab, next 2 h)', () => {
     expect(timetableFill([f3], fillCal, null, [], now)).toEqual([]);
     expect(fill([], [f3], fillCal, at(2026, 9, 6, 20, 0))).toEqual([]);
     expect(fill([], [])).toEqual([]);
+  });
+});
+
+const now = new Date(2026, 10, 28, 10, 0);
+const d = (...mins) => mins.map((min) => ({ min, line: '1' }));
+
+describe('hourToMin', () => {
+  it('maps 00-03 into the previous Service Day', () => {
+    expect(hourToMin(4)).toBe(240);
+    expect(hourToMin(23)).toBe(1380);
+    expect(hourToMin(0)).toBe(1440);
+    expect(hourToMin(3)).toBe(1620);
+  });
+  it('lists hours 04..23 then 00..03', () => {
+    expect(HOURS[0]).toBe(4);
+    expect(HOURS[19]).toBe(23);
+    expect(HOURS.slice(20)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('stepHour', () => {
+  const vis = d(300, 600, 1500);
+  it('steps within the day', () => {
+    expect(stepHour(1, { dayIndex: 0, min: 600 }, vis, d(310), null, now)).toEqual({ dayIndex: 0, min: 660 });
+    expect(stepHour(-1, { dayIndex: 0, min: 600 }, vis, d(310), null, now)).toEqual({ dayIndex: 0, min: 540 });
+  });
+  it('+1h past the last departure rolls to the next day first departure', () => {
+    expect(stepHour(1, { dayIndex: 0, min: 1500 }, vis, d(310, 400), null, now)).toEqual({ dayIndex: 1, min: 310 });
+  });
+  it('+1h with no next day is disabled', () => {
+    expect(stepHour(1, { dayIndex: 2, min: 1500 }, vis, null, d(1), now)).toBeNull();
+  });
+  it('-1h before the first departure rolls to the previous day last start', () => {
+    expect(stepHour(-1, { dayIndex: 1, min: 320 }, vis, null, d(100, 1400, 1500), now)).toEqual({ dayIndex: 0, min: 1380 });
+  });
+  it('-1h on day 0 clamps at 0', () => {
+    expect(stepHour(-1, { dayIndex: 0, min: 30 }, vis, null, null, now)).toEqual({ dayIndex: 0, min: 0 });
   });
 });

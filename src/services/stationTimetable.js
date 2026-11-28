@@ -9,7 +9,7 @@ import { normalizeAccents } from '../utils/fuzzySearch';
 export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
 export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
 export const DAYS_SHOWN = 8;
-const LAST_TRAINS_FROM_MIN = 23 * 60 + 30;
+const LAST_TRAINS_FROM_MIN = 23 * 60; // "Last" starts at 23:00, trains and buses alike
 const LAST_TRAINS_FALLBACK_COUNT = 5;
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -84,8 +84,25 @@ export const chipStart = (chip, { deps, dayIndex, now }) => {
     if (!deps.length || deps[deps.length - 1].min >= LAST_TRAINS_FROM_MIN) return { dayIndex, min: LAST_TRAINS_FROM_MIN };
     return { dayIndex, min: deps[Math.max(deps.length - LAST_TRAINS_FALLBACK_COUNT, 0)].min };
   }
-  if (chip === 'hour') return { dayIndex: 0, min: Math.min(nowMin + 60, MAX_MINUTES) };
   return { dayIndex: 0, min: nowMin };
+};
+
+export const HOURS = [...Array(20).keys()].map((i) => i + 4).concat([0, 1, 2, 3]); // Service Day order
+/** Hour on the clock -> minutes into the Service Day: 00-03 belong to the day before. */
+export const hourToMin = (h) => (h < 4 ? h + 24 : h) * 60;
+
+/** ±1h that rolls over days. `vis` = visible departures of the day; `nextVis` / `prevVis` = those of the neighbours (null = no such day). Returns a pick, or null when +1h is impossible. */
+export const stepHour = (dir, pick, vis, nextVis, prevVis, now) => {
+  const target = pick.min + dir * 60;
+  if (dir > 0) {
+    const last = vis.length ? vis[vis.length - 1].min : -1;
+    if (target <= Math.min(last, MAX_MINUTES)) return { ...pick, min: target };
+    return nextVis ? chipStart('first', { deps: nextVis, dayIndex: pick.dayIndex + 1, now }) : null;
+  }
+  if (pick.dayIndex > 0 && prevVis && target < (vis[0]?.min ?? 0)) {
+    return chipStart('last', { deps: prevVis, dayIndex: pick.dayIndex - 1, now });
+  }
+  return { ...pick, min: Math.max(0, target) };
 };
 
 export const FILL_WINDOW_MIN = 120;
