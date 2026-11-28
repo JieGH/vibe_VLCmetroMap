@@ -34,9 +34,9 @@ const project = (xy, cum, p, from) => {
 /**
  * Sub-polyline of the line shape that fits `stopCoords` ([lng, lat], board to alight), running
  * from the board stop's projection to the alight stop's projection. null when no shape has
- * every stop within 40 m in travel order.
+ * every stop within `maxOffM` (40 m) in travel order.
  */
-export const sliceBusShape = (shapes, stopCoords) => {
+export const sliceBusShape = (shapes, stopCoords, maxOffM = MAX_OFF_SHAPE_M) => {
   if (!shapes?.length || !stopCoords || stopCoords.length < 2) return null;
   const { kx, ky } = frame(stopCoords[0][1]);
   const toXy = ([lng, lat]) => [lng * kx, lat * ky];
@@ -51,7 +51,7 @@ export const sliceBusShape = (shapes, stopCoords) => {
     const hits = [];
     for (const s of stops) {
       const hit = project(xy, cum, s, from);
-      if (!hit || hit.dist > MAX_OFF_SHAPE_M) break;
+      if (!hit || hit.dist > maxOffM) break;
       hits.push(hit);
       from = hit.pos;
     }
