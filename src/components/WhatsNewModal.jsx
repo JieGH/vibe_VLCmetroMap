@@ -28,6 +28,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: t('whatsNew.itemBusTimetableTitle'), desc: t('whatsNew.itemBusTimetableDesc') },
     { title: t('whatsNew.itemTimetable1Title'), desc: t('whatsNew.itemTimetable1Desc') },
     { title: t('whatsNew.itemTimetable2Title'), desc: t('whatsNew.itemTimetable2Desc') },
     { title: t('whatsNew.itemFluidMotionTitle'), desc: t('whatsNew.itemFluidMotionDesc') },

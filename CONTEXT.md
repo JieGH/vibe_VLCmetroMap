@@ -33,7 +33,7 @@ A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never 
 _Avoid_: Timetabled arrival, planned time, static arrival
 
 **Station Timetable**:
-Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. An EMT Bus Stop has the same list, called a **Stop Timetable**.
+Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. The user can narrow it to a single Line, never to a chosen subset. An EMT Bus Stop has the same list, called a **Stop Timetable**.
 _Avoid_: Train timetable, schedule, horario, bus timetable
 
 **Service Day**:
