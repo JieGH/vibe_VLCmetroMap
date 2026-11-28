@@ -75,7 +75,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
   }, [walkLog, firstWalk, firstWalkDone]);
 
   return (
-    <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
+    <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
       <div style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
           <Live on={!arrived} />
@@ -105,8 +105,8 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
                 <StepCard status={status}>
                   <div style={rowStyle}>
                     <WalkTile />
-                    <span style={{ flex: 1 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                    {status !== 'done' && <><span style={quiet}>{rest.metres} m</span><Mins value={rest.minutes} live={status === 'current'} /></>}
+                    <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                    {status !== 'done' && <><span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m</span><Mins value={rest.minutes} live={status === 'current'} /></>}
                   </div>
                   <WalkSubRows leg={leg} />
                   {tail}
@@ -119,11 +119,15 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
-                  <div style={{ ...rowStyle, flexWrap: 'wrap' }}>
-                    <span>{t('journey.board')}</span>
-                    <Badges leg={leg} />
-                    <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.boardTowardsAt" vars={{ headsign: departure.headsign ?? leg.headsign }} param="stop" place={leg.from} /></span>
+                  <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+                      <span>{t('journey.board')}</span>
+                      <Badges leg={leg} />
+                    </span>
                     {status !== 'done' && <Countdown departure={departure} state="next" first nowMin={nowMin} theme={theme} />}
+                  </div>
+                  <div style={{ fontSize: '.84rem', fontWeight: 600, lineHeight: 1.35 }}>
+                    <PlaceText i18nKey="journey.boardTowardsAt" vars={{ headsign: departure.headsign ?? leg.headsign }} param="stop" place={leg.from} />
                   </div>
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
                   {tail}

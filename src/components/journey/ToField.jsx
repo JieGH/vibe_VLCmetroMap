@@ -54,7 +54,7 @@ export default function ToField({ destination, onPick }) {
   ];
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape') { setQuery(null); e.currentTarget.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); setQuery(null); e.currentTarget.blur(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setHl((h) => Math.min(h + 1, rows.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(h - 1, 0)); }
     else if (e.key === 'Enter' && rows[hl]) pick(rows[hl].place);
@@ -72,13 +72,13 @@ export default function ToField({ destination, onPick }) {
         onChange={(e) => { setQuery(e.target.value); setHl(-1); }}
         onBlur={() => setQuery(null)}
         onKeyDown={onKeyDown}
-        style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 10, border: '1px solid var(--border-color)', background: CARD_BG, color: 'var(--text-primary)', font: 'inherit', fontWeight: 700, fontSize: '.85rem' }}
+        style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 10, border: `1px solid ${query !== null ? 'var(--accent-ui)' : 'var(--border-color)'}`, outline: 'none', background: CARD_BG, color: 'var(--text-primary)', font: 'inherit', fontWeight: 700, fontSize: '.85rem' }}
       />
       {query !== null && rows.length + (wantsAddr ? 1 : 0) > 0 && (
         <div role="listbox" onMouseDown={(e) => e.preventDefault()} style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 5, background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', borderRadius: 10, padding: '4px 0', maxHeight: 280, overflowY: 'auto', boxShadow: '0 4px 14px rgba(0,0,0,.3)' }}>
           {rows.map((r, i) => (
             <ResultOption key={r.key} idx={i} highlighted={hl === i} onPick={() => pick(r.place)} onHover={setHl}>
-              {r.mark}
+              <span style={{ width: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{r.mark}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={title}>{r.place.name}</div>
                 {r.sub && <div style={sub}>{r.sub}</div>}

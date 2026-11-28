@@ -69,10 +69,11 @@ describe('To field', () => {
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
   });
 
-  it('closes on Escape', () => {
+  it('closes on Escape without dismissing the parent sheet', () => {
     setup();
     type('Colón');
-    fireEvent.keyDown(screen.getByTestId('to-field'), { key: 'Escape' });
+    const notCancelled = fireEvent.keyDown(screen.getByTestId('to-field'), { key: 'Escape' });
+    expect(notCancelled).toBe(false);
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

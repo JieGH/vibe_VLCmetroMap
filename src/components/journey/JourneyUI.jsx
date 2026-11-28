@@ -75,7 +75,7 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
         );
         const key = `${d.atMin}-${d.line ?? ''}`;
         return onChoose && state !== 'missed' ? (
-          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
+          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
         ) : (
           <div key={key} data-testid="ride-departure" style={style}>{content}</div>
         );
@@ -88,7 +88,7 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
   const { t } = useTranslation();
   const last = journey.legs.length - 1;
   return (
-    <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ alignSelf: 'flex-end' }}>
         <button
           type="button"
@@ -121,8 +121,8 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
               <>
                 <div style={rowStyle}>
                   <WalkTile />
-                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                  <span style={quiet}>{leg.minutes} {t('common.min')}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.minutes} {t('common.min')}</span>
                 </div>
                 <WalkSubRows leg={leg} />
               </>
@@ -131,7 +131,7 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
                 <div style={rowStyle}>
                   <Badges leg={leg} />
                   <span style={{ flex: 1, minWidth: 0 }}>{leg.lines.join(', ')} – {leg.headsign}</span>
-                  <span style={quiet}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
               </>
