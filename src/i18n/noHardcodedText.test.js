@@ -18,7 +18,7 @@ const ALLOWED_WORDS = new Set([
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(dir, e.name);
   if (e.isDirectory()) return e.name === 'translations' ? [] : walk(p);
-  return /\.jsx$/.test(e.name) && !/\.test\./.test(e.name) && !/^Proto165/.test(e.name) ? [p] : [];
+  return /\.jsx$/.test(e.name) && !/\.test\./.test(e.name) ? [p] : [];
 });
 
 const stripComments = (code) => code

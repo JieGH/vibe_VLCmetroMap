@@ -1,0 +1,87 @@
+// Station Timetable logic (#165): pure functions over the generated GTFS data in
+// src/data/station-timetables/ (format: scripts/build_station_timetables.cjs).
+//
+// Times are minutes since the start of a Service Day, so 24:xx is >= 1440. A train
+// at 01:30 belongs to the previous calendar day's Service Day.
+
+export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
+export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
+export const DAYS_SHOWN = 8;
+const LAST_TRAINS_FROM_MIN = 23 * 60 + 30;
+const LAST_TRAINS_FALLBACK_COUNT = 5;
+
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+
+/** The Service Day a moment belongs to, and minutes elapsed since its midnight. */
+export const serviceDayOf = (date) => {
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  if (minutes >= SERVICE_DAY_START_MIN) return { key: keyOf(date), minutes };
+  const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return { key: keyOf(prev), minutes: minutes + 1440 };
+};
+
+const dateOfKey = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
+
+/** Today's Service Day plus the next seven, never past the feed's last day. */
+export const listDays = (calendar, now) => {
+  const base = dateOfKey(serviceDayOf(now).key);
+  const days = [];
+  for (let i = 0; i < DAYS_SHOWN; i += 1) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    const key = keyOf(d);
+    if (key > calendar.feedEnd) break;
+    days.push({ key, date: d });
+  }
+  return days;
+};
+
+export const isExpired = (calendar, now) => serviceDayOf(now).key > calendar.feedEnd;
+
+/**
+ * The GTFS stop_id for a Station panel's properties. A stop_id is trusted only when
+ * the feed names that stop the same as the Station; otherwise the feed is searched
+ * by name. Never assumes the two id spaces in this repo agree.
+ */
+export const resolveStopId = (calendar, props) => {
+  const id = props?.stop_id != null ? String(props.stop_id) : null;
+  if (id && calendar.stops[id] === props.name) return id;
+  const hit = Object.entries(calendar.stops).find(([, name]) => name === props?.name);
+  return hit ? hit[0] : null;
+};
+
+/** Every Scheduled Departure at a stop on a Service Day, across lines, sorted by time. */
+export const departuresFor = (lines, calendar, stopId, dayKey) => {
+  const services = calendar.dates[dayKey] || [];
+  const out = [];
+  for (const { line, patterns, starts } of lines) {
+    patterns.forEach((p, idx) => {
+      const stops = p.s.split(' ');
+      const at = stops.indexOf(String(stopId));
+      if (at < 0 || at === stops.length - 1) return; // not served, or the train terminates here
+      const offset = Number(p.o.split(' ')[at]);
+      for (const sid of services) {
+        let t = 0;
+        for (const delta of starts[sid]?.[idx] || []) {
+          t += delta;
+          out.push({ min: t + offset, line, headsign: p.h });
+        }
+      }
+    });
+  }
+  return out.sort((a, b) => a.min - b.min);
+};
+
+export const formatMinutes = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
+
+/** Where a chip puts the list: { dayIndex, min }. `deps` belong to the selected day. */
+export const chipStart = (chip, { deps, dayIndex, now }) => {
+  const nowMin = serviceDayOf(now).minutes;
+  if (chip === 'first') return { dayIndex, min: deps[0]?.min ?? 0 };
+  if (chip === 'last') {
+    if (!deps.length || deps[deps.length - 1].min >= LAST_TRAINS_FROM_MIN) return { dayIndex, min: LAST_TRAINS_FROM_MIN };
+    return { dayIndex, min: deps[Math.max(deps.length - LAST_TRAINS_FALLBACK_COUNT, 0)].min };
+  }
+  if (chip === 'hour') return { dayIndex: 0, min: Math.min(nowMin + 60, MAX_MINUTES) };
+  return { dayIndex: 0, min: nowMin };
+};
