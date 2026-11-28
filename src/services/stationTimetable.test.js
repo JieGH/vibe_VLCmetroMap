@@ -5,6 +5,8 @@ import {
 import ayoraCalendar from '../data/station-timetables/calendar.json';
 import ayoraL5 from '../data/station-timetables/L5.json';
 import ayoraL7 from '../data/station-timetables/L7.json';
+import feedL3 from '../data/station-timetables/L3.json';
+import feedL9 from '../data/station-timetables/L9.json';
 
 // Local-time dates: the Service Day follows the rider's wall clock.
 const at = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi);
@@ -75,7 +77,7 @@ describe('resolveStopId', () => {
 describe('departuresFor', () => {
   const deps = departuresFor([l3, l5], calendar, '2', '20260905');
   it('merges lines and sorts by time, with 24:xx past midnight', () => {
-    expect(deps).toEqual([
+    expect(deps).toMatchObject([
       { min: 303, line: '3', headsign: 'Colón' },
       { min: 363, line: '3', headsign: 'Colón' },
       { min: 1404, line: '5', headsign: 'Aragó' },
@@ -137,6 +139,27 @@ describe('lastDepartures', () => {
     const deps = [...mk('3', 'Alboraia', [300, 310]), ...mk('3', 'Aeroport', [320, 1400, 1450])].sort((x, y) => x.min - y.min);
     expect(lastDepartures(deps).map((d) => d.min)).toEqual([1400, 1450]);
   });
+  it('leaves out a line whose trips here end hours before the line does (L5 morning trips via Machado)', () => {
+    const deps = [
+      { min: 400, line: '5', headsign: 'Alameda', start: 380, lineLast: 1420 },
+      { min: 480, line: '5', headsign: 'Alameda', start: 460, lineLast: 1420 },
+      { min: 1500, line: '3', headsign: 'Aeroport', start: 1480, lineLast: 1500 },
+    ];
+    expect(lastDepartures(deps).map((d) => d.line)).toEqual(['3']);
+  });
+  it('keeps such a line when it is the only one (line filter)', () => {
+    expect(lastDepartures([{ min: 480, line: '5', headsign: 'A', start: 460, lineLast: 1420 }])).toHaveLength(1);
+  });
+  it('splits a line by direction (next stop)', () => {
+    const deps = [
+      { min: 1400, line: '3', headsign: 'Aeroport', next: '65' }, { min: 1450, line: '3', headsign: 'Aeroport', next: '65' },
+      { min: 1500, line: '3', headsign: 'Rafelbunyol', next: '67' }, { min: 1550, line: '3', headsign: 'Rafelbunyol', next: '67' },
+    ];
+    expect(lastDepartures(deps)).toHaveLength(4);
+  });
+  it('drops a second-last trip hours before the last one (lone L8 morning trip at Canyamelar)', () => {
+    expect(lastDepartures(mk('8', 'X', [455, 1329])).map((d) => d.min)).toEqual([1329]);
+  });
   it('keeps a group with one departure', () => {
     expect(lastDepartures(mk('3', 'A', [100]))).toHaveLength(1);
   });
@@ -145,19 +168,28 @@ describe('lastDepartures', () => {
   });
 });
 
+describe('generated data: Last at Machado (stop_id 66)', () => {
+  it('lands after midnight on a Saturday, not on the morning L5/L7 trips', () => {
+    const deps = departuresFor([ayoraL5, ayoraL7, feedL3, feedL9], ayoraCalendar, '66', '20261128');
+    const last = lastDepartures(deps);
+    expect(last[0].min).toBeGreaterThan(1440);
+    expect(new Set(last.map((d) => d.line))).toEqual(new Set(['3', '9']));
+  });
+});
+
 describe('generated data for Ayora (stop_id 122)', () => {
   it('resolves by id and name against the feed', () => {
     expect(resolveStopId(ayoraCalendar, { stop_id: '122', name: 'Ayora' })).toBe('122');
   });
-  it('lists the 212 departures GTFS gives lines 5 and 7 on 2026-09-05', () => {
-    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20260905');
-    expect(deps).toHaveLength(212);
+  it('lists the 216 departures GTFS gives lines 5 and 7 on Sat 2026-12-05', () => {
+    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20261205');
+    expect(deps).toHaveLength(216);
     expect(formatMinutes(deps[0].min)).toBe('05:36');
     expect(formatMinutes(deps[deps.length - 1].min)).toBe('02:21');
     expect(deps.map((d) => d.min)).toEqual([...deps.map((d) => d.min)].sort((a, b) => a - b));
   });
   it('ends on the feed end date', () => {
-    expect(ayoraCalendar.feedEnd).toBe('20261227');
+    expect(ayoraCalendar.feedEnd).toBe('20270627');
   });
 });
 
@@ -172,7 +204,7 @@ describe('timetableFill (Now tab, next 2 h)', () => {
 
   it('gives every scheduled time from now to now + 120 min when nothing is live (window end inclusive)', () => {
     const rows = fill([]);
-    expect(rows[0]).toEqual({ min: 600, line: '3', headsign: 'Colón' });
+    expect(rows[0]).toMatchObject({ min: 600, line: '3', headsign: 'Colón' });
     expect(mins(rows)).toEqual(Array.from({ length: 13 }, (_, i) => 600 + i * 10));
   });
 

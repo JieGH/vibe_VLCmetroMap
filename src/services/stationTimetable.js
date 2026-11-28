@@ -55,6 +55,8 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
   const services = calendar.dates[dayKey] || [];
   const out = [];
   for (const { line, patterns, starts } of lines) {
+    // Latest trip start of the line anywhere on this day, for lastDepartures.
+    const lineLast = Math.max(...patterns.flatMap((_, idx) => services.map((sid) => (starts[sid]?.[idx] || []).reduce((a, b) => a + b, 0))));
     patterns.forEach((p, idx) => {
       const stops = p.s.split(' ');
       const at = stops.indexOf(String(stopId));
@@ -64,7 +66,7 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
         let t = 0;
         for (const delta of starts[sid]?.[idx] || []) {
           t += delta;
-          out.push({ min: t + offset, line, headsign: p.h });
+          out.push({ min: t + offset, line, headsign: p.h, start: t, lineLast, next: stops[at + 1] });
         }
       }
     });
@@ -74,14 +76,25 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
 
 export const formatMinutes = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
 
-/** The last `perGroup` departures of each line, sorted by time. `deps` must be in time order. */
+export const LINE_END_SLACK_MIN = 120;
+
+/**
+ * The last `perGroup` departures of each line and direction, sorted by time. `deps` must be in time order.
+ * A line whose trips here stop long before the line itself stops (`lineLast`, e.g. L5's few
+ * morning trips via Machado) is left out, unless every line would be.
+ */
 export const lastDepartures = (deps, perGroup = 2) => {
   const groups = new Map();
   deps.forEach((d) => {
-    // Per line, not per headsign: short-run headsigns (morning-only trips) would pull Last back to 05:00.
-    groups.set(d.line, [...(groups.get(d.line) || []), d]);
+    // Per line + direction (next stop), not per headsign: short-run headsigns (morning-only trips) would pull Last back to 05:00.
+    const k = d.next === undefined ? d.line : `${d.line}|${d.next}`;
+    groups.set(k, [...(groups.get(k) || []), d]);
   });
-  return [...groups.values()].flatMap((g) => g.slice(-perGroup)).sort((a, b) => a.min - b.min);
+  const all = [...groups.values()];
+  const ending = all.filter((g) => !(g.at(-1).start < g.at(-1).lineLast - LINE_END_SLACK_MIN));
+  return (ending.length ? ending : all)
+    .flatMap((g) => g.slice(-perGroup).filter((d) => d.min >= g.at(-1).min - LINE_END_SLACK_MIN)) // a lone morning trip is no "last train"
+    .sort((a, b) => a.min - b.min);
 };
 
 /** Row index a pick scrolls to (-1 = past the end, so the bottom). */
