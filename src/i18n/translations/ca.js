@@ -11,7 +11,6 @@ export default {
     bus: 'Bus',
     trains: 'Trens',
     station: 'estació',
-    addresses: 'Adreces',
     stations: 'estacions',
     close: 'Tanca',
     accessible: 'Accessible',
@@ -104,6 +103,7 @@ export default {
     },
   },
   searchBar: {
+    addresses: 'Adreces',
     placeholder: 'Busca una estació o línia...',
     ariaLabel: 'Busca estacions i línies',
     clearTitle: 'Esborra la cerca',
@@ -240,6 +240,7 @@ export default {
     clearAll: 'Lleva el filtre de línies',
   },
   feedback: {
+    give: 'Envia comentaris',
     buttonTitle: 'Comentaris i suport',
     bubbleText: 'Comentaris',
     title: 'Comentaris i suport',

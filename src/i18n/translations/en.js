@@ -15,7 +15,6 @@ export default {
     bus: 'Bus',
     trains: 'Trains',
     station: 'station',
-    addresses: 'Addresses',
     stations: 'stations',
     close: 'Close',
     accessible: 'Accessible',
@@ -108,6 +107,7 @@ export default {
     },
   },
   searchBar: {
+    addresses: 'Addresses',
     placeholder: 'Search for a station or line...',
     ariaLabel: 'Search stations and lines',
     clearTitle: 'Clear search',
@@ -244,6 +244,7 @@ export default {
     clearAll: 'Clear line filter',
   },
   feedback: {
+    give: 'Give feedback',
     buttonTitle: 'Feedback & Support',
     bubbleText: 'Feedback',
     title: 'Feedback & Support',

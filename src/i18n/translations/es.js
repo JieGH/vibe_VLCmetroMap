@@ -11,7 +11,6 @@ export default {
     bus: 'Bus',
     trains: 'Trenes',
     station: 'estación',
-    addresses: 'Direcciones',
     stations: 'estaciones',
     close: 'Cerrar',
     accessible: 'Accesible',
@@ -104,6 +103,7 @@ export default {
     },
   },
   searchBar: {
+    addresses: 'Direcciones',
     placeholder: 'Busca una estación o línea...',
     ariaLabel: 'Buscar estaciones y líneas',
     clearTitle: 'Borrar búsqueda',
@@ -240,6 +240,7 @@ export default {
     clearAll: 'Quitar el filtro de líneas',
   },
   feedback: {
+    give: 'Enviar comentarios',
     buttonTitle: 'Comentarios y soporte',
     bubbleText: 'Comentarios',
     title: 'Comentarios y soporte',

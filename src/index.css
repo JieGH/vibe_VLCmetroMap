@@ -596,6 +596,34 @@ textarea {
   transform: scale(0.96);
 }
 
+/* "Give feedback" sits under the app logo, out of the row so the logo and search keep their places. */
+.feedback-chip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 15px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (min-width: 769px) {
+  /* The open sidebar has its own feedback entry, and the logo hides with it. */
+  .top-bar-container.sidebar-open .feedback-chip { display: none; }
+}
+
 .search-toggle-btn.active {
   background: var(--bg-hover);
   border-color: var(--accent);

@@ -38,7 +38,7 @@ import trainPositionEngine from './services/trainPositionEngine';
 import { getWindowScreenPreset, getInitialSidebarOpen, getPresetFontSize } from './utils/screenPreset';
 import { getStoredFontSize, setStoredFontSize, applyFontSize } from './utils/fontSize';
 import { useTranslation } from './i18n';
-import { Search, X } from 'lucide-react';
+import { MessageSquare, Search, X } from 'lucide-react';
 import AppBadge from './components/AppBadge';
 import setupInputScrollDragPrevention from './utils/preventInputScrollDrag';
 import { isChunkLoadError, reloadOnceForNewBuild, setupChunkErrorRecovery } from './utils/chunkReload';
@@ -863,6 +863,15 @@ function App() {
           aria-expanded={isSearchOpen}
         >
           <Search size={22} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsFeedbackOpen(true)}
+          className="feedback-chip glass-panel"
+          data-testid="feedback-chip"
+        >
+          <MessageSquare size={14} aria-hidden="true" />
+          {t('feedback.give')}
         </button>
       </div>
 
