@@ -79,18 +79,21 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
 
   return (
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
-      <div style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <button type="button" onClick={onBack} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {/* Back sits outside the card, as on Journey detail */}
+        <button type="button" onClick={onBack} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
           <ChevronLeft size={18} />
         </button>
-        <span style={{ flex: 1, display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
-          <Live on={!arrived} />
-          {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
-          {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
-        </span>
-        <button type="button" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
-          <X size={18} />
-        </button>
+        <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span style={{ flex: 1, display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
+            <Live on={!arrived} />
+            {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
+            {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
+          </span>
+          <button type="button" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+            <X size={18} />
+          </button>
+        </div>
       </div>
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
         <div style={{ position: 'absolute', left: 24, top: 0, bottom: 0, width: 2, background: 'var(--border-color)' }} />
