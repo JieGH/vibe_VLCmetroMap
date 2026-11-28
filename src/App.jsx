@@ -50,6 +50,7 @@ import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
 import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
+import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { getRealBusLines } from './data/emtData';
 import './index.css';
@@ -703,6 +704,14 @@ function App() {
     if (action === 'close-bus-stop') { setSelectedBusStop(null); restoreReturnContext(); }
     else if (!restoreReturnContext()) setSelectedStation(null);
   };
+  // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
+  const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
+  const onTrip = Boolean(journeyOverlay?.onTrip);
+  const guarded = (source, fn) => (...args) =>
+    guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
+  // The centre pin republishes its own position; that is not a tap.
+  const mapSelectStation = (station, options, ctx) =>
+    options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
   const runBackCloseRef = useRef(runBackClose);
   runBackCloseRef.current = runBackClose;
   useEffect(() => {
@@ -801,7 +810,7 @@ function App() {
         <MapView
           theme={theme}
           selectedStation={selectedStation}
-          onSelectStation={handleSelectStation}
+          onSelectStation={mapSelectStation}
           activeLineFilter={activeLineFilter}
           hoverLine={hoverLine}
           userLocation={userLocation}
@@ -814,7 +823,7 @@ function App() {
           journeyOverlay={journeyOverlay}
           journeyRecenter={journeyRecenter}
           selectedBusStop={selectedBusStop}
-          onSelectBusStop={handleSelectBusStop}
+          onSelectBusStop={guarded('map', handleSelectBusStop)}
         />
       </Suspense>
 
@@ -867,12 +876,12 @@ function App() {
           >
             <SearchBar
               autoFocus
-              onSelectStation={handleSelectStation}
+              onSelectStation={guarded('ui', handleSelectStation)}
               onSelectLine={handleSelectLine}
               activeLineFilter={activeLineFilter}
               selectedStation={selectedStation}
-              onSelectBusLine={handleSelectBusLine}
-              onSelectBusStop={handleSelectBusStop}
+              onSelectBusLine={guarded('ui', handleSelectBusLine)}
+              onSelectBusStop={guarded('ui', handleSelectBusStop)}
               onClose={() => setIsSearchOpen(false)}
             />
             <button
@@ -1047,6 +1056,12 @@ function App() {
       />
 
       {/* What's New Popout Modal */}
+      {pickAsk && (
+        <EndTripDialog
+          onKeep={() => setPickAsk(null)}
+          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); run(); }}
+        />
+      )}
       {backCloseAsk && (
         <EndTripDialog
           onKeep={() => setBackCloseAsk(null)}
