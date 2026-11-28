@@ -67,18 +67,36 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
 export const resolveLegShape = async (leg, { from } = {}) => {
   if (leg.type === 'walk') return Promise.resolve(routeWalk(from ?? leg.from.coordinates, leg.to.coordinates)).catch(() => null);
   const planned = plannedDeparture(leg)?.line;
-  try {
-    if (leg.mode !== 'bus') {
-      await loadLine4Osm();
-      return sliceMetroTrack(planned ?? leg.lines[0], legCoords(leg));
-    }
-  } catch { return null; } // no shape: the caller falls back
   // Every line of a leg serves the same stops: the planned one first, then the rest.
-  for (const line of new Set([planned, ...leg.lines].filter(Boolean).map(String))) {
+  const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
+  if (leg.mode !== 'bus') {
+    try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ }
+    return metroShape(lines, legCoords(leg));
+  }
+  for (const line of lines) {
     try {
       const slice = sliceBusShape(await loadBusShapes(line), legCoords(leg));
       if (slice) return slice;
     } catch { /* try the next line */ }
   }
   return null;
+};
+
+const sliceAny = (lines, coords) => lines.reduce((hit, line) => hit ?? sliceMetroTrack(line, coords), null);
+
+/**
+ * The whole Ride Leg on one Line's track; else station by station, so only a section with no track (an
+ * Off-Track Station, ADR-0002) is drawn straight and the rest still follows the rails. null when no section fits.
+ */
+const metroShape = (lines, coords) => {
+  const whole = sliceAny(lines, coords);
+  if (whole) return whole;
+  let onTrack = false;
+  const out = [coords[0]];
+  for (let i = 1; i < coords.length; i++) {
+    const seg = sliceAny(lines, [coords[i - 1], coords[i]]);
+    onTrack ||= Boolean(seg);
+    out.push(...(seg ? seg.slice(1) : [coords[i]]));
+  }
+  return onTrack ? out : null;
 };

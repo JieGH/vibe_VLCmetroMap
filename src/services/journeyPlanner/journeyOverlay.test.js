@@ -123,6 +123,21 @@ describe('resolveLegShape', () => {
     expect(loadLine4Osm).toHaveBeenCalled();
     expect(sliceMetroTrack).toHaveBeenCalledWith('7', legCoords(metroJ.legs[1]));
   });
+  it('tries the leg other Metro Lines when the planned one does not fit', async () => {
+    const leg = { ...metroJ.legs[1], lines: ['7', '5'] };
+    sliceMetroTrack.mockImplementation((line) => (line === '5' ? [[2, 2]] : null));
+    expect(await resolveLegShape(leg)).toEqual([[2, 2]]);
+  });
+  it('falls back station by station: only the section with no track is straight', async () => {
+    const leg = { ...metroJ.legs[1], stopIds: ['122', '121', '120'] }; // Ayora, Amistat, Aragó
+    const [a, b, c] = legCoords(leg);
+    const bend = [(a[0] + b[0]) / 2, a[1] + 0.001];
+    // Only Ayora -> Amistat has track; the whole leg and Amistat -> Aragó do not.
+    sliceMetroTrack.mockImplementation((_, pts) => (pts.length === 2 && pts[0] === a ? [a, bend, b] : null));
+    expect(await resolveLegShape(leg)).toEqual([a, bend, b, c]);
+    sliceMetroTrack.mockReturnValue(null);
+    expect(await resolveLegShape(leg)).toBeNull();
+  });
   it('tries the planned bus line, then the leg other lines, else null', async () => {
     const leg = { ...busJ.legs[1], lines: ['32', '40'] };
     loadBusShapes.mockImplementation(async (l) => ({ l }));
