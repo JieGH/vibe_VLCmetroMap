@@ -7,6 +7,10 @@
 // renumbered "0", "1", ... to keep `dates` small. The calendar is calendar.txt weekday
 // flags between start_date and end_date, then calendar_dates.txt (1 = add, 2 = remove).
 //
+// Headsigns are renamed to the destination EMT's live SAE feed shows (e.g. "P. Ajuntament"),
+// from scripts/emt-live-destinations.json ({ line: { gtfsHeadsign: liveName } }), sampled from
+// SAE. A headsign missing there keeps its GTFS name and is listed in the build output.
+//
 // Usage: node scripts/build_stop_timetables.cjs [gtfsDir]
 
 const fs = require('fs');
@@ -94,13 +98,20 @@ const main = () => {
     (runs[st.trip_id] ||= []).push({ seq: Number(st.stop_sequence), stop: st.stop_id, min: toMinutes(st.departure_time) });
   }
 
+  const liveNames = JSON.parse(fs.readFileSync(path.join(__dirname, 'emt-live-destinations.json'), 'utf8'));
+  const unmapped = new Set();
+  const liveName = (line, h) => {
+    const name = liveNames[line]?.[h];
+    if (name === undefined) unmapped.add(`L${line} "${h}"`);
+    return name ?? h;
+  };
   const lines = {};
   for (const [tripId, run] of Object.entries(runs)) {
     const trip = trips[tripId];
     if (!trip || !serviceIds.has(trip.service_id)) continue; // trip never runs inside the feed range
     run.sort((a, b) => a.seq - b.seq);
     const start = run[0].min;
-    const pattern = { h: trip.trip_headsign, s: run.map(r => r.stop).join(' '), o: run.map(r => r.min - start).join(' ') };
+    const pattern = { h: liveName(lineOfRoute[trip.route_id], trip.trip_headsign), s: run.map(r => r.stop).join(' '), o: run.map(r => r.min - start).join(' ') };
     const line = (lines[lineOfRoute[trip.route_id]] ||= { patterns: [], index: new Map(), starts: {} });
     const key = JSON.stringify(pattern);
     if (!line.index.has(key)) { line.index.set(key, line.patterns.length); line.patterns.push(pattern); }
@@ -123,6 +134,7 @@ const main = () => {
   }
   let total = 0;
   for (const f of fs.readdirSync(outDir).sort()) total += fs.statSync(path.join(outDir, f)).size;
+  if (unmapped.size) console.log(`Headsigns with no live name (kept as in GTFS; add them to emt-live-destinations.json): ${[...unmapped].join(', ')}`);
   console.log(`Wrote ${outDir}: ${fs.readdirSync(outDir).length} files, ${total} bytes (feed ${path.basename(gtfsDir)}, ends ${feedEnd})`);
 };
 

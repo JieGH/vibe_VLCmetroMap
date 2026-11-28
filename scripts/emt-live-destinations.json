@@ -1,0 +1,180 @@
+{
+  "4": {
+    "Plaça de l'Ajuntament - Ateneu": "P.Ajuntament",
+    "Natzaret": "Natzaret"
+  },
+  "6": {
+    "Bulevard Sud (imparell) - Hospital La Fe": "Hosp. La Fe",
+    "Torrefiel": "Torrefiel"
+  },
+  "7": {
+    "Mercat Central - Beata": "Mercat Central",
+    "Fonteta de Sant Lluís": "Fta. S.Lluis"
+  },
+  "8": {
+    "Porta de la Mar - Glorieta": "Pta.de la Mar",
+    "Gonzalo Tejero Langarita - Vicente Chuliá Campos": "Turianova"
+  },
+  "9": {
+    "Sant Pau - Estació del Nord": "Est.del Nord",
+    "Forn d'Alcedo": "Forn d'Alcedo"
+  },
+  "10": {
+    "Benimaclet - Lliri Blau": "Benimaclet",
+    "Sant Marcel·lí": "Sant Marcel.li"
+  },
+  "11": {
+    "Patraix": "Patraix",
+    "Els Orriols - Metro Sant Miquel dels Reis": "Els Orriols"
+  },
+  "12": {
+    "Plaça d'Amèrica - Pont d'Aragó": "Pl. America",
+    "Ciutat de l'Artista Faller": "C.Art.Faller"
+  },
+  "13": {
+    "Porta de la Mar - Navarro Reverter (parell)": "Pta.de la Mar",
+    "Fonteta de Sant Lluís": "Fta. S.Lluís"
+  },
+  "14": {
+    "Marqués de Sotelo - Plaça de l'Ajuntament": "Est.del Nord",
+    "Castellar - l'Oliveral - Doctor Ruiz i Comes": "Castellar"
+  },
+  "16": {
+    "Poeta Querol - Teatre Principal": "Poeta Querol",
+    "Vinalesa - Plaça d'Ausiàs March": "Vinalesa"
+  },
+  "18": {
+    "Hospital Doctor Peset - Primer de Maig": "Hosp. Dr.Peset",
+    "Universitats - Facultat de Magisteri": "Universitats"
+  },
+  "19": {
+    "Periodista Azzati - Plaça de l'Ajuntament": "Est.del Nord",
+    "La Malva-rosa - Cavite": "La Malva-rosa"
+  },
+  "23": {
+    "Porta de la Mar - Navarro Reverter (imparell)": "Pta.de la Mar",
+    "Forn d'Alcedo": "Forn d'Alcedo"
+  },
+  "24": {
+    "Porta de la Mar - General Palanca": "Pta.de la Mar",
+    "El Palmar": "El Palmar",
+    "Vicent Baldoví - Pintor Martí Girbés": "El Palmar",
+    "": "El Palmar"
+  },
+  "25": {
+    "Porta de la Mar - General Palanca": "Pta.de la Mar",
+    "El Perelló": "El Perelló"
+  },
+  "26": {
+    "Poeta Querol - Teatre Principal": "Poeta Querol",
+    "Moncada - Alfara": "Moncada"
+  },
+  "27": {
+    "Avinguda de l'Oest - Hospital": "Mercat Central",
+    "La Torre": "La Torre"
+  },
+  "28": {
+    "Xàtiva - Institut Lluís Vives": "Est.del Nord",
+    "Ciutat de l'Artista Faller": "C.Art.Faller"
+  },
+  "30": {
+    "Hospital Clínic - Facultat Medicina": "Hosp. Clinic",
+    "Natzaret": "Natzaret"
+  },
+  "31": {
+    "Estació Joaquín Sorolla": "Est.J.Sorolla",
+    "La Patacona - Institut": "La Patacona"
+  },
+  "32": {
+    "Plaça de l'Ajuntament - Ateneu": "P. Ajuntament",
+    "Passeig Marítim - Mendizábal": "Pass.Marítim"
+  },
+  "35": {
+    "Marqués de Sotelo - Plaça de l'Ajuntament": "Est.del Nord",
+    "Pere II el Cerimoniós - Luis Merelo y Mas": "C.Arts i Cièn"
+  },
+  "40": {
+    "Estació del Nord - Marqués de Sotelo": "Est.del Nord",
+    "Universitats - Facultat de Ciències Socials": "Universitats"
+  },
+  "59": {
+    "Estació del Nord - Sant Agustí": "Est.del Nord",
+    "Ignacio Hernández Hervas - Ruíz": "Sociòpolis"
+  },
+  "60": {
+    "Sant Agustí": "Est.del Nord",
+    "Torrefiel": "Torrefiel"
+  },
+  "62": {
+    "Avinguda de l'Oest - Roger de Flor": "Est.del Nord",
+    "Terramelar": "Benimàmet"
+  },
+  "64": {
+    "Bulevard Sud (imparell) - Hospital La Fe": "Hosp. La Fe",
+    "Benicalap - Joan XXIII": "Benicalap"
+  },
+  "67": {
+    "Bailén - Estació del Nord": "Est.del Nord",
+    "Nou Campanar - Hospital Arnau de Vilanova": "Campanar"
+  },
+  "70": {
+    "La Fontsanta": "La Fontsanta",
+    "Alboraia": "Alboraia"
+  },
+  "71": {
+    "Universitats - Facultat de Ciències Socials": "Universitats",
+    "La Llum": "La Llum"
+  },
+  "72": {
+    "Xàtiva - Institut Lluís Vives": "Est.del Nord",
+    "Sant Isidre": "Sant Isidre"
+  },
+  "73": {
+    "Sant Pau - Estació del Nord": "Est.del Nord",
+    "Sant Isidre": "Sant Isidre"
+  },
+  "81": {
+    "Estació del Nord - Marqués de Sotelo": "Est.del Nord",
+    "Blasco Ibáñez - Serradora": "Blasco Ibáñez"
+  },
+  "92": {
+    "La Malva-rosa - Gran Canària": "La Malva-rosa",
+    "Campanar - Monestir de Poblet": "Campanar"
+  },
+  "93": {
+    "Passeig Marítim - Hospital Malva-rosa": "Pass. Marítim",
+    "Avinguda del Cid": "Av. Cid"
+  },
+  "94": {
+    "França - Camí Fondo del Grao": "Av. França",
+    "Campanar - General Avilés (illeta)": "Campanar"
+  },
+  "95": {
+    "Tres Creus (imparell) - Hospital General": "Tres Creus",
+    "La Marina - Metro Neptú": "La Marina"
+  },
+  "98": {
+    "Cid - Pere Maria Orts": "Av. Cid",
+    "Passeig Marítim - Hospital Malva-rosa": "Pass. Marítim"
+  },
+  "99": {
+    "Mendizábal - Doctor Álvaro López": "La Malva-rosa",
+    "Palau de Congressos": "P. Congressos"
+  },
+  "C1": {
+    "Xàtiva - Institut Lluís Vives": "Cntr.Històric",
+    "Blanqueria - Pare d'Òrfens": "Cntr.Històric"
+  },
+  "C2": {
+    "Estació d'autobusos": "Est. Autobusos",
+    "Estadi de Mestalla (front)": "Av. Aragó",
+    "Plaça d'Espanya - Ermita": "Pl. Espanya",
+    "Blasco Ibáñez - Facultat de Geografia": "Blasco Ibáñez"
+  },
+  "C3": {
+    "Conselleria d'Educació": "Campanar",
+    "Eduard Boscà - Balears": "Ed. Bosca",
+    "Avinguda Campanar - Centre de Salut": "Campanar",
+    "Cardenal Benlloch (imparell) - Port": "C. Benlloch"
+  }
+}

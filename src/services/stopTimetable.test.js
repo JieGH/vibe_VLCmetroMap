@@ -41,3 +41,10 @@ describe('bus stop departures (#166)', () => {
     expect(rows.map((r) => r.min)).toEqual([620]); // 605 is before live 610 + 2 min
   });
 });
+
+describe('generated EMT data uses live SAE destination names', () => {
+  it('L32 shows "P. Ajuntament" / "Pass.Marítim", not the GTFS headsigns', async () => {
+    const { default: l32 } = await import('../data/stop-timetables/L32.json');
+    expect(new Set(l32.patterns.map((p) => p.h))).toEqual(new Set(['P. Ajuntament', 'Pass.Marítim']));
+  });
+});
