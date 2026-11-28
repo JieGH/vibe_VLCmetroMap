@@ -9,8 +9,6 @@ import { normalizeAccents } from '../utils/fuzzySearch';
 export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
 export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
 export const DAYS_SHOWN = 8;
-const LAST_TRAINS_FROM_MIN = 23 * 60; // "Last" starts at 23:00, trains and buses alike
-const LAST_TRAINS_FALLBACK_COUNT = 5;
 
 const pad = (n) => String(n).padStart(2, '0');
 const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
@@ -76,13 +74,25 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
 
 export const formatMinutes = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
 
+/** The last `perGroup` departures of each line + direction (headsign), sorted by time. */
+export const lastDepartures = (deps, perGroup = 2) => {
+  const groups = new Map();
+  deps.forEach((d) => {
+    const k = `${d.line}|${d.headsign}`;
+    groups.set(k, [...(groups.get(k) || []), d]);
+  });
+  return [...groups.values()].flatMap((g) => g.slice(-perGroup)).sort((a, b) => a.min - b.min);
+};
+
+/** Row index a pick scrolls to (-1 = past the end, so the bottom). */
+export const targetIndex = (rows, pick) => (pick.last ? rows.indexOf(lastDepartures(rows)[0]) : rows.findIndex((d) => d.min >= pick.min));
+
 /** Where a chip puts the list: { dayIndex, min }. `deps` belong to the selected day. */
 export const chipStart = (chip, { deps, dayIndex, now }) => {
   const nowMin = serviceDayOf(now).minutes;
   if (chip === 'first') return { dayIndex, min: deps[0]?.min ?? 0 };
   if (chip === 'last') {
-    if (!deps.length || deps[deps.length - 1].min >= LAST_TRAINS_FROM_MIN) return { dayIndex, min: LAST_TRAINS_FROM_MIN };
-    return { dayIndex, min: deps[Math.max(deps.length - LAST_TRAINS_FALLBACK_COUNT, 0)].min };
+    return { dayIndex, min: lastDepartures(deps)[0]?.min ?? 0, last: true };
   }
   return { dayIndex: 0, min: nowMin };
 };
@@ -96,13 +106,14 @@ export const stepHour = (dir, pick, vis, nextVis, prevVis, now) => {
   const target = pick.min + dir * 60;
   if (dir > 0) {
     const last = vis.length ? vis[vis.length - 1].min : -1;
-    if (target <= Math.min(last, MAX_MINUTES)) return { ...pick, min: target };
+    if (target <= Math.min(last, MAX_MINUTES)) return { dayIndex: pick.dayIndex, min: target };
     return nextVis ? chipStart('first', { deps: nextVis, dayIndex: pick.dayIndex + 1, now }) : null;
   }
   if (pick.dayIndex > 0 && prevVis && target < (vis[0]?.min ?? 0)) {
-    return chipStart('last', { deps: prevVis, dayIndex: pick.dayIndex - 1, now });
+    const { last, ...prev } = chipStart('last', { deps: prevVis, dayIndex: pick.dayIndex - 1, now }); // leaves Last mode
+    return prev;
   }
-  return { ...pick, min: Math.max(0, target) };
+  return { dayIndex: pick.dayIndex, min: Math.max(0, target) };
 };
 
 export const FILL_WINDOW_MIN = 120;

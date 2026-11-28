@@ -9,7 +9,7 @@ import BusBadge from './BusBadge';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import {
-  chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, HOURS, hourToMin, stepHour,
+  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
@@ -126,7 +126,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const [host, setHost] = useState(null); // the panel's scrolling body
   useEffect(() => {
     for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
-      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); el.scrollTop = 0; break; }
+      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); break; }
     }
   }, [pick]);
 
@@ -138,7 +138,17 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     return departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => picked.size === 0 || picked.has(String(d.line)));
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = deps.filter((d) => d.min >= pick.min);
+  const rows = deps; // whole day; a pick only scrolls
+  const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(deps)) : null), [pick.last, deps]);
+  // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
+  useEffect(() => {
+    if (!host || !topRef.current || !rows.length) return;
+    const i = targetIndex(rows, pick);
+    if (i < 0) { host.scrollTop = host.scrollHeight; return; }
+    const row = host.querySelector(`[data-tt-row="${i}"]`);
+    if (row) host.scrollTop += row.getBoundingClientRect().top - topRef.current.getBoundingClientRect().bottom;
+  }, [pick, picked, host, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
   const fwd = stepHour(1, pick, deps, nextVis, prevVis, now);
@@ -211,7 +221,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           );
         })()}
         <button
-          type="button" onClick={() => { setPick(draft); setDraft(null); }}
+          type="button" onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
           style={{ ...ctrl(true), width: '100%', padding: '9px 0', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
         >
           <Check size={18} />{when(draft.dayIndex, draft.min)}
@@ -229,7 +239,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           <>
             <div style={scrollRow}>
               {CHIPS.map(([id, key]) => (
-                <button key={id} type="button" style={ctrl()} onClick={() => setPick(chipStart(id, { deps, dayIndex: pick.dayIndex, now }))}>
+                <button key={id} type="button" style={ctrl(id === 'last' && !!pick.last)} onClick={() => setPick(chipStart(id, { deps, dayIndex: pick.dayIndex, now }))}>
                   {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
                 </button>
               ))}
@@ -277,14 +287,14 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       {!message && rows.map((r, i) => (
         <div
           key={`${r.min}-${r.line}-${i}`}
-          className="station-timetable-row"
+          className="station-timetable-row" data-tt-row={i}
           style={{ display: 'flex', alignItems: 'center', gap: 4, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
         >
           {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--accent-ui)' : undefined }}>{formatMinutes(r.min)}</span>
         </div>
       ))}
     </>

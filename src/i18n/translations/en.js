@@ -281,7 +281,7 @@ export default {
     itemTimetable1Title: 'Plan with the timetable',
     itemBusTimetableTitle: 'Bus stop timetables',
     itemBusTimetableDesc: 'EMT bus stops now have a Timetable too. Below the live buses, the scheduled buses of the next 2 hours fill in, and a stop with no live buses still shows them.',
-    itemTimetable1Desc: 'Switch a Metro station or bus stop to Timetable and the panel opens full height. Jump to the first, the current or the last departures (from 23:00), tap the date and time to pick a day and an hour, step an hour back or forward, and tap a line to see only that line.',
+    itemTimetable1Desc: 'Switch a Metro station or bus stop to Timetable and the panel opens full height. Jump to the first, the current or the last two of each line, tap the date and time to pick a day and an hour, step an hour back or forward, and tap a line to see only that line.',
     itemTimetable2Title: 'Timetable under live times',
     itemTimetable2Desc: 'FGV shows at most 8 live trains per station. Below them, a Timetable · next 2 h list now shows the trains after that. If live times fail to load, a banner points you to the timetable.',
     itemFluidMotionTitle: 'Fluid Gestures & Animations',

@@ -277,7 +277,7 @@ export default {
     itemTimetable1Title: 'Planifica con el horario',
     itemBusTimetableTitle: 'Horarios de paradas de bus',
     itemBusTimetableDesc: 'Las paradas de la EMT ya tienen Horarios. Debajo de los buses en directo aparecen los buses programados de las próximas 2 horas, y una parada sin buses en directo también los muestra.',
-    itemTimetable1Desc: 'Cambia una estación de metro o una parada de bus a Horarios y el panel se abre a toda altura. Ve a las primeras, las actuales o las últimas salidas (desde las 23:00), toca la fecha y la hora para elegir un día y una hora, avanza o retrocede una hora y toca una línea para ver solo esa línea.',
+    itemTimetable1Desc: 'Cambia una estación de metro o una parada de bus a Horarios y el panel se abre a toda altura. Ve a las primeras, las actuales o las dos últimas de cada línea, toca la fecha y la hora para elegir un día y una hora, avanza o retrocede una hora y toca una línea para ver solo esa línea.',
     itemTimetable2Title: 'Horario bajo los tiempos en directo',
     itemTimetable2Desc: 'FGV muestra como máximo 8 trenes en directo por estación. Debajo, la lista Horario · próximas 2 h muestra los trenes siguientes. Si los tiempos en directo no cargan, un aviso te lleva al horario.',
     itemFluidMotionTitle: 'Gestos y animaciones fluidas',
