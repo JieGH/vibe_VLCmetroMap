@@ -1,7 +1,7 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Navigation } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
@@ -14,6 +14,14 @@ import ToField from './ToField';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
+const EXERCISE_RED = '#ef4444';
+
+// The walking Journey is exercise: a filled heart says so (icon, not emoji).
+function Exercise() {
+  const { t } = useTranslation();
+  return <Heart size={14} fill={EXERCISE_RED} color={EXERCISE_RED} role="img" aria-label={t('journey.exercise')} data-testid="journey-exercise" style={{ flexShrink: 0 }} />;
+}
+
 const Chain = ({ legs }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
     {legs.map((leg, i) => (
@@ -22,6 +30,7 @@ const Chain = ({ legs }) => (
         {leg.type === 'walk' ? <WalkChip minutes={leg.minutes} /> : <Badges leg={leg} />}
       </span>
     ))}
+    {legs.every((leg) => leg.type === 'walk') && <Exercise />}
   </div>
 );
 

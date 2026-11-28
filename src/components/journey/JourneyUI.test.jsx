@@ -146,6 +146,7 @@ describe('JourneyUI states', () => {
     render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
     expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
     expect(screen.getByText('Leave now')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Exercise' })).toBeTruthy(); // the walking Journey carries the heart
   });
 
   it('GO opens On trip with the current step marked; End returns to the detail, where GO reads On trip while active', async () => {

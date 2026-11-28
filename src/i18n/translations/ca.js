@@ -125,6 +125,7 @@ export default {
     allOptions: 'Tots els trajectes',
     leaveWithin: 'Ix en',
     leaveNow: 'Ix ara',
+    exercise: 'Exercici',
     arrive: 'Arribes',
     inPrefix: 'en',
     go: 'ANAR',
