@@ -153,3 +153,67 @@ describe('JourneyUI states', () => {
     expect(screen.getByTestId('journey-go').textContent).toContain('GO');
   });
 });
+
+describe('visual refinement (#176)', () => {
+  const [metroJ, busJ] = SAMPLE_JOURNEY_PLAN.journeys;
+  const withPlan = (journeys) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, journeys }, loading: false, error: null });
+  const openFirst = () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+  };
+
+  it('shows the platform row on a walk into a station, and a metro mark before the name', () => {
+    withPlan([metroJ]);
+    openFirst();
+    const walkStep = screen.getAllByTestId('journey-step')[0];
+    expect(walkStep.textContent).toContain('Go to platform · 2 min');
+    expect(walkStep.textContent).toContain('Walk to m Ayora');
+    expect(screen.queryByTestId('walk-leave-station')).toBeNull();
+  });
+
+  it('shows "Leave station" without minutes after a metro ride, and an EMT mark for bus stops', () => {
+    const ride = metroJ.legs[1];
+    const out = { type: 'walk', from: ride.to, to: place('Colón'), metres: 100, minutes: 2, platformMin: 0 };
+    withPlan([{ ...metroJ, legs: [ride, out] }, busJ]);
+    openFirst();
+    expect(screen.getByTestId('walk-leave-station').textContent).toBe('Leave station');
+    expect(screen.queryByTestId('walk-platform')).toBeNull();
+    cleanup();
+    withPlan([busJ]);
+    openFirst();
+    expect(screen.getAllByTestId('journey-step')[0].textContent).toContain('Walk to EMT Sants Just');
+  });
+
+  it('labels a timetable planned departure Scheduled and a live one not', () => {
+    withPlan([busJ]); // planned departure is live
+    openFirst();
+    expect(screen.getByTestId('ride-planned').textContent).not.toContain('Scheduled');
+    cleanup();
+    const ride = { ...busJ.legs[1], departures: busJ.legs[1].departures.map((d) => ({ ...d, live: false })) };
+    withPlan([{ ...busJ, legs: [busJ.legs[0], ride, busJ.legs[2]] }]);
+    openFirst();
+    expect(screen.getByTestId('ride-planned').textContent).toContain('Scheduled');
+    expect(screen.getAllByTestId('ride-departure').length).toBeLessThanOrEqual(3);
+  });
+
+  it('On trip: stops are one plain list, the final stop says Get off here, no stop row has a border', () => {
+    withPlan([metroJ]);
+    openFirst();
+    fireEvent.click(screen.getByTestId('journey-go'));
+    expect(screen.getByText('Get off here')).toBeTruthy();
+    const rows = screen.getAllByTestId('stop-row');
+    expect(rows).toHaveLength(5);
+    rows.forEach((r) => expect(r.style.border).toBe(''));
+  });
+});
+
+describe('header mode marks', () => {
+  it('Metro and EMT headers keep their class and test id', async () => {
+    const { MetroMark, EmtMark } = await import('../ModeMarks');
+    render(<><MetroMark className="station-header-icon" data-testid="m" size={34} /><EmtMark className="bus-stop-header-emblem" data-testid="e" size={20} /></>);
+    expect(screen.getByTestId('m').className).toBe('station-header-icon');
+    expect(screen.getByTestId('e').className).toBe('bus-stop-header-emblem');
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(document.querySelector('.station-header-icon[data-testid="station-header-icon"]')).toBeTruthy();
+  });
+});

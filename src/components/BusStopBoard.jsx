@@ -13,6 +13,7 @@ import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBan
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
+import { EmtMark } from './ModeMarks';
 import StationTimetable, { TimetableFill } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -265,36 +266,17 @@ export const BusStopBoard = ({
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-          <div
+          <EmtMark
             // Own class (not station-header-icon) so android.css keeps the logo rectangle, not a circle.
-            // 35x18 (#108: hugs the letters, same breathing room as the map label in busMapLayers.js).
             className="bus-stop-header-emblem"
             data-testid="station-header-icon"
             aria-label={t('stationPanel.toggleExpandAria')}
             onClick={() => setIsExpanded((v) => !v)}
             title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 40, height: 20, minWidth: 40, borderRadius: 4,
-              background: '#D62828', color: '#FFFFFF',
-              boxShadow: 'none',
-              flexShrink: 0,
-              cursor: 'pointer',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.60rem',
-                fontWeight: 800,
-                letterSpacing: '0.04em',
-                lineHeight: 1,
-                fontFamily: 'var(--font-ui)',
-                userSelect: 'none',
-              }}
-            >
-              EMT
-            </span>
-          </div>
+            size={20}
+            fontSize="0.60rem"
+            style={{ cursor: 'pointer' }}
+          />
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>

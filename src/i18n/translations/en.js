@@ -148,6 +148,9 @@ export default {
     missed: 'Missed the {{time}}, taking the next catchable departure.',
     rideStops: 'Ride {{n}} stops to {{stop}}',
     getOffHere: 'Get off here',
+    goToPlatform: 'Go to platform · {{n}} min',
+    leaveStation: 'Leave station',
+    scheduled: 'Scheduled',
   },
   stationPanel: {
     neverFetched: 'never fetched',

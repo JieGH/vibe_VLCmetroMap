@@ -25,6 +25,7 @@ import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
+import { MetroMark } from './ModeMarks';
 import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -565,35 +566,16 @@ const StationPanel = ({
           renderMultimodalTabs(true)
         ) : (
           <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-            <div
+            <MetroMark
               className="station-header-icon"
               data-testid="station-header-icon"
               aria-label={t('stationPanel.toggleExpandAria')}
               onClick={() => setIsExpanded((v) => !v)}
               title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                width: 34, height: 34, minWidth: 34, borderRadius: '50%',
-                background: '#E2001A', color: '#FFFFFF',
-                boxShadow: 'none',
-                flexShrink: 0,
-                cursor: 'pointer',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '1.02rem',
-                  fontWeight: 900,
-                  fontStyle: 'italic',
-                  fontFamily: 'var(--font-ui)',
-                  lineHeight: 1,
-                  transform: 'translate(-0.5px, -0.5px)',
-                  userSelect: 'none',
-                }}
-              >
-                m
-              </span>
-            </div>
+              size={34}
+              fontSize="1.02rem"
+              style={{ cursor: 'pointer' }}
+            />
 
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>

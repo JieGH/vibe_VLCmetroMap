@@ -3,11 +3,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { formatClock, leaveWithin, firstRide, isLive } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { Live, WalkChip, Badges, Mins, Countdown } from './journeyParts';
+import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
+import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
 import OnTrip from './OnTrip';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
@@ -50,19 +51,24 @@ function Row({ journey, nowMin, onClick }) {
 }
 
 function RideDepartures({ leg, nowMin, theme }) {
-  // Live departures first, then timetable ones; before the planned departure = missed, the planned one is outlined.
-  const shown = [...leg.departures.filter((d) => d.live), ...leg.departures.filter((d) => !d.live)].slice(0, 5);
+  const { t } = useTranslation();
+  // The planned departure big; up to 3 other departures as rows. Before the planned one = missed (faded).
+  const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
+  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later');
+  const others = leg.departures.filter((d) => d !== planned && d.atMin !== leg.departMin).slice(0, 3);
+  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
   return (
-    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-      {shown.map((d, i) => (
-        <Countdown
-          key={`${d.atMin}-${d.line ?? ''}`}
-          departure={d}
-          first={i === 0}
-          nowMin={nowMin}
-          theme={theme}
-          state={(d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later'}
-        />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div data-testid="ride-planned" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+        <Countdown departure={planned} first big state={stateOf(planned)} nowMin={nowMin} theme={theme} />
+        <span style={quiet}>{planned.live ? '' : `${t('journey.scheduled')} · `}{formatClock(planned.atMin)}</span>
+      </div>
+      {others.map((d) => (
+        <div key={`${d.atMin}-${d.line ?? ''}`} data-testid="ride-departure" style={{ ...rowStyle, fontSize: '.78rem' }}>
+          <Badge line={d.line ?? leg.lines[0]} />
+          <span style={{ flex: 1, minWidth: 0 }}>{d.headsign ?? leg.headsign}</span>
+          <Countdown departure={d} nowMin={nowMin} theme={theme} state={stateOf(d)} />
+        </div>
       ))}
     </div>
   );
@@ -102,11 +108,14 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
         {journey.legs.map((leg, i) => (
           <div key={i} data-testid="journey-step" style={{ ...card, position: 'relative' }}>
             {leg.type === 'walk' ? (
-              <div style={rowStyle}>
-                <WalkChip minutes={leg.minutes} />
-                <span style={{ flex: 1 }}>{t('journey.walkTo', { name: leg.to.name })}</span>
-                <span style={quiet}>{leg.minutes} {t('common.min')}</span>
-              </div>
+              <>
+                <div style={rowStyle}>
+                  <WalkTile />
+                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                  <span style={quiet}>{leg.minutes} {t('common.min')}</span>
+                </div>
+                <WalkSubRows leg={leg} />
+              </>
             ) : (
               <>
                 <div style={rowStyle}>
@@ -117,7 +126,7 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} />
               </>
             )}
-            {i === last && <div style={{ fontWeight: 700, fontSize: '.85rem' }}>{leg.to.name}</div>}
+            {i === last && <div style={{ fontWeight: 700, fontSize: '.85rem' }}><PlaceMark place={leg.to} /> {leg.to.name}</div>}
           </div>
         ))}
       </div>
