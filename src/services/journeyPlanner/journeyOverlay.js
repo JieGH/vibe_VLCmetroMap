@@ -6,10 +6,15 @@ import { plannedDeparture } from './journeyShape';
 import { routeWalk } from './walkRoute';
 import { loadBusShapes, sliceBusShape } from './busShape';
 import { sliceMetroTrack, loadLine4Osm } from './metroShape';
+import { getDistance } from '../../utils/geoUtils';
 
 export const EMT_RED = '#D62828';
 export const WALK_COLOR = '#64748b';
 export const DEST_COLOR = '#2563eb';
+// Streets only (no footpaths or crossings), so a route can loop far round a plaza or an avenue: past this
+// ratio to the straight line the straight dashed line is the better rough guide.
+export const WALK_MAX_DETOUR = 2;
+const pathM = (pts) => pts.slice(1).reduce((m, p, i) => m + getDistance(pts[i], p), 0);
 
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.
 const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.geometry.coordinates]));
@@ -65,7 +70,11 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
 
 /** Street / track coords for one Leg, or null (the caller draws stop-to-stop or a straight line). */
 export const resolveLegShape = async (leg, { from } = {}) => {
-  if (leg.type === 'walk') return Promise.resolve(routeWalk(from ?? leg.from.coordinates, leg.to.coordinates)).catch(() => null);
+  if (leg.type === 'walk') {
+    const start = from ?? leg.from.coordinates;
+    const route = await Promise.resolve(routeWalk(start, leg.to.coordinates)).catch(() => null);
+    return route && pathM(route) <= WALK_MAX_DETOUR * getDistance(start, leg.to.coordinates) ? route : null;
+  }
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];

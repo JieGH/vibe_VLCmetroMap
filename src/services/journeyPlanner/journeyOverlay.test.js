@@ -117,6 +117,13 @@ describe('resolveLegShape', () => {
     await resolveLegShape(walk);
     expect(routeWalk).toHaveBeenLastCalledWith(walk.from.coordinates, walk.to.coordinates);
   });
+  it('drops a street walk that loops more than twice the straight line (the straight line is drawn instead)', async () => {
+    const leg = { ...walk, from: { coordinates: [-0.37, 39.47] }, to: { coordinates: [-0.369, 39.47] } }; // about 86 m apart
+    routeWalk.mockResolvedValue([[-0.37, 39.47], [-0.37, 39.4702], [-0.369, 39.4702], [-0.369, 39.47]]); // about 130 m
+    expect(await resolveLegShape(leg)).not.toBeNull();
+    routeWalk.mockResolvedValue([[-0.37, 39.47], [-0.37, 39.472], [-0.369, 39.472], [-0.369, 39.47]]); // about 530 m
+    expect(await resolveLegShape(leg)).toBeNull();
+  });
   it('slices the Metro track on the planned Line after loading L4 OSM', async () => {
     sliceMetroTrack.mockReturnValue([[1, 1]]);
     expect(await resolveLegShape(metroJ.legs[1])).toEqual([[1, 1]]);
