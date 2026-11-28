@@ -118,7 +118,20 @@ describe('journeyMapLayers', () => {
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 } })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
     expect(journeyPadding({ landscape: true, width: 1200, height: 700, sheetRect: { left: 800 } })).toEqual({ top: 96, left: 92, right: 400 + 92, bottom: 68 });
     // The sheet's target height wins over its live rect, which is still animating from the list height.
-    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetFraction: 0.45 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetHeight: 360 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
+  });
+
+  it('pads the fit for the target size of the sheet: min 15%, medium 50% + 60 (max 400 + 60), large 82%', () => {
+    const bottom = (sheetSize) => {
+      const map = fakeMap();
+      fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'detail', sheetSize });
+      return map.fitBounds.mock.calls[0][1].padding.bottom;
+    };
+    const h = window.innerHeight;
+    expect(bottom('min')).toBe(Math.round(h * 0.15) + 68);
+    expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 60) + 68);
+    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 84)) + 68);
+    expect(bottom(undefined)).toBe(bottom('medium'));
   });
 
   it('fits the frame with absolute padding and skips an empty frame', () => {

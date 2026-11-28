@@ -1,14 +1,15 @@
-export const SHEET_HALF_FRACTION = 0.45;
-export const SHEET_PEEK_FRACTION = 0.15; // the header plus "Arrive HH:MM · N min left"
-export const JOURNEY_SHEET_HALF = `${SHEET_HALF_FRACTION * 100}dvh`;
-export const JOURNEY_SHEET_PEEK = `${SHEET_PEEK_FRACTION * 100}dvh`;
+export const SHEET_MIN_FRACTION = 0.15; // minimized: the header row, or "Arrive HH:MM · N min left" on trip
+export const JOURNEY_SHEET_MIN = `${SHEET_MIN_FRACTION * 100}dvh`;
+
+/** Portrait sheet height while a journey screen shows: minimized is the peek; null keeps the sheet's own medium/large height. */
+export const journeySheetHeight = (size) => (size === 'min' ? JOURNEY_SHEET_MIN : null);
 
 /**
- * Portrait sheet height for a journey screen, or null to keep the sheet's own height: the Journey Option list
- * stays at the expanded height the sheet already has.
+ * Target sheet height in px for a size, so the camera can pad for it before the sheet finishes animating.
+ * medium and large mirror COLLAPSED_SHEET_HEIGHT / EXPANDED_SHEET_HEIGHT in StationPanel (safe-area insets ignored).
  */
-export const journeySheetHeight = ({ view, peek }) => {
-  if (view === 'trip') return peek ? JOURNEY_SHEET_PEEK : JOURNEY_SHEET_HALF;
-  if (view === 'detail') return JOURNEY_SHEET_HALF;
-  return null;
+export const sheetPx = (size, viewportHeight) => {
+  if (size === 'min') return viewportHeight * SHEET_MIN_FRACTION;
+  if (size === 'large') return Math.min(viewportHeight * 0.82, viewportHeight - 84);
+  return Math.min(viewportHeight * 0.5, 400) + 60;
 };

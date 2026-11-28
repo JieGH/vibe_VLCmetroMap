@@ -54,4 +54,26 @@ describe('On trip follow', () => {
     rerender({ o: trip(1) });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
   });
+
+  it('refits with the new sheet size when the user changes it', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const { rerender } = renderHook(({ o }) => useJourneyMapOverlay(mapRef, o), { initialProps: { o: { ...trip(0), sheetSize: 'large' } } });
+    expect(fitJourneyFrame).toHaveBeenLastCalledWith(map, expect.anything(), { view: 'trip', sheetSize: 'large' });
+    rerender({ o: { ...trip(0), sheetSize: 'min' } });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    expect(fitJourneyFrame).toHaveBeenLastCalledWith(map, expect.anything(), { view: 'trip', sheetSize: 'min' });
+    rerender({ o: { ...trip(0), sheetSize: 'min' } });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2); // same size: no refit
+  });
+
+  it('a size change while paused does not refit', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const { rerender } = renderHook(({ o }) => useJourneyMapOverlay(mapRef, o), { initialProps: { o: trip(0) } });
+    act(() => hand(map));
+    act(() => { vi.advanceTimersByTime(1000); });
+    rerender({ o: { ...trip(0), sheetSize: 'min' } });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+  });
 });

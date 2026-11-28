@@ -2,48 +2,50 @@ import { useCallback, useEffect, useState } from 'react';
 import { journeySheetHeight } from '../../utils/journeySheet';
 
 /**
- * Sheet size state for BusStopBoard and StationPanel while a journey screen shows. JourneyUI reports the view
- * through `onOverlay`; the sheet reads `height` (null = its normal size) and wires `dragProps` into useDragToDismiss
- * and `handleClick` onto its drag handle. Peek is On trip only. The overlay goes on to the map with `peek` added,
- * so the camera re-frames when the sheet changes size.
+ * Sheet size state for BusStopBoard and StationPanel while a journey screen shows. The sheet owns `isExpanded`
+ * (large = expanded, medium = normal); this adds minimized. JourneyUI reports the view through `onOverlay`; the sheet
+ * reads `height` (null = its own medium/large height), wires `dragProps` into useDragToDismiss and `handleClick`
+ * onto its drag handle. The overlay goes on to the map with `sheetSize` ('large'|'medium'|'min') added, so the
+ * camera pads for the target size and re-frames when the user changes it.
  */
-export function useJourneySheet({ landscape, onOverlayChange, onClose }) {
+export function useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange, onClose }) {
   const [overlay, setOverlay] = useState(null);
-  const [peek, setPeek] = useState(false);
+  const [min, setMin] = useState(false);
   const [goSignal, setGoSignal] = useState(0);
   const [pending, setPending] = useState(null); // an action waiting on the End your trip? dialog
-  const view = overlay?.view ?? null;
-  const trip = view === 'trip';
-  const peeking = trip && peek;
   const onTripActive = Boolean(overlay?.onTrip);
+  const active = Boolean(overlay) && !landscape;
+  const size = min ? 'min' : isExpanded ? 'large' : 'medium';
 
   const onOverlay = useCallback((o) => {
     setOverlay(o);
-    if (o?.view !== 'trip') setPeek(false);
+    if (!o) setMin(false);
   }, []);
-  useEffect(() => { onOverlayChange?.(overlay && { ...overlay, peek: peeking }); }, [overlay, peeking, onOverlayChange]);
+  useEffect(() => { onOverlayChange?.(overlay && { ...overlay, sheetSize: size }); }, [overlay, size, onOverlayChange]);
   useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
 
-  const height = landscape ? null : journeySheetHeight({ view, peek: peeking });
-  // Look of the header pill: Navigate before a Journey is open, Go on its detail, On trip once a trip runs.
-  const mode = !overlay ? 'navigate' : trip || overlay.onTrip ? 'onTrip' : 'go';
+  const up = () => { if (min) setMin(false); else setIsExpanded(true); };
+  const down = () => { if (isExpanded) setIsExpanded(false); else setMin(true); };
+  // Mode of the header pill: Navigate before a Journey is open, Go on its detail, On trip once a trip runs.
+  const mode = !overlay ? 'navigate' : overlay.view === 'trip' || onTripActive ? 'onTrip' : 'go';
   return {
     onOverlay,
     mode,
     goSignal,
     go: () => setGoSignal((n) => n + 1),
-    height,
+    height: active ? journeySheetHeight(size) : null,
     // Runs `action` at once, or after the user confirms when a trip is active. Render EndTripDialog from `endDialog`.
     guard: (action) => (onTripActive ? setPending({ run: action }) : action()),
     endDialog: pending && {
       onKeep: () => setPending(null),
       onEnd: () => { setPending(null); pending.run(); },
     },
-    trip: trip && !landscape,
-    // Down from half peeks (On trip), up from peek restores; a swipe-dismiss only asks, and only on a trip.
-    dragProps: height
-      ? { isExpanded: !peeking, onExpand: () => setPeek(false), onCollapse: () => { if (trip) setPeek(true); }, allowDismiss: onTripActive, confirmDismiss: () => setPending({ run: () => onClose?.() }) }
+    snappable: active,
+    // Drag moves one step (min, medium, large). A swipe-dismiss only asks, only on a trip, and only from minimized.
+    dragProps: active
+      ? { isExpanded: size === 'large', canCollapse: size !== 'min', onExpand: up, onCollapse: down, allowDismiss: onTripActive, confirmDismiss: () => setPending({ run: () => onClose?.() }) }
       : null,
-    handleClick: trip && !landscape ? () => setPeek((p) => !p) : undefined,
+    // Tap: minimized goes back up to medium; large and medium step down one size.
+    handleClick: active ? () => (min ? up() : down()) : undefined,
   };
 }

@@ -179,7 +179,7 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
-  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange, onClose });
+  const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
   const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
   guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
@@ -527,7 +527,7 @@ const StationPanel = ({
           data-drag-surface="true"
           style={{ padding: '6px 0 2px' }}
           onClick={journeySheet.handleClick}
-          {...(journeySheet.trip && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
+          {...(journeySheet.snappable && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
         >
           <div className="sheet-drag-handle" />
         </div>
@@ -654,7 +654,7 @@ const StationPanel = ({
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { setIsExpanded(true); if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
+          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
             onClick={(e) => {

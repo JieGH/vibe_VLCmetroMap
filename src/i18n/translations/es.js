@@ -318,6 +318,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemSheetSizeTitle: 'Ajusta el tamaño del panel',
+    itemSheetSizeDesc: 'Arrastra el asa del panel entre grande, mediano y minimizado en la lista de trayectos, el detalle y En trayecto, o tócala para reducirlo. Navegar ya no lo agranda y el mapa mantiene la ruta a la vista.',
     itemNavTitle: 'Ve tu ruta en el mapa',
     itemNavDesc: 'Elige un trayecto y el mapa lo dibuja: el metro por la vía real, los buses por la calle y los tramos a pie por las calles (discontinuo). Se ocultan las demás líneas, paradas y vehículos. Las paradas de metro muestran su nombre y las de bus sus líneas.',
     itemOptionsTitle: 'Primero las opciones más rápidas',
