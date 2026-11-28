@@ -7,6 +7,7 @@ import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
 
 const TICK_MS = 30000;
+const MAX_FIX_AGE_BRIDGE_MIN = 3;
 // The EMT cache lifetime; Metro answers from the Arrival Memory (60 s) on its own. The services decide whether a
 // call is a network request; this only paces how often the open journey UI asks.
 export const REFRESH_MS = 20000;
@@ -40,6 +41,7 @@ const targetsOf = (plan, selectedId) => {
 export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId }) {
   const [wall, setWall] = useState(Date.now);
   const [position, setPosition] = useState(null);
+  const [fixAtMs, setFixAtMs] = useState(null); // wall time of the latest fix
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
@@ -63,6 +65,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
       fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
       setPace(measuredPace(fixes.current));
       setPosition(fix.coordinates);
+      setFixAtMs(fix.updatedAt ?? Date.now());
       setWall(Date.now());
     };
     take(fixChannel?.get());
@@ -71,6 +74,9 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
 
   const base = plan ? plan.plannedAtMin : 0;
   const nowMin = plan ? base + Math.max(0, wall - (plannedAtWallMs ?? wall)) / 60000 : 0;
+  // Capped: a short GPS gap is bridged at walking pace, but a phone that stops reporting while the user stands still
+  // (no movement, no new fix) must not count as minutes walked.
+  const originAgeMin = position && fixAtMs != null ? Math.min(MAX_FIX_AGE_BRIDGE_MIN, Math.max(0, wall - fixAtMs) / 60000) : 0;
   const here = position ?? origin?.coordinates ?? null;
 
   const targets = useMemo(() => targetsOf(plan, selectedId), [plan, selectedId]);
@@ -95,8 +101,8 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
   const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
   const journeys = useMemo(
-    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined })) : []),
-    [plan, nowMin, originNow, paceMps, arrivals, tripId, lockedMin, choice],
+    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, originAgeMin })) : []),
+    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, lockedMin, choice],
   );
 
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice

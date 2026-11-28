@@ -168,8 +168,7 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     everyTrip(r);
   });
 
-  it.fails('choose-later-bus: skipping a departure on purpose is not reported as "Missed"', async () => {
-    // Found bug: liveJourney sets missedMin from the plan's first departure once the clock passes it, even when the user chose a later one.
+  it('choose-later-bus: skipping a departure on purpose is not reported as "Missed"', async () => {
     const r = await run(SCN['choose-later-bus']);
     expect(r.trace.some((s) => s.missed)).toBe(false);
   });
@@ -184,14 +183,13 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
   });
 
   it.fails('live-delay: a +6 slip (beyond LOCK_MATCH_MIN) keeps the user waiting to board', async () => {
-    // Found bug: the lock stops following live past LOCK_MATCH_MIN, so the UI starts the Ride while the train is still at the stop.
+    // Known limitation (by design): the lock follows live only within LOCK_MATCH_MIN. Following any later departure would make a user who already boarded look like they are still waiting.
     const r = await run(SCN['live-delay']);
     const D = firstRide(r.journey).departMin - r.P;
     expect(cur(at(r, D + 3))).toBe(1);
   });
 
-  it.fails('live-delay: a delayed train is not reported as "Missed"', async () => {
-    // Found bug: the plan's 18:11 counts as missed once the live departure moves later, though the user is waiting at the stop.
+  it('live-delay: a delayed train is not reported as "Missed"', async () => {
     const r = await run(SCN['live-delay']);
     expect(r.trace.some((s) => s.missed)).toBe(false);
   });
@@ -203,8 +201,7 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     everyTrip(r);
   });
 
-  it.fails('gps-loss: the frozen last fix does not flag a false "Missed"', async () => {
-    // Found bug: during a gap the last fix is not aged, so the walk estimate from it pushes the plan past the departure.
+  it('gps-loss: the frozen last fix does not flag a false "Missed"', async () => {
     const r = await run(SCN['gps-loss']);
     expect(r.trace.some((s) => s.missed)).toBe(false);
   });

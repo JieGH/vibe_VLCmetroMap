@@ -190,3 +190,31 @@ describe('pace feeds the walk', () => {
     expect(walkTo(ORIGIN.coordinates, AYORA, measuredPace([]), 0).minutes).toBe(3);
   });
 });
+
+describe('liveJourney: missed note and GPS age', () => {
+  const key = arrivalsKey(metro.legs[1]);
+
+  it('a chosen later departure is not reported as missed', () => {
+    const j = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, chosenDepartMin: AT + 21 });
+    expect(firstRide(j).departMin).toBe(AT + 21);
+    expect(firstRide(j).missedMin).toBeUndefined();
+    expect(firstRide(liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA } })).missedMin).toBe(AT + 11);
+  });
+
+  it('a planned train that slipped later is not missed; one that left is', () => {
+    const slipped = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, lockedDepartMin: undefined, arrivals: { [key]: [{ atMin: AT + 16, line: '7' }] } });
+    expect(firstRide(slipped).departMin).toBe(AT + 16);
+    expect(firstRide(slipped).missedMin).toBeUndefined();
+    const left = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, arrivals: { [key]: [{ atMin: AT + 11, line: '7' }] } });
+    expect(firstRide(left).missedMin).toBe(AT + 11);
+  });
+
+  it('originAgeMin shortens the first walk, keeping the platform time', () => {
+    const far = at(-600); // about 8 min at 1.25 m/s
+    const fresh = liveJourney(metro, { nowMin: AT, origin: { coordinates: far } }).legs[0];
+    const aged = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 3 }).legs[0];
+    expect(aged.minutes).toBe(fresh.minutes - 3);
+    const over = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 99 }).legs[0];
+    expect(over.minutes).toBe(fresh.platformMin);
+  });
+});
