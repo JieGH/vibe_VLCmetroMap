@@ -143,7 +143,7 @@ export default {
     endTripTitle: 'Acabar el trajecte?',
     endTripConfirm: 'Acabar trajecte',
     keepGoing: 'Continuar',
-    backToDetail: 'Tornar al trajecte',
+    backToDetail: 'Tornar a les opcions',
     sheetToggle: 'Mostrar o amagar el detall del viatge',
     arriveAt: 'Arribes a les {{time}}',
     minLeft: 'falten {{n}} min',

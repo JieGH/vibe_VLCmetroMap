@@ -143,7 +143,7 @@ export default {
     endTripTitle: '¿Terminar el trayecto?',
     endTripConfirm: 'Terminar trayecto',
     keepGoing: 'Continuar',
-    backToDetail: 'Volver al trayecto',
+    backToDetail: 'Volver a las opciones',
     sheetToggle: 'Mostrar u ocultar el detalle del viaje',
     arriveAt: 'Llegas a las {{time}}',
     minLeft: 'faltan {{n}} min',

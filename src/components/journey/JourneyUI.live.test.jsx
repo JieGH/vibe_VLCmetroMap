@@ -159,17 +159,18 @@ describe('the held departure and the pace end with the trip / the opened Journey
     expect(screen.getAllByTestId('trip-step')[0].dataset.status).toBe('current');
   });
 
-  it('trip Back keeps the trip and reads On trip on the detail, which reopens it; the cross ends it', async () => {
+  it('trip Back asks first: Keep going stays On trip; End trip exits to the list with the yellow Navigate pill', async () => {
     mount(createLiveFixChannel());
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
     fireEvent.click(screen.getByTestId('get-me-here'));
     fireEvent.click(screen.getByTestId('journey-trip-back'));
-    expect(screen.getByTestId('get-me-here').textContent).toContain('On trip');
-    fireEvent.click(screen.getByTestId('get-me-here'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('Keep going'));
     expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(screen.getByTestId('journey-trip-back'));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
-    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+    expect(screen.queryByTestId('journey-on-trip')).toBeNull();
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('get-me-here').dataset.mode).toBe('navigate');
   });
 
   it('Back to the list ends the trip, so GO reads GO again on the same Journey', async () => {

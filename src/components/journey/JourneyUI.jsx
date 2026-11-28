@@ -221,7 +221,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         paceMps={live.paceMps}
         destinationName={destination.name}
         theme={theme}
-        onBack={() => setShowTrip(false)}
+        onBack={close}
         onEnd={() => { setShowTrip(false); setTripId(null); }}
       />
     );

@@ -56,8 +56,8 @@ function StopList({ leg, at }) {
  * @param {[number, number]|null} props.position
  * @param {number} props.paceMps
  * @param {string} props.destinationName
- * @param {() => void} props.onBack Back to the detail; the trip stays open.
- * @param {() => void} props.onEnd End the trip and go back to the detail.
+ * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
+ * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
  */
 export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
@@ -81,7 +81,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {/* Back sits outside the card, as on Journey detail */}
-        <button type="button" onClick={onBack} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+        <button type="button" onClick={() => setConfirming('back')} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
           <ChevronLeft size={18} />
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -158,7 +158,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
           );
         })}
       </div>
-      {confirming && <EndTripDialog onKeep={() => setConfirming(false)} onEnd={() => { setConfirming(false); onEnd(); }} />}
+      {confirming && <EndTripDialog onKeep={() => setConfirming(false)} onEnd={() => { const back = confirming === 'back'; setConfirming(false); (back ? onBack : onEnd)(); }} />}
     </div>
   );
 }

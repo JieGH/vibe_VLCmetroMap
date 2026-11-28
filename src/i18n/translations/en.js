@@ -147,7 +147,7 @@ export default {
     endTripTitle: 'End your trip?',
     endTripConfirm: 'End trip',
     keepGoing: 'Keep going',
-    backToDetail: 'Back to journey',
+    backToDetail: 'Back to journey options',
     sheetToggle: 'Show or hide trip details',
     arriveAt: 'Arrive {{time}}',
     minLeft: '{{n}} min left',
