@@ -7,7 +7,7 @@ import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourney
 
 vi.mock('../../utils/journeyMapLayers', () => ({
   setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })),
-  JOURNEY_SOURCE: 'journey-overlay-src', syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+  JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
 vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => new Map() }));

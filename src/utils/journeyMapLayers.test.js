@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   JOURNEY_SOURCE, ACTIVE_CLASS, LABEL_OFFSET_PX, ensureJourneyLayers, setJourneyData, setNetworkHidden,
-  createJourneyLabelMarker, syncLiveFix, journeyPadding, fitJourneyFrame, removeJourneyOverlay,
+  createJourneyLabelMarker, syncLiveFix, journeyPadding, frameInView, fitJourneyFrame, removeJourneyOverlay,
 } from './journeyMapLayers';
 
 const markers = [];
@@ -115,6 +115,8 @@ describe('journeyMapLayers', () => {
   it('pads portrait by the sheet height + 68, landscape by the sheet width on the right', () => {
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 } })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
     expect(journeyPadding({ landscape: true, width: 1200, height: 700, sheetRect: { left: 800 } })).toEqual({ top: 96, left: 92, right: 400 + 92, bottom: 68 });
+    // The sheet's target height wins over its live rect, which is still animating from the list height.
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetFraction: 0.45 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
   });
 
   it('fits the frame with absolute padding and skips an empty frame', () => {
@@ -134,5 +136,14 @@ describe('journeyMapLayers', () => {
     expect(map.getSource(JOURNEY_SOURCE)).toBeUndefined();
     expect(map.getLayer('journey-line')).toBeUndefined();
     expect(map.classes.has(ACTIVE_CLASS)).toBe(false);
+  });
+});
+
+describe('frameInView', () => {
+  const map = { getBounds: () => ({ contains: ([x, y]) => x >= 0 && x <= 1 && y >= 0 && y <= 1 }) };
+  it('is true only when every point is on screen', () => {
+    expect(frameInView(map, [[0.2, 0.2], [0.8, 0.9]])).toBe(true);
+    expect(frameInView(map, [[0.2, 0.2], [1.5, 0.5]])).toBe(false);
+    expect(frameInView({}, [[0.2, 0.2]])).toBe(false);
   });
 });

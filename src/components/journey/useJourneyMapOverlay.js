@@ -4,10 +4,8 @@ import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../../utils/journeyFollow';
 import { useJourneyRoutes } from './useJourneyRoutes';
 import {
-  JOURNEY_SOURCE, setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
+  JOURNEY_SOURCE, frameInView, setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
 } from '../../utils/journeyMapLayers';
-
-const SHEET_SETTLE_MS = 800; // the sheet resizes for ~360 ms; fit again once it settles
 
 /**
  * Draws the Journey Overlay on the map for `overlay` ({journey, view, step, position} from JourneyUI) and
@@ -86,9 +84,16 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
     lastTick.current = recenterTick;
     if (recenter || seen.current.view !== view || seen.current.id !== journey?.id) follow.resume();
     seen.current = { view, id: journey?.id };
-    const fit = () => { if (shouldFitJourney({ view, paused: follow.isPaused() })) fitJourneyFrame(map, builtRef.current?.frame, { view }); };
-    fit();
-    const timer = setTimeout(fit, SHEET_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [mapRef, active, journey?.id, view, legIndex, kind, routes.size, peek, recenterTick, follow]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
+    // One fit per view or step, padded for the sheet's target height, so the camera moves once.
+    if (shouldFitJourney({ view, paused: follow.isPaused() })) fitJourneyFrame(map, builtRef.current?.frame, { view, peek });
+    return undefined;
+  }, [mapRef, active, journey?.id, view, legIndex, kind, peek, recenterTick, follow]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
+
+  // A route that resolves later (a street walk detour) refits only if it runs off screen.
+  useEffect(() => {
+    const map = mapRef.current;
+    const frame = builtRef.current?.frame;
+    if (!map || !active || !routes.size || frameInView(map, frame)) return;
+    if (shouldFitJourney({ view, paused: follow.isPaused() })) fitJourneyFrame(map, frame, { view, peek });
+  }, [routes.size]); // eslint-disable-line react-hooks/exhaustive-deps -- only a newly resolved route
 }

@@ -6,6 +6,7 @@ import { Marker, LngLatBounds } from 'maplibre-gl';
 import { MetroMark, EmtMark } from '../components/ModeMarks';
 import { Badges } from '../components/journey/journeyParts';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
+import { SHEET_HALF_FRACTION, SHEET_PEEK_FRACTION } from './journeySheet';
 
 export const JOURNEY_SOURCE = 'journey-overlay-src';
 const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring'];
@@ -85,18 +86,26 @@ export const syncLiveFix = (map, marker, position) => {
 };
 
 /** Padding that keeps the frame clear of the search bar, the sheet and a 160px pill centred on its stop. */
-export const journeyPadding = ({ landscape, width, height, sheetRect }) => {
+export const journeyPadding = ({ landscape, width, height, sheetRect, sheetFraction }) => {
   const { top, side, bottom } = FIT_PAD;
   if (landscape) return { top, left: side, right: Math.round(width - (sheetRect?.left ?? width)) + side, bottom };
-  return { top, left: side, right: side, bottom: Math.round(height - (sheetRect?.top ?? height)) + bottom };
+  // The sheet's target height, not its live rect: it is still animating from the list height when the fit runs.
+  const sheet = sheetFraction != null ? height * sheetFraction : height - (sheetRect?.top ?? height);
+  return { top, left: side, right: side, bottom: Math.round(sheet) + bottom };
+};
+
+/** True when every frame point is already on screen (so a late route needs no camera move). */
+export const frameInView = (map, frame) => {
+  const b = map.getBounds?.();
+  return Boolean(b && frame?.every((p) => b.contains(p)));
 };
 
 /** Frames points above (or beside) the sheet. Called on view or step change only, never on a live tick. */
-export const fitJourneyFrame = (map, frame, { view } = {}) => {
+export const fitJourneyFrame = (map, frame, { view, peek = false } = {}) => {
   if (!frame?.length) return;
   const side = document.querySelector('aside[data-landscape="true"]');
-  const sheet = side ?? document.querySelector('aside');
-  const padding = journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: sheet?.getBoundingClientRect() });
+  const sheetFraction = view === 'trip' && peek ? SHEET_PEEK_FRACTION : SHEET_HALF_FRACTION;
+  const padding = journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: side?.getBoundingClientRect(), sheetFraction });
   const bounds = frame.reduce((b, p) => b.extend(p), new LngLatBounds(frame[0], frame[0]));
   map.fitBounds(bounds, fitBoundsOptions(padding, { maxZoom: view === 'trip' ? 17 : 16, duration: CAMERA_EASE_MS, essential: true }));
 };
