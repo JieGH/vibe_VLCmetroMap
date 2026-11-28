@@ -37,6 +37,9 @@ describe('To field', () => {
   });
 
   it('makes no geocoder call under 3 characters or before the debounce elapses', async () => {
+    // Exact-millisecond checks: a clock that also follows real time fires the 300 ms timer early under suite load.
+    vi.useRealTimers();
+    vi.useFakeTimers();
     setup();
     type('co');
     await act(async () => { vi.advanceTimersByTime(1000); });
