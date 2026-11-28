@@ -1,14 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { journeySheetHeight, JOURNEY_SHEET_HALF, JOURNEY_SHEET_PEEK } from './journeySheet';
+import { journeySheetHeight, sheetPx, JOURNEY_SHEET_MIN } from './journeySheet';
 
 describe('journeySheetHeight', () => {
-  it('keeps the sheet\'s own (expanded) height on the Journey Option list', () => {
-    expect(journeySheetHeight({ view: null, peek: false })).toBeNull();
+  it('only minimized forces a height; medium and large keep the sheet\'s own', () => {
+    expect(journeySheetHeight('min')).toBe(JOURNEY_SHEET_MIN);
+    expect(journeySheetHeight('medium')).toBeNull();
+    expect(journeySheetHeight('large')).toBeNull();
   });
-  it('is half height on detail and on trip, peek only on trip', () => {
-    expect(journeySheetHeight({ view: 'detail', peek: false })).toBe(JOURNEY_SHEET_HALF);
-    expect(journeySheetHeight({ view: 'detail', peek: true })).toBe(JOURNEY_SHEET_HALF);
-    expect(journeySheetHeight({ view: 'trip', peek: false })).toBe(JOURNEY_SHEET_HALF);
-    expect(journeySheetHeight({ view: 'trip', peek: true })).toBe(JOURNEY_SHEET_PEEK);
+});
+
+describe('sheetPx', () => {
+  it('gives the target height of each size', () => {
+    expect(sheetPx('min', 800)).toBe(120);
+    expect(sheetPx('medium', 800)).toBe(400 + 60);
+    expect(sheetPx('medium', 600)).toBe(300 + 60);
+    expect(sheetPx('large', 800)).toBe(656);
+    expect(sheetPx('large', 300)).toBe(216);
   });
 });
