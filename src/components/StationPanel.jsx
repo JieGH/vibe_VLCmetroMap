@@ -70,7 +70,7 @@ export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px)';
 export const EXPANDED_SHEET_HEIGHT =
   'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 84px))';
 
-const PILL_BUTTON_PADDING = '4px 0';
+const PILL_BUTTON_PADDING = '7px 0';
 
 // Now | Timetable switch under the header of a single-station panel.
 const ViewPill = ({ view, onChange, t }) => (
@@ -78,7 +78,7 @@ const ViewPill = ({ view, onChange, t }) => (
     role="tablist"
     aria-label={t('stationPanel.viewAria')}
     style={{
-      display: 'flex', padding: 2, margin: '4px 0', borderRadius: 999,
+      display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 999,
       background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
     }}
   >
@@ -91,7 +91,7 @@ const ViewPill = ({ view, onChange, t }) => (
         onClick={(e) => { e.stopPropagation(); onChange(id); }}
         style={{
           flex: 1, padding: PILL_BUTTON_PADDING, borderRadius: 999, border: 'none', cursor: 'pointer',
-          fontWeight: 700, fontSize: '.8rem', fontFamily: 'inherit',
+          fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
           background: view === id ? 'var(--surface-selected)' : 'transparent',
           color: view === id ? 'var(--accent-ui)' : 'var(--text-secondary)',
         }}
@@ -105,8 +105,8 @@ const ViewPill = ({ view, onChange, t }) => (
 // One banner for both live failures, replacing the plain fetch-error line on the Now tab.
 export const LiveFailureBanner = ({ kind, detail, onOpen, t }) => (
   <div role="status" style={{
-    margin: '4px 0', padding: '6px 10px', borderRadius: 8,
-    background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.76rem', lineHeight: 1.35,
+    margin: '8px 0', padding: '8px 10px', borderRadius: 8,
+    background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
   }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
       <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t('stationPanel.liveFailEmpty')}</span>
@@ -828,31 +828,31 @@ const StationPanel = ({
                       fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
                       position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
                     }}>
-                      <th scope="col" style={{ textAlign: 'left', padding: '2px 2px 2px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                      <th scope="col" style={{ textAlign: 'left', padding: '2px 6px 2px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                      <th scope="col" style={{ textAlign: 'right', padding: '2px 6px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+                      <th scope="col" style={{ textAlign: 'left', padding: '5px 2px 4px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
+                      <th scope="col" style={{ textAlign: 'left', padding: '5px 6px 4px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
+                      <th scope="col" style={{ textAlign: 'right', padding: '5px 6px 4px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {focus.arrivals.map((a, i) => (
                       <tr key={i} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
-                        <td style={{ padding: '2px 2px 2px 6px', width: 1 }}>
+                        <td style={{ padding: '5px 2px 5px 6px', width: 1 }}>
                           <span
                             className="station-line-badge"
                             style={{
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 6,
+                              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
                               background: lineColor(a.line), color: '#fff',
-                              fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+                              fontSize: '1.1rem', fontWeight: 800, lineHeight: 1,
                             }}
                           >
                             {a.line}
                           </span>
                         </td>
-                        <td style={{ padding: '2px 6px 2px 2px', maxWidth: 0 }}>
+                        <td style={{ padding: '5px 6px 5px 2px', maxWidth: 0 }}>
                           <div style={{
                             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                            fontWeight: 600, fontSize: '.95rem', color: 'var(--text-primary)',
+                            fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)',
                           }}>
                             {a.destination}
                           </div>
@@ -860,8 +860,8 @@ const StationPanel = ({
                         <td
                           className="station-arrival-due"
                           style={{
-                            padding: '2px 6px', textAlign: 'right', whiteSpace: 'nowrap',
-                            fontWeight: 800, fontSize: '.95rem', fontVariantNumeric: 'tabular-nums',
+                            padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap',
+                            fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums',
                             color: countdownHeat(a.seconds, theme),
                           }}
                         >

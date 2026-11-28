@@ -8,17 +8,17 @@ import {
   chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, MAX_MINUTES,
 } from '../services/stationTimetable';
 
-// Compact sizing for small phones (#165); shared with the Now-tab arrivals table.
-export const ROW_HEIGHT_PX = 36;
-export const BADGE_PX = 24;
-const GAP_PX = 4;
+// Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
+export const ROW_HEIGHT_PX = 48;
+export const BADGE_PX = 28;
+const GAP_PX = 6;
 
 const CHIPS = [['first', 'ttFirst'], ['hour', 'ttHour'], ['last', 'ttLast']];
 const STEPS = [[-60, '−1h', 'ttBack1h'], [-5, '−5', 'ttBack5'], [5, '+5', 'ttFwd5'], [60, '+1h', 'ttFwd1h']];
 
 const buttonStyle = (selected) => ({
-  padding: '4px 8px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
-  whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.76rem', fontFamily: 'inherit',
+  padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
+  whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.8rem', fontFamily: 'inherit',
   background: selected ? 'var(--surface-selected)' : 'transparent',
   color: selected ? 'var(--accent-ui)' : 'var(--text-primary)',
 });
@@ -90,8 +90,8 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
                   onClick={() => setPick((p) => ({ ...p, dayIndex: i }))}
                   style={{ ...buttonStyle(i === pick.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2 }}
                 >
-                  <span style={{ fontSize: '.62rem', opacity: 0.8 }}>{dayLabel(d, i)}</span>
-                  <span style={{ fontSize: '.88rem', fontWeight: 800 }}>{d.date.getDate()}</span>
+                  <span style={{ fontSize: '.68rem', opacity: 0.8 }}>{dayLabel(d, i)}</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 800 }}>{d.date.getDate()}</span>
                 </button>
               ))}
             </div>
@@ -99,7 +99,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
               {STEPS.slice(0, 2).map(([delta, label, aria]) => (
                 <button key={delta} type="button" aria-label={t(`stationPanel.${aria}`)} style={{ ...buttonStyle(false), flex: 1 }} onClick={() => stepTo(pick.min + delta)}>{label}</button>
               ))}
-              <span style={{ flex: 1.4, textAlign: 'center', fontWeight: 800, fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ flex: 1.4, textAlign: 'center', fontWeight: 800, fontSize: '1.2rem', fontVariantNumeric: 'tabular-nums' }}>
                 {formatMinutes(pick.min)}
               </span>
               {STEPS.slice(2).map(([delta, label, aria]) => (
@@ -125,16 +125,16 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
             className="station-line-badge"
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 6,
-              background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
+              background: lineColor(r.line), color: '#fff', fontSize: '1.1rem', fontWeight: 800, lineHeight: 1,
             }}
           >
             {r.line}
           </span>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.95rem' }}>
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: 800, fontSize: '.95rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
+          <span style={{ fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
         </div>
       ))}
     </>
