@@ -46,6 +46,7 @@ export const BusStopBoard = ({
   const { t } = useTranslation();
   const landscape = useIsLandscape();
   const [isExpanded, setIsExpanded] = useState(false);
+  const wasExpanded = useRef(false); // size before Timetable opened
 
   const cardRef = useRef(null);
   const {
@@ -169,7 +170,14 @@ export const BusStopBoard = ({
   const isLoading = liveArrivals === null && handedIn === null && !hasAttemptedFetch;
 
   const view = viewState.id === cleanCode ? viewState.view : 'now';
-  const viewPill = <ViewPill view={view} onChange={(v) => setViewState({ id: cleanCode, view: v })} t={t} />;
+  // Timetable opens the panel; Now restores the previous size.
+  const changeView = (v) => {
+    if (v !== view) {
+      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+    }
+    setViewState({ id: cleanCode, view: v });
+  };
+  const viewPill = <ViewPill view={view} onChange={changeView} t={t} />;
   // Nothing while the first fetch for this stop is still loading.
   const settled = liveResult.id === cleanCode;
   const liveFailure = settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
@@ -432,7 +440,7 @@ export const BusStopBoard = ({
           <LiveFailureBanner
             kind={liveFailure}
             emptyKey="stationPanel.liveFailEmptyBus"
-            onOpen={() => setViewState({ id: cleanCode, view: 'timetable' })}
+            onOpen={() => changeView('timetable')}
             t={t}
           />
         )}

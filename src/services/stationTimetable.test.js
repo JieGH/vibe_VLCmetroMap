@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, formatMinutes, timetableFill,
+  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, lastDepartures, targetIndex, hourToMin, stepHour, HOURS, formatMinutes, timetableFill,
 } from './stationTimetable';
 import ayoraCalendar from '../data/station-timetables/calendar.json';
 import ayoraL5 from '../data/station-timetables/L5.json';
@@ -104,24 +104,46 @@ describe('chipStart', () => {
   it('First trains starts at the first departure of the selected day', () => {
     expect(chipStart('first', { deps, dayIndex: 1, now })).toEqual({ dayIndex: 1, min: 303 });
   });
-  it('In 1 hour is today, now + 60', () => {
-    expect(chipStart('hour', { deps, dayIndex: 2, now })).toEqual({ dayIndex: 0, min: 1150 });
-  });
   it('Leave now is today, now', () => {
     expect(chipStart('now', { deps, dayIndex: 2, now })).toEqual({ dayIndex: 0, min: 1090 });
   });
-  it('Last trains starts at 23:30 when service runs past it', () => {
-    expect(chipStart('last', { deps, dayIndex: 0, now })).toEqual({ dayIndex: 0, min: 1410 });
-  });
-  it('Last trains starts at the final 5 when service ends before 23:30', () => {
-    const early = [300, 320, 340, 360, 380, 400, 420].map((min) => ({ min, line: '3', headsign: 'X' }));
-    expect(chipStart('last', { deps: early, dayIndex: 0, now })).toEqual({ dayIndex: 0, min: 340 });
-  });
-  it('Last trains with fewer than 5 trains starts at the first', () => {
-    expect(chipStart('last', { deps: early1(), dayIndex: 0, now }).min).toBe(300);
+  it('Last is flagged and starts at the earliest of the last-two set', () => {
+    const r = chipStart('last', { deps: [{ min: 100, line: '3', headsign: 'X' }, { min: 200, line: '3', headsign: 'X' }, { min: 300, line: '3', headsign: 'X' }], dayIndex: 0, now });
+    expect(r).toEqual({ dayIndex: 0, min: 200, last: true });
   });
 });
-const early1 = () => [{ min: 300, line: '3', headsign: 'X' }];
+
+describe('targetIndex', () => {
+  const rows = [100, 200, 300, 400].map((min) => ({ min, line: '3', headsign: 'X' }));
+  it('is the first row at or after the pick', () => {
+    expect(targetIndex(rows, { dayIndex: 0, min: 250 })).toBe(2);
+  });
+  it('is -1 (bottom) after the last row', () => {
+    expect(targetIndex(rows, { dayIndex: 0, min: 500 })).toBe(-1);
+  });
+  it('in Last mode is the earliest row of the last-two set', () => {
+    expect(targetIndex(rows, { dayIndex: 0, min: 300, last: true })).toBe(2);
+  });
+});
+
+describe('lastDepartures', () => {
+  const mk = (line, headsign, mins) => mins.map((min) => ({ min, line, headsign }));
+  it('takes the last 2 of each line, sorted by time', () => {
+    const sort = (a) => a.sort((x, y) => x.min - y.min);
+    const deps = sort([...mk('3', 'A', [100, 500, 900]), ...mk('3', 'B', [200, 600, 1000]), ...mk('5', 'A', [300, 700, 1100]), ...mk('5', 'B', [400, 800, 1200])]);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([900, 1000, 1100, 1200]);
+  });
+  it('ignores a short-run headsign that only runs early (Last never lands at 05:00)', () => {
+    const deps = [...mk('3', 'Alboraia', [300, 310]), ...mk('3', 'Aeroport', [320, 1400, 1450])].sort((x, y) => x.min - y.min);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1400, 1450]);
+  });
+  it('keeps a group with one departure', () => {
+    expect(lastDepartures(mk('3', 'A', [100]))).toHaveLength(1);
+  });
+  it('returns [] for an empty list', () => {
+    expect(lastDepartures([])).toEqual([]);
+  });
+});
 
 describe('generated data for Ayora (stop_id 122)', () => {
   it('resolves by id and name against the feed', () => {
@@ -190,5 +212,46 @@ describe('timetableFill (Now tab, next 2 h)', () => {
     expect(timetableFill([f3], fillCal, null, [], now)).toEqual([]);
     expect(fill([], [f3], fillCal, at(2026, 9, 6, 20, 0))).toEqual([]);
     expect(fill([], [])).toEqual([]);
+  });
+});
+
+const now = new Date(2026, 10, 28, 10, 0);
+const d = (...mins) => mins.map((min) => ({ min, line: '1' }));
+
+describe('hourToMin', () => {
+  it('maps 00-03 into the previous Service Day', () => {
+    expect(hourToMin(4)).toBe(240);
+    expect(hourToMin(23)).toBe(1380);
+    expect(hourToMin(0)).toBe(1440);
+    expect(hourToMin(3)).toBe(1620);
+  });
+  it('lists hours 04..23 then 00..03', () => {
+    expect(HOURS[0]).toBe(4);
+    expect(HOURS[19]).toBe(23);
+    expect(HOURS.slice(20)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('stepHour', () => {
+  const vis = d(300, 600, 1500);
+  it('drops the last flag', () => {
+    expect(stepHour(1, { dayIndex: 0, min: 600, last: true }, vis, d(310), null, now)).not.toHaveProperty('last');
+    expect(stepHour(-1, { dayIndex: 1, min: 320, last: true }, vis, null, d(100, 1400, 1500), now)).not.toHaveProperty('last');
+  });
+  it('steps within the day', () => {
+    expect(stepHour(1, { dayIndex: 0, min: 600 }, vis, d(310), null, now)).toEqual({ dayIndex: 0, min: 660 });
+    expect(stepHour(-1, { dayIndex: 0, min: 600 }, vis, d(310), null, now)).toEqual({ dayIndex: 0, min: 540 });
+  });
+  it('+1h past the last departure rolls to the next day first departure', () => {
+    expect(stepHour(1, { dayIndex: 0, min: 1500 }, vis, d(310, 400), null, now)).toEqual({ dayIndex: 1, min: 310 });
+  });
+  it('+1h with no next day is disabled', () => {
+    expect(stepHour(1, { dayIndex: 2, min: 1500 }, vis, null, d(1), now)).toBeNull();
+  });
+  it('-1h before the first departure rolls to the previous day last start', () => {
+    expect(stepHour(-1, { dayIndex: 1, min: 320 }, vis, null, d(100, 1400, 1500), now)).toEqual({ dayIndex: 0, min: 1400 });
+  });
+  it('-1h on day 0 clamps at 0', () => {
+    expect(stepHour(-1, { dayIndex: 0, min: 30 }, vis, null, null, now)).toEqual({ dayIndex: 0, min: 0 });
   });
 });
