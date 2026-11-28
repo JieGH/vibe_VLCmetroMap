@@ -329,9 +329,6 @@ const StationPanel = ({
   const liveFailure = liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
-  const metroStopsCount = (focus.name === 'Map Ping' || focus.name === "Where you're at") ? nearbyMetro.length : (1 + nearbyMetro.length);
-  const busStopsCount = feeders.length;
-  const allStopsCount = metroStopsCount + busStopsCount;
   const isMultimodal = Boolean(isPinPlace);
 
   const renderMultimodalTabs = (isHeaderRow = false) => (
@@ -375,17 +372,6 @@ const StationPanel = ({
         }}
       >
         <span>{t('common.all')}</span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {allStopsCount}
-        </span>
       </button>
 
       {/* Tab 2: Metro Trains */}
@@ -431,17 +417,6 @@ const StationPanel = ({
         >
           m
         </span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {metroStopsCount}
-        </span>
       </button>
 
       {/* Tab 3: EMT Bus */}
@@ -482,17 +457,6 @@ const StationPanel = ({
           }}
         >
           EMT
-        </span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {busStopsCount}
         </span>
       </button>
     </nav>
