@@ -239,4 +239,15 @@ describe('header mode marks', () => {
     render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
     expect(document.querySelector('.station-header-icon[data-testid="station-header-icon"]')).toBeTruthy();
   });
+
+  it('stacks 3+ lines into a compact grid and keeps 1-2 lines in a flat row', async () => {
+    const { Badges } = await import('./journeyParts');
+    const { rerender } = render(<Badges leg={{ mode: 'bus', lines: ['32', '81'] }} />);
+    expect(screen.getByTestId('leg-badges').getAttribute('data-stacked')).toBeNull();
+    rerender(<Badges leg={{ mode: 'bus', lines: ['6', '11', '16', '26'] }} />);
+    expect(screen.getByTestId('leg-badges').getAttribute('data-stacked')).toBe('true');
+    expect(screen.getByTestId('leg-badges').style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+    rerender(<Badges leg={{ mode: 'bus', lines: ['6', '11', '16', '26', '31', '32'] }} />);
+    expect(screen.getByTestId('leg-badges').style.gridTemplateColumns).toBe('repeat(3, 1fr)');
+  });
 });

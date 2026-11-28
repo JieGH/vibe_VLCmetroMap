@@ -17,10 +17,10 @@ const REPLAN_MIN_INTERVAL_MS = 60000;
 const Chain = ({ legs }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
     {legs.map((leg, i) => (
-      <React.Fragment key={i}>
+      <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         {i > 0 && <ChevronRight size={11} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />}
         {leg.type === 'walk' ? <WalkChip minutes={leg.minutes} /> : <Badges leg={leg} />}
-      </React.Fragment>
+      </span>
     ))}
   </div>
 );

@@ -47,11 +47,28 @@ export function WalkSubRows({ leg }) {
   );
 }
 
-export const Badges = ({ leg }) => (
-  <span style={{ display: 'inline-flex', gap: 3 }}>
-    {leg.lines.map((line) => (leg.mode === 'bus' ? <BusLineBadge key={line} line={line} /> : <MetroLineBadge key={line} line={line} />))}
-  </span>
-);
+const COMPACT_BADGE_PX = 18;
+
+// 1-2 lines sit in a row at standard size; 3+ lines stack into a compact grid so cards and chains stay uncramped.
+export const Badges = ({ leg }) => {
+  const n = leg.lines.length;
+  const stacked = n >= 3;
+  const cols = stacked ? Math.min(4, Math.ceil(n / 2)) : n;
+  const size = stacked ? COMPACT_BADGE_PX : undefined;
+  return (
+    <span
+      data-testid="leg-badges"
+      data-stacked={stacked ? 'true' : undefined}
+      style={
+        stacked
+          ? { display: 'inline-grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 2, alignItems: 'center', flexShrink: 0 }
+          : { display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }
+      }
+    >
+      {leg.lines.map((line) => (leg.mode === 'bus' ? <BusLineBadge key={line} line={line} size={size} /> : <MetroLineBadge key={line} line={line} size={size} />))}
+    </span>
+  );
+};
 
 export const Mins = ({ value, live }) => {
   const { t } = useTranslation();
