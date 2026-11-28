@@ -145,6 +145,16 @@ const StationPanel = ({
   // Switching Now/Timetable shows a new list: start at the top so the pill stays in view.
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [viewState]);
+  // The pill sticks on the Now tab like on Timetable; the table header sticks just below it.
+  const pillRef = useRef(null);
+  const [pillHeight, setPillHeight] = useState(0);
+  useEffect(() => {
+    const el = pillRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setPillHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewState]);
   // Outcome of the last live fetch for this station. The arrival store drops an empty or failed
   // result from its cache view, so the panel keeps what its own fetch returned to tell "failed" from "no trains".
   const [liveResult, setLiveResult] = useState({ id: null, error: null });
@@ -809,7 +819,9 @@ const StationPanel = ({
             />
           ) : (
             <>
-              {viewPill}
+              <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+                {viewPill}
+              </div>
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}
@@ -830,7 +842,7 @@ const StationPanel = ({
                   <thead>
                     <tr style={{
                       fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
-                      position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
+                      position: 'sticky', top: pillHeight, background: 'var(--bg-panel-solid)', zIndex: 1,
                     }}>
                       <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
                       <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
