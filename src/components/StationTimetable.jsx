@@ -163,7 +163,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const toggle = (l) => setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
   const when = (dayIndex, min) => `${dayIndex === 0
     ? t('stationPanel.ttToday')
-    : days[dayIndex]?.date.toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} · ${formatMinutes(min)}`;
+    : days[dayIndex]?.date.toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} · ${formatMinutes(min)}${min >= 1440 ? ' +1' : ''}`;
 
   const sheet = draft && host?.parentElement && createPortal(
     <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: host.offsetTop, zIndex: 5, overflow: 'hidden' }}>
@@ -294,7 +294,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--accent-ui)' : undefined }}>{formatMinutes(r.min)}</span>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--accent-ui)' : undefined }}>
+            {formatMinutes(r.min)}
+            {r.min >= 1440 && <sup style={{ fontSize: '.62em', marginLeft: 2, fontWeight: 700 }}>+1</sup>}{/* past midnight: next calendar day */}
+          </span>
         </div>
       ))}
     </>
