@@ -23,7 +23,7 @@ import engine from '../src/services/trainPositionEngine.js';
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const newestFeed = () => {
   const dated = fs.readdirSync(projectRoot)
-    .filter(name => /^\d{8}_\d{6}_/.test(name))
+    .filter(name => /^\d{8}_\d{6}_Metro_Valencia$/.test(name))
     .filter(name => fs.existsSync(path.join(projectRoot, name, 'stops.txt')))
     .sort()
     .reverse();

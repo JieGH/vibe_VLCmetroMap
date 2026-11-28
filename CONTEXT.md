@@ -29,12 +29,12 @@ A calculated or live prediction of a Vehicle reaching a specific Station, with e
 _Avoid_: ETA, incoming train, arrival forecast
 
 **Scheduled Departure**:
-A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never live and never a prediction: it says what should run, not what is running. Kept apart from Arrival so a reader always knows which of the two a time is.
+A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never live and never a prediction: it says what should run, not what is running. EMT Bus Stops have them too, from the EMT GTFS Feed. Kept apart from Arrival so a reader always knows which of the two a time is.
 _Avoid_: Timetabled arrival, planned time, static arrival
 
 **Station Timetable**:
-Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run.
-_Avoid_: Train timetable, schedule, horario
+Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. An EMT Bus Stop has the same list, called a **Stop Timetable**.
+_Avoid_: Train timetable, schedule, horario, bus timetable
 
 **Service Day**:
 One operating day of the network, from its first train to its last, which may run past midnight. A train at 01:30 after Friday night belongs to Friday's Service Day, so "last train" means the last of that Service Day, not the last before 00:00. Follows the GTFS Feed, which states such times as 25:30 rather than 01:30.

@@ -7,6 +7,7 @@ import {
   cleanCdata,
   clearEmtCache,
   getEmtCachedArrivals,
+  getEmtLastFailure,
   EMT_CACHE_TTL_MS,
   EMT_TIMEOUT_MS,
   EMT_SAE_BASE_URL,
@@ -459,6 +460,17 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       await fetchStopArrivals('2', { fetchFn });
       expect(emtRefusal.isRefused()).toBe(false);
       expect(getApiDiagnostics().bus).toMatchObject({ kind: 'unreachable' });
+    });
+  });
+
+  describe('getEmtLastFailure (#166)', () => {
+    it('is set when a fetch fails and cleared by the next success', async () => {
+      const bad = vi.fn().mockRejectedValue(new Error('offline'));
+      await fetchStopArrivals('2261', { fetchFn: bad, forceRefresh: true });
+      expect(getEmtLastFailure('P-2261')).not.toBeNull();
+      const ok = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => '<buses></buses>' });
+      await fetchStopArrivals('2261', { fetchFn: ok, forceRefresh: true });
+      expect(getEmtLastFailure('2261')).toBeNull();
     });
   });
 });

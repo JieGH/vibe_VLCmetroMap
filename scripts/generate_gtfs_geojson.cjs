@@ -12,7 +12,7 @@ function resolveGtfsDir() {
   // a GTFS feed carries a service calendar that expires, and building from a
   // lapsed one yields a timetable with no trips running today.
   const dated = fs.readdirSync(projectRoot)
-    .filter(name => /^\d{8}_\d{6}_/.test(name))
+    .filter(name => /^\d{8}_\d{6}_Metro_Valencia$/.test(name))
     .filter(name => fs.existsSync(path.join(projectRoot, name, 'stops.txt')))
     .sort()
     .reverse();

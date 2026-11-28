@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
-import { loadStationTimetable } from '../services/stationTimetableData';
+import BusBadge from './BusBadge';
+import { busBadgeBox } from '../utils/busBadgeStyle';
+import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import {
   chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, MAX_MINUTES,
 } from '../services/stationTimetable';
@@ -14,6 +16,24 @@ export const BADGE_PX = 24;
 const GAP_PX = 6;
 
 const CHIPS = [['first', 'ttFirst'], ['hour', 'ttHour'], ['last', 'ttLast']];
+const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
+
+// kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
+const BusLineBadge = ({ line }) => (
+  <BusBadge line={line} className="station-line-badge" style={{ ...busBadgeBox(BADGE_PX), borderRadius: 8, fontSize: '.78rem', fontWeight: 900 }} />
+);
+const MetroLineBadge = ({ line }) => (
+  <span
+    className="station-line-badge"
+    style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
+      background: lineColor(line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+    }}
+  >
+    {line}
+  </span>
+);
 const STEPS = [[-60, '−1h', 'ttBack1h'], [60, '+1h', 'ttFwd1h']];
 
 const buttonStyle = (selected) => ({
@@ -26,11 +46,11 @@ const buttonStyle = (selected) => ({
 const scrollRow = { display: 'flex', gap: GAP_PX, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: GAP_PX };
 
 /** Lazy-loads the bundled timetable for a comma-joined list of line ids: { calendar, lines } | 'error' | null while loading. */
-const useStationTimetableData = (lineKey) => {
+const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
   const [data, setData] = useState(null);
   useEffect(() => {
     let live = true;
-    loadStationTimetable(lineKey ? lineKey.split(',') : []).then(
+    load(lineKey ? lineKey.split(',') : []).then(
       (d) => { if (live) setData(d); },
       () => { if (live) setData('error'); },
     );
@@ -40,15 +60,16 @@ const useStationTimetableData = (lineKey) => {
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
-export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs, asRows = false }) => {
+export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, arrivals, now: nowMs, asRows = false }) => {
   const { t } = useTranslation();
-  const data = useStationTimetableData(lineIds.join(','));
+  const bus = kind === 'bus';
+  const data = useStationTimetableData(lineIds.join(','), bus ? loadStopTimetable : loadStationTimetable);
   if (!data || data === 'error') return null;
-  const stopId = resolveStopId(data.calendar, stationProps);
+  const stopId = bus ? busStopId : resolveStopId(data.calendar, stationProps);
   const rows = timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs));
   if (rows.length === 0) return null;
-  // Cell styles mirror the live arrival rows in StationPanel so both line up.
-  const text = { fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)' };
+  // Cell styles mirror the live arrival rows (StationPanel or BusStopBoard) so both line up.
+  const text = { fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem', color: 'var(--text-primary)' };
   const body = (
     <>
       <tr>
@@ -62,21 +83,12 @@ export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs, asR
       {rows.map((r, i) => (
         <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
           <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-            <span
-              className="station-line-badge"
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
-                background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
-              }}
-            >
-              {r.line}
-            </span>
+            {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
           </td>
           <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
           </td>
-          <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+          <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : undefined, fontVariantNumeric: 'tabular-nums' }}>
             {formatMinutes(r.min)}
           </td>
         </tr>
@@ -91,10 +103,11 @@ export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs, asR
   );
 };
 
-const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
+const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill }) => {
+  const bus = kind === 'bus';
   const { t, language } = useTranslation();
   const lineKey = lineIds.join(',');
-  const data = useStationTimetableData(lineKey);
+  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : loadStationTimetable);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
 
@@ -111,7 +124,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
 
   const ready = data && data !== 'error';
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stopId = ready ? resolveStopId(data.calendar, stationProps) : null;
+  const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
   const day = days[pick.dayIndex];
   const deps = useMemo(
     () => (ready && stopId && day ? departuresFor(data.lines, data.calendar, stopId, day.key) : []),
@@ -123,7 +136,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
   if (data === 'error') message = t('stationPanel.ttLoadError');
   else if (!ready) message = t('stationPanel.ttLoading');
   else if (isExpired(data.calendar, now) || days.length === 0) message = t('stationPanel.ttExpired');
-  else if (!stopId) message = t('stationPanel.ttNoStation');
+  else if (!stopId) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
 
   const stepTo = (min) => setPick((p) => ({ ...p, min: Math.max(0, Math.min(MAX_MINUTES, min)) }));
   const dayLabel = (d, i) => (i === 0
@@ -139,7 +152,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
             <div style={scrollRow}>
               {CHIPS.map(([id, key]) => (
                 <button key={id} type="button" style={buttonStyle(false)} onClick={() => setPick(chipStart(id, { deps, dayIndex: pick.dayIndex, now }))}>
-                  {t(`stationPanel.${key}`)}
+                  {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
                 </button>
               ))}
               <button type="button" style={{ ...buttonStyle(false), marginLeft: 'auto' }} onClick={() => setPick(chipStart('now', { deps, dayIndex: 0, now }))}>
@@ -178,7 +191,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
         <p role="status" style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600 }}>{message}</p>
       )}
       {!message && rows.length === 0 && (
-        <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t('stationPanel.ttNoMore')}</p>
+        <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t(bus ? 'stationPanel.ttNoMoreBus' : 'stationPanel.ttNoMore')}</p>
       )}
       {!message && rows.map((r, i) => (
         <div
@@ -186,20 +199,11 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
           className="station-timetable-row"
           style={{ display: 'flex', alignItems: 'center', gap: 8, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
         >
-          <span
-            className="station-line-badge"
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
-              background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
-            }}
-          >
-            {r.line}
-          </span>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '1.08rem' }}>
+          {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
         </div>
       ))}
     </>

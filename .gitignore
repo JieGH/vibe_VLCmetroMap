@@ -19,6 +19,7 @@ dist-ssr
 # app actually imports (gtfs_expanded.json, segment_times.json) is generated
 # from them and committed.
 *_Metro_Valencia/
+*_EMT_Valencia/
 .gtfs_download*
 
 # Generated from the feed by `npm run build:timetable`. Large, and nothing
