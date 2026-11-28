@@ -40,45 +40,53 @@ const useStationTimetableData = (lineKey) => {
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
-export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs }) => {
+export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs, asRows = false }) => {
   const { t } = useTranslation();
   const data = useStationTimetableData(lineIds.join(','));
   if (!data || data === 'error') return null;
   const stopId = resolveStopId(data.calendar, stationProps);
   const rows = timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs));
   if (rows.length === 0) return null;
-  const cell = { padding: '4px 6px', color: 'var(--text-secondary)', fontWeight: 600, fontSize: '1.08rem' };
-  return (
-    <table className="station-arrivals-table station-timetable-fill" style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <tbody>
-        <tr>
-          <th colSpan={3} scope="colgroup" style={{
-            textAlign: 'left', padding: '10px 6px 4px', fontSize: '.68rem', letterSpacing: '.06em',
-            textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700,
-          }}>
-            {t('stationPanel.ttFillDivider')}
-          </th>
+  // Cell styles mirror the live arrival rows in StationPanel so both line up.
+  const text = { fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)' };
+  const body = (
+    <>
+      <tr>
+        <th colSpan={3} scope="colgroup" style={{
+          textAlign: 'left', padding: '6px 6px 3px', fontSize: '.68rem', letterSpacing: '.06em',
+          textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700,
+        }}>
+          {t('stationPanel.ttFillDivider')}
+        </th>
+      </tr>
+      {rows.map((r, i) => (
+        <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
+          <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
+            <span
+              className="station-line-badge"
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
+                background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+              }}
+            >
+              {r.line}
+            </span>
+          </td>
+          <td style={{ padding: '4px 6px 4px 2px', width: asRows ? undefined : '100%', maxWidth: 0 }}>
+            <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
+          </td>
+          <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+            {formatMinutes(r.min)}
+          </td>
         </tr>
-        {rows.map((r, i) => (
-          <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX, opacity: 0.7 }}>
-            <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-              <span
-                className="station-line-badge"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
-                  background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
-                }}
-              >
-                {r.line}
-              </span>
-            </td>
-            {/* width 100% + maxWidth 0: destination takes the free width, then ellipsizes */}
-            <td style={{ ...cell, padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</td>
-            <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</td>
-          </tr>
-        ))}
-      </tbody>
+      ))}
+    </>
+  );
+  if (asRows) return body; // rendered inside the live arrivals <tbody>
+  return (
+    <table className="station-arrivals-table station-timetable-fill" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+      <tbody>{body}</tbody>
     </table>
   );
 };

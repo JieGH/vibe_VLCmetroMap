@@ -890,10 +890,13 @@ const StationPanel = ({
                         </td>
                       </tr>
                     ))}
+                    <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
                   </tbody>
                 </table>
               )}
-              <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+              {focus.arrivals.length === 0 && (
+                <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+              )}
             </>
           )}
         </div>
