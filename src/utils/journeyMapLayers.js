@@ -22,9 +22,13 @@ const empty = { type: 'FeatureCollection', features: [] };
 
 /** Adds the source and layers once per style. Returns false while the style is not ready. */
 export const ensureJourneyLayers = (map) => {
-  if (!map?.isStyleLoaded()) return false;
-  if (map.getSource(JOURNEY_SOURCE)) return true;
-  map.addSource(JOURNEY_SOURCE, { type: 'geojson', data: empty });
+  if (!map) return false;
+  // Not isStyleLoaded(): it stays false while any tile loads, and the animated Vehicles keep tiles coming.
+  // addSource only needs the style itself; it throws until then, and 'style.load' draws again.
+  try {
+    if (map.getSource(JOURNEY_SOURCE)) return true;
+    map.addSource(JOURNEY_SOURCE, { type: 'geojson', data: empty });
+  } catch { return false; }
   const line = (id, extra) => map.addLayer({ id, type: 'line', source: JOURNEY_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, ...extra });
   line('journey-casing', { filter: ['==', ['get', 'k'], 'line'], paint: { 'line-color': '#ffffff', 'line-width': 0 } });
   line('journey-line', { filter: ['all', ['==', ['get', 'k'], 'line'], ['!=', ['get', 'dash'], 1]], paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 } });

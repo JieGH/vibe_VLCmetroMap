@@ -21,15 +21,16 @@ vi.mock('maplibre-gl', () => ({
 vi.mock('../components/ModeMarks', () => ({ MetroMark: () => 'M', EmtMark: () => 'E' }));
 vi.mock('../components/journey/journeyParts', () => ({ Badges: ({ leg }) => `badges:${leg.lines.join(',')}` }));
 
-const fakeMap = ({ styleLoaded = true, layers = [] } = {}) => {
+// Like MapLibre: addSource throws until the style is loaded; isStyleLoaded() is also false while tiles load.
+const fakeMap = ({ styleLoaded = true, tilesLoading = false, layers = [] } = {}) => {
   const ids = new Set(layers);
   const sources = {};
   const classes = new Set();
   return {
     ids, sources, classes,
-    isStyleLoaded: () => styleLoaded,
+    isStyleLoaded: () => styleLoaded && !tilesLoading,
     getSource: (id) => sources[id],
-    addSource: vi.fn((id) => { sources[id] = { setData: vi.fn() }; }),
+    addSource: vi.fn((id) => { if (!styleLoaded) throw new Error('Style is not done loading'); sources[id] = { setData: vi.fn() }; }),
     removeSource: vi.fn((id) => { delete sources[id]; }),
     addLayer: vi.fn(({ id }) => ids.add(id)),
     removeLayer: vi.fn((id) => ids.delete(id)),
@@ -56,6 +57,7 @@ afterEach(() => { delete globalThis.document; delete globalThis.window; });
 describe('journeyMapLayers', () => {
   it('adds the source and layers once, and waits for the style', () => {
     expect(ensureJourneyLayers(fakeMap({ styleLoaded: false }))).toBe(false);
+    expect(ensureJourneyLayers(fakeMap({ tilesLoading: true }))).toBe(true); // tiles still loading must not block the route
     const map = fakeMap();
     expect(ensureJourneyLayers(map)).toBe(true);
     ensureJourneyLayers(map);
