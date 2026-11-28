@@ -22,6 +22,9 @@ import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
+import GetMeHereButton from './journey/GetMeHereButton';
+import JourneyUI from './journey/JourneyUI';
+import { useGetMeHere } from './journey/useGetMeHere';
 import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -134,6 +137,7 @@ const StationPanel = ({
   onSelectStation,
   userLocation,
   isPin,
+  getFix,
 }) => {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
@@ -194,6 +198,12 @@ const StationPanel = ({
 
   const userCoords = userLocation?.coordinates;
   const stationCoords = station?.geometry?.coordinates;
+  const journeyName = station ? hubDisplayName(station.properties?.name, t) : '';
+  const journeyDestination = useMemo(
+    () => (stationCoords ? { kind: isPinPlace ? 'pin' : 'station', id: station.properties?.stop_id, name: journeyName, coordinates: stationCoords } : null),
+    [stationCoords, isPinPlace, station, journeyName],
+  );
+  const journey = useGetMeHere(station?.properties?.name, userLocation, getFix);
   const anchorCoords = userCoords || stationCoords;
   const metroWalkMeters = (userCoords && stationCoords) ? Math.round(getDistance(userCoords, stationCoords)) : undefined;
   const metroWalkMin = metroWalkMeters !== undefined ? walkingMinutes(metroWalkMeters) : undefined;
@@ -681,6 +691,7 @@ const StationPanel = ({
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton onClick={journey.start} />}
           <button
             type="button"
             onClick={(e) => {
@@ -724,7 +735,9 @@ const StationPanel = ({
       </header>
 
       {/* Body Container */}
-      {isMultimodal ? (
+      {journey.open && journeyDestination ? (
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+      ) : isMultimodal ? (
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {focus.fetchError && (
             <div role="status" style={{

@@ -965,6 +965,7 @@ function App() {
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           userLocation={userLocation}
+          getFix={() => locate({ beforePrompt: android ? beforePrompt : undefined })}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -996,6 +997,8 @@ function App() {
               userLocationRef.current = null;
             }
           }}
+          userLocation={userLocation}
+          getFix={() => locate({ beforePrompt: android ? beforePrompt : undefined })}
           onSelectLine={(lineId) => {
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);

@@ -1,6 +1,6 @@
 // BusStopBoard Component: Dedicated departure board for an EMT bus stop node (EMT-only card).
 // Perfectly mirrors the visual layout, typography, and design of StationPanel (Metro station view).
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Radio, CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
@@ -10,6 +10,9 @@ import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
+import GetMeHereButton from './journey/GetMeHereButton';
+import JourneyUI from './journey/JourneyUI';
+import { useGetMeHere } from './journey/useGetMeHere';
 import StationTimetable, { TimetableFill } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -42,6 +45,8 @@ export const BusStopBoard = ({
   theme = 'dark',
   onClose,
   onSelectLine,
+  userLocation,
+  getFix,
 }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
@@ -68,6 +73,14 @@ export const BusStopBoard = ({
 
   const rawCode = stop ? String(stop.stopCode || stop.code || stop.id || '') : '';
   const cleanCode = normalizeStopCode(rawCode);
+
+  const stopCoords = stop?.coordinates;
+  const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
+  const journeyDestination = useMemo(
+    () => (stopCoords ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
+    [stopCoords, cleanCode, stopName],
+  );
+  const journey = useGetMeHere(cleanCode, userLocation, getFix);
 
   const [activeCode, setActiveCode] = useState(cleanCode);
   const [liveArrivals, setLiveArrivals] = useState(() => (cleanCode ? getEmtCachedArrivals(cleanCode) : null));
@@ -374,6 +387,7 @@ export const BusStopBoard = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {journeyDestination && <GetMeHereButton onClick={journey.start} />}
           <button
             type="button"
             onClick={(e) => {
@@ -419,6 +433,9 @@ export const BusStopBoard = ({
       </header>
 
       {/* Departures Table */}
+      {journey.open && journeyDestination ? (
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+      ) : (
       <div
         ref={bodyRef}
         className="station-panel-body"
@@ -584,6 +601,7 @@ export const BusStopBoard = ({
           </>
         )}
       </div>
+      )}
     </aside>
   );
 };

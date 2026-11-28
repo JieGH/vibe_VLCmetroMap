@@ -21,10 +21,10 @@ const CHIPS = [['first', 'ttFirst', Sunrise], ['now', 'tabNow', Clock], ['last',
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
-const BusLineBadge = ({ line }) => (
+export const BusLineBadge = ({ line }) => (
   <BusBadge line={line} className="station-line-badge" style={{ ...busBadgeBox(BADGE_PX), borderRadius: 8, fontSize: '.78rem', fontWeight: 900 }} />
 );
-const MetroLineBadge = ({ line }) => (
+export const MetroLineBadge = ({ line }) => (
   <span
     className="station-line-badge"
     style={{
