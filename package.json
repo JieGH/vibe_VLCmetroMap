@@ -22,6 +22,8 @@
     "notify:incident": "node scripts/notify_telegram.cjs incident",
     "fetch:gtfs": "node scripts/fetch_gtfs.cjs",
     "fetch:gtfs:emt": "node scripts/fetch_gtfs.cjs emt",
+    "build:walk-graph": "node scripts/build_walk_graph.cjs",
+    "build:emt-shapes": "node scripts/build_emt_shapes.cjs",
     "build:stop-timetables": "node scripts/build_stop_timetables.cjs",
     "build:data": "npm run build:stations && npm run build:segments",
     "build:geometry": "node scripts/simplify_line_geometry.cjs",
@@ -58,9 +60,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^31.0.1",
     "oxlint": "^1.89.0",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"

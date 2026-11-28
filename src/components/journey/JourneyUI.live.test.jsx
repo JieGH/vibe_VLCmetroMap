@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { render, screen, fireEvent, cleanup, within, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import JourneyUI from './JourneyWithPill';
+import * as planHook from './useJourneyPlan';
+import { createLiveFixChannel } from '../../services/liveTracking';
+import { useLiveJourney } from './useLiveJourney';
+import { renderHook } from '@testing-library/react';
+
+vi.mock('../../services/emtArrivalService', () => ({ fetchStopArrivals: vi.fn(async () => []) }));
+vi.mock('../../services/arrivalStore', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, default: Object.assign(Object.create(real.default), { getStationArrivals: vi.fn(async () => []) }) };
+});
+const { default: arrivalStore } = await import('../../services/arrivalStore');
+const { fetchStopArrivals } = await import('../../services/emtArrivalService');
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.useRealTimers(); });
+
+const AT = 18 * 60;
+const ORIGIN = { kind: 'user', name: 'Me', coordinates: [-0.3437, 39.4676] };
+const DEST = { kind: 'station', id: '70', name: 'Colón', coordinates: [-0.37, 39.47] };
+const place = (mode, id, name, k = 0) => ({ kind: mode === 'metro' ? 'station' : 'busStop', id, name, coordinates: [-0.343 - k * 0.001, 39.4664] });
+const ride = (mode, id, name, depart, k) => ({
+  type: 'ride', mode, lines: [mode === 'metro' ? '5' : '32'], headsign: 'X', from: place(mode, id, name, k), to: place(mode, `${id}z`, `${name} z`, k + 1),
+  stopIds: [id, `${id}z`], stopNames: [name, `${name} z`], departMin: depart, arriveMin: depart + 5,
+  departures: [{ atMin: depart, live: false, line: mode === 'metro' ? '5' : '32', headsign: 'X' }],
+});
+const walk = (to) => ({ type: 'walk', from: ORIGIN, to, metres: 100, minutes: 1, platformMin: 0 });
+const journey = (id, legs) => ({ id, legs, leaveMin: AT, arriveMin: AT + 40, totalMin: 40, transfers: legs.filter((l) => l.type === 'ride').length - 1, walkMetres: 100 });
+const first = (mode, id, name, k) => { const r = ride(mode, id, name, AT + 10, k); return [walk(r.from), r]; };
+const PLAN = {
+  origin: ORIGIN, destination: DEST, serviceDate: '2026-11-28', plannedAtMin: AT, status: 'ok',
+  journeys: [
+    journey('j1', first('metro', '122', 'Ayora', 0)),
+    journey('j2', first('bus', '1503', 'Bus A', 1)),
+    journey('j3', [...first('metro', '71', 'Xàtiva', 2), ride('bus', '2001', 'Bus B', AT + 20, 3), ride('bus', '2002', 'Bus C', AT + 30, 4)]),
+    journey('j4', first('metro', '70', 'Colón', 5)),
+    journey('j5', first('bus', '2003', 'Bus D', 6)),
+  ],
+};
+const calls = () => arrivalStore.getStationArrivals.mock.calls.length + fetchStopArrivals.mock.calls.length;
+const mount = (fixChannel, plan = PLAN, extra = {}) => {
+  vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan, plannedAtWallMs: Date.now(), loading: false, error: null, ...extra });
+  return render(<JourneyUI origin={ORIGIN} destination={DEST} onBack={() => {}} fixChannel={fixChannel} />);
+};
+
+describe('live request budget (#173)', () => {
+  it('the list asks for the first boarding stop of the top 3 Journeys only; an opened detail adds only its Transfers (2)', async () => {
+    mount(createLiveFixChannel());
+    await waitFor(() => expect(calls()).toBe(3));
+    expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toEqual(['Ayora', 'Xàtiva']);
+    expect(fetchStopArrivals.mock.calls.map((c) => c[0])).toEqual(['1503']);
+
+    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, arrives last so ranked last
+    await waitFor(() => expect(calls()).toBe(5));
+    expect(fetchStopArrivals.mock.calls.map((c) => c[0]).sort()).toEqual(['1503', '2001', '2002']);
+
+    fireEvent.click(screen.getByLabelText('All journeys'));
+    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by arrival): not in the plan's top 3, no Transfers
+    await act(async () => {});
+    expect(calls()).toBe(5);
+  });
+
+  it('refreshes on the 20 s cadence while open and stops when closed', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const { unmount } = mount(createLiveFixChannel());
+    await act(async () => {});
+    expect(calls()).toBe(3);
+    await act(async () => { vi.advanceTimersByTime(20000); });
+    expect(calls()).toBe(6);
+    unmount();
+    await act(async () => { vi.advanceTimersByTime(60000); });
+    expect(calls()).toBe(6);
+  });
+});
+
+describe('every location fix updates the first walk', () => {
+  it('a fix closer to the stop shortens the walk and a fix far away lengthens it', async () => {
+    const channel = createLiveFixChannel();
+    mount(channel);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    const walkText = () => screen.getAllByTestId('journey-step')[0].textContent;
+    const before = walkText();
+    await act(async () => { channel.publish({ coordinates: [-0.3431, 39.4665], accuracy: 5, updatedAt: Date.now() }); }); // ~ at the stop
+    const near = walkText();
+    expect(near).not.toBe(before);
+    await act(async () => { channel.publish({ coordinates: [-0.3437, 39.4776], accuracy: 5, updatedAt: Date.now() }); }); // ~1.1 km north
+    expect(walkText()).not.toBe(near);
+  });
+});
+
+describe('On trip follows the user', () => {
+  it('moves from the walk to Board within 40 m of the boarding stop, then to Ride at the departure time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const channel = createLiveFixChannel();
+    mount(channel);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const statuses = () => screen.getAllByTestId('trip-step').map((s) => s.dataset.status);
+    expect(statuses()).toEqual(['current', 'next', 'next']);
+    await act(async () => { channel.publish({ coordinates: [-0.343, 39.4664], accuracy: 5, updatedAt: Date.now() }); }); // at Ayora
+    expect(statuses()).toEqual(['done', 'current', 'next']);
+    // The planned departure passes while the user is at the stop; the next fix is far away (on the train).
+    // Without the held departure the far position would re-time the plan to the next train, and Board would return.
+    vi.setSystemTime(Date.now() + 12 * 60000);
+    await act(async () => { channel.publish({ coordinates: [-0.3437, 39.4776], accuracy: 5, updatedAt: Date.now() }); });
+    expect(statuses()).toEqual(['done', 'done', 'current']);
+  });
+});
+
+const AT_STOP = [-0.343, 39.4664];
+const FAR = [-0.3437, 39.4776];
+const PLAN_2DEP = { ...PLAN, journeys: [{ ...PLAN.journeys[0], legs: PLAN.journeys[0].legs.map((l) => (l.type === 'ride' ? { ...l, departures: [...l.departures, { ...l.departures[0], atMin: AT + 30 }] } : l)) }] };
+const fix = (coordinates) => ({ coordinates, accuracy: 5, updatedAt: Date.now() });
+
+describe('stale plans re-plan once a minute', () => {
+  it('re-plans from the current fix when no departure is catchable, at most once per 60 s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const replan = vi.fn();
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN, { replan });
+    vi.setSystemTime(Date.now() + 45 * 60000); // past the only listed departures
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).toHaveBeenCalledTimes(1);
+    expect(replan).toHaveBeenCalledWith(AT_STOP);
+    vi.setSystemTime(Date.now() + 20000);
+    await act(async () => { channel.publish(fix(FAR)); });
+    expect(replan).toHaveBeenCalledTimes(1); // inside 60 s: no loop
+    vi.setSystemTime(Date.now() + 41000);
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not re-plan while the plan still has a catchable departure', async () => {
+    const replan = vi.fn();
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN, { replan });
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).not.toHaveBeenCalled();
+  });
+});
+
+describe('the held departure and the pace end with the trip / the opened Journey', () => {
+  it('ending a trip releases the held departure: a second trip re-times from the position', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN_2DEP);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    await act(async () => { channel.publish(fix(AT_STOP)); }); // at the stop: AT+10 is held
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    vi.setSystemTime(Date.now() + 12 * 60000);
+    await act(async () => { channel.publish(fix(FAR)); });
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    // Held, the far position would show Ride; released, it is a walk back to the stop.
+    expect(screen.getAllByTestId('trip-step')[0].dataset.status).toBe('current');
+  });
+
+  it('trip Back asks first: Keep going stays On trip; End trip exits to the list with the yellow Navigate pill', async () => {
+    mount(createLiveFixChannel());
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    fireEvent.click(screen.getByTestId('journey-trip-back'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('Keep going'));
+    expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('journey-trip-back'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    expect(screen.queryByTestId('journey-on-trip')).toBeNull();
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('get-me-here').dataset.mode).toBe('navigate');
+  });
+
+  it('Back to the list ends the trip, so GO reads GO again on the same Journey', async () => {
+    mount(createLiveFixChannel());
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    fireEvent.click(screen.getByLabelText('All journeys'));
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+  });
+
+  it('resets the measured pace when the opened Journey changes, even with no last fix to take', () => {
+    let listener = () => {};
+    const channel = { get: () => null, subscribe: (fn) => { listener = fn; return () => {}; } };
+    const { result, rerender } = renderHook(({ selectedId }) => useLiveJourney({ plan: null, plannedAtWallMs: null, origin: null, fixChannel: channel, selectedId, tripId: null }), { initialProps: { selectedId: 'a' } });
+    act(() => { for (let s = 0; s <= 40; s += 4) listener({ coordinates: [-0.3437, 39.4676 + (1.6 * s) / 111195], updatedAt: 5_000_000 + s * 1000 }); });
+    expect(result.current.paceMps).toBeCloseTo(1.6, 1);
+    rerender({ selectedId: 'b' });
+    expect(result.current.paceMps).toBe(1.25);
+  });
+});

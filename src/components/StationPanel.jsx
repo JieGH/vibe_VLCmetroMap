@@ -12,6 +12,8 @@ import { getStationFocus } from '../services/stationFocus';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { useJourneySheet } from './journey/useJourneySheet';
+import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
@@ -22,6 +24,10 @@ import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
+import GetMeHereButton from './journey/GetMeHereButton';
+import JourneyUI from './journey/JourneyUI';
+import { useGetMeHere } from './journey/useGetMeHere';
+import { MetroMark } from './ModeMarks';
 import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -134,6 +140,10 @@ const StationPanel = ({
   onSelectStation,
   userLocation,
   isPin,
+  getFix,
+  liveFixChannel,
+  onJourneyOverlayChange,
+  onJourneyOpenChange,
 }) => {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
@@ -169,6 +179,9 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange, onClose });
+  const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
+  guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -182,6 +195,7 @@ const StationPanel = ({
     onExpand: () => setIsExpanded(true),
     onCollapse: () => setIsExpanded(false),
     isExpanded,
+    ...journeySheet.dragProps,
     enabled: Boolean(station),
     landscape,
     threshold: 70,
@@ -194,6 +208,17 @@ const StationPanel = ({
 
   const userCoords = userLocation?.coordinates;
   const stationCoords = station?.geometry?.coordinates;
+  const journeyName = station ? (station.properties?.label || hubDisplayName(station.properties?.name, t)) : '';
+  const journeyDestination = useMemo(
+    () => (stationCoords ? { kind: isPinPlace ? 'pin' : 'station', id: isPinPlace ? undefined : station.properties?.stop_id, name: journeyName, coordinates: stationCoords } : null),
+    [stationCoords, isPinPlace, station, journeyName],
+  );
+  const journey = useGetMeHere(station?.properties?.name, userLocation, getFix);
+  const journeyIsOpen = journey.open;
+  useEffect(() => {
+    onJourneyOpenChange?.(journeyIsOpen);
+    return () => onJourneyOpenChange?.(false);
+  }, [journeyIsOpen, onJourneyOpenChange]);
   const anchorCoords = userCoords || stationCoords;
   const metroWalkMeters = (userCoords && stationCoords) ? Math.round(getDistance(userCoords, stationCoords)) : undefined;
   const metroWalkMin = metroWalkMeters !== undefined ? walkingMinutes(metroWalkMeters) : undefined;
@@ -268,10 +293,10 @@ const StationPanel = ({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         e.preventDefault();
         e.stopPropagation();
-        triggerDismiss();
+        guardRef.current(triggerDismiss); // On trip this asks first
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -281,7 +306,7 @@ const StationPanel = ({
   if (!station) return null;
 
   const focus = getStationFocus(station.properties, now);
-  const shownName = hubDisplayName(focus.name, t);
+  const shownName = station.properties?.label || hubDisplayName(focus.name, t);
   // The arrival store reports why a list is stale as a dictionary key; show it in the viewer's language.
   const fetchErrorText = focus.fetchError && focus.fetchError.startsWith('arrivals.errors.') ? t(focus.fetchError) : focus.fetchError;
   const unheardLabel = focus.secondsUnheard === null
@@ -307,9 +332,6 @@ const StationPanel = ({
   const liveFailure = liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
-  const metroStopsCount = (focus.name === 'Map Ping' || focus.name === "Where you're at") ? nearbyMetro.length : (1 + nearbyMetro.length);
-  const busStopsCount = feeders.length;
-  const allStopsCount = metroStopsCount + busStopsCount;
   const isMultimodal = Boolean(isPinPlace);
 
   const renderMultimodalTabs = (isHeaderRow = false) => (
@@ -353,17 +375,6 @@ const StationPanel = ({
         }}
       >
         <span>{t('common.all')}</span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {allStopsCount}
-        </span>
       </button>
 
       {/* Tab 2: Metro Trains */}
@@ -409,17 +420,6 @@ const StationPanel = ({
         >
           m
         </span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {metroStopsCount}
-        </span>
       </button>
 
       {/* Tab 3: EMT Bus */}
@@ -460,17 +460,6 @@ const StationPanel = ({
           }}
         >
           EMT
-        </span>
-        <span
-          style={{
-            fontSize: '.72rem',
-            opacity: 0.9,
-            background: 'var(--bg-hover)',
-            padding: '1.5px 6px',
-            borderRadius: 5,
-          }}
-        >
-          {busStopsCount}
         </span>
       </button>
     </nav>
@@ -519,6 +508,7 @@ const StationPanel = ({
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }),
         ...dragStyle,
+        ...(journeySheet.height && { height: journeySheet.height, maxHeight: journeySheet.height }),
         ...(!landscape && !isDismissing && {
           transition: isDragging
             ? 'none'
@@ -536,6 +526,8 @@ const StationPanel = ({
           data-testid="station-drag-handle"
           data-drag-surface="true"
           style={{ padding: '6px 0 2px' }}
+          onClick={journeySheet.handleClick}
+          {...(journeySheet.trip && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
         >
           <div className="sheet-drag-handle" />
         </div>
@@ -554,35 +546,16 @@ const StationPanel = ({
           renderMultimodalTabs(true)
         ) : (
           <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-            <div
+            <MetroMark
               className="station-header-icon"
               data-testid="station-header-icon"
               aria-label={t('stationPanel.toggleExpandAria')}
               onClick={() => setIsExpanded((v) => !v)}
               title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                width: 34, height: 34, minWidth: 34, borderRadius: '50%',
-                background: '#E2001A', color: '#FFFFFF',
-                boxShadow: 'none',
-                flexShrink: 0,
-                cursor: 'pointer',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '1.02rem',
-                  fontWeight: 900,
-                  fontStyle: 'italic',
-                  fontFamily: 'var(--font-ui)',
-                  lineHeight: 1,
-                  transform: 'translate(-0.5px, -0.5px)',
-                  userSelect: 'none',
-                }}
-              >
-                m
-              </span>
-            </div>
+              size={34}
+              fontSize="1.02rem"
+              style={{ cursor: 'pointer' }}
+            />
 
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
@@ -681,6 +654,7 @@ const StationPanel = ({
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { setIsExpanded(true); if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
             onClick={(e) => {
@@ -709,7 +683,7 @@ const StationPanel = ({
           </button>
 
           <button
-            onClick={triggerDismiss}
+            onClick={() => journeySheet.guard(triggerDismiss)}
             className="station-panel-close"
             aria-label={t('stationPanel.closeAria')}
             style={{
@@ -724,7 +698,9 @@ const StationPanel = ({
       </header>
 
       {/* Body Container */}
-      {isMultimodal ? (
+      {journey.open && journeyDestination ? (
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} />
+      ) : isMultimodal ? (
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {focus.fetchError && (
             <div role="status" style={{
@@ -927,6 +903,7 @@ const StationPanel = ({
       )}
 
     </aside>
+    {journeySheet.endDialog && <EndTripDialog {...journeySheet.endDialog} />}
   </>
 );
 };

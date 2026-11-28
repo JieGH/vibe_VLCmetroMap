@@ -1,0 +1,165 @@
+// The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
+// Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, ChevronLeft, LogOut, Navigation, X } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { tripProgress } from '../../services/journeyPlanner/tripProgress';
+import { walkTo } from '../../services/journeyPlanner/walkPace';
+import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
+import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
+import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import EndTripDialog from './EndTripDialog';
+import { lineColor } from '../../utils/lineColor';
+
+function StepCard({ status, children }) {
+  return (
+    <div style={{ ...card, position: 'relative', opacity: status === 'done' ? 0.55 : 1, borderColor: status === 'current' ? 'var(--accent-ui)' : 'var(--border-color)' }}>
+      {status === 'done' && <CheckCircle2 size={14} style={{ position: 'absolute', top: 10, right: 10, color: 'var(--text-secondary)' }} />}
+      {children}
+    </div>
+  );
+}
+
+// Stops on the ride as one plain list on a connector line (the ride's line colour for Metro): small dots for
+// intermediate stops, ring dots for board and final stop, the vehicle's stop carries the Navigation marker.
+function StopList({ leg, at }) {
+  const { t } = useTranslation();
+  const last = leg.stopNames.length - 1;
+  const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
+  return (
+    <div data-testid="stop-list" style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'absolute', left: 6, top: 8, bottom: 8, width: 2, background: color }} />
+      {leg.stopNames.map((name, i) => {
+        const end = i === 0 || i === last;
+        let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
+        if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
+        else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
+        return (
+          <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
+            <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
+              {dot}
+            </span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
+            {i === last && <span style={{ ...quiet, color: 'var(--accent-ui)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><LogOut size={11} />{t('journey.getOffHere')}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {object} props.journey A live Journey (liveJourney output).
+ * @param {number} props.nowMin
+ * @param {[number, number]|null} props.position
+ * @param {number} props.paceMps
+ * @param {string} props.destinationName
+ * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
+ * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
+ */
+export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
+  const { arrived } = progress;
+  const lastStep = progress.steps.length - 1;
+  const left = Math.max(0, Math.ceil(journey.arriveMin - nowMin));
+
+  // Field log: the first walk's estimate against the real walk time.
+  const walkLog = useMemo(() => createWalkLog(), []);
+  const firstWalk = journey.legs[0];
+  const firstWalkDone = progress.steps[0]?.status === 'done';
+  useEffect(() => {
+    if (firstWalk.type !== 'walk') return;
+    if (firstWalkDone) walkLog.finish();
+    else walkLog.start(firstWalk.minutes - firstWalk.platformMin, firstWalk.metres);
+  }, [walkLog, firstWalk, firstWalkDone]);
+
+  return (
+    <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
+      {/* Stays at the top of the sheet while the steps scroll under it; bleeds over the body padding so nothing shows through. */}
+      <div data-testid="journey-trip-header" style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, margin: '-8px -12px 0', padding: '8px 12px', background: 'var(--bg-panel-solid)' }}>
+        {/* Back sits outside the card, as on Journey detail */}
+        <button type="button" onClick={() => setConfirming('back')} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+          <ChevronLeft size={18} />
+        </button>
+        <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span style={{ flex: 1, display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
+            <Live on={!arrived} />
+            {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
+            {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
+          </span>
+          <button type="button" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+            <X size={18} />
+          </button>
+        </div>
+      </div>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
+        <div style={{ position: 'absolute', left: 24, top: 0, bottom: 0, width: 2, background: 'var(--border-color)' }} />
+        {progress.steps.map((step, i) => {
+          const leg = journey.legs[step.legIndex];
+          const { status } = step;
+          const tail = i === lastStep && (
+            <div style={quiet}>
+              {arrived
+                ? t('journey.arrivedAt', { name: destinationName, time: formatClock(Math.min(nowMin, journey.arriveMin)) })
+                : t('journey.arriveAt', { time: formatClock(journey.arriveMin) })}
+            </div>
+          );
+          if (step.kind === 'walk') {
+            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin) : leg;
+            return (
+              <div key={i} data-testid="trip-step" data-status={status}>
+                <StepCard status={status}>
+                  <div style={rowStyle}>
+                    <WalkTile />
+                    <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                    {status !== 'done' && <><span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m</span><Mins value={rest.minutes} live={status === 'current'} /></>}
+                  </div>
+                  <WalkSubRows leg={leg} />
+                  {tail}
+                </StepCard>
+              </div>
+            );
+          }
+          if (step.kind === 'board') {
+            const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
+            return (
+              <div key={i} data-testid="trip-step" data-status={status}>
+                <StepCard status={status}>
+                  <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+                      <span>{t('journey.board')}</span>
+                      <Badges leg={leg} />
+                    </span>
+                    {status !== 'done' && <Countdown departure={departure} state="next" first nowMin={nowMin} theme={theme} />}
+                  </div>
+                  <div style={{ fontSize: '.84rem', fontWeight: 600, lineHeight: 1.35 }}>
+                    <PlaceText i18nKey="journey.boardTowardsAt" vars={{ headsign: departure.headsign ?? leg.headsign }} param="stop" place={leg.from} />
+                  </div>
+                  {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
+                  {tail}
+                </StepCard>
+              </div>
+            );
+          }
+          return (
+            <div key={i} data-testid="trip-step" data-status={status}>
+              <StepCard status={status}>
+                <div style={rowStyle}>
+                  <Badges leg={leg} />
+                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" vars={{ n: leg.stopIds.length - 1 }} param="stop" place={leg.to} /></span>
+                </div>
+                <StopList leg={leg} at={status === 'current' ? progress.stopIndex : status === 'done' ? leg.stopIds.length : -1} />
+                {tail}
+              </StepCard>
+            </div>
+          );
+        })}
+      </div>
+      {confirming && <EndTripDialog onKeep={() => setConfirming(false)} onEnd={() => { const back = confirming === 'back'; setConfirming(false); (back ? onBack : onEnd)(); }} />}
+    </div>
+  );
+}

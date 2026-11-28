@@ -16,15 +16,16 @@ const topBar = app.slice(
 );
 
 describe('top navigation bar (#93)', () => {
-  it('holds only the hamburger toggle and the magnifier search button', () => {
+  it('holds the hamburger toggle, the magnifier search button and the Give feedback chip under the logo', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
     expect(topBar).toContain('search-toggle-btn');
-    expect((topBar.match(/<button/g) || []).length).toBe(2);
+    expect(topBar).toContain('feedback-chip');
+    expect((topBar.match(/<button/g) || []).length).toBe(3);
     expect(topBar.indexOf('sidebar-toggle-btn')).toBeLessThan(topBar.indexOf('search-toggle-btn'));
   });
 
   it('no longer carries the language toggle or the theme switch', () => {
-    expect(topBar).not.toMatch(/LanguageToggle|<Sun|<Moon|SunMoon|MessageSquare|SearchBar/);
+    expect(topBar).not.toMatch(/LanguageToggle|<Sun|<Moon|SunMoon|SearchBar/);
     expect(app).not.toMatch(/import LanguageToggle/);
   });
 

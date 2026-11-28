@@ -5,6 +5,7 @@ import {
   movedEnough,
   buildCentrePing,
   createCentrePinSync,
+  isCentrePinActive,
 } from './centrePin';
 import { visibleCentreLngLat } from './mapCamera';
 
@@ -123,6 +124,16 @@ describe('centrePin', () => {
       sync.cancel();
       vi.advanceTimersByTime(CENTRE_PIN_DEBOUNCE_MS * 2);
       expect(publish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('isCentrePinActive', () => {
+    const hub = { isPin: true, properties: { name: 'Map Ping' } };
+    it('is on for a hub in centre mode', () => {
+      expect(isCentrePinActive({ centreMode: true, selectedStation: hub, selectedBusStop: null })).toBe(true);
+    });
+    it('is off while a journey screen is open, so a pan never drops a ping', () => {
+      expect(isCentrePinActive({ centreMode: true, selectedStation: hub, selectedBusStop: null, journeyOpen: true })).toBe(false);
     });
   });
 });

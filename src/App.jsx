@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
 const mapViewPromise = import('./components/MapView');
 // A chunk that 404s after a deploy reloads once to pick up the new build; the pending promise keeps the
@@ -38,7 +38,7 @@ import trainPositionEngine from './services/trainPositionEngine';
 import { getWindowScreenPreset, getInitialSidebarOpen, getPresetFontSize } from './utils/screenPreset';
 import { getStoredFontSize, setStoredFontSize, applyFontSize } from './utils/fontSize';
 import { useTranslation } from './i18n';
-import { Search, X } from 'lucide-react';
+import { MessageSquare, Search, X } from 'lucide-react';
 import AppBadge from './components/AppBadge';
 import setupInputScrollDragPrevention from './utils/preventInputScrollDrag';
 import { isChunkLoadError, reloadOnceForNewBuild, setupChunkErrorRecovery } from './utils/chunkReload';
@@ -50,6 +50,8 @@ import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
 import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
+import { guardTrip } from './utils/tripGuard';
+import EndTripDialog from './components/journey/EndTripDialog';
 import { getRealBusLines } from './data/emtData';
 import './index.css';
 
@@ -128,6 +130,9 @@ function App() {
   // Centre-pin mode (#135): entered by a locate press or a map tap; while on, a manual pan moves the pin to the map centre.
   // `{ fix }` (the GPS fix the dot stays at; null for a map tap without GPS) while on, null otherwise.
   const [centre, setCentre] = useState(null);
+  const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
+  const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
+  const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
   const centreMode = Boolean(centre);
   const centreModeRef = useRef(false);
   centreModeRef.current = centreMode;
@@ -383,6 +388,7 @@ function App() {
     });
   };
   const beforePrompt = () => requestRationaleRef.current?.() ?? Promise.resolve(true);
+  const getFix = useCallback(() => locate({ beforePrompt: android ? () => requestRationaleRef.current?.() ?? Promise.resolve(true) : undefined }), [android]);
 
   // A locate press enters centre-pin mode (#135), keeping the fix so the blue dot stays where it was.
   const enterCentreMode = (fix) => setCentre({ fix });
@@ -428,6 +434,8 @@ function App() {
   // ask, and answering "where am I" without moving the map would answer
   // nothing. It is the only exception.
   const handleLocate = async () => {
+    // On trip the button recenters on the current step and resumes following; it takes no fix.
+    if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.
     if (locateState === 'locating') return;
 
@@ -608,7 +616,7 @@ function App() {
       setCentre(null);
     }
   }, [centreMode, userLocation, selectedStation, selectedBusStop, hasReturnContext]);
-  const centrePinActive = isCentrePinActive({ centreMode, selectedStation, selectedBusStop });
+  const centrePinActive = isCentrePinActive({ centreMode, selectedStation, selectedBusStop, journeyOpen });
   // The GPS dot stays where the fix was while the pin (a Map Ping) has taken over `userLocation`.
   const gpsFix = centrePinActive && userLocation?.isMapClick ? centre?.fix ?? null : null;
   // Choosing a station or bus stop is the viewer steering the camera elsewhere (#95): stop following.
@@ -674,8 +682,11 @@ function App() {
 
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.
+  const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
   const backStateRef = useRef({});
   backStateRef.current = {
+    endTripOpen: Boolean(backCloseAsk),
+    onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
     searchOpen: isSearchOpen,
     feedbackOpen: isFeedbackOpen,
@@ -689,6 +700,20 @@ function App() {
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
   };
+  const runBackClose = (action) => {
+    if (action === 'close-bus-stop') { setSelectedBusStop(null); restoreReturnContext(); }
+    else if (!restoreReturnContext()) setSelectedStation(null);
+  };
+  // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
+  const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
+  const onTrip = Boolean(journeyOverlay?.onTrip);
+  const guarded = (source, fn) => (...args) =>
+    guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
+  // The centre pin republishes its own position; that is not a tap.
+  const mapSelectStation = (station, options, ctx) =>
+    options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
+  const runBackCloseRef = useRef(runBackClose);
+  runBackCloseRef.current = runBackClose;
   useEffect(() => {
     if (!android) return undefined;
     let handle = null;
@@ -699,7 +724,8 @@ function App() {
       const searchFocused = Boolean(
         st.searchOpen || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))
       );
-      switch (resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused })) {
+      const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused });
+      switch (action) {
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
         case 'close-feedback': setIsFeedbackOpen(false); break;
         case 'close-whats-new': handleCloseWhatsNew(); break;
@@ -709,8 +735,10 @@ function App() {
         case 'exit-dashboard': selectModeRef.current('map'); break;
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
-        case 'close-bus-stop': setSelectedBusStop(null); restoreReturnContext(); break;
-        case 'close-station': if (!restoreReturnContext()) setSelectedStation(null); break;
+        case 'keep-trip': setBackCloseAsk(null); break;
+        case 'close-bus-stop': case 'close-station':
+          if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
+          break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();
       }
@@ -782,7 +810,7 @@ function App() {
         <MapView
           theme={theme}
           selectedStation={selectedStation}
-          onSelectStation={handleSelectStation}
+          onSelectStation={mapSelectStation}
           activeLineFilter={activeLineFilter}
           hoverLine={hoverLine}
           userLocation={userLocation}
@@ -792,8 +820,10 @@ function App() {
           following={following}
           centrePinActive={centrePinActive}
           gpsFix={gpsFix}
+          journeyOverlay={journeyOverlay}
+          journeyRecenter={journeyRecenter}
           selectedBusStop={selectedBusStop}
-          onSelectBusStop={handleSelectBusStop}
+          onSelectBusStop={guarded('map', handleSelectBusStop)}
         />
       </Suspense>
 
@@ -834,6 +864,15 @@ function App() {
         >
           <Search size={22} />
         </button>
+        <button
+          type="button"
+          onClick={() => setIsFeedbackOpen(true)}
+          className="feedback-chip glass-panel"
+          data-testid="feedback-chip"
+        >
+          <MessageSquare size={14} aria-hidden="true" />
+          {t('feedback.give')}
+        </button>
       </div>
 
       {/* Search Overlay Modal */}
@@ -846,12 +885,12 @@ function App() {
           >
             <SearchBar
               autoFocus
-              onSelectStation={handleSelectStation}
+              onSelectStation={guarded('ui', handleSelectStation)}
               onSelectLine={handleSelectLine}
               activeLineFilter={activeLineFilter}
               selectedStation={selectedStation}
-              onSelectBusLine={handleSelectBusLine}
-              onSelectBusStop={handleSelectBusStop}
+              onSelectBusLine={guarded('ui', handleSelectBusLine)}
+              onSelectBusStop={guarded('ui', handleSelectBusStop)}
               onClose={() => setIsSearchOpen(false)}
             />
             <button
@@ -965,6 +1004,10 @@ function App() {
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           userLocation={userLocation}
+          getFix={getFix}
+          liveFixChannel={liveFixChannelRef.current}
+          onJourneyOverlayChange={setJourneyOverlay}
+          onJourneyOpenChange={setJourneyOpen}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -996,6 +1039,11 @@ function App() {
               userLocationRef.current = null;
             }
           }}
+          userLocation={userLocation}
+          getFix={getFix}
+          liveFixChannel={liveFixChannelRef.current}
+          onJourneyOverlayChange={setJourneyOverlay}
+          onJourneyOpenChange={setJourneyOpen}
           onSelectLine={(lineId) => {
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);
@@ -1017,6 +1065,18 @@ function App() {
       />
 
       {/* What's New Popout Modal */}
+      {pickAsk && (
+        <EndTripDialog
+          onKeep={() => setPickAsk(null)}
+          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); run(); }}
+        />
+      )}
+      {backCloseAsk && (
+        <EndTripDialog
+          onKeep={() => setBackCloseAsk(null)}
+          onEnd={() => { const a = backCloseAsk; setBackCloseAsk(null); runBackClose(a); }}
+        />
+      )}
       <WhatsNewModal
         isOpen={isWhatsNewOpen}
         onClose={handleCloseWhatsNew}

@@ -1,0 +1,282 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import StationPanel from '../StationPanel';
+import JourneyUI from './JourneyWithPill';
+import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
+import * as planHook from './useJourneyPlan';
+
+vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
+vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+const station = { geometry: { coordinates: [-0.37, 39.47] }, properties: { name: 'Colón', stop_id: '70', lines: ['3', '5'] } };
+const fix = { status: 'located', coordinates: [-0.34, 39.46] };
+const place = (name) => ({ kind: 'station', name, coordinates: [-0.37, 39.47] });
+const origin = { kind: 'user', name: 'Me', coordinates: [-0.34, 39.46] };
+
+describe('Get me here on the Station sheet', () => {
+  it('shows the button on a station', () => {
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(screen.getByTestId('get-me-here')).toBeTruthy();
+  });
+
+  it('expands the sheet when Navigate is tapped', () => {
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(screen.getByTestId('station-header-icon').getAttribute('title')).toBe('Expand full view');
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(screen.getByTestId('station-header-icon').getAttribute('title')).toBe('Collapse view');
+  });
+
+  it('hides the button on "Where you\'re at"', () => {
+    const here = { ...station, properties: { ...station.properties, name: "Where you're at" } };
+    render(<StationPanel station={here} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(screen.queryByTestId('get-me-here')).toBeNull();
+  });
+
+  it('opens the list, then detail, and back returns step by step to the sheet', async () => {
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect((await screen.findAllByTestId('journey-row')).length).toBe(SAMPLE_JOURNEY_PLAN.journeys.length);
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+    expect(screen.getAllByTestId('journey-step').length).toBe(SAMPLE_JOURNEY_PLAN.journeys[0].legs.length);
+    fireEvent.click(screen.getByLabelText('All journeys'));
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByLabelText('Back'));
+    expect(screen.queryByTestId('journey-ui')).toBeNull();
+    expect(screen.getByTestId('get-me-here')).toBeTruthy();
+  });
+
+  it('takes a one-shot fix on a pin sheet, keeps the pin, and plans from it', async () => {
+    const pin = { ...station, properties: { ...station.properties, name: 'Map Ping' } };
+    const pinLoc = { status: 'located', isMapClick: true, coordinates: [-0.37, 39.47] };
+    const getFix = vi.fn().mockResolvedValue({ status: 'located', coordinates: [-0.34, 39.46] });
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    render(<StationPanel station={pin} theme="dark" onClose={() => {}} userLocation={pinLoc} getFix={getFix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(getFix).toHaveBeenCalledTimes(1);
+    expect((await screen.findAllByTestId('journey-row')).length).toBeGreaterThan(0);
+    expect(spy.mock.calls.at(-1)[0].coordinates).toEqual([-0.34, 39.46]);
+    expect(spy.mock.calls.at(-1)[1].kind).toBe('pin');
+  });
+
+  it('shows a message when location is denied', async () => {
+    const getFix = vi.fn().mockResolvedValue({ status: 'denied' });
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={null} getFix={getFix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(await screen.findByText(/Location is off for this app/)).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+  });
+
+  it('offers a retry on timeout', async () => {
+    const getFix = vi.fn().mockResolvedValueOnce({ status: 'timeout' }).mockResolvedValueOnce({ status: 'located', coordinates: [-0.34, 39.46] });
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={null} getFix={getFix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    fireEvent.click(await screen.findByText('Try again'));
+    expect((await screen.findAllByTestId('journey-row')).length).toBeGreaterThan(0);
+    expect(getFix).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('JourneyUI states', () => {
+  const withPlan = (patch, extra = {}) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, ...patch }, loading: false, error: null, ...extra });
+
+  it('shows "No journey found" instead of "No service now" for noJourney', () => {
+    withPlan({ status: 'noJourney', journeys: [] });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('No journey found')).toBeTruthy();
+    expect(screen.queryByText('No service now')).toBeNull();
+    expect(screen.queryAllByTestId('journey-row')).toHaveLength(0);
+  });
+
+  it('shows the planning and error states', () => {
+    vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: true, error: null });
+    const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText(/Planning your journey/)).toBeTruthy();
+    unmount();
+    vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: false, error: new Error('x') });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('Could not plan this journey.')).toBeTruthy();
+  });
+
+  it('derives "Leave within" from the plan base, right after midnight', () => {
+    // 00:30 on the previous Service Day: plan base 1470, first ride leaves at 1476, plan resolved 2 min ago.
+    const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
+    const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 1476, legs: [{ ...ride, departMin: 1476, departures: [{ atMin: 1476, live: false }] }] };
+    withPlan({ plannedAtMin: 1470, journeys: [j] }, { plannedAtWallMs: Date.now() - 2 * 60000 });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('4 min')).toBeTruthy();
+  });
+
+  it('derives "Leave within" on the next-day path (negative plan base)', () => {
+    const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
+    const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 330, legs: [{ ...ride, departMin: 330, departures: [{ atMin: 330, live: false }] }] };
+    withPlan({ status: 'noServiceNow', plannedAtMin: -360, journeys: [j] }, { plannedAtWallMs: Date.now() });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('690 min')).toBeTruthy();
+  });
+
+  it('a Station sheet destination id resolves to a station in the router network', async () => {
+    const gtfs = (await import('../../data/gtfs_expanded.json')).default;
+    const f = gtfs.features.find((x) => x.geometry.type === 'Point' && x.properties.stop_id === '70');
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    render(<StationPanel station={{ geometry: f.geometry, properties: f.properties }} theme="dark" onClose={() => {}} userLocation={fix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const dest = spy.mock.calls.at(-1)[1];
+    expect(dest.kind).toBe('station');
+    const { getNetwork } = await vi.importActual('../../services/journeyPlanner/index');
+    const net = await getNetwork();
+    const stop = net.stops.find((s) => s.mode === 'metro' && s.id === dest.id);
+    expect(stop?.name).toBe(f.properties.name);
+  });
+
+
+  it('shows "No service now" above the journeys', () => {
+    withPlan({ status: 'noServiceNow' });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText('No service now')).toBeTruthy();
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0);
+  });
+
+  it('renders a single walking journey when walk only', () => {
+    const walk = { id: 'w', leaveMin: 1080, arriveMin: 1090, totalMin: 10, transfers: 0, walkMetres: 700, legs: [{ type: 'walk', from: origin, to: place('Colón'), metres: 700, minutes: 10, platformMin: 0 }] };
+    withPlan({ status: 'walkOnly', journeys: [walk] });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
+    expect(screen.getByText('Leave now')).toBeTruthy();
+    expect(screen.getByTestId('journey-exercise').textContent).toBe('Walk all the way · good exercise'); // the walking Journey is labelled as exercise
+  });
+
+  it('GO opens On trip with the current step marked; End returns to the detail, where GO reads On trip while active', async () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const steps = screen.getAllByTestId('trip-step');
+    expect(steps.map((s) => s.dataset.status)).toEqual(['current', 'next', 'next']);
+    expect(screen.getByText('Get off here')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+  });
+});
+
+describe('End your trip? confirmation', () => {
+  const startTrip = async () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+  };
+  it('End asks first; Keep going, Escape and the backdrop change nothing; End trip ends it', async () => {
+    await startTrip();
+    for (const dismiss of [
+      () => fireEvent.click(screen.getByText('Keep going')),
+      () => fireEvent.keyDown(window, { key: 'Escape' }),
+      () => fireEvent.click(screen.getByTestId('end-trip-backdrop')),
+    ]) {
+      fireEvent.click(screen.getByTestId('journey-end'));
+      const dialog = screen.getByRole('alertdialog');
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      expect(document.activeElement).toBe(screen.getByText('Keep going'));
+      dismiss();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    }
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    expect(screen.queryByTestId('journey-on-trip')).toBeNull();
+  });
+});
+
+describe('visual refinement (#176)', () => {
+  const [metroJ, busJ] = SAMPLE_JOURNEY_PLAN.journeys;
+  const withPlan = (journeys) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, journeys }, loading: false, error: null });
+  const openFirst = () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+  };
+
+  it('shows the platform row on a walk into a station, and a metro mark before the name', () => {
+    withPlan([metroJ]);
+    openFirst();
+    const walkStep = screen.getAllByTestId('journey-step')[0];
+    expect(walkStep.textContent).toContain('Go to platform · 2 min');
+    expect(walkStep.textContent).toContain('Walk to m Ayora');
+    expect(screen.queryByTestId('walk-leave-station')).toBeNull();
+  });
+
+  it('shows "Leave station" without minutes after a metro ride, and an EMT mark for bus stops', () => {
+    const ride = metroJ.legs[1];
+    const out = { type: 'walk', from: ride.to, to: place('Colón'), metres: 100, minutes: 2, platformMin: 0 };
+    withPlan([{ ...metroJ, legs: [ride, out] }, busJ]);
+    openFirst();
+    expect(screen.getByTestId('walk-leave-station').textContent).toBe('Leave station');
+    expect(screen.queryByTestId('walk-platform')).toBeNull();
+    cleanup();
+    withPlan([busJ]);
+    openFirst();
+    expect(screen.getAllByTestId('journey-step')[0].textContent).toContain('Walk to EMT Sants Just');
+  });
+
+  it('renders every departure as the same row; the planned one is the selected row, the clock shows on each', () => {
+    withPlan([metroJ]);
+    openFirst();
+    const rows = screen.getAllByTestId('ride-departure');
+    expect(rows.length).toBeLessThanOrEqual(4);
+    expect(rows.filter((r) => r.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    rows.forEach((r) => expect(r.textContent).toMatch(/\d{1,2}:\d{2}/));
+    expect(screen.queryByText(/Scheduled/)).toBeNull();
+  });
+
+  it('choosing a later departure on the first ride leg re-times Leave within and Arrive', () => {
+    withPlan([metroJ]);
+    openFirst();
+    const before = screen.getAllByTestId('journey-step')[0].parentElement.parentElement.textContent;
+    const later = screen.getAllByTestId('ride-departure').find((r) => r.tagName === 'BUTTON' && r.getAttribute('aria-pressed') === 'false');
+    fireEvent.click(later);
+    expect(later.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByTestId('journey-step')[0].parentElement.parentElement.textContent).not.toBe(before);
+  });
+
+  it('later ride legs have no departure buttons', () => {
+    withPlan([busJ]);
+    openFirst();
+    const steps = screen.getAllByTestId('journey-step');
+    steps.slice(2).forEach((st) => expect(st.querySelector('button')).toBeNull());
+    expect(steps[1].querySelectorAll('button').length).toBeGreaterThan(0);
+  });
+
+  it('On trip: stops are one plain list, the final stop says Get off here, no stop row has a border', () => {
+    withPlan([metroJ]);
+    openFirst();
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(screen.getByText('Get off here')).toBeTruthy();
+    const rows = screen.getAllByTestId('stop-row');
+    expect(rows).toHaveLength(5);
+    rows.forEach((r) => expect(r.style.border).toBe(''));
+  });
+});
+
+describe('header mode marks', () => {
+  it('Metro and EMT headers keep their class and test id', async () => {
+    const { MetroMark, EmtMark } = await import('../ModeMarks');
+    render(<><MetroMark className="station-header-icon" data-testid="m" size={34} /><EmtMark className="bus-stop-header-emblem" data-testid="e" size={20} /></>);
+    expect(screen.getByTestId('m').className).toBe('station-header-icon');
+    expect(screen.getByTestId('e').className).toBe('bus-stop-header-emblem');
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(document.querySelector('.station-header-icon[data-testid="station-header-icon"]')).toBeTruthy();
+  });
+
+  it('stacks 3+ lines into a compact grid and keeps 1-2 lines in a flat row', async () => {
+    const { Badges } = await import('./journeyParts');
+    const { rerender } = render(<Badges leg={{ mode: 'bus', lines: ['32', '81'] }} />);
+    expect(screen.getByTestId('leg-badges').getAttribute('data-stacked')).toBeNull();
+    rerender(<Badges leg={{ mode: 'bus', lines: ['6', '11', '16', '26'] }} />);
+    expect(screen.getByTestId('leg-badges').getAttribute('data-stacked')).toBe('true');
+    expect(screen.getByTestId('leg-badges').style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+    rerender(<Badges leg={{ mode: 'bus', lines: ['6', '11', '16', '26', '31', '32'] }} />);
+    expect(screen.getByTestId('leg-badges').style.gridTemplateColumns).toBe('repeat(3, 1fr)');
+  });
+});

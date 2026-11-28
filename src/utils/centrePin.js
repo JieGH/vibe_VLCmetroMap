@@ -37,6 +37,16 @@ export const buildCentrePing = (coordinates, fetchedAt, nearestStation = null) =
 });
 
 /**
+ * A Map Ping for a searched address: same shape (so every ping check still holds), plus `label`, the address
+ * the sheet header and the journey Destination show instead of "Map Ping".
+ */
+export const buildAddressPing = (place, fetchedAt, nearestStation = null) => {
+  const ping = buildCentrePing(place.coordinates, fetchedAt, nearestStation);
+  ping.station.properties.label = place.name;
+  return ping;
+};
+
+/**
  * Debounced centre-pin updater. schedule() is called on every gesture end; once the map has been
  * still for the debounce it reads the visible centre and publishes it, unless it is within the
  * minimum move of the current pin.
@@ -68,9 +78,12 @@ export const createCentrePinSync = ({ map, publish, getLast, onSettle }) => {
   return { schedule, cancel };
 };
 
-/** The pin only follows the map while a hub/ping is the thing on screen (not a station or stop sheet). */
-export const isCentrePinActive = ({ centreMode, selectedStation, selectedBusStop }) =>
-  Boolean(centreMode && !selectedBusStop && isHubStation(selectedStation));
+/**
+ * The pin only follows the map while a hub/ping is the thing on screen (not a station or stop sheet), and never
+ * while a journey screen is open: a pan there would drop a ping that swaps the sheet or Destination under the plan.
+ */
+export const isCentrePinActive = ({ centreMode, selectedStation, selectedBusStop, journeyOpen = false }) =>
+  Boolean(centreMode && !journeyOpen && !selectedBusStop && isHubStation(selectedStation));
 
 /**
  * True when centre mode should end: the location was cleared, or neither a hub nor a stop opened from

@@ -62,3 +62,6 @@ android-native/
 # Screen recordings used for bug reports stay local (they are tens of MB)
 docs/*.mov
 docs/*.MOV
+
+# Raw Overpass cache for scripts/build_walk_graph.cjs (re-fetch, do not commit)
+data/walk_graph_raw/

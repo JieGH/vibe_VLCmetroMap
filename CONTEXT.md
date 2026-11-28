@@ -188,6 +188,44 @@ _Avoid_: Buffer zone, catchment area, 1km radius
 Municipal ArcGIS MapServer Layer 384 (`Seguimiento_EMT`) broadcasting live coordinates for all active buses in the city in a single periodic query (~130ms). Buses are positioned directly from this fix rather than walked along timetables.
 _Avoid_: Bus timetable walk, GTFS bus estimate
 
+### Journey Planning
+
+**Journey**:
+One way to get from an Origin to a Destination, leaving now: a chain of Legs with a departure and an arrival time. Uses Metro, EMT buses and walking only.
+_Avoid_: Route (that is a Line), trip, itinerary, directions
+
+**Journey Option**:
+One Journey among the several offered for the same Origin and Destination, for the user to compare and pick.
+_Avoid_: Route option, suggestion, result
+
+**Leg**:
+One part of a Journey. A **Walk Leg** is on foot. A **Ride Leg** is aboard one Line from a boarding stop to an alighting stop. When two Lines serve the same pair of stops in the same direction, they form a single Ride Leg.
+_Avoid_: Segment (that is between two adjacent Stations), step, section
+
+**Transfer**:
+Leaving one Ride Leg and boarding the next, possibly across modes (Metro to bus), with a Walk Leg between them when the stops differ. A Journey has at most two.
+_Avoid_: Change, connection, interchange
+
+**Live Journey**:
+A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation: it does not detect that the user has boarded.
+_Avoid_: Trip mode, GO mode, navigation
+
+**Catchable Departure**:
+A departure the user can still reach on foot, counting the platform time, from where they are now and at their own walking pace. A Journey always plans on the first Catchable Departure; earlier ones are shown as missed.
+_Avoid_: Next departure (it may be uncatchable), connection
+
+**Origin**:
+Where a Journey starts: always the User Location.
+_Avoid_: Start point, from, departure point
+
+**Destination**:
+Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded street address within 1 km of a Station or EMT Bus Stop (ADR-0015).
+_Avoid_: Place, target
+
+**Journey Overlay**:
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. Never implies turn-by-turn guidance or boarding detection.
+_Avoid_: Navigation map, route preview, GO map
+
 ### Workspace & Repository Heritage
 
 **Variant A Prototype**:

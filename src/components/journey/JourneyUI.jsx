@@ -1,0 +1,261 @@
+// The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
+// Look and behaviour follow the approved prototype; no map drawing in v1.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { useJourneyPlan } from './useJourneyPlan';
+import { useLiveJourney } from './useLiveJourney';
+import { quiet, card, rowStyle } from './journeyStyles';
+import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
+import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import OnTrip from './OnTrip';
+import { tripProgress } from '../../services/journeyPlanner/tripProgress';
+import ToField from './ToField';
+
+const REPLAN_MIN_INTERVAL_MS = 60000;
+
+const EXERCISE_RED = '#ef4444';
+
+// Material Symbols "directions_run" (Apache 2.0): lucide has no running figure.
+const RUNNER_PATH = 'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z';
+
+// The walking Journey is exercise: a runner and a heart (icons, not emoji) plus a short caption.
+function Exercise() {
+  const { t } = useTranslation();
+  return (
+    <span data-testid="journey-exercise" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '1px 7px 1px 5px', borderRadius: 999, background: `color-mix(in srgb, ${EXERCISE_RED} 14%, transparent)`, color: EXERCISE_RED, fontSize: '.72rem', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={RUNNER_PATH} /></svg>
+      <Heart size={11} fill="currentColor" aria-hidden="true" />
+      {t('journey.exercise')}
+    </span>
+  );
+}
+
+const Chain = ({ legs }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+    {legs.map((leg, i) => (
+      <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        {i > 0 && <ChevronRight size={11} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />}
+        {leg.type === 'walk' ? <WalkChip minutes={leg.minutes} /> : <Badges leg={leg} />}
+      </span>
+    ))}
+    {legs.every((leg) => leg.type === 'walk') && <Exercise />}
+  </div>
+);
+
+function LeaveArrive({ journey, nowMin }) {
+  const { t } = useTranslation();
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '.78rem', color: 'var(--text-secondary)' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
+        {firstRide(journey)
+          ? <>{t('journey.leaveWithin')} <Live on={isLive(journey)} /><b style={{ color: 'var(--text-primary)' }}>{leaveWithin(journey, nowMin)} {t('common.min')}</b></>
+          : t('journey.leaveNow')}
+      </span>
+      <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>
+    </div>
+  );
+}
+
+function Row({ journey, nowMin, onClick }) {
+  return (
+    <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Chain legs={journey.legs} />
+        <Mins value={journey.totalMin} live={isLive(journey)} />
+      </div>
+      <LeaveArrive journey={journey} nowMin={nowMin} />
+    </button>
+  );
+}
+
+function RideDepartures({ leg, nowMin, theme, onChoose }) {
+  // Up to 4 departures in time order; the planned one is highlighted. Before the planned one = missed (faded).
+  const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
+  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later');
+  // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
+  const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
+  const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
+  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {shown.map((d) => {
+        const state = stateOf(d);
+        const selected = d.atMin === leg.departMin;
+        const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
+        const content = (
+          <>
+            <Badge line={d.line ?? leg.lines[0]} />
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
+            <span style={quiet}>{formatClock(d.atMin)}</span>
+            <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+          </>
+        );
+        const key = `${d.atMin}-${d.line ?? ''}`;
+        return onChoose && state !== 'missed' ? (
+          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
+        ) : (
+          <div key={key} data-testid="ride-departure" style={style}>{content}</div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Detail({ journey, nowMin, theme, onBack, onChoose }) {
+  const { t } = useTranslation();
+  const last = journey.legs.length - 1;
+  return (
+    <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button type="button" onClick={onBack} aria-label={t('journey.allOptions')} style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
+          <ChevronLeft size={18} />
+        </button>
+        <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Chain legs={journey.legs} />
+          <Mins value={journey.totalMin} live={isLive(journey)} />
+        </div>
+      </div>
+      <div style={card}><LeaveArrive journey={journey} nowMin={nowMin} /></div>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
+        <div style={{ position: 'absolute', left: 24, top: 0, bottom: 0, width: 2, background: 'var(--border-color)' }} />
+        {journey.legs.map((leg, i) => (
+          <div key={i} data-testid="journey-step" style={{ ...card, position: 'relative' }}>
+            {leg.type === 'walk' ? (
+              <>
+                <div style={rowStyle}>
+                  <WalkTile />
+                  <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.minutes} {t('common.min')}</span>
+                </div>
+                <WalkSubRows leg={leg} />
+              </>
+            ) : (
+              <>
+                <div style={rowStyle}>
+                  <Badges leg={leg} />
+                  <span style={{ flex: 1, minWidth: 0 }}>{leg.lines.join(', ')} – {leg.headsign}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
+                </div>
+                <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
+              </>
+            )}
+            {i === last && <div style={{ fontWeight: 700, fontSize: '.85rem' }}><PlaceMark place={leg.to} /> {leg.to.name}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {object|null} props.origin Place of the User Location, null until a fix arrives.
+ * @param {object} props.destination Place
+ * @param {() => void} props.onBack Back to the normal sheet body.
+ * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
+ * @param {number} [props.goSignal] Bumped by the sheet's header pill: starts the trip (or reopens On trip) for the open Journey detail.
+ * @param {(overlay: {journey, onTrip: boolean, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
+ *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
+ */
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange, goSignal = 0 }) {
+  const { t } = useTranslation();
+  const [selectedId, setSelectedId] = useState(null);
+  const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
+  const [tripId, setTripId] = useState(null);
+  // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
+  const [picked, setPicked] = useState(null);
+  const sheetKey = `${sheetDestination.kind}|${sheetDestination.id ?? ''}|${sheetDestination.coordinates?.join(',')}`;
+  const destination = picked?.key === sheetKey ? picked.place : sheetDestination;
+  const [showTrip, setShowTrip] = useState(false);
+  const { plan, plannedAtWallMs, loading, error, replan } = useJourneyPlan(pinned ?? origin, destination);
+  const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
+  const { nowMin } = live;
+  const selected = live.journeys.find((j) => j.id === selectedId);
+  const view = !selected ? null : showTrip ? 'trip' : 'detail';
+  const progress = useMemo(() => (view === 'trip' ? tripProgress(selected, { nowMin, position: live.position }) : null), [view, selected, nowMin, live.position]);
+  const step = progress?.steps[progress.current];
+  const stepLeg = step?.legIndex;
+  const stepKind = step?.kind;
+  useEffect(() => {
+    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null, onTrip: tripId === selected.id } : null);
+  }, [onOverlayChange, selected, view, tripId, stepLeg, stepKind, live.position]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
+  useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
+  // Adjust state while rendering when the sheet's pill bumps goSignal (no effect, no extra commit).
+  const [seenGo, setSeenGo] = useState(goSignal);
+  if (goSignal !== seenGo) {
+    setSeenGo(goSignal);
+    if (selected && !showTrip) { setTripId(selected.id); setShowTrip(true); }
+  }
+  const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
+  const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+  const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+
+  // A Journey with no catchable departure left is stale: re-plan once from the current fix, at most once a minute.
+  // Not on a trip, where a new plan would pull the opened Journey out from under the user.
+  const lastReplan = useRef(-Infinity);
+  const { stale, position } = live;
+  useEffect(() => {
+    if (!stale || !position || tripId || Date.now() - lastReplan.current < REPLAN_MIN_INTERVAL_MS) return;
+    lastReplan.current = Date.now();
+    replan?.(position);
+  }, [stale, position, tripId, nowMin, replan]);
+
+  let body;
+  if (error) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t('journey.error')}</div>;
+  else if (failure && !origin) {
+    body = (
+      <div role="status" style={{ ...quiet, padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+        <span>{t(`locate.${failure}`)}</span>
+        {onRetry && <button type="button" onClick={onRetry} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t('journey.retry')}</button>}
+      </div>
+    );
+  } else if (loading || !plan) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t(origin ? 'journey.planning' : 'journey.waitingForLocation')}</div>;
+  else if (selected && showTrip) {
+    body = (
+      <OnTrip
+        journey={selected}
+        nowMin={nowMin}
+        position={live.position}
+        paceMps={live.paceMps}
+        destinationName={destination.name}
+        theme={theme}
+        onBack={close}
+        onEnd={() => { setShowTrip(false); setTripId(null); }}
+      />
+    );
+  } else if (selected) {
+    body = (
+      <Detail
+        journey={selected}
+        nowMin={nowMin}
+        theme={theme}
+        onBack={close}
+        onChoose={(departMin) => live.chooseDeparture(selected.id, departMin)}
+      />
+    );
+  } else {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
+        {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
+        {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noJourney')}</div>}
+        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j.id)} />)}
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="journey-ui" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+      {!selected && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px' }}>
+          <button type="button" onClick={onBack} aria-label={t('journey.backToSheet')} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'inline-flex' }}>
+            <ChevronLeft size={16} />
+          </button>
+          <ToField destination={destination} onPick={pickDestination} />
+        </div>
+      )}
+      {body}
+    </div>
+  );
+}

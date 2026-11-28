@@ -1,15 +1,21 @@
 // BusStopBoard Component: Dedicated departure board for an EMT bus stop node (EMT-only card).
 // Perfectly mirrors the visual layout, typography, and design of StationPanel (Metro station view).
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Radio, CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { useJourneySheet } from './journey/useJourneySheet';
+import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
+import GetMeHereButton from './journey/GetMeHereButton';
+import JourneyUI from './journey/JourneyUI';
+import { useGetMeHere } from './journey/useGetMeHere';
+import { EmtMark } from './ModeMarks';
 import StationTimetable, { TimetableFill } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -42,12 +48,20 @@ export const BusStopBoard = ({
   theme = 'dark',
   onClose,
   onSelectLine,
+  userLocation,
+  getFix,
+  liveFixChannel,
+  onJourneyOverlayChange,
+  onJourneyOpenChange,
 }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
 
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange, onClose });
+  const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
+  guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -61,6 +75,7 @@ export const BusStopBoard = ({
     onExpand: () => setIsExpanded(true),
     onCollapse: () => setIsExpanded(false),
     isExpanded,
+    ...journeySheet.dragProps,
     enabled: Boolean(stop),
     landscape,
     threshold: 70,
@@ -68,6 +83,19 @@ export const BusStopBoard = ({
 
   const rawCode = stop ? String(stop.stopCode || stop.code || stop.id || '') : '';
   const cleanCode = normalizeStopCode(rawCode);
+
+  const stopCoords = stop?.coordinates;
+  const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
+  const journeyDestination = useMemo(
+    () => (stopCoords ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
+    [stopCoords, cleanCode, stopName],
+  );
+  const journey = useGetMeHere(cleanCode, userLocation, getFix);
+  const journeyIsOpen = journey.open;
+  useEffect(() => {
+    onJourneyOpenChange?.(journeyIsOpen);
+    return () => onJourneyOpenChange?.(false);
+  }, [journeyIsOpen, onJourneyOpenChange]);
 
   const [activeCode, setActiveCode] = useState(cleanCode);
   const [liveArrivals, setLiveArrivals] = useState(() => (cleanCode ? getEmtCachedArrivals(cleanCode) : null));
@@ -141,10 +169,10 @@ export const BusStopBoard = ({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         e.preventDefault();
         e.stopPropagation();
-        triggerDismiss();
+        guardRef.current(triggerDismiss); // On trip this asks first
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -184,6 +212,7 @@ export const BusStopBoard = ({
   const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
 
   return (
+    <>
     <aside
       ref={cardRef}
       className="glass-panel station-panel bus-stop-board"
@@ -217,6 +246,7 @@ export const BusStopBoard = ({
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }),
         ...dragStyle,
+        ...(journeySheet.height && { height: journeySheet.height, maxHeight: journeySheet.height }),
         ...(!landscape && !isDismissing && {
           transition: isDragging
             ? 'none'
@@ -234,6 +264,8 @@ export const BusStopBoard = ({
           data-testid="station-drag-handle"
           data-drag-surface="true"
           style={{ padding: '6px 0 2px' }}
+          onClick={journeySheet.handleClick}
+          {...(journeySheet.trip && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
           {...handleProps}
         >
           <div className="sheet-drag-handle" />
@@ -251,36 +283,17 @@ export const BusStopBoard = ({
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-          <div
+          <EmtMark
             // Own class (not station-header-icon) so android.css keeps the logo rectangle, not a circle.
-            // 35x18 (#108: hugs the letters, same breathing room as the map label in busMapLayers.js).
             className="bus-stop-header-emblem"
             data-testid="station-header-icon"
             aria-label={t('stationPanel.toggleExpandAria')}
             onClick={() => setIsExpanded((v) => !v)}
             title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 40, height: 20, minWidth: 40, borderRadius: 4,
-              background: '#D62828', color: '#FFFFFF',
-              boxShadow: 'none',
-              flexShrink: 0,
-              cursor: 'pointer',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.60rem',
-                fontWeight: 800,
-                letterSpacing: '0.04em',
-                lineHeight: 1,
-                fontFamily: 'var(--font-ui)',
-                userSelect: 'none',
-              }}
-            >
-              EMT
-            </span>
-          </div>
+            size={20}
+            fontSize="0.60rem"
+            style={{ cursor: 'pointer' }}
+          />
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
@@ -374,6 +387,7 @@ export const BusStopBoard = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { setIsExpanded(true); if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
             onClick={(e) => {
@@ -403,7 +417,7 @@ export const BusStopBoard = ({
           </button>
 
           <button
-            onClick={triggerDismiss}
+            onClick={() => journeySheet.guard(triggerDismiss)}
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close"
             aria-label={t('stationPanel.closeAria')}
@@ -419,6 +433,9 @@ export const BusStopBoard = ({
       </header>
 
       {/* Departures Table */}
+      {journey.open && journeyDestination ? (
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} />
+      ) : (
       <div
         ref={bodyRef}
         className="station-panel-body"
@@ -584,7 +601,10 @@ export const BusStopBoard = ({
           </>
         )}
       </div>
+      )}
     </aside>
+    {journeySheet.endDialog && <EndTripDialog {...journeySheet.endDialog} />}
+    </>
   );
 };
 

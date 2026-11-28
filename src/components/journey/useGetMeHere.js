@@ -1,0 +1,41 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
+
+/**
+ * State for the "Get me here" body swap on one sheet.
+ * `sheetKey` identifies what the sheet shows, so the journey closes when the sheet moves to another stop.
+ * The Origin is the User Location. A live located fix (never a dropped pin) wins; without one, start() takes a
+ * one-shot fix through `getFix` (App's side-effect-free locate), which never touches the map, pin or sheet.
+ */
+export function useGetMeHere(sheetKey, userLocation, getFix) {
+  const { t } = useTranslation();
+  const [openFor, setOpenFor] = useState(null);
+  const [oneShot, setOneShot] = useState(null); // { coordinates } | { status }
+  const attempt = useRef(0);
+  const live = userLocation?.status === 'located' && !userLocation.isMapClick ? userLocation.coordinates : null;
+  const coords = live || oneShot?.coordinates;
+  const lng = coords?.[0];
+  const lat = coords?.[1];
+  const origin = useMemo(
+    () => (lng === undefined ? null : { kind: 'user', name: t('journey.yourLocation'), coordinates: [lng, lat] }),
+    [lng, lat, t],
+  );
+
+  const fetchFix = useCallback(async () => {
+    const mine = ++attempt.current;
+    setOneShot(null);
+    const result = await getFix?.();
+    if (attempt.current !== mine) return; // closed or moved to another sheet meanwhile
+    setOneShot(result?.status === 'located' && result.coordinates ? { coordinates: result.coordinates } : { status: result?.status || 'unavailable' });
+  }, [getFix]);
+
+  const start = useCallback(() => {
+    setOpenFor(sheetKey);
+    if (!live) fetchFix();
+  }, [sheetKey, live, fetchFix]);
+  const close = useCallback(() => { attempt.current += 1; setOpenFor(null); }, []);
+  useEffect(() => { attempt.current += 1; }, [sheetKey]);
+
+  const failure = !origin && oneShot?.status ? oneShot.status : null;
+  return { open: openFor === sheetKey, origin, start, close, failure, retry: failure === 'timeout' ? fetchFix : null };
+}

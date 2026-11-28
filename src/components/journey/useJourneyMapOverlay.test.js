@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { renderHook, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useJourneyMapOverlay } from './useJourneyMapOverlay';
+import { fitJourneyFrame } from '../../utils/journeyMapLayers';
+import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
+
+vi.mock('../../utils/journeyMapLayers', () => ({
+  setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })),
+  JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+}));
+vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
+vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => new Map() }));
+
+const journey = SAMPLE_JOURNEY_PLAN.journeys[0];
+const trip = (legIndex) => ({ journey, view: 'trip', step: { legIndex, kind: 'walk' }, position: null });
+
+const makeMap = () => {
+  const handlers = {};
+  return {
+    handlers,
+    on: (n, f) => { (handlers[n] ??= []).push(f); },
+    off: (n, f) => { handlers[n] = (handlers[n] ?? []).filter((h) => h !== f); },
+    once: (n, f) => { (handlers[n] ??= []).push(f); },
+    getSource: () => ({}),
+  };
+};
+const hand = (map) => { map.handlers.movestart.forEach((f) => f({ originalEvent: {} })); map.handlers.moveend.forEach((f) => f({})); };
+
+describe('On trip follow', () => {
+  beforeEach(() => { vi.useFakeTimers(); fitJourneyFrame.mockClear(); });
+
+  it('a hand gesture pauses re-framing on step change; recenter resumes it', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const { rerender } = renderHook(({ o, tick }) => useJourneyMapOverlay(mapRef, o, tick), { initialProps: { o: trip(0), tick: 0 } });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+
+    act(() => hand(map));
+    rerender({ o: trip(1), tick: 0 });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1); // step changed, still paused
+
+    rerender({ o: trip(1), tick: 1 });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    rerender({ o: trip(2), tick: 1 });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(3); // following again
+  });
+
+  it('programmatic camera moves do not pause', () => {
+    const map = makeMap();
+    const { rerender } = renderHook(({ o }) => useJourneyMapOverlay({ current: map }, o), { initialProps: { o: trip(0) } });
+    act(() => { map.handlers.movestart.forEach((f) => f({})); map.handlers.moveend.forEach((f) => f({})); });
+    rerender({ o: trip(1) });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+  });
+});
