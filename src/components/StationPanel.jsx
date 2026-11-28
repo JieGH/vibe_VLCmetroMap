@@ -208,7 +208,7 @@ const StationPanel = ({
 
   const userCoords = userLocation?.coordinates;
   const stationCoords = station?.geometry?.coordinates;
-  const journeyName = station ? hubDisplayName(station.properties?.name, t) : '';
+  const journeyName = station ? (station.properties?.label || hubDisplayName(station.properties?.name, t)) : '';
   const journeyDestination = useMemo(
     () => (stationCoords ? { kind: isPinPlace ? 'pin' : 'station', id: isPinPlace ? undefined : station.properties?.stop_id, name: journeyName, coordinates: stationCoords } : null),
     [stationCoords, isPinPlace, station, journeyName],
@@ -306,7 +306,7 @@ const StationPanel = ({
   if (!station) return null;
 
   const focus = getStationFocus(station.properties, now);
-  const shownName = hubDisplayName(focus.name, t);
+  const shownName = station.properties?.label || hubDisplayName(focus.name, t);
   // The arrival store reports why a list is stale as a dictionary key; show it in the viewer's language.
   const fetchErrorText = focus.fetchError && focus.fetchError.startsWith('arrivals.errors.') ? t(focus.fetchError) : focus.fetchError;
   const unheardLabel = focus.secondsUnheard === null

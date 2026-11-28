@@ -37,6 +37,16 @@ export const buildCentrePing = (coordinates, fetchedAt, nearestStation = null) =
 });
 
 /**
+ * A Map Ping for a searched address: same shape (so every ping check still holds), plus `label`, the address
+ * the sheet header and the journey Destination show instead of "Map Ping".
+ */
+export const buildAddressPing = (place, fetchedAt, nearestStation = null) => {
+  const ping = buildCentrePing(place.coordinates, fetchedAt, nearestStation);
+  ping.station.properties.label = place.name;
+  return ping;
+};
+
+/**
  * Debounced centre-pin updater. schedule() is called on every gesture end; once the map has been
  * still for the debounce it reads the visible centre and publishes it, unless it is within the
  * minimum move of the current pin.

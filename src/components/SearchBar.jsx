@@ -9,6 +9,12 @@ import { lineColor } from '../utils/lineColor';
 import { getRealBusLines, getAllBusStops } from '../data/emtData';
 import BusBadge from './BusBadge';
 import { POPULAR_BUS_LINE_IDS } from '../utils/popularBus';
+import { searchAddresses } from '../services/geocoder';
+import { buildAddressPing } from '../utils/centrePin';
+import { nearestFeature } from '../utils/geoUtils';
+
+const ADDRESS_MIN_CHARS = 3;
+const ADDRESS_DEBOUNCE_MS = 300;
 
 // gtfs_expanded.json is the canonical station set for the whole network; the
 // handful of points in metro_lines.json are a much older subset.
@@ -55,6 +61,7 @@ const SearchBar = ({
   const dropdownRef = useRef(null);
   const inputRef    = useRef(null);
   const [suggestStyle, setSuggestStyle] = useState({});
+  const [addr, setAddr] = useState({ q: '', places: [] });
 
   useEffect(() => {
     if (autoFocus && inputRef.current) {
@@ -76,6 +83,22 @@ const SearchBar = ({
     stations,
     busStops: onSelectBusStop ? getAllBusStops() : [],
   });
+
+  // Addresses (CartoCiudad, ADR-0015): debounced, a superseded request is aborted; a failure shows nothing extra.
+  const addrQ = query.trim();
+  useEffect(() => {
+    if (!isOpen || addrQ.length < ADDRESS_MIN_CHARS || !onSelectStation) return undefined;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return undefined;
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
+      searchAddresses(addrQ, { signal: ac.signal })
+        .then((places) => setAddr({ q: addrQ, places }))
+        .catch(() => {});
+    }, ADDRESS_DEBOUNCE_MS);
+    return () => { clearTimeout(timer); ac.abort(); };
+  }, [addrQ, isOpen, onSelectStation]);
+  const addressItems = addrQ.length >= ADDRESS_MIN_CHARS && addr.q === addrQ ? addr.places : [];
+  const items = [...allItems, ...addressItems.map(data => ({ type: 'address', data }))];
 
   // The suggestions are wider than the search field, so place them inside the viewport.
   useEffect(() => {
@@ -112,7 +135,7 @@ const SearchBar = ({
   // Sync search input if station focus was dismissed from outside (e.g. StationPanel close button)
   useEffect(() => {
     if (selectedStation && selectedStation.properties?.name) {
-      selectedStationNameRef.current = selectedStation.properties.name;
+      selectedStationNameRef.current = selectedStation.properties.label || selectedStation.properties.name;
     } else if (!selectedStation && selectedStationNameRef.current) {
       if (query.trim() === selectedStationNameRef.current) {
         setQuery('');
@@ -158,6 +181,16 @@ const SearchBar = ({
     finishSelection();
   }, [onSelectBusStop, finishSelection]);
 
+  // The same ping a map tap drops, carrying the address as its label.
+  const handleSelectAddress = useCallback((place) => {
+    const near = nearestFeature(stations, place.coordinates)?.feature || null;
+    const { station, userLocation } = buildAddressPing(place, Date.now(), near);
+    selectedStationNameRef.current = place.name;
+    onSelectStation(station, { userLocation });
+    setQuery(place.name);
+    finishSelection();
+  }, [onSelectStation, finishSelection]);
+
   const handleClear = () => {
     setQuery('');
     setIsOpen(false);
@@ -187,24 +220,25 @@ const SearchBar = ({
       if (onClose) onClose();
       return;
     }
-    if (!isOpen || allItems.length === 0) {
+    if (!isOpen || items.length === 0) {
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setHighlighted(h => Math.min(h + 1, allItems.length - 1));
+      setHighlighted(h => Math.min(h + 1, items.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setHighlighted(h => Math.max(h - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (highlighted >= 0 && highlighted < allItems.length) {
-        const item = allItems[highlighted];
+      if (highlighted >= 0 && highlighted < items.length) {
+        const item = items[highlighted];
         selectResult(item, {
           station: handleSelectStation,
           busLine: handleSelectBusLine,
           busStop: handleSelectBusStop,
           line: handleSelectLine,
+          address: handleSelectAddress,
         });
       }
     }
@@ -222,7 +256,7 @@ const SearchBar = ({
           type="text"
           className="search-bar-input"
           role="combobox"
-          aria-expanded={isOpen && allItems.length > 0}
+          aria-expanded={isOpen && items.length > 0}
           aria-controls="search-bar-listbox"
           aria-autocomplete="list"
           aria-activedescendant={isOpen && highlighted >= 0 ? `search-bar-option-${highlighted}` : undefined}
@@ -312,7 +346,7 @@ const SearchBar = ({
       )}
 
       {/* Dropdown */}
-      {isOpen && allItems.length > 0 && (
+      {isOpen && items.length > 0 && (
         <div
           className="glass-panel search-bar-results"
           id="search-bar-listbox"
@@ -462,6 +496,33 @@ const SearchBar = ({
                       <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                         {t('bus.stopResult', { code: stop.stopCode, lines: (stop.lines || []).join(', ') })}
                       </div>
+                    </div>
+                  </ResultOption>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Addresses section */}
+          {addressItems.length > 0 && (
+            <div style={{ padding: '4px 0' }}>
+              <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
+              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+                {t('searchBar.addresses')}
+              </div>
+              {addressItems.map((place, i) => {
+                const idx = itemIdx++;
+                return (
+                  <ResultOption
+                    key={`addr-${i}`}
+                    idx={idx}
+                    highlighted={highlighted === idx}
+                    onPick={() => handleSelectAddress(place)}
+                    onHover={setHighlighted}
+                  >
+                    <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: '0.88rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {place.name}
                     </div>
                   </ResultOption>
                 );

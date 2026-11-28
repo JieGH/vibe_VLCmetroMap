@@ -11,6 +11,7 @@ export default {
     bus: 'Bus',
     trains: 'Trens',
     station: 'estació',
+    addresses: 'Adreces',
     stations: 'estacions',
     close: 'Tanca',
     accessible: 'Accessible',
