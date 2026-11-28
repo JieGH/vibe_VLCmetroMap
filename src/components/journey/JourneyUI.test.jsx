@@ -23,6 +23,13 @@ describe('Get me here on the Station sheet', () => {
     expect(screen.getByTestId('get-me-here')).toBeTruthy();
   });
 
+  it('expands the sheet when Navigate is tapped', () => {
+    render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={fix} />);
+    expect(screen.getByTestId('station-header-icon').getAttribute('title')).toBe('Expand full view');
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(screen.getByTestId('station-header-icon').getAttribute('title')).toBe('Collapse view');
+  });
+
   it('hides the button on "Where you\'re at"', () => {
     const here = { ...station, properties: { ...station.properties, name: "Where you're at" } };
     render(<StationPanel station={here} theme="dark" onClose={() => {}} userLocation={fix} />);

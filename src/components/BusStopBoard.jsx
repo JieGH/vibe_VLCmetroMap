@@ -370,7 +370,7 @@ export const BusStopBoard = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {journeyDestination && <GetMeHereButton onClick={journey.start} />}
+          {journeyDestination && <GetMeHereButton onClick={() => { setIsExpanded(true); journey.start(); }} />}
           <button
             type="button"
             onClick={(e) => {

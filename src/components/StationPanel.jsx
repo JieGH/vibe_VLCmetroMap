@@ -674,7 +674,7 @@ const StationPanel = ({
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton onClick={journey.start} />}
+          {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton onClick={() => { setIsExpanded(true); journey.start(); }} />}
           <button
             type="button"
             onClick={(e) => {
