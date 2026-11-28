@@ -22,6 +22,7 @@ import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
+import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
@@ -43,10 +44,6 @@ const useIsLandscape = () => {
   }, []);
   return landscape;
 };
-
-// Compact sheet, mirroring the native StationSheet: header plus four rows of
-// ROW_HEIGHT_PX, anything further scrolls inside the body.
-const ROW_HEIGHT_PX = 48;
 
 // Portrait expanded sheet: bottom edge is 12px + bottom inset, so its top edge
 // is 100dvh - 12 - bottom - height. Subtracting both insets plus 84px keeps that
@@ -73,6 +70,62 @@ export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px)';
 export const EXPANDED_SHEET_HEIGHT =
   'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 84px))';
 
+const PILL_BUTTON_PADDING = '7px 0';
+
+// Now | Timetable switch under the header of a single-station panel.
+const ViewPill = ({ view, onChange, t }) => (
+  <div
+    role="tablist"
+    aria-label={t('stationPanel.viewAria')}
+    style={{
+      display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 999,
+      background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
+    }}
+  >
+    {[['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']].map(([id, key]) => (
+      <button
+        key={id}
+        type="button"
+        role="tab"
+        aria-selected={view === id}
+        onClick={(e) => { e.stopPropagation(); onChange(id); }}
+        style={{
+          flex: 1, padding: PILL_BUTTON_PADDING, borderRadius: 999, border: 'none', cursor: 'pointer',
+          fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
+          background: view === id ? 'var(--surface-selected)' : 'transparent',
+          color: view === id ? 'var(--accent-ui)' : 'var(--text-secondary)',
+        }}
+      >
+        {t(key)}
+      </button>
+    ))}
+  </div>
+);
+
+// One banner for both live failures, replacing the plain fetch-error line on the Now tab.
+export const LiveFailureBanner = ({ kind, detail, onOpen, t }) => (
+  <div role="status" style={{
+    margin: '8px 0', padding: '8px 10px', borderRadius: 8,
+    background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
+  }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
+      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t('stationPanel.liveFailEmpty')}</span>
+      <button
+        type="button"
+        onClick={onOpen}
+        style={{
+          flexShrink: 0, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
+          fontSize: '.76rem', fontWeight: 700, color: 'inherit', background: 'transparent',
+          border: '1px solid rgba(255,152,0,.4)', whiteSpace: 'nowrap',
+        }}
+      >
+        {t('stationPanel.ttOpen')}
+      </button>
+    </div>
+    {detail && <div style={{ opacity: 0.8, marginTop: 2 }}>{detail}</div>}
+  </div>
+);
+
 const StationPanel = ({
   station,
   theme,
@@ -87,6 +140,24 @@ const StationPanel = ({
   const landscape = useIsLandscape();
   const [activeTab, setActiveTab] = useState('split');
   const [isExpanded, setIsExpanded] = useState(false);
+  // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.
+  const [viewState, setViewState] = useState({ id: null, view: 'now' });
+  // Switching Now/Timetable shows a new list: start at the top so the pill stays in view.
+  const bodyRef = useRef(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [viewState]);
+  // The pill sticks on the Now tab like on Timetable; the table header sticks just below it.
+  const pillRef = useRef(null);
+  const [pillHeight, setPillHeight] = useState(0);
+  useEffect(() => {
+    const el = pillRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setPillHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewState]);
+  // Outcome of the last live fetch for this station. The arrival store drops an empty or failed
+  // result from its cache view, so the panel keeps what its own fetch returned to tell "failed" from "no trains".
+  const [liveResult, setLiveResult] = useState({ id: null, error: null });
 
   const isPinPlace = isPin !== undefined
     ? isPin
@@ -169,9 +240,14 @@ const StationPanel = ({
   // fetched" forever, however live its real trains are. That's this effect.
   useEffect(() => {
     if (!station) return undefined;
+    let active = true;
     const fetchArrivals = () => {
       if (station.properties) {
-        arrivalStore.getStationArrivals(station.properties);
+        const id = station.properties.name;
+        arrivalStore.getStationArrivals(station.properties).then(
+          (res) => { if (active) setLiveResult({ id, error: res?.fetchError || null }); },
+          () => { if (active) setLiveResult({ id, error: 'arrivals.errors.unavailable' }); },
+        );
       }
       if (nearbyMetro && nearbyMetro.length > 0) {
         nearbyMetro.forEach((m) => {
@@ -183,7 +259,7 @@ const StationPanel = ({
     };
     fetchArrivals();
     const id = setInterval(fetchArrivals, CACHE_TTL_MS + 1000);
-    return () => clearInterval(id);
+    return () => { active = false; clearInterval(id); };
   }, [station, nearbyMetro]);
 
   useEffect(() => {
@@ -214,6 +290,13 @@ const StationPanel = ({
       : t('stationPanel.minAgo', { min: Math.round(focus.secondsUnheard / 60) });
 
   const stationLines = focus.servedLines || [];
+  const stationId = station.properties?.name;
+  const view = viewState.id === stationId ? viewState.view : 'now';
+  const viewPill = <ViewPill view={view} onChange={(v) => setViewState({ id: stationId, view: v })} t={t} />;
+  // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
+  const settled = liveResult.id === stationId;
+  const liveError = focus.fetchError || (settled ? liveResult.error : null);
+  const liveFailure = liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const metroStopsCount = (focus.name === 'Map Ping' || focus.name === "Where you're at") ? nearbyMetro.length : (1 + nearbyMetro.length);
@@ -716,6 +799,7 @@ const StationPanel = ({
       ) : (
         /* Baseline view for other variants and existing tests */
         <div
+          ref={bodyRef}
           className="station-panel-body"
           style={{
             flex: '1 1 auto',
@@ -725,91 +809,111 @@ const StationPanel = ({
             padding: '0 10px 8px',
           }}
         >
-          {focus.fetchError && (
-            <div role="status" style={{
-              margin: '8px 0', padding: '8px 10px', borderRadius: 8,
-              background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
-            }}>
-              {fetchErrorText}
-            </div>
-          )}
-
-          {focus.arrivals.length === 0 ? (
-            <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-              {t('stationPanel.noLiveTrains')}
-            </p>
+          {view === 'timetable' ? (
+            <StationTimetable
+              key={station.properties?.name}
+              stationProps={station.properties}
+              lineIds={stationLines}
+              now={now}
+              pill={viewPill}
+            />
           ) : (
-            <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
-              <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: shownName })}</caption>
-              <thead>
-                <tr style={{
-                  fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
-                  position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
-                }}>
-                  <th scope="col" style={{ textAlign: 'left', padding: '5px 2px 4px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                  <th scope="col" style={{ textAlign: 'left', padding: '5px 6px 4px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                  <th scope="col" style={{ textAlign: 'right', padding: '5px 6px 4px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {focus.arrivals.map((a, i) => (
-                  <tr key={i} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
-                    <td style={{ padding: '5px 2px 5px 6px', width: 1 }}>
-                      <span
-                        className="station-line-badge"
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          minWidth: 28, height: 28, padding: '0 6px', borderRadius: 8,
-                          background: lineColor(a.line), color: '#fff',
-                          fontSize: '1.1rem', fontWeight: 800, lineHeight: 1,
-                        }}
-                      >
-                        {a.line}
-                      </span>
-                    </td>
-                    <td style={{ padding: '5px 6px 5px 2px', maxWidth: 0 }}>
-                      <div style={{
-                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)',
-                      }}>
-                        {a.destination}
-                      </div>
-                    </td>
-                    <td
-                      className="station-arrival-due"
-                      style={{
-                        padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap',
-                        fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums',
-                        color: countdownHeat(a.seconds, theme),
-                      }}
-                    >
-                      {a.seconds <= 30 ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+            <>
+              <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+                {viewPill}
+              </div>
+              {liveFailure && (
+                <LiveFailureBanner
+                  kind={liveFailure}
+                  detail={liveError ? (liveError.startsWith('arrivals.errors.') ? t(liveError) : liveError) : null}
+                  onOpen={() => setViewState({ id: stationId, view: 'timetable' })}
+                  t={t}
+                />
+              )}
+              {focus.arrivals.length === 0 ? (
+                !liveFailure && (
+                  <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
+                    {t('stationPanel.noLiveTrains')}
+                  </p>
+                )
+              ) : (
+                <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+                  <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: shownName })}</caption>
+                  <thead>
+                    <tr style={{
+                      fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
+                      position: 'sticky', top: pillHeight, background: 'var(--bg-panel-solid)', zIndex: 1,
+                    }}>
+                      <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
+                      <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
+                      <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {focus.arrivals.map((a, i) => (
+                      <tr key={i} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
+                        <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                           <span
-                            className="station-arriving-dot pulse"
-                            data-testid="station-arriving-dot"
+                            className="station-line-badge"
                             style={{
-                              width: 7, height: 7, borderRadius: '50%',
-                              background: countdownHeat(a.seconds, theme), display: 'inline-block',
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                              minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
+                              background: lineColor(a.line), color: '#fff',
+                              fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
                             }}
-                          />
-                          {countdownLabel(a.seconds, t('common.due'))}
-                        </span>
-                      ) : (
-                        <>
-                          <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'))}</span>
-                          {countdownUnit(a.seconds) && (
-                            <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
-                              {t(`common.${countdownUnit(a.seconds)}`)}
+                          >
+                            {a.line}
+                          </span>
+                        </td>
+                        <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
+                          <div style={{
+                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                            fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)',
+                          }}>
+                            {a.destination}
+                          </div>
+                        </td>
+                        <td
+                          className="station-arrival-due"
+                          style={{
+                            padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap',
+                            fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums',
+                            color: countdownHeat(a.seconds, theme),
+                          }}
+                        >
+                          {a.seconds <= 30 ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+                              <span
+                                className="station-arriving-dot pulse"
+                                data-testid="station-arriving-dot"
+                                style={{
+                                  width: 7, height: 7, borderRadius: '50%',
+                                  background: countdownHeat(a.seconds, theme), display: 'inline-block',
+                                }}
+                              />
+                              {countdownLabel(a.seconds, t('common.due'))}
                             </span>
+                          ) : (
+                            <>
+                              <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'))}</span>
+                              {countdownUnit(a.seconds) && (
+                                <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
+                                  {t(`common.${countdownUnit(a.seconds)}`)}
+                                </span>
+                              )}
+                            </>
                           )}
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    ))}
+                    <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+                  </tbody>
+                </table>
+              )}
+              {focus.arrivals.length === 0 && (
+                <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+              )}
+            </>
           )}
         </div>
       )}

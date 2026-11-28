@@ -28,6 +28,18 @@ _Avoid_: Unit, engine, car
 A calculated or live prediction of a Vehicle reaching a specific Station, with estimated countdown time and headsign.
 _Avoid_: ETA, incoming train, arrival forecast
 
+**Scheduled Departure**:
+A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never live and never a prediction: it says what should run, not what is running. Kept apart from Arrival so a reader always knows which of the two a time is.
+_Avoid_: Timetabled arrival, planned time, static arrival
+
+**Station Timetable**:
+Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run.
+_Avoid_: Train timetable, schedule, horario
+
+**Service Day**:
+One operating day of the network, from its first train to its last, which may run past midnight. A train at 01:30 after Friday night belongs to Friday's Service Day, so "last train" means the last of that Service Day, not the last before 00:00. Follows the GTFS Feed, which states such times as 25:30 rather than 01:30.
+_Avoid_: Calendar day, date, night
+
 **Arrival Memory**:
 The client-side cache and countdown state tracking predicted vehicle arrivals at each Station across navigation sessions without redundant network fetches.
 _Avoid_: Local storage cache, arrival buffer
@@ -179,7 +191,7 @@ _Avoid_: Bus timetable walk, GTFS bus estimate
 ### Workspace & Repository Heritage
 
 **Variant A Prototype**:
-The calibrated multimodal UX developed and fine-tuned by the user at commit `465201e` on branch `prototype/bus-roadmap` in repository `/Users/peterab/Documents/GitHub/vib_bus_prototype` (viewable at `http://localhost:5174/?variant=A`). Benchmark design for dedicated bus stop boards, 2-column stacked map bubbles, yellow selected station rim, and clean Metro-only station panels. Agents must never unilaterally redesign or discard this fine-tuned layout. The `?variant=` URL belongs to that prototype worktree only: the production app now ships Variant A as its sole UI, with the `?variant` switch and the B/C layouts removed (#139 branch, commit `3599c8d`).
+The calibrated multimodal UX developed and fine-tuned by the user at commit `465201e` on branch `prototype/bus-roadmap` in repository `/Users/peterab/Documents/GitHub/vib_bus_prototype` (viewable at `http://localhost:5174/?variant=A`). Benchmark design for dedicated bus stop boards, 2-column stacked map bubbles, yellow selected station rim, and clean Metro-only station panels. Agents must never unilaterally redesign or discard this fine-tuned layout. The `?variant=` URL belongs to that prototype worktree only: the production app now ships Variant A as its sole UI, with the `?variant` switch and the B/C layouts removed (#139 branch, commit `3599c8d`). The Now | Timetable toggle in the station panel (#165) is a user-requested addition to Variant A, not a redesign of it.
 _Avoid_: Redesigned variant, experimental UI, tabbed metro sheet
 
 **Production Repo**:

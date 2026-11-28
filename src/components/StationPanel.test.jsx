@@ -1,8 +1,9 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
-import StationPanel, { EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
+import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
+import { translate } from '../i18n';
 
 describe('StationPanel component', () => {
   const sampleStation = {
@@ -365,5 +366,55 @@ describe('StationPanel component', () => {
     expect(html).toContain('padding-right:10px;border-right:1px solid');
     expect(html).toContain('padding-left:10px');
     expect(html).toContain('padding:8px 6px');
+  });
+
+  describe('#165 Now | Timetable', () => {
+    const render = () => renderToStaticMarkup(<StationPanel station={sampleStation} theme="dark" onClose={() => {}} />);
+    const en = (key) => translate('en', key).replace(/'/g, '&#x27;');
+
+    it('opens on the Now tab', () => {
+      arrivalStore.memory.clear();
+      const html = render();
+      expect(html).toMatch(/aria-selected="true"[^>]*>Now</);
+      expect(html).toMatch(/aria-selected="false"[^>]*>Timetable</);
+      expect(html).not.toContain('station-timetable-row');
+    });
+
+    it('shows one banner with the failed-fetch wording and a Timetable button when the live list is stale with an error', () => {
+      const now = Date.now();
+      arrivalStore.memory.set('10', {
+        stationId: 10, stationName: 'Xàtiva', fetchedAt: now, fetchError: 'arrivals.errors.updateFailed',
+        arrivals: [{ line: '3', destination: 'Rafelbunyol', lineColor: '#E2001A', lineName: 'Line 3', targetTimestamp: now + 120000, isLive: true }],
+      });
+      // The memory entry's own error is only carried by the cached view while it is fresh.
+      const html = render();
+      arrivalStore.memory.clear();
+      expect(html).toContain(en('stationPanel.liveFailFetch'));
+      expect(html).toContain('Timetable →');
+      expect(html.match(/role="status"/g)).toHaveLength(1);
+    });
+
+    it('words the banner differently for "no trains" and "fetch failed"', () => {
+      const t = (key) => translate('en', key);
+      const text = (el) => JSON.stringify(el);
+      const fail = LiveFailureBanner({ kind: 'fetch', onOpen() {}, t });
+      const empty = LiveFailureBanner({ kind: 'empty', onOpen() {}, t });
+      expect(text(fail)).toContain("Live times aren't loading. Check the timetable.");
+      expect(text(empty)).toContain('No live trains right now. Check the timetable.');
+    });
+
+    it('the banner button opens the Timetable tab', () => {
+      let opened = 0;
+      const el = LiveFailureBanner({ kind: 'empty', onOpen: () => { opened += 1; }, t: (k) => k });
+      const findButton = (node) => {
+        if (!node || typeof node !== 'object') return null;
+        if (node.type === 'button') return node;
+        const kids = [].concat(node.props?.children ?? []);
+        for (const k of kids) { const hit = findButton(k); if (hit) return hit; }
+        return null;
+      };
+      findButton(el).props.onClick();
+      expect(opened).toBe(1);
+    });
   });
 });
