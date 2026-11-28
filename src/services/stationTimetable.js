@@ -74,12 +74,12 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
 
 export const formatMinutes = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
 
-/** The last `perGroup` departures of each line + direction (headsign), sorted by time. */
+/** The last `perGroup` departures of each line, sorted by time. `deps` must be in time order. */
 export const lastDepartures = (deps, perGroup = 2) => {
   const groups = new Map();
   deps.forEach((d) => {
-    const k = `${d.line}|${d.headsign}`;
-    groups.set(k, [...(groups.get(k) || []), d]);
+    // Per line, not per headsign: short-run headsigns (morning-only trips) would pull Last back to 05:00.
+    groups.set(d.line, [...(groups.get(d.line) || []), d]);
   });
   return [...groups.values()].flatMap((g) => g.slice(-perGroup)).sort((a, b) => a.min - b.min);
 };

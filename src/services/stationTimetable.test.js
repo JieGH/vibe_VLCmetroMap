@@ -128,11 +128,14 @@ describe('targetIndex', () => {
 
 describe('lastDepartures', () => {
   const mk = (line, headsign, mins) => mins.map((min) => ({ min, line, headsign }));
-  it('takes the last 2 of each line and direction, sorted by time', () => {
-    const deps = [...mk('3', 'A', [100, 500, 900]), ...mk('3', 'B', [200, 600, 1000]), ...mk('5', 'A', [300, 700, 1100]), ...mk('5', 'B', [400, 800, 1200])];
-    const r = lastDepartures(deps);
-    expect(r).toHaveLength(8);
-    expect(r.map((d) => d.min)).toEqual([500, 600, 700, 800, 900, 1000, 1100, 1200]);
+  it('takes the last 2 of each line, sorted by time', () => {
+    const sort = (a) => a.sort((x, y) => x.min - y.min);
+    const deps = sort([...mk('3', 'A', [100, 500, 900]), ...mk('3', 'B', [200, 600, 1000]), ...mk('5', 'A', [300, 700, 1100]), ...mk('5', 'B', [400, 800, 1200])]);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([900, 1000, 1100, 1200]);
+  });
+  it('ignores a short-run headsign that only runs early (Last never lands at 05:00)', () => {
+    const deps = [...mk('3', 'Alboraia', [300, 310]), ...mk('3', 'Aeroport', [320, 1400, 1450])].sort((x, y) => x.min - y.min);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1400, 1450]);
   });
   it('keeps a group with one departure', () => {
     expect(lastDepartures(mk('3', 'A', [100]))).toHaveLength(1);
