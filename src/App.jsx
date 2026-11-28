@@ -128,6 +128,8 @@ function App() {
   // Centre-pin mode (#135): entered by a locate press or a map tap; while on, a manual pan moves the pin to the map centre.
   // `{ fix }` (the GPS fix the dot stays at; null for a map tap without GPS) while on, null otherwise.
   const [centre, setCentre] = useState(null);
+  const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
+  const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
   const centreMode = Boolean(centre);
   const centreModeRef = useRef(false);
   centreModeRef.current = centreMode;
@@ -609,7 +611,7 @@ function App() {
       setCentre(null);
     }
   }, [centreMode, userLocation, selectedStation, selectedBusStop, hasReturnContext]);
-  const centrePinActive = isCentrePinActive({ centreMode, selectedStation, selectedBusStop });
+  const centrePinActive = isCentrePinActive({ centreMode, selectedStation, selectedBusStop, journeyOpen });
   // The GPS dot stays where the fix was while the pin (a Map Ping) has taken over `userLocation`.
   const gpsFix = centrePinActive && userLocation?.isMapClick ? centre?.fix ?? null : null;
   // Choosing a station or bus stop is the viewer steering the camera elsewhere (#95): stop following.
@@ -793,6 +795,7 @@ function App() {
           following={following}
           centrePinActive={centrePinActive}
           gpsFix={gpsFix}
+          journeyOverlay={journeyOverlay}
           selectedBusStop={selectedBusStop}
           onSelectBusStop={handleSelectBusStop}
         />
@@ -968,6 +971,8 @@ function App() {
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
+          onJourneyOverlayChange={setJourneyOverlay}
+          onJourneyOpenChange={setJourneyOpen}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -1002,6 +1007,8 @@ function App() {
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
+          onJourneyOverlayChange={setJourneyOverlay}
+          onJourneyOpenChange={setJourneyOpen}
           onSelectLine={(lineId) => {
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);

@@ -2101,3 +2101,40 @@ a:focus-visible,
     transition: none;
   }
 }
+
+/* Journey Overlay (#178): while a Journey shows, only the Journey is on the map. The class is set on the map
+   container by journeyMapLayers.js; Line layers are hidden through the style. */
+.journey-overlay-on .metro-stop-marker,
+.journey-overlay-on .emt-stop-marker,
+.journey-overlay-on .station-focus-node,
+.journey-overlay-on .bus-focus-node,
+.journey-overlay-on .line3-train-count,
+.journey-overlay-on .user-ping-marker,
+.journey-overlay-on .live-bus-marker,
+.journey-overlay-on .maplibregl-marker:has(.ml-vehicle-marker-inner) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.journey-label-badges { pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+.journey-label-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 160px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 10px;
+  background: var(--bg-panel-solid);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  font: 800 11px/1.2 var(--font-ui);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.journey-label-pill > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
+.journey-label-pill.is-dest { border: 2px solid #2563eb; }

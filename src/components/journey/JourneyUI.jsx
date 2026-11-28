@@ -1,6 +1,6 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart, Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
@@ -10,6 +10,7 @@ import { quiet, card, rowStyle } from './journeyStyles';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
 import OnTrip from './OnTrip';
+import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
@@ -168,8 +169,10 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
  * @param {object} props.destination Place
  * @param {() => void} props.onBack Back to the normal sheet body.
  * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
+ * @param {(overlay: {journey, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
+ *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
  */
-export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null }) {
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange }) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
@@ -183,6 +186,15 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
+  const view = !selected ? null : showTrip ? 'trip' : 'detail';
+  const progress = useMemo(() => (view === 'trip' ? tripProgress(selected, { nowMin, position: live.position }) : null), [view, selected, nowMin, live.position]);
+  const step = progress?.steps[progress.current];
+  const stepLeg = step?.legIndex;
+  const stepKind = step?.kind;
+  useEffect(() => {
+    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null } : null);
+  }, [onOverlayChange, selected, view, stepLeg, stepKind, live.position]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
+  useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
   const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };

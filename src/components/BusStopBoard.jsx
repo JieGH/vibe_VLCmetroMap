@@ -49,6 +49,8 @@ export const BusStopBoard = ({
   userLocation,
   getFix,
   liveFixChannel,
+  onJourneyOverlayChange,
+  onJourneyOpenChange,
 }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
@@ -83,6 +85,11 @@ export const BusStopBoard = ({
     [stopCoords, cleanCode, stopName],
   );
   const journey = useGetMeHere(cleanCode, userLocation, getFix);
+  const journeyIsOpen = journey.open;
+  useEffect(() => {
+    onJourneyOpenChange?.(journeyIsOpen);
+    return () => onJourneyOpenChange?.(false);
+  }, [journeyIsOpen, onJourneyOpenChange]);
 
   const [activeCode, setActiveCode] = useState(cleanCode);
   const [liveArrivals, setLiveArrivals] = useState(() => (cleanCode ? getEmtCachedArrivals(cleanCode) : null));
@@ -417,7 +424,7 @@ export const BusStopBoard = ({
 
       {/* Departures Table */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={onJourneyOverlayChange} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : (
       <div
         ref={bodyRef}

@@ -36,6 +36,7 @@ import { lineRanks, allowedRank } from '../utils/lineReveal';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
 import { startTrainTracker } from '../services/trainTracker';
 import { useTranslation, translate } from '../i18n';
+import { useJourneyMapOverlay } from './journey/useJourneyMapOverlay';
 import arrivalStore, { NETWORK_SYNC_INTERVAL_MS, STATION_ID_MAP } from '../services/arrivalStore';
 import trainPositionEngine from '../services/trainPositionEngine';
 import { hasMapSelection, fadesAllVehicles } from '../utils/selectionFocus';
@@ -643,6 +644,7 @@ const MapView = ({
   following = false,
   centrePinActive = false,
   gpsFix = null,
+  journeyOverlay = null,
 }) => {
   // Search hands in the raw feed's Station; focus must read like a tapped marker.
   const selectedStation = useMemo(
@@ -652,6 +654,7 @@ const MapView = ({
   const { language } = useTranslation();
   const containerRef    = useRef(null);
   const mapRef          = useRef(null);
+  useJourneyMapOverlay(mapRef, journeyOverlay);
   const stMarkersRef    = useRef([]);
   const busMarkersRef   = useRef([]);
   const animFrameRef    = useRef(null);

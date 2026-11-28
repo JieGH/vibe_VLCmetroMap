@@ -140,6 +140,8 @@ const StationPanel = ({
   isPin,
   getFix,
   liveFixChannel,
+  onJourneyOverlayChange,
+  onJourneyOpenChange,
 }) => {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
@@ -206,6 +208,11 @@ const StationPanel = ({
     [stationCoords, isPinPlace, station, journeyName],
   );
   const journey = useGetMeHere(station?.properties?.name, userLocation, getFix);
+  const journeyIsOpen = journey.open;
+  useEffect(() => {
+    onJourneyOpenChange?.(journeyIsOpen);
+    return () => onJourneyOpenChange?.(false);
+  }, [journeyIsOpen, onJourneyOpenChange]);
   const anchorCoords = userCoords || stationCoords;
   const metroWalkMeters = (userCoords && stationCoords) ? Math.round(getDistance(userCoords, stationCoords)) : undefined;
   const metroWalkMin = metroWalkMeters !== undefined ? walkingMinutes(metroWalkMeters) : undefined;
@@ -719,7 +726,7 @@ const StationPanel = ({
 
       {/* Body Container */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={onJourneyOverlayChange} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : isMultimodal ? (
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {focus.fetchError && (
