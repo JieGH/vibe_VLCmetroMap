@@ -125,7 +125,7 @@ export default {
     allOptions: 'Todos los trayectos',
     leaveWithin: 'Sal en',
     leaveNow: 'Sal ahora',
-    exercise: 'Ejercicio',
+    exercise: 'Todo a pie · buen ejercicio',
     arrive: 'Llegas',
     inPrefix: 'en',
     go: 'IR',

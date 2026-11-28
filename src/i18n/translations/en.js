@@ -129,7 +129,7 @@ export default {
     allOptions: 'All journeys',
     leaveWithin: 'Leave within',
     leaveNow: 'Leave now',
-    exercise: 'Exercise',
+    exercise: 'Walk all the way · good exercise',
     arrive: 'Arrive',
     inPrefix: 'in',
     go: 'GO',
