@@ -2,7 +2,7 @@
 // day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check, Clock, Sunrise, Sunset } from 'lucide-react';
+import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
@@ -106,8 +106,6 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
 
 // One size for every control in the bar, matching the Now | Timetable pill (.86rem / 700).
 const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontSize: '.86rem', fontWeight: 700 });
-// Column header, copied from the Now tab's arrivals table <thead>.
-const headRow = { display: 'flex', gap: 4, padding: '4px 6px 3px', fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 };
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -233,7 +231,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
   return (
     <>
-      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX }}>
         {pill}
         {!message && (
           <>
@@ -261,6 +259,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
             </div>
             {lineIds.length > 1 && (
               <div style={{ ...scrollRow, gap: 4, padding: '4px 2px 2px' }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow */}
+                <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
                 {lineIds.map((l) => (
                   <button
                     key={l} type="button" aria-pressed={picked.has(String(l))} onClick={() => toggle(String(l))}
@@ -275,10 +274,6 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            <div style={{ ...headRow, marginTop: GAP_PX }}>
-              <span style={{ minWidth: 24 }}>{t('stationPanel.line')}</span>
-              <span style={{ flex: 1 }}>{t('stationPanel.towards')}</span>
-            </div>
           </>
         )}
       </div>
