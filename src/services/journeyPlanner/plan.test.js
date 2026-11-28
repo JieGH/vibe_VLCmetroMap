@@ -101,3 +101,21 @@ describe('plan', () => {
     expect(arrivals).toEqual([...arrivals].sort((a, b) => a - b));
   });
 });
+
+describe('boarding the same trip further along (no backtracking)', () => {
+  // Metro A(9:00) > B(9:05) > C(9:10). Bus P (near C, 9:20) > Q (near B, 9:25) > R (9:35). Both transfers catch the 9:20 bus.
+  const m = { calendar, lines: [{ line: '5', patterns: [metroPat], starts: { S: { 0: [540] } } }], places: metro.places };
+  const b = {
+    calendar,
+    lines: [{ line: '16', patterns: [{ h: 'R', s: '200 201 202', o: '0 5 15' }], starts: { S: { 0: [560] } } }],
+    places: { 200: { name: 'Pnear C', coordinates: [-0.372, 39.5] }, 201: { name: 'Qnear B', coordinates: [-0.372, 39.48] }, 202: { name: 'Rfar', coordinates: [-0.4, 39.48] } },
+  };
+  const n2 = buildNetwork({ metro: m, bus: b });
+  it('gets off the Metro where the bus passes instead of riding on and coming back by bus', () => {
+    const p = plan(n2, nearA, { kind: 'busStop', id: '202', name: 'Rfar', coordinates: [-0.4, 39.4802] }, at(8, 50));
+    const j = p.journeys.find((x) => x.id !== 'w');
+    const rides = j.legs.filter((l) => l.type === 'ride');
+    expect(rides[0].to.name).toBe('Beta'); // off at B, not C
+    expect(rides[1].from.name).toBe('Qnear B'); // boards the same bus at Q
+  });
+});

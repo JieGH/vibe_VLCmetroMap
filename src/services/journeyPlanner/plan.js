@@ -104,7 +104,8 @@ const raptor = (net, day, seed, egressByStop) => {
         const here = snap[s];
         if (here && i < stops.length - 1 && (trip < 0 || here.ready <= trips[trip] + offsets[i])) {
           const j = lowerBound(trips, here.ready - offsets[i]);
-          if (j < trips.length && (trip < 0 || j < trip)) { trip = j; boardPos = i; boardLabel = here; }
+          // `<=`: the same trip catchable further along is boarded there, so a Journey never rides past a stop and comes back on the bus.
+          if (j < trips.length && (trip < 0 || j <= trip)) { trip = j; boardPos = i; boardLabel = here; }
         }
       }
     }
