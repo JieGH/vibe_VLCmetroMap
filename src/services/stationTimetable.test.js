@@ -149,15 +149,15 @@ describe('generated data for Ayora (stop_id 122)', () => {
   it('resolves by id and name against the feed', () => {
     expect(resolveStopId(ayoraCalendar, { stop_id: '122', name: 'Ayora' })).toBe('122');
   });
-  it('lists the 212 departures GTFS gives lines 5 and 7 on 2026-09-05', () => {
-    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20260905');
-    expect(deps).toHaveLength(212);
+  it('lists the 216 departures GTFS gives lines 5 and 7 on Sat 2026-12-05', () => {
+    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20261205');
+    expect(deps).toHaveLength(216);
     expect(formatMinutes(deps[0].min)).toBe('05:36');
     expect(formatMinutes(deps[deps.length - 1].min)).toBe('02:21');
     expect(deps.map((d) => d.min)).toEqual([...deps.map((d) => d.min)].sort((a, b) => a - b));
   });
   it('ends on the feed end date', () => {
-    expect(ayoraCalendar.feedEnd).toBe('20261227');
+    expect(ayoraCalendar.feedEnd).toBe('20270627');
   });
 });
 
