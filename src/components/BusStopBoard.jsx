@@ -6,6 +6,7 @@ import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { useJourneySheet } from './journey/useJourneySheet';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
@@ -57,6 +58,7 @@ export const BusStopBoard = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
 
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange });
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -70,6 +72,7 @@ export const BusStopBoard = ({
     onExpand: () => setIsExpanded(true),
     onCollapse: () => setIsExpanded(false),
     isExpanded,
+    ...journeySheet.dragProps,
     enabled: Boolean(stop),
     landscape,
     threshold: 70,
@@ -239,6 +242,7 @@ export const BusStopBoard = ({
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }),
         ...dragStyle,
+        ...(journeySheet.height && { height: journeySheet.height, maxHeight: journeySheet.height }),
         ...(!landscape && !isDismissing && {
           transition: isDragging
             ? 'none'
@@ -256,6 +260,8 @@ export const BusStopBoard = ({
           data-testid="station-drag-handle"
           data-drag-surface="true"
           style={{ padding: '6px 0 2px' }}
+          onClick={journeySheet.handleClick}
+          {...(journeySheet.trip && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
           {...handleProps}
         >
           <div className="sheet-drag-handle" />
@@ -424,7 +430,7 @@ export const BusStopBoard = ({
 
       {/* Departures Table */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={onJourneyOverlayChange} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : (
       <div
         ref={bodyRef}

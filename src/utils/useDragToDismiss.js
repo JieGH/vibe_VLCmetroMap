@@ -199,6 +199,7 @@ export const getDragCardStyle = (dragOffset, isDragging, options = {}) => {
  * @param {() => void} [options.onExpand] - Callback invoked when dragged up past threshold
  * @param {() => void} [options.onCollapse] - Callback invoked when dragged down past threshold while expanded
  * @param {boolean} [options.isExpanded=false] - Whether card is currently expanded
+ * @param {boolean} [options.allowDismiss=true] - False when a downward drag must never dismiss (a journey is open)
  * @param {boolean} [options.allowUpward] - Explicitly enable/disable upward dragging (defaults to Boolean(onExpand))
  * @param {boolean} [options.enabled=true] - Whether drag interaction is active (e.g. only in portrait/mobile)
  * @param {boolean} [options.landscape=false] - Whether app is in landscape layout
@@ -221,6 +222,7 @@ export const useDragToDismiss = ({
   onExpand,
   onCollapse,
   isExpanded = false,
+  allowDismiss = true,
   allowUpward,
   enabled = true,
   landscape = false,
@@ -466,7 +468,7 @@ export const useDragToDismiss = ({
     if (shouldDismissOnRelease(offset, threshold)) {
       if (isExpanded && onCollapse) {
         onCollapse();
-      } else {
+      } else if (allowDismiss) {
         triggerDismiss();
       }
     } else if (shouldExpandOnRelease(offset, threshold)) {
@@ -474,7 +476,7 @@ export const useDragToDismiss = ({
         onExpand();
       }
     }
-  }, [canDragUp, isExpanded, threshold, triggerDismiss, onExpand, onCollapse]);
+  }, [canDragUp, isExpanded, allowDismiss, threshold, triggerDismiss, onExpand, onCollapse]);
 
   const handlePointerCancel = useCallback(() => {
     if (pointerIdRef.current === null) return;

@@ -129,6 +129,7 @@ function App() {
   // `{ fix }` (the GPS fix the dot stays at; null for a map tap without GPS) while on, null otherwise.
   const [centre, setCentre] = useState(null);
   const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
+  const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
   const centreMode = Boolean(centre);
   const centreModeRef = useRef(false);
@@ -431,6 +432,8 @@ function App() {
   // ask, and answering "where am I" without moving the map would answer
   // nothing. It is the only exception.
   const handleLocate = async () => {
+    // On trip the button recenters on the current step and resumes following; it takes no fix.
+    if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.
     if (locateState === 'locating') return;
 
@@ -796,6 +799,7 @@ function App() {
           centrePinActive={centrePinActive}
           gpsFix={gpsFix}
           journeyOverlay={journeyOverlay}
+          journeyRecenter={journeyRecenter}
           selectedBusStop={selectedBusStop}
           onSelectBusStop={handleSelectBusStop}
         />

@@ -12,6 +12,7 @@ import { getStationFocus } from '../services/stationFocus';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { useJourneySheet } from './journey/useJourneySheet';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
@@ -177,6 +178,7 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
+  const journeySheet = useJourneySheet({ landscape, onOverlayChange: onJourneyOverlayChange });
   const cardRef = useRef(null);
   const {
     handleProps,
@@ -190,6 +192,7 @@ const StationPanel = ({
     onExpand: () => setIsExpanded(true),
     onCollapse: () => setIsExpanded(false),
     isExpanded,
+    ...journeySheet.dragProps,
     enabled: Boolean(station),
     landscape,
     threshold: 70,
@@ -538,6 +541,7 @@ const StationPanel = ({
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }),
         ...dragStyle,
+        ...(journeySheet.height && { height: journeySheet.height, maxHeight: journeySheet.height }),
         ...(!landscape && !isDismissing && {
           transition: isDragging
             ? 'none'
@@ -555,6 +559,8 @@ const StationPanel = ({
           data-testid="station-drag-handle"
           data-drag-surface="true"
           style={{ padding: '6px 0 2px' }}
+          onClick={journeySheet.handleClick}
+          {...(journeySheet.trip && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
         >
           <div className="sheet-drag-handle" />
         </div>
@@ -726,7 +732,7 @@ const StationPanel = ({
 
       {/* Body Container */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={onJourneyOverlayChange} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : isMultimodal ? (
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {focus.fetchError && (

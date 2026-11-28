@@ -645,6 +645,7 @@ const MapView = ({
   centrePinActive = false,
   gpsFix = null,
   journeyOverlay = null,
+  journeyRecenter = 0,
 }) => {
   // Search hands in the raw feed's Station; focus must read like a tapped marker.
   const selectedStation = useMemo(
@@ -654,7 +655,7 @@ const MapView = ({
   const { language } = useTranslation();
   const containerRef    = useRef(null);
   const mapRef          = useRef(null);
-  useJourneyMapOverlay(mapRef, journeyOverlay);
+  useJourneyMapOverlay(mapRef, journeyOverlay, journeyRecenter);
   const stMarkersRef    = useRef([]);
   const busMarkersRef   = useRef([]);
   const animFrameRef    = useRef(null);

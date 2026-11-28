@@ -143,6 +143,8 @@ export default {
     yourLocation: 'Your location',
     onTrip: 'On trip',
     endTrip: 'End trip',
+    backToDetail: 'Back to journey',
+    sheetToggle: 'Show or hide trip details',
     arriveAt: 'Arrive {{time}}',
     minLeft: '{{n}} min left',
     arrived: 'Arrived',

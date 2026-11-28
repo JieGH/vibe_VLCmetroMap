@@ -1,7 +1,7 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
 // Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
 import React, { useEffect, useMemo } from 'react';
-import { CheckCircle2, LogOut, Navigation, X } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, LogOut, Navigation, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
@@ -55,9 +55,10 @@ function StopList({ leg, at }) {
  * @param {[number, number]|null} props.position
  * @param {number} props.paceMps
  * @param {string} props.destinationName
- * @param {() => void} props.onEnd Back to the detail.
+ * @param {() => void} props.onBack Back to the detail; the trip stays open.
+ * @param {() => void} props.onEnd End the trip and go back to the detail.
  */
-export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onEnd }) {
+export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
   const { arrived } = progress;
@@ -76,8 +77,11 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
 
   return (
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
-      <div style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
+      <div style={{ ...card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <button type="button" onClick={onBack} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+          <ChevronLeft size={18} />
+        </button>
+        <span style={{ flex: 1, display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
           <Live on={!arrived} />
           {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
           {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}

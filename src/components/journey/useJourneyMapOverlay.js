@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../../utils/journeyFollow';
 import { useJourneyRoutes } from './useJourneyRoutes';
 import {
   setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
@@ -11,8 +12,9 @@ const SHEET_SETTLE_MS = 800; // the sheet resizes for ~360 ms; fit again once it
 /**
  * Draws the Journey Overlay on the map for `overlay` ({journey, view, step, position} from JourneyUI) and
  * frames it. `overlay` null removes everything. The map is a ref because MapView builds it asynchronously.
+ * On trip a hand gesture pauses re-framing; `recenterTick` changing (the locate button) frames the step again and resumes.
  */
-export function useJourneyMapOverlay(mapRef, overlay) {
+export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   // The live Journey is a new object every clock tick; its shape only changes with its legs or the chosen Line.
   const live = overlay?.journey ?? null;
   const shapeKey = live && JSON.stringify([live.id, live.legs.map((l) => [l.type, l.lines, (l.type === 'ride' ? plannedDeparture(l)?.line : null), l.from.coordinates, l.to.coordinates, l.stopIds?.length])]);
@@ -50,18 +52,38 @@ export function useJourneyMapOverlay(mapRef, overlay) {
     if (map && active) fix.current = syncLiveFix(map, fix.current, position);
   }, [mapRef, active, position]);
 
+  const follow = useMemo(createJourneyFollow, []);
+  const peek = Boolean(overlay?.peek);
+  const seen = useRef({});
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !active) return undefined;
-    return () => { fix.current?.remove(); fix.current = null; removeJourneyOverlay(map); };
-  }, [mapRef, active]);
+    return () => { fix.current?.remove(); fix.current = null; removeJourneyOverlay(map); follow.resume(); seen.current = {}; };
+  }, [mapRef, active, follow]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !active) return undefined;
-    const fit = () => fitJourneyFrame(map, builtRef.current?.frame, { view });
+    FOLLOW_START_EVENTS.forEach((name) => map.on(name, follow.gate.onUserStart));
+    map.on('moveend', follow.gate.onMoveEnd);
+    return () => {
+      FOLLOW_START_EVENTS.forEach((name) => map.off(name, follow.gate.onUserStart));
+      map.off('moveend', follow.gate.onMoveEnd);
+    };
+  }, [mapRef, active, follow]);
+
+  const lastTick = useRef(recenterTick);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !active) return undefined;
+    // A new view or Journey always follows again; a step change or new route does not undo a gesture.
+    const recenter = lastTick.current !== recenterTick;
+    lastTick.current = recenterTick;
+    if (recenter || seen.current.view !== view || seen.current.id !== journey?.id) follow.resume();
+    seen.current = { view, id: journey?.id };
+    const fit = () => { if (shouldFitJourney({ view, paused: follow.isPaused() })) fitJourneyFrame(map, builtRef.current?.frame, { view }); };
     fit();
     const timer = setTimeout(fit, SHEET_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [mapRef, active, journey?.id, view, legIndex, kind, routes.size]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
+  }, [mapRef, active, journey?.id, view, legIndex, kind, routes.size, peek, recenterTick, follow]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
 }

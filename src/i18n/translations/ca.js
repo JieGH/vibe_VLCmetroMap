@@ -139,6 +139,8 @@ export default {
     yourLocation: 'La teua ubicació',
     onTrip: 'En trajecte',
     endTrip: 'Acaba el trajecte',
+    backToDetail: 'Tornar al trajecte',
+    sheetToggle: 'Mostrar o amagar el detall del viatge',
     arriveAt: 'Arribes a les {{time}}',
     minLeft: 'falten {{n}} min',
     arrived: 'Has arribat',
