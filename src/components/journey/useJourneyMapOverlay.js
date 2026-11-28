@@ -4,7 +4,7 @@ import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../../utils/journeyFollow';
 import { useJourneyRoutes } from './useJourneyRoutes';
 import {
-  setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
+  JOURNEY_SOURCE, setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
 } from '../../utils/journeyMapLayers';
 
 const SHEET_SETTLE_MS = 800; // the sheet resizes for ~360 ms; fit again once it settles
@@ -38,11 +38,16 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !built) return undefined;
-    const draw = () => { setNetworkHidden(map, true); setJourneyData(map, built); };
+    const draw = () => {
+      setNetworkHidden(map, true);
+      setJourneyData(map, built);
+      // isStyleLoaded() is false while any tiles load (e.g. mid-fit), so the layers were skipped: retry when idle.
+      if (!map.getSource(JOURNEY_SOURCE)) map.once('idle', draw);
+    };
     draw();
     map.on('style.load', draw); // a theme flip replaces the style and its layers
     const markers = built.labels.map((l) => createJourneyLabelMarker(map, l));
-    return () => { map.off('style.load', draw); markers.forEach((m) => m.remove()); };
+    return () => { map.off('style.load', draw); map.off('idle', draw); markers.forEach((m) => m.remove()); };
   }, [mapRef, built]);
 
   const active = Boolean(journey);

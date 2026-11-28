@@ -7,7 +7,7 @@ import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourney
 
 vi.mock('../../utils/journeyMapLayers', () => ({
   setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })),
-  syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+  JOURNEY_SOURCE: 'journey-overlay-src', syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
 vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => new Map() }));
@@ -21,6 +21,8 @@ const makeMap = () => {
     handlers,
     on: (n, f) => { (handlers[n] ??= []).push(f); },
     off: (n, f) => { handlers[n] = (handlers[n] ?? []).filter((h) => h !== f); },
+    once: (n, f) => { (handlers[n] ??= []).push(f); },
+    getSource: () => ({}),
   };
 };
 const hand = (map) => { map.handlers.movestart.forEach((f) => f({ originalEvent: {} })); map.handlers.moveend.forEach((f) => f({})); };
