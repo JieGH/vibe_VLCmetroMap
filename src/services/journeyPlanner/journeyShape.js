@@ -28,6 +28,7 @@
  * @property {boolean} live From live Arrivals (FGV / EMT SAE). False means timetable.
  * @property {string} [line] Which Line, when a Ride Leg has several (5 or 7).
  * @property {string} [headsign]
+ * @property {boolean} [missed] Set by liveJourney: not catchable from where the user is now.
  */
 
 /**
@@ -51,6 +52,7 @@
  * @property {Place} to Alighting stop.
  * @property {string[]} stopIds Board to alight, inclusive, in the same id space as `from.id`.
  * @property {string[]} stopNames Same order as stopIds.
+ * @property {number[]} [stopOffsets] Minutes after the departure at each stop, same order (the live layer reads the current stop from it).
  * @property {number} departMin The planned departure: the first Catchable Departure.
  * @property {number} arriveMin
  * @property {Departure[]} departures Next departures at the boarding stop, earliest first, the planned one included.

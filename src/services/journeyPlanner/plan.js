@@ -4,11 +4,11 @@ import { getDistance } from '../../utils/geoUtils';
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
+import { DETOUR } from './walkPace';
 
 const MAX_RIDES = 3;
 const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
-const DETOUR = 1.3;
 const PLATFORM_MIN = 2;
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
@@ -156,6 +156,7 @@ const rideLeg = (net, day, label) => {
     from: placeOf(net.stops[slice[0]]), to: placeOf(net.stops[slice.at(-1)]),
     stopIds: slice.map((s) => net.stops[s].id), stopNames: names,
     departMin, arriveMin: trips[label.trip] + offsets[label.alightPos],
+    stopOffsets: offsets.slice(label.boardPos, label.alightPos + 1).map((o) => o - offsets[label.boardPos]),
     departures: deps.slice(0, NEXT_DEPARTURES),
   };
 };

@@ -1,0 +1,77 @@
+// The Live Journey (#173): a planned Journey merged with live Arrivals, the user's position and walking pace.
+// Pure: the caller supplies the clock, the position and the arrivals. Never mutates its input.
+import { WALKING_SPEED_MPS } from '../../utils/walking';
+import { walkTo } from './walkPace';
+
+/** Key of a Ride Leg's boarding stop in the `arrivals` map. */
+export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
+
+// A locked departure follows its live update only when the live list has one this close to it.
+const LOCK_MATCH_MIN = 3;
+
+/**
+ * Live departures for a Line replace that Line's timetable departures up to the last live one;
+ * later timetable departures stay. Lines with no live data keep the timetable.
+ * @param {import('./journeyShape').RideLeg} leg
+ * @param {{atMin: number, line?: string, headsign?: string}[]} [live]
+ */
+export const mergeDepartures = (leg, live = []) => {
+  const horizon = {};
+  for (const d of live) horizon[d.line] = Math.max(horizon[d.line] ?? -Infinity, d.atMin);
+  const kept = leg.departures.filter((d) => !(d.line in horizon) || d.atMin > horizon[d.line]);
+  return [...kept, ...live.map((d) => ({ ...d, live: true }))].sort((a, b) => a.atMin - b.atMin);
+};
+
+/**
+ * Re-time a Journey for where the user is and what is live.
+ * - The first walk is recomputed from `origin` at `paceMps`.
+ * - The first Ride Leg plans on the first Catchable Departure (reachable with the remaining walk, platform time
+ *   included); earlier ones are flagged `missed`. `lockedDepartMin` keeps a departure the user is already waiting
+ *   at, whatever the position says (a Live Journey does not detect boarding).
+ * - Later Legs shift: each plans on the first departure after the previous Leg's end plus the walk between.
+ * @param {import('./journeyShape').Journey} journey
+ * @param {object} ctx
+ * @param {number} ctx.nowMin Service-day minutes.
+ * @param {{coordinates: [number, number]}} [ctx.origin] Where the user is now.
+ * @param {number} [ctx.paceMps]
+ * @param {Record<string, {atMin: number, line?: string, headsign?: string}[]>} [ctx.arrivals] By arrivalsKey.
+ * @param {number} [ctx.lockedDepartMin]
+ * @returns {import('./journeyShape').Journey}
+ */
+export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin } = {}) => {
+  let clock = nowMin; // when the user is ready for the next Leg
+  let firstRide = true;
+  const legs = journey.legs.map((leg, i) => {
+    if (leg.type === 'walk') {
+      const w = i === 0 && origin ? { ...leg, ...walkTo(origin.coordinates, leg.to.coordinates, paceMps, leg.platformMin) } : leg;
+      clock += w.minutes;
+      return w;
+    }
+    const departures = mergeDepartures(leg, arrivals[arrivalsKey(leg)]);
+    let departMin;
+    if (firstRide && lockedDepartMin != null) {
+      const near = departures.reduce((best, d) => (!best || Math.abs(d.atMin - lockedDepartMin) < Math.abs(best.atMin - lockedDepartMin) ? d : best), null);
+      departMin = near && Math.abs(near.atMin - lockedDepartMin) <= LOCK_MATCH_MIN ? near.atMin : lockedDepartMin;
+    } else {
+      departMin = (departures.find((d) => d.atMin >= clock) ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
+    }
+    firstRide = false;
+    const next = {
+      ...leg,
+      departMin,
+      arriveMin: departMin + (leg.arriveMin - leg.departMin),
+      departures: departures.map((d) => ({ ...d, missed: d.atMin < departMin })),
+    };
+    // The time the Journey first promised, when it is no longer catchable.
+    if (leg.departMin < clock && leg.departMin < departMin) next.missedMin = leg.departMin;
+    const planned = next.departures.find((d) => d.atMin === departMin);
+    if (planned?.line) next.headsign = planned.headsign ?? leg.headsign;
+    clock = next.arriveMin;
+    return next;
+  });
+  const ride = legs.find((l) => l.type === 'ride');
+  const walkMetres = legs.reduce((sum, l) => sum + (l.type === 'walk' ? l.metres : 0), 0);
+  const arriveMin = clock;
+  const leaveMin = ride ? ride.departMin - (legs[0].type === 'walk' ? legs[0].minutes : 0) : journey.leaveMin;
+  return { ...journey, legs, leaveMin, arriveMin, totalMin: Math.round(arriveMin - nowMin), walkMetres };
+};

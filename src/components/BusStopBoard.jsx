@@ -47,6 +47,7 @@ export const BusStopBoard = ({
   onSelectLine,
   userLocation,
   getFix,
+  liveFixChannel,
 }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
@@ -434,7 +435,7 @@ export const BusStopBoard = ({
 
       {/* Departures Table */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : (
       <div
         ref={bodyRef}

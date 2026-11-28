@@ -967,6 +967,7 @@ function App() {
           onSelectStation={handleSelectStationFromHub}
           userLocation={userLocation}
           getFix={getFix}
+          liveFixChannel={liveFixChannelRef.current}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -1000,6 +1001,7 @@ function App() {
           }}
           userLocation={userLocation}
           getFix={getFix}
+          liveFixChannel={liveFixChannelRef.current}
           onSelectLine={(lineId) => {
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);

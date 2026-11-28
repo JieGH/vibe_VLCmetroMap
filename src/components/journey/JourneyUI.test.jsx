@@ -8,6 +8,7 @@ import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourney
 import * as planHook from './useJourneyPlan';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
+vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -140,15 +141,15 @@ describe('JourneyUI states', () => {
     expect(screen.getByText('Leave now')).toBeTruthy();
   });
 
-  it('hides GO without onGo and shows it with onGo', async () => {
-    const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+  it('GO opens On trip with the current step marked; End returns to the detail, where GO reads On trip while active', async () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    expect(screen.queryByTestId('journey-go')).toBeNull();
-    unmount();
-    const onGo = vi.fn();
-    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} onGo={onGo} />);
-    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
     fireEvent.click(screen.getByTestId('journey-go'));
-    expect(onGo).toHaveBeenCalledTimes(1);
+    const steps = screen.getAllByTestId('trip-step');
+    expect(steps.map((s) => s.dataset.status)).toEqual(['current', 'next', 'next']);
+    expect(screen.getByText('Get off here')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('journey-end'));
+    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
   });
 });

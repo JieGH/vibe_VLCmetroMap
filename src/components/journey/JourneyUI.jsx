@@ -1,60 +1,14 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
-import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Footprints, Navigation, Radio } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight, Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
-import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
-import { timeUnitStyle } from '../splitStyles';
 import { formatClock, leaveWithin, firstRide, isLive } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
-
-const TICK_MS = 30000;
-
-// "Now" in the plan's service-day minutes: the plan's own base plus the wall time since it resolved. Refreshed every 30 s.
-function useNowMin(plan, plannedAtWallMs) {
-  const [wall, setWall] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setWall(Date.now()), TICK_MS);
-    return () => clearInterval(id);
-  }, []);
-  return plan ? plan.plannedAtMin + Math.max(0, wall - (plannedAtWallMs ?? wall)) / 60000 : 0;
-}
-
-const quiet = { fontSize: '.7rem', color: 'var(--text-secondary)', fontWeight: 700 };
-const card = {
-  background: 'color-mix(in srgb, var(--bg-panel-solid), white 9%)', border: '1px solid var(--border-color)', borderRadius: 12,
-  boxShadow: '0 1px 3px rgba(0,0,0,.12)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8,
-};
-const rowStyle = { display: 'flex', alignItems: 'center', gap: 8, fontSize: '.85rem', fontWeight: 700 };
-
-const Live = ({ on }) => on && <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
-
-const WalkChip = ({ minutes }) => {
-  const { t } = useTranslation();
-  return (
-    <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-      <Footprints size={11} />{minutes} {t('common.min')}
-    </span>
-  );
-};
-
-const Badges = ({ leg }) => (
-  <span style={{ display: 'inline-flex', gap: 3 }}>
-    {leg.lines.map((line) => (leg.mode === 'bus' ? <BusLineBadge key={line} line={line} /> : <MetroLineBadge key={line} line={line} />))}
-  </span>
-);
-
-const Mins = ({ value, live }) => {
-  const { t } = useTranslation();
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 3, whiteSpace: 'nowrap' }}>
-      <Live on={live} />
-      <span style={{ fontSize: '1.15rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
-      <span style={{ fontSize: '.68rem', color: 'var(--text-secondary)', fontWeight: 700 }}>{t('common.min')}</span>
-    </span>
-  );
-};
+import { useLiveJourney } from './useLiveJourney';
+import { quiet, card, rowStyle } from './journeyStyles';
+import { Live, WalkChip, Badges, Mins, Countdown } from './journeyParts';
+import OnTrip from './OnTrip';
 
 const Chain = ({ legs }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
@@ -78,29 +32,6 @@ function LeaveArrive({ journey, nowMin }) {
       </span>
       <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>
     </div>
-  );
-}
-
-// The existing departure look: heat colour, number, unit; Radio marks a live value.
-function Countdown({ departure, state, first, nowMin, theme }) {
-  const { t } = useTranslation();
-  const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
-  const unit = countdownUnit(seconds);
-  return (
-    <span
-      data-state={state}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px', borderRadius: 6,
-        background: 'rgba(0, 0, 0, 0.14)', opacity: state === 'missed' ? 0.45 : 1,
-        outline: state === 'next' ? '1px solid var(--accent-ui)' : 'none',
-      }}
-    >
-      <Live on={departure.live} />
-      <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
-        {first && unit ? `${t('journey.inPrefix')} ` : ''}{countdownLabel(seconds, t('common.due'))}
-        {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
-      </span>
-    </span>
   );
 }
 
@@ -128,20 +59,19 @@ function RideDepartures({ leg, nowMin, theme }) {
           first={i === 0}
           nowMin={nowMin}
           theme={theme}
-          state={d.atMin < leg.departMin ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later'}
+          state={d.missed ?? d.atMin < leg.departMin ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later'}
         />
       ))}
     </div>
   );
 }
 
-function Detail({ journey, nowMin, theme, onBack, onGo }) {
+function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
   const { t } = useTranslation();
   const last = journey.legs.length - 1;
   return (
     <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {onGo && (
-        <div style={{ alignSelf: 'flex-end' }}>
+      <div style={{ alignSelf: 'flex-end' }}>
           <button
             type="button"
             onClick={() => onGo(journey)}
@@ -152,10 +82,9 @@ function Detail({ journey, nowMin, theme, onBack, onGo }) {
               boxShadow: '0 4px 14px rgba(0,0,0,.35)',
             }}
           >
-            <Navigation size={18} /> {t('journey.go')}
+            <Navigation size={18} /> {t(onTrip ? 'journey.onTrip' : 'journey.go')}
           </button>
         </div>
-      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button type="button" onClick={onBack} aria-label={t('journey.allOptions')} style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
           <ChevronLeft size={18} />
@@ -199,14 +128,20 @@ function Detail({ journey, nowMin, theme, onBack, onGo }) {
  * @param {object|null} props.origin Place of the User Location, null until a fix arrives.
  * @param {object} props.destination Place
  * @param {() => void} props.onBack Back to the normal sheet body.
- * @param {(journey: object) => void} [props.onGo] GO shows only when given.
+ * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
  */
-export default function JourneyUI({ origin, destination, theme = 'dark', onBack, onGo, failure, onRetry }) {
+export default function JourneyUI({ origin, destination, theme = 'dark', onBack, failure, onRetry, fixChannel = null }) {
   const { t } = useTranslation();
-  const { plan, plannedAtWallMs, loading, error } = useJourneyPlan(origin, destination);
-  const nowMin = useNowMin(plan, plannedAtWallMs);
   const [selectedId, setSelectedId] = useState(null);
-  const selected = plan?.journeys.find((j) => j.id === selectedId);
+  const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
+  const [tripId, setTripId] = useState(null);
+  const [showTrip, setShowTrip] = useState(false);
+  const { plan, plannedAtWallMs, loading, error } = useJourneyPlan(pinned ?? origin, destination);
+  const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
+  const { nowMin } = live;
+  const selected = live.journeys.find((j) => j.id === selectedId);
+  const open = (id) => { setPinned(origin); setSelectedId(id); };
+  const close = () => { setSelectedId(null); setPinned(null); };
 
   let body;
   if (error) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t('journey.error')}</div>;
@@ -218,13 +153,35 @@ export default function JourneyUI({ origin, destination, theme = 'dark', onBack,
       </div>
     );
   } else if (loading || !plan) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t(origin ? 'journey.planning' : 'journey.waitingForLocation')}</div>;
-  else if (selected) body = <Detail journey={selected} nowMin={nowMin} theme={theme} onBack={() => setSelectedId(null)} onGo={onGo} />;
-  else {
+  else if (selected && showTrip) {
+    body = (
+      <OnTrip
+        journey={selected}
+        nowMin={nowMin}
+        position={live.position}
+        paceMps={live.paceMps}
+        destinationName={destination.name}
+        theme={theme}
+        onEnd={() => { setShowTrip(false); setTripId(null); }}
+      />
+    );
+  } else if (selected) {
+    body = (
+      <Detail
+        journey={selected}
+        nowMin={nowMin}
+        theme={theme}
+        onBack={close}
+        onTrip={tripId === selected.id}
+        onGo={() => { setTripId(selected.id); setShowTrip(true); }}
+      />
+    );
+  } else {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
         {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noJourney')}</div>}
-        {plan.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => setSelectedId(j.id)} />)}
+        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j.id)} />)}
       </div>
     );
   }

@@ -1,0 +1,64 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import gtfs from '../../data/gtfs_expanded.json';
+import paradas from '../../data/paradas_api.json';
+
+vi.mock('../emtArrivalService', () => ({ fetchStopArrivals: vi.fn() }));
+vi.mock('../arrivalStore', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, default: Object.assign(Object.create(real.default), { getStationArrivals: vi.fn() }) };
+});
+
+const { fetchLegArrivals, metroLiveId } = await import('./liveArrivals');
+const { default: arrivalStore } = await import('../arrivalStore');
+const { fetchStopArrivals } = await import('../emtArrivalService');
+const { getNetwork } = await vi.importActual('./index');
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('Metro id mapping (GTFS stop_id -> paradas_api id, by station name)', () => {
+  const gtfsIdOf = (name) => gtfs.features.find((f) => f.geometry.type === 'Point' && f.properties.name === name).properties.stop_id;
+
+  it.each(['Ayora', 'Colón', 'Xàtiva'])('%s: the router stop maps to its paradas_api id, not to the GTFS id', async (name) => {
+    const net = await getNetwork();
+    const stop = net.stops.find((s) => s.mode === 'metro' && s.id === gtfsIdOf(name)); // the router's own stop
+    expect(stop.name).toBe(name);
+    const live = metroLiveId({ id: stop.id, name: stop.name });
+    expect(live).toBe(paradas.find((p) => p.nombre === name).id);
+    expect(String(live)).not.toBe(stop.id); // the two id spaces differ; using the GTFS id would ask for another station
+  });
+});
+
+describe('fetchLegArrivals', () => {
+  const toMin = (ms) => ms / 60000;
+  const dep = (line, headsign) => ({ atMin: 0, live: false, line, headsign });
+
+  it('Metro: asks the Arrival Memory once, keeps the Leg\'s Lines and direction, converts to service-day minutes', async () => {
+    const leg = { mode: 'metro', lines: ['5', '7'], headsign: 'Aeroport', from: { id: '122', name: 'Ayora' }, departures: [dep('5', 'Aeroport'), dep('7', 'Torrent Avinguda')] };
+    arrivalStore.getStationArrivals.mockResolvedValue([
+      { line: '5', destination: 'Aeroport', targetTimestamp: 6 * 60000 },
+      { line: '5', destination: 'Marítim-Serrería', targetTimestamp: 7 * 60000 }, // other direction
+      { line: '3', destination: 'Aeroport', targetTimestamp: 8 * 60000 }, // not the Leg's Line
+      { line: '7', destination: 'Torrent Av.', targetTimestamp: 9 * 60000 }, // spelled shorter live
+    ]);
+    const out = await fetchLegArrivals(leg, toMin);
+    expect(arrivalStore.getStationArrivals).toHaveBeenCalledTimes(1);
+    expect(arrivalStore.getStationArrivals).toHaveBeenCalledWith({ name: 'Ayora' });
+    expect(out.map((d) => [d.line, d.atMin])).toEqual([['5', 6], ['7', 9]]);
+  });
+
+  it('Bus: one SAE call for the stop; due seconds become a clock minute', async () => {
+    const leg = { mode: 'bus', lines: ['32'], headsign: 'Plaça de l\'Ajuntament', from: { id: '1503', name: 'x' }, departures: [dep('32', 'Plaça de l\'Ajuntament')] };
+    fetchStopArrivals.mockResolvedValue([{ line: '32', destination: "Plaça de l'Ajuntament", dueSeconds: 300 }, { line: '81', destination: 'x', dueSeconds: 60 }]);
+    const before = Date.now();
+    const out = await fetchLegArrivals(leg, toMin);
+    expect(fetchStopArrivals).toHaveBeenCalledWith('1503');
+    expect(out).toHaveLength(1);
+    expect(out[0].atMin * 60000).toBeGreaterThanOrEqual(before + 300000);
+  });
+
+  it('makes no request for a Metro stop that has no live id', async () => {
+    const leg = { mode: 'metro', lines: ['5'], headsign: 'x', from: { id: '1', name: 'Nowhere' }, departures: [] };
+    expect(await fetchLegArrivals(leg, toMin)).toEqual([]);
+    expect(arrivalStore.getStationArrivals).not.toHaveBeenCalled();
+  });
+});
