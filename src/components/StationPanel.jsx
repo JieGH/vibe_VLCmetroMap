@@ -22,6 +22,7 @@ import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
+import { Proto165Body, Proto165Header } from './Proto165'; // #165 throwaway
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
@@ -589,6 +590,7 @@ const StationPanel = ({
           </div>
         )}
 
+        <Proto165Header />
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           <button
             type="button"
@@ -725,6 +727,8 @@ const StationPanel = ({
             padding: '0 10px 8px',
           }}
         >
+          <Proto165Body name={station.properties?.name}>
+<>
           {focus.fetchError && (
             <div role="status" style={{
               margin: '8px 0', padding: '8px 10px', borderRadius: 8,
@@ -811,6 +815,8 @@ const StationPanel = ({
               </tbody>
             </table>
           )}
+</>
+          </Proto165Body>
         </div>
       )}
 
