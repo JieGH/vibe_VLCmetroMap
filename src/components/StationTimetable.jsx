@@ -1,13 +1,15 @@
-// The Timetable tab of the single-station panel (#165): a sticky bar of chips, a
-// day strip and a time stepper above the Station Timetable list.
+// The Timetable tab of the single-station panel (#165): a sticky bar of chips, a ±1h stepper with a
+// day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import {
-  chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, MAX_MINUTES,
+  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
@@ -15,7 +17,7 @@ export const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to BusStopB
 export const BADGE_PX = 24;
 const GAP_PX = 6;
 
-const CHIPS = [['first', 'ttFirst'], ['hour', 'ttHour'], ['last', 'ttLast']];
+const CHIPS = [['first', 'ttFirst', Sunrise], ['now', 'tabNow', Clock], ['last', 'ttLast', Sunset]];
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
@@ -34,7 +36,6 @@ const MetroLineBadge = ({ line }) => (
     {line}
   </span>
 );
-const STEPS = [[-60, '−1h', 'ttBack1h'], [60, '+1h', 'ttFwd1h']];
 
 const buttonStyle = (selected) => ({
   padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
@@ -103,34 +104,54 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
   );
 };
 
+// One size for every control in the bar, matching the Now | Timetable pill (.86rem / 700).
+const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontSize: '.86rem', fontWeight: 700 });
+
+const pad = (n) => String(n).padStart(2, '0');
+
 const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
   const lineKey = lineIds.join(',');
-  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : loadStationTimetable);
+  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
+  const [pick, setPick] = useState(() => ({ ...chipStart('now', { deps: [], dayIndex: 0, now }), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
+  const [picked, setPicked] = useState(() => new Set()); // empty = every line, else the one picked line
+  const [draft, setDraft] = useState(null); // non-null = sheet open
 
-  // Opens on Leave now; the parent remounts this on a station change.
-  const [pick, setPick] = useState(() => chipStart('now', { deps: [], dayIndex: 0, now }));
-
-  // Each new pick (chip, day, stepper) is a new list: start it at the top, not at the old scroll offset.
   const topRef = useRef(null);
+  const [host, setHost] = useState(null); // the panel's scrolling body
   useEffect(() => {
     for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
-      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { el.scrollTop = 0; break; }
+      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); break; }
     }
   }, [pick]);
 
   const ready = data && data !== 'error';
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
-  const day = days[pick.dayIndex];
-  const deps = useMemo(
-    () => (ready && stopId && day ? departuresFor(data.lines, data.calendar, stopId, day.key) : []),
-    [ready, data, stopId, day],
-  );
-  const rows = deps.filter((d) => d.min >= pick.min);
+  const visibleOn = (i) => {
+    if (!ready || !stopId || !days[i]) return null;
+    return departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => picked.size === 0 || picked.has(String(d.line)));
+  };
+  const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = deps; // whole day; a pick only scrolls
+  const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(deps)) : null), [pick.last, deps]);
+  // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
+  useEffect(() => {
+    if (!host || !topRef.current || !rows.length) return;
+    const i = targetIndex(rows, pick);
+    if (i < 0) { host.scrollTop = host.scrollHeight; return; }
+    const row = host.querySelector(`[data-tt-row="${i}"]`);
+    if (row) host.scrollTop += row.getBoundingClientRect().top - topRef.current.getBoundingClientRect().bottom;
+  }, [pick, picked, host, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nextVis = visibleOn(pick.dayIndex + 1);
+  const prevVis = visibleOn(pick.dayIndex - 1);
+  const fwd = stepHour(1, pick, deps, nextVis, prevVis, now);
+  const back = stepHour(-1, pick, deps, nextVis, prevVis, now);
+
 
   let message = null;
   if (data === 'error') message = t('stationPanel.ttLoadError');
@@ -138,10 +159,75 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   else if (isExpired(data.calendar, now) || days.length === 0) message = t('stationPanel.ttExpired');
   else if (!stopId) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
 
-  const stepTo = (min) => setPick((p) => ({ ...p, min: Math.max(0, Math.min(MAX_MINUTES, min)) }));
-  const dayLabel = (d, i) => (i === 0
+  // One line or all: tap a line to show only it, tap another to switch, tap it again for all.
+  const toggle = (l) => setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
+  const when = (dayIndex, min) => `${dayIndex === 0
     ? t('stationPanel.ttToday')
-    : d.date.toLocaleDateString(language, { weekday: 'short' }));
+    : days[dayIndex]?.date.toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} · ${formatMinutes(min)}`;
+
+  const sheet = draft && host?.parentElement && createPortal(
+    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: host.offsetTop, zIndex: 5, overflow: 'hidden' }}>
+      <div onClick={() => setDraft(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.45)' }} />
+      <div role="dialog" aria-label={t('stationPanel.ttPickAria')} style={{
+        position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%', overflowY: 'auto', padding: 12,
+        display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg-panel-solid)',
+        borderTop: '1px solid var(--border-color)', borderRadius: '16px 16px 0 0', animation: 'tt-sheet-up .2s ease-out',
+      }}>
+        <style>{'@keyframes tt-sheet-up{0%{transform:translateY(100%)}100%{transform:none}}'}</style>
+        <div style={scrollRow}>
+          {days.map((d, i) => (
+            <button
+              key={d.key} type="button" aria-pressed={i === draft.dayIndex}
+              onClick={() => setDraft((p) => ({ ...p, dayIndex: i }))}
+              style={{ ...ctrl(i === draft.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2 }}
+            >
+              <span style={{ fontSize: '.68rem', opacity: 0.8 }}>{i === 0 ? t('stationPanel.ttToday') : d.date.toLocaleDateString(language, { weekday: 'short' })}</span>
+              <span style={{ fontSize: '1rem', fontWeight: 800 }}>{d.date.getDate()}</span>
+            </button>
+          ))}
+        </div>
+        {/* Rough planning: hour slider, snaps to whole hours, labelled every 2 h. */}
+        {/* A point on a ruler, not a filled bar: ticks every hour, labels every 2 h, one marker at the start hour.
+            An invisible native range on top takes touch and keyboard input. */}
+        {(() => {
+          const idx = Math.max(0, HOURS.indexOf(Math.floor(draft.min / 60) % 24));
+          const at = (i) => `calc(10px + (100% - 20px) * ${i / (HOURS.length - 1)})`; // 10px = half the native thumb
+          return (
+            <div style={{ position: 'relative', height: 64, margin: '0 4px', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{
+                position: 'absolute', top: 0, left: at(idx), transform: 'translateX(-50%)', padding: '2px 8px', borderRadius: 6,
+                background: 'var(--accent-ui)', color: 'var(--bg-panel-solid)', fontSize: '.8rem', fontWeight: 800,
+              }}>{formatMinutes(hourToMin(HOURS[idx]))}</span>
+              <div style={{ position: 'absolute', top: 30, left: 10, right: 10, height: 2, background: 'var(--border-color)' }} />
+              {HOURS.map((h, i) => (
+                <span key={h} style={{
+                  position: 'absolute', left: at(i), top: i % 2 === 0 ? 24 : 27, width: 1, height: i % 2 === 0 ? 14 : 8,
+                  background: 'var(--text-secondary)', opacity: 0.6,
+                }} />
+              ))}
+              <span style={{ position: 'absolute', left: at(idx), top: 22, width: 3, height: 18, marginLeft: -1.5, borderRadius: 2, background: 'var(--accent-ui)' }} />
+              {HOURS.map((h, i) => i % 2 === 0 && (
+                <span key={h} style={{ position: 'absolute', top: 44, left: at(i), transform: 'translateX(-50%)', fontSize: '.7rem', color: i === idx ? 'var(--accent-ui)' : 'var(--text-secondary)', fontWeight: i === idx ? 800 : 500 }}>{pad(h)}</span>
+              ))}
+              <input
+                type="range" min={0} max={HOURS.length - 1} step={1} value={idx}
+                onChange={(e) => setDraft((p) => ({ ...p, min: hourToMin(HOURS[Number(e.target.value)]) }))}
+                aria-label={t('stationPanel.ttHourAria')}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', margin: 0, opacity: 0, cursor: 'pointer' }}
+              />
+            </div>
+          );
+        })()}
+        <button
+          type="button" onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
+          style={{ ...ctrl(true), width: '100%', padding: '9px 0', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
+        >
+          <Check size={18} />{when(draft.dayIndex, draft.min)}
+        </button>
+      </div>
+    </div>,
+    host.parentElement,
+  );
 
   return (
     <>
@@ -150,43 +236,48 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {!message && (
           <>
             <div style={scrollRow}>
-              {CHIPS.map(([id, key]) => (
-                <button key={id} type="button" style={buttonStyle(false)} onClick={() => setPick(chipStart(id, { deps, dayIndex: pick.dayIndex, now }))}>
-                  {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
-                </button>
-              ))}
-              <button type="button" style={{ ...buttonStyle(false), marginLeft: 'auto' }} onClick={() => setPick(chipStart('now', { deps, dayIndex: 0, now }))}>
-                {t('stationPanel.ttLeaveNow')}
-              </button>
-            </div>
-            <div style={scrollRow} role="group" aria-label={t('stationPanel.ttDaysAria')}>
-              {days.map((d, i) => (
+              {CHIPS.map(([id, key, Icon]) => (
                 <button
-                  key={d.key}
-                  type="button"
-                  aria-pressed={i === pick.dayIndex}
-                  onClick={() => setPick((p) => ({ ...p, dayIndex: i }))}
-                  style={{ ...buttonStyle(i === pick.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2 }}
+                  key={id} type="button" aria-pressed={pick.chip === id}
+                  style={{ ...ctrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
+                  onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
                 >
-                  <span style={{ fontSize: '.68rem', opacity: 0.8 }}>{dayLabel(d, i)}</span>
-                  <span style={{ fontSize: '1rem', fontWeight: 800 }}>{d.date.getDate()}</span>
+                  <Icon size={14} aria-hidden="true" />
+                  {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
                 </button>
               ))}
             </div>
             <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t('stationPanel.ttStepAria')}>
-              {STEPS.slice(0, 1).map(([delta, label, aria]) => (
-                <button key={delta} type="button" aria-label={t(`stationPanel.${aria}`)} style={{ ...buttonStyle(false), flex: 1 }} onClick={() => stepTo(pick.min + delta)}>{label}</button>
-              ))}
-              <span style={{ flex: 1.4, textAlign: 'center', fontWeight: 800, fontSize: '1.2rem', fontVariantNumeric: 'tabular-nums' }}>
-                {formatMinutes(pick.min)}
-              </span>
-              {STEPS.slice(1).map(([delta, label, aria]) => (
-                <button key={delta} type="button" aria-label={t(`stationPanel.${aria}`)} style={{ ...buttonStyle(false), flex: 1 }} onClick={() => stepTo(pick.min + delta)}>{label}</button>
-              ))}
+              <button type="button" aria-label={t('stationPanel.ttBack1h')} style={{ ...ctrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
+              <button
+                type="button" aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
+                style={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontFamily: 'inherit', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}
+              >
+                <CalendarDays size={15} />{when(pick.dayIndex, pick.min)}
+              </button>
+              <button type="button" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...ctrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
             </div>
+            {lineIds.length > 1 && (
+              <div style={{ ...scrollRow, gap: 4, padding: '4px 2px 2px' }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow */}
+                <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
+                {lineIds.map((l) => (
+                  <button
+                    key={l} type="button" aria-pressed={picked.has(String(l))} onClick={() => toggle(String(l))}
+                    style={{
+                      background: 'none', border: 'none', padding: 2, borderRadius: 10, cursor: 'pointer', flexShrink: 0,
+                      opacity: picked.size === 0 || picked.has(String(l)) ? 1 : 0.35,
+                      boxShadow: picked.has(String(l)) ? '0 0 0 2px var(--accent-ui)' : 'none',
+                    }}
+                  >
+                    {bus ? <BusLineBadge line={l} /> : <MetroLineBadge line={l} />}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
+      {sheet}
       {message && (
         <p role="status" style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600 }}>{message}</p>
       )}
@@ -196,14 +287,14 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       {!message && rows.map((r, i) => (
         <div
           key={`${r.min}-${r.line}-${i}`}
-          className="station-timetable-row"
-          style={{ display: 'flex', alignItems: 'center', gap: 8, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
+          className="station-timetable-row" data-tt-row={i}
+          style={{ display: 'flex', alignItems: 'center', gap: 4, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
         >
           {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</span>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--accent-ui)' : undefined }}>{formatMinutes(r.min)}</span>
         </div>
       ))}
     </>

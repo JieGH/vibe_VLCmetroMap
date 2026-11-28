@@ -33,7 +33,7 @@
 - **Follows you as you walk**: while the app is open your position keeps updating, kept gentle on the battery (nothing runs in the background)
 - **Clearer bus stops**: stops for each direction are drawn apart, and thin out to one small dot per street when you zoom out, and show the EMT logo and line numbers as you zoom in
 - **Search stations and bus stops** by name or stop number; before you type it suggests the buses that run between the main train stations and the city centre, and picking a result opens it just like tapping it on the map
-- **Timetable for every Metro station**: switch a station between Now and Timetable to see the first trains, the next hour, the last trains or when to leave now, for any of the next 8 days; the live list also adds the scheduled trains of the next 2 hours after FGV's 8 live ones
+- **Timetable for every Metro station and bus stop**: switch between Now and Timetable to plan ahead. Jump to the first, the current or the last departures, tap the date and time to pick any of the next 8 days and an hour, step an hour back or forward, and tap a line to see only its departures. The live list also adds the scheduled departures of the next 2 hours, after FGV's 8 live trains or when a stop has no live buses
 - **Follow one line** to highlight it on the map
 - **Light, dark or auto** (auto by default, following your device), bigger text (up to XXL) that scales the map markers too; on a wide desktop window the sidebar opens by default, wider, with Large text
 - **Departures board** for a spare screen: [?mode=dashboard](https://xarxa.net/?mode=dashboard)
