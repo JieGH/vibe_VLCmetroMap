@@ -37,7 +37,7 @@ export default function EndTripDialog({ onKeep, onEnd }) {
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(340px, 100%)', maxHeight: '100%', overflowY: 'auto', borderRadius: 16, padding: 20,
-          background: 'var(--bg-glass, rgba(30, 30, 30, 0.85))', border: '1px solid var(--border-color)',
+          background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)', display: 'flex', flexDirection: 'column', gap: 16,
         }}
       >
