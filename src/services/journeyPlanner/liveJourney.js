@@ -36,9 +36,11 @@ export const mergeDepartures = (leg, live = []) => {
  * @param {number} [ctx.paceMps]
  * @param {Record<string, {atMin: number, line?: string, headsign?: string}[]>} [ctx.arrivals] By arrivalsKey.
  * @param {number} [ctx.lockedDepartMin]
+ * @param {number} [ctx.chosenDepartMin] The departure the user picked for the first Ride Leg: used when catchable and within
+ *   LOCK_MATCH_MIN of a listed one, else the first catchable. Earlier departures are not flagged missed because of it.
  * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
-export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin } = {}) => {
+export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin, chosenDepartMin } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
   let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
@@ -58,8 +60,12 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     } else {
       const catchable = departures.find((d) => d.atMin >= clock);
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
-      departMin = (catchable ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
-      missedBefore = catchable ? departMin : clock; // none catchable: every listed one is missed
+      const pick = firstRide && chosenDepartMin != null
+        ? departures.filter((d) => d.atMin >= clock && Math.abs(d.atMin - chosenDepartMin) <= LOCK_MATCH_MIN)
+          .reduce((best, d) => (!best || Math.abs(d.atMin - chosenDepartMin) < Math.abs(best.atMin - chosenDepartMin) ? d : best), null)
+        : null;
+      departMin = (pick ?? catchable ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
+      missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed
     }
     firstRide = false;
     const next = {

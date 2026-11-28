@@ -120,7 +120,7 @@ export default {
   },
   journey: {
     retry: 'Try again',
-    getMeHere: 'Get me here',
+    getMeHere: 'Navigate',
     to: 'To {{name}}',
     backToSheet: 'Back',
     allOptions: 'All journeys',
@@ -150,7 +150,6 @@ export default {
     getOffHere: 'Get off here',
     goToPlatform: 'Go to platform · {{n}} min',
     leaveStation: 'Leave station',
-    scheduled: 'Scheduled',
   },
   stationPanel: {
     neverFetched: 'never fetched',

@@ -50,31 +50,40 @@ function Row({ journey, nowMin, onClick }) {
   );
 }
 
-function RideDepartures({ leg, nowMin, theme }) {
-  const { t } = useTranslation();
-  // The planned departure big; up to 3 other departures as rows. Before the planned one = missed (faded).
+function RideDepartures({ leg, nowMin, theme, onChoose }) {
+  // Up to 4 departures in time order; the planned one is highlighted. Before the planned one = missed (faded).
   const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
   const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later');
-  const others = leg.departures.filter((d) => d !== planned && d.atMin !== leg.departMin).slice(0, 3);
+  // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
+  const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
+  const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
   const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div data-testid="ride-planned" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-        <Countdown departure={planned} first big state={stateOf(planned)} nowMin={nowMin} theme={theme} />
-        <span style={quiet}>{planned.live ? '' : `${t('journey.scheduled')} · `}{formatClock(planned.atMin)}</span>
-      </div>
-      {others.map((d) => (
-        <div key={`${d.atMin}-${d.line ?? ''}`} data-testid="ride-departure" style={{ ...rowStyle, fontSize: '.78rem' }}>
-          <Badge line={d.line ?? leg.lines[0]} />
-          <span style={{ flex: 1, minWidth: 0 }}>{d.headsign ?? leg.headsign}</span>
-          <Countdown departure={d} nowMin={nowMin} theme={theme} state={stateOf(d)} />
-        </div>
-      ))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {shown.map((d) => {
+        const state = stateOf(d);
+        const selected = d.atMin === leg.departMin;
+        const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
+        const content = (
+          <>
+            <Badge line={d.line ?? leg.lines[0]} />
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
+            <span style={quiet}>{formatClock(d.atMin)}</span>
+            <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+          </>
+        );
+        const key = `${d.atMin}-${d.line ?? ''}`;
+        return onChoose && state !== 'missed' ? (
+          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
+        ) : (
+          <div key={key} data-testid="ride-departure" style={style}>{content}</div>
+        );
+      })}
     </div>
   );
 }
 
-function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
+function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
   const { t } = useTranslation();
   const last = journey.legs.length - 1;
   return (
@@ -123,7 +132,7 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
                   <span style={{ flex: 1, minWidth: 0 }}>{leg.lines.join(', ')} – {leg.headsign}</span>
                   <span style={quiet}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
                 </div>
-                <RideDepartures leg={leg} nowMin={nowMin} theme={theme} />
+                <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
               </>
             )}
             {i === last && <div style={{ fontWeight: 700, fontSize: '.85rem' }}><PlaceMark place={leg.to} /> {leg.to.name}</div>}
@@ -194,6 +203,7 @@ export default function JourneyUI({ origin, destination, theme = 'dark', onBack,
         theme={theme}
         onBack={close}
         onTrip={tripId === selected.id}
+        onChoose={(departMin) => live.chooseDeparture(selected.id, departMin)}
         onGo={() => { setTripId(selected.id); setShowTrip(true); }}
       />
     );

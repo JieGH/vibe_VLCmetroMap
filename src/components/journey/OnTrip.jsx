@@ -7,7 +7,7 @@ import { formatClock, plannedDeparture } from '../../services/journeyPlanner/jou
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import { walkTo } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
-import { quiet, card, rowStyle } from './journeyStyles';
+import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
 import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
 import { lineColor } from '../../utils/lineColor';
 
@@ -25,7 +25,7 @@ function StepCard({ status, children }) {
 function StopList({ leg, at }) {
   const { t } = useTranslation();
   const last = leg.stopNames.length - 1;
-  const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : 'var(--border-color)';
+  const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
   return (
     <div data-testid="stop-list" style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'absolute', left: 6, top: 8, bottom: 8, width: 2, background: color }} />
@@ -33,7 +33,7 @@ function StopList({ leg, at }) {
         const end = i === 0 || i === last;
         let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
         if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
-        else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: 'var(--bg-panel-solid)' }} />;
+        else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
         return (
           <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
             <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>

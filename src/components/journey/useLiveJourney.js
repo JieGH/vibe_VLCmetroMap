@@ -43,6 +43,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
+  const [choice, setChoice] = useState(null); // { journeyId, departMin }: the departure picked on the first Ride Leg
   const fixes = useRef([]);
   const fetchedAt = useRef({});
   const alive = useRef(true);
@@ -94,9 +95,12 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
   const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
   const journeys = useMemo(
-    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined })) : []),
-    [plan, nowMin, originNow, paceMps, arrivals, tripId, lockedMin],
+    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined })) : []),
+    [plan, nowMin, originNow, paceMps, arrivals, tripId, lockedMin, choice],
   );
+
+  useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
+  const chooseDeparture = (journeyId, departMin) => setChoice({ journeyId, departMin });
 
   // The held departure belongs to one trip: ending it releases the hold.
   useEffect(() => { if (!tripId) setLock(null); }, [tripId]);
@@ -108,5 +112,5 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
   }, [tripId, lock, here, journeys]);
 
-  return { journeys, nowMin, position: here, paceMps, stale: journeys.some((j) => j.stale) };
+  return { journeys, chooseDeparture, nowMin, position: here, paceMps, stale: journeys.some((j) => j.stale) };
 }

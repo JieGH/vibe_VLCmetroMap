@@ -116,7 +116,7 @@ export default {
   },
   journey: {
     retry: 'Reintentar',
-    getMeHere: 'Llévame',
+    getMeHere: 'Navegar',
     to: 'A {{name}}',
     backToSheet: 'Volver',
     allOptions: 'Todos los trayectos',
@@ -146,7 +146,6 @@ export default {
     getOffHere: 'Baja aquí',
     goToPlatform: 'Ir al andén · {{n}} min',
     leaveStation: 'Salir de la estación',
-    scheduled: 'Programado',
   },
   stationPanel: {
     neverFetched: 'nunca obtenido',

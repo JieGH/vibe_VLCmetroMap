@@ -116,7 +116,7 @@ export default {
   },
   journey: {
     retry: 'Torna-ho a provar',
-    getMeHere: 'Porta’m',
+    getMeHere: 'Navega',
     to: 'A {{name}}',
     backToSheet: 'Torna',
     allOptions: 'Tots els trajectes',
@@ -146,7 +146,6 @@ export default {
     getOffHere: 'Baixa ací',
     goToPlatform: 'Anar a l’andana · {{n}} min',
     leaveStation: 'Eixir de l’estació',
-    scheduled: 'Programat',
   },
   stationPanel: {
     neverFetched: 'mai obtingut',

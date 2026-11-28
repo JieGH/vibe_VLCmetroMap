@@ -21,7 +21,7 @@ export const WalkChip = ({ minutes }) => {
 
 // The filled walk tile that opens a Walk step.
 export const WalkTile = () => (
-  <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'var(--text-secondary)', color: '#fff', flexShrink: 0 }}>
+  <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
     <PersonStanding size={15} />
   </span>
 );
@@ -65,7 +65,7 @@ export const Mins = ({ value, live }) => {
 };
 
 // The existing departure look: heat colour, number, unit; Radio marks a live value.
-export function Countdown({ departure, state, first, nowMin, theme, big }) {
+export function Countdown({ departure, state, first, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
   const unit = countdownUnit(seconds);
@@ -73,15 +73,14 @@ export function Countdown({ departure, state, first, nowMin, theme, big }) {
     <span
       data-state={state}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4, padding: big ? '4px 8px' : '3px 6px', borderRadius: 6,
+        display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px', borderRadius: 6,
         background: 'rgba(0, 0, 0, 0.14)', opacity: state === 'missed' ? 0.45 : 1,
-        outline: state === 'next' ? '1px solid var(--accent-ui)' : 'none',
-      }}
+              }}
     >
       <Live on={departure.live} />
-      <span style={{ fontSize: big ? '1.3rem' : '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
         {first && unit ? `${t('journey.inPrefix')} ` : ''}{countdownLabel(seconds, t('common.due'))}
-        {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: big ? '0.85rem' : '0.68rem' })}>{t(`common.${unit}`)}</span>}
+        {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
       </span>
     </span>
   );

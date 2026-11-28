@@ -184,16 +184,32 @@ describe('visual refinement (#176)', () => {
     expect(screen.getAllByTestId('journey-step')[0].textContent).toContain('Walk to EMT Sants Just');
   });
 
-  it('labels a timetable planned departure Scheduled and a live one not', () => {
-    withPlan([busJ]); // planned departure is live
+  it('renders every departure as the same row; the planned one is the selected row, the clock shows on each', () => {
+    withPlan([metroJ]);
     openFirst();
-    expect(screen.getByTestId('ride-planned').textContent).not.toContain('Scheduled');
-    cleanup();
-    const ride = { ...busJ.legs[1], departures: busJ.legs[1].departures.map((d) => ({ ...d, live: false })) };
-    withPlan([{ ...busJ, legs: [busJ.legs[0], ride, busJ.legs[2]] }]);
+    const rows = screen.getAllByTestId('ride-departure');
+    expect(rows.length).toBeLessThanOrEqual(4);
+    expect(rows.filter((r) => r.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    rows.forEach((r) => expect(r.textContent).toMatch(/\d{1,2}:\d{2}/));
+    expect(screen.queryByText(/Scheduled/)).toBeNull();
+  });
+
+  it('choosing a later departure on the first ride leg re-times Leave within and Arrive', () => {
+    withPlan([metroJ]);
     openFirst();
-    expect(screen.getByTestId('ride-planned').textContent).toContain('Scheduled');
-    expect(screen.getAllByTestId('ride-departure').length).toBeLessThanOrEqual(3);
+    const before = screen.getAllByTestId('journey-step')[0].parentElement.parentElement.textContent;
+    const later = screen.getAllByTestId('ride-departure').find((r) => r.tagName === 'BUTTON' && r.getAttribute('aria-pressed') === 'false');
+    fireEvent.click(later);
+    expect(later.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByTestId('journey-step')[0].parentElement.parentElement.textContent).not.toBe(before);
+  });
+
+  it('later ride legs have no departure buttons', () => {
+    withPlan([busJ]);
+    openFirst();
+    const steps = screen.getAllByTestId('journey-step');
+    steps.slice(2).forEach((st) => expect(st.querySelector('button')).toBeNull());
+    expect(steps[1].querySelectorAll('button').length).toBeGreaterThan(0);
   });
 
   it('On trip: stops are one plain list, the final stop says Get off here, no stop row has a border', () => {

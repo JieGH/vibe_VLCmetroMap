@@ -11,6 +11,37 @@ const M_PER_DEG_LAT = 111195;
 const at = (metresNorth) => [AYORA[0], AYORA[1] + metresNorth / M_PER_DEG_LAT];
 const ORIGIN = SAMPLE_JOURNEY_PLAN.origin;
 
+describe('liveJourney: chosen departure', () => {
+  it('a later catchable choice re-times the ride, Leave within and Arrive; earlier ones are not missed', () => {
+    const base = liveJourney(metro, { nowMin: AT, origin: ORIGIN });
+    const j = liveJourney(metro, { nowMin: AT, origin: ORIGIN, chosenDepartMin: AT + 21 });
+    const ride = firstRide(j);
+    expect(ride.departMin).toBe(AT + 21);
+    expect(ride.arriveMin).toBe(AT + 28);
+    expect(j.leaveMin).toBe(base.leaveMin + 10);
+    expect(j.arriveMin).toBe(base.arriveMin + 10);
+    expect(ride.departures.map((d) => d.missed)).toEqual([true, false, false, false]);
+    expect(ride.missedMin).toBeUndefined();
+  });
+
+  it('later Legs shift with the choice', () => {
+    const bus = SAMPLE_JOURNEY_PLAN.journeys[1];
+    const a = liveJourney(bus, { nowMin: AT });
+    const b = liveJourney(bus, { nowMin: AT, chosenDepartMin: firstRide(bus).departures[1].atMin });
+    expect(b.arriveMin).toBeGreaterThan(a.arriveMin);
+  });
+
+  it('a choice no longer catchable falls back to the first catchable', () => {
+    const j = liveJourney(metro, { nowMin: AT, origin: ORIGIN, chosenDepartMin: AT + 1 });
+    expect(firstRide(j).departMin).toBe(AT + 11);
+  });
+
+  it('the lock beats the choice', () => {
+    const j = liveJourney(metro, { nowMin: AT, origin: ORIGIN, lockedDepartMin: AT + 11, chosenDepartMin: AT + 31 });
+    expect(firstRide(j).departMin).toBe(AT + 11);
+  });
+});
+
 describe('liveJourney: catch and miss', () => {
   it('at the planned origin and time it keeps the plan: AT+1 missed, AT+11 planned and live', () => {
     const j = liveJourney(metro, { nowMin: AT, origin: ORIGIN });
