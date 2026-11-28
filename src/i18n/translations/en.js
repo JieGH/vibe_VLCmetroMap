@@ -322,6 +322,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemSheetSizeTitle: 'Size the journey sheet',
+    itemSheetSizeDesc: 'Drag the sheet handle between large, medium and minimized on the journey list, the details and On trip, or tap it to step down. Navigate no longer makes it bigger, and the map keeps the route in view.',
     itemNavTitle: 'See your route on the map',
     itemNavDesc: 'Pick a journey and the map draws it: Metro on the real track, buses along the street, walking on streets (dashed). Other lines, stops and vehicles hide. Metro stops show their name and bus stops their line badges.',
     itemOptionsTitle: 'Fastest options first',

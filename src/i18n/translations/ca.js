@@ -318,6 +318,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemSheetSizeTitle: 'Ajusta la mida del panell',
+    itemSheetSizeDesc: 'Arrossega l’ansa del panell entre gran, mitjà i minimitzat a la llista de trajectes, el detall i En trajecte, o toca-la per reduir-lo. Navegar ja no l’amplia i el mapa manté la ruta a la vista.',
     itemNavTitle: 'Veges la ruta al mapa',
     itemNavDesc: 'Tria un trajecte i el mapa el dibuixa: el metro per la via real, els busos pel carrer i els trams a peu pels carrers (discontinu). S’oculten les altres línies, parades i vehicles. Les parades de metro mostren el nom i les de bus les seues línies.',
     itemOptionsTitle: 'Primer les opcions més ràpides',

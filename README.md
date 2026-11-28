@@ -35,7 +35,7 @@
 - **Search stations and bus stops** by name or stop number; before you type it suggests the buses that run between the main train stations and the city centre, and picking a result opens it just like tapping it on the map
 - **Timetable for every Metro station and bus stop**: switch between Now and Timetable to plan ahead. Jump to the first, the current or the last departures, tap the date and time to pick any of the next 8 days and an hour, step an hour back or forward, and tap a line to see only its departures. The live list also adds the scheduled departures of the next 2 hours, after FGV's 8 live trains or when a stop has no live buses
 - **Navigate on the map**: pick a destination (a station, a bus stop, a pin or a street address) and choose a journey. The map draws it: Metro on the real track, buses along the street, walking on streets. Options are ranked fastest first by live arrival, and walking is always offered
-- **Trip mode**: Navigate, then Go, then On trip. The map follows your current step, the sheet shows the steps, and ending a trip asks first
+- **Trip mode**: Navigate, then Go, then On trip. The map follows your current step, the sheet shows the steps (drag it between large, medium and minimized), and ending a trip asks first
 - **Search street addresses** as well as stations and bus stops; picking one drops a pin you can navigate to
 - **Follow one line** to highlight it on the map
 - **Light, dark or auto** (auto by default, following your device), bigger text (up to XXL) that scales the map markers too; on a wide desktop window the sidebar opens by default, wider, with Large text
