@@ -2,7 +2,7 @@
 // day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check } from 'lucide-react';
+import { CalendarDays, Check, Clock, Sunrise, Sunset } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
@@ -17,7 +17,7 @@ export const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to BusStopB
 export const BADGE_PX = 24;
 const GAP_PX = 6;
 
-const CHIPS = [['first', 'ttFirst'], ['now', 'tabNow'], ['last', 'ttLast']];
+const CHIPS = [['first', 'ttFirst', Sunrise], ['now', 'tabNow', Clock], ['last', 'ttLast', Sunset]];
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
@@ -118,7 +118,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
-  const [pick, setPick] = useState(() => chipStart('now', { deps: [], dayIndex: 0, now }));
+  const [pick, setPick] = useState(() => ({ ...chipStart('now', { deps: [], dayIndex: 0, now }), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
   const [picked, setPicked] = useState(() => new Set()); // empty = every line, else the one picked line
   const [draft, setDraft] = useState(null); // non-null = sheet open
 
@@ -238,8 +238,13 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {!message && (
           <>
             <div style={scrollRow}>
-              {CHIPS.map(([id, key]) => (
-                <button key={id} type="button" style={ctrl(id === 'last' && !!pick.last)} onClick={() => setPick(chipStart(id, { deps, dayIndex: pick.dayIndex, now }))}>
+              {CHIPS.map(([id, key, Icon]) => (
+                <button
+                  key={id} type="button" aria-pressed={pick.chip === id}
+                  style={{ ...ctrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
+                  onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
+                >
+                  <Icon size={14} aria-hidden="true" />
                   {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
                 </button>
               ))}
