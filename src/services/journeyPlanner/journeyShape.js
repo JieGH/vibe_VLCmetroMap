@@ -80,7 +80,7 @@
  * @property {string} serviceDate 'YYYY-MM-DD'
  * @property {number} plannedAtMin "Now", in service-day minutes.
  * @property {'ok'|'walkOnly'|'noServiceNow'|'noJourney'} status
- *   walkOnly: the Destination is within walking reach or walking is fastest; one walking Journey.
+ *   walkOnly: the Destination is within walking reach; one walking Journey. Otherwise (ok) the walk is always listed, ranked by arrival.
  *   noJourney: neither today nor the next Service Day gives a Journey and no walk applies; journeys is empty.
  *   noServiceNow: nothing runs now; journeys are the next Service Day's first (serviceDate moves), plus walking under 45 min.
  * @property {Journey[]} journeys Up to 5, Pareto on (arrival, transfers), sorted by arrival, then fewer transfers, then less walking.

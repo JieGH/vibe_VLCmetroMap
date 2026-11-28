@@ -82,13 +82,22 @@ describe('plan', () => {
     expect(p.journeys).toEqual([]);
   });
 
-  it('drops Journeys arriving more than the cut-off after the best, never the best', () => {
+  it('drops ride Journeys arriving more than the cut-off after the best, never the best', () => {
+    const rides = (pl) => pl.journeys.filter((j) => j.legs.some((l) => l.type === 'ride')); // the walk is always kept
     const p = plan(net, nearA, nearC, at(8, 55));
-    const best = p.journeys[0].arriveMin;
-    for (const j of p.journeys) expect(j.arriveMin - best).toBeLessThanOrEqual(MAX_LATER_THAN_BEST_MIN);
+    const best = rides(p)[0].arriveMin;
+    for (const j of rides(p)) expect(j.arriveMin - best).toBeLessThanOrEqual(MAX_LATER_THAN_BEST_MIN);
     // 25:10 train is far later than the 9:00 one: it must not appear.
-    const late = plan(net, nearA, nearC, at(9, 31));
-    expect(late.journeys.length).toBeGreaterThan(0);
-    expect(late.journeys.every((j) => j.arriveMin - late.journeys[0].arriveMin <= MAX_LATER_THAN_BEST_MIN)).toBe(true);
+    const late = rides(plan(net, nearA, nearC, at(9, 31)));
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.every((j) => j.arriveMin - late[0].arriveMin <= MAX_LATER_THAN_BEST_MIN)).toBe(true);
+  });
+
+  it('always lists the walking Journey, ranked by arrival among the rides', () => {
+    const p = plan(net, nearA, nearC, at(8, 55));
+    expect(p.status).toBe('ok');
+    expect(p.journeys.filter((j) => j.legs.every((l) => l.type === 'walk'))).toHaveLength(1);
+    const arrivals = p.journeys.map((j) => j.arriveMin);
+    expect(arrivals).toEqual([...arrivals].sort((a, b) => a - b));
   });
 });

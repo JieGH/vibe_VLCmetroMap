@@ -236,8 +236,8 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
 
   const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps);
   if (journeys.length) {
-    if (walk.arriveMin <= journeys[0].arriveMin) return { ...base, status: 'walkOnly', journeys: [walk] };
-    return { ...base, status: 'ok', journeys };
+    // Walking is always an option, ranked by arrival among the rides (stable: on a tie the ride stays first).
+    return { ...base, status: 'ok', journeys: [...journeys, walk].sort((a, b) => a.arriveMin - b.arriveMin) };
   }
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
