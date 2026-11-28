@@ -1,6 +1,6 @@
 // The Timetable tab of the single-station panel (#165): a sticky bar of chips, a
 // day strip and a time stepper above the Station Timetable list.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import { loadStationTimetable } from '../services/stationTimetableData';
@@ -101,6 +101,14 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
   // Opens on Leave now; the parent remounts this on a station change.
   const [pick, setPick] = useState(() => chipStart('now', { deps: [], dayIndex: 0, now }));
 
+  // Each new pick (chip, day, stepper) is a new list: start it at the top, not at the old scroll offset.
+  const topRef = useRef(null);
+  useEffect(() => {
+    for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { el.scrollTop = 0; break; }
+    }
+  }, [pick]);
+
   const ready = data && data !== 'error';
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopId = ready ? resolveStopId(data.calendar, stationProps) : null;
@@ -124,7 +132,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
 
   return (
     <>
-      <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX }}>
+      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX }}>
         {pill}
         {!message && (
           <>
