@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { liveJourney, mergeDepartures, arrivalsKey } from './liveJourney';
+import { liveJourney, mergeDepartures, arrivalsKey, byArrival } from './liveJourney';
 import { leaveWithin, isLive, firstRide } from './journeyShape';
 import { SAMPLE_JOURNEY_PLAN } from './sampleJourneyPlan';
 import { walkTo, measuredPace } from './walkPace';
@@ -216,5 +216,12 @@ describe('liveJourney: missed note and GPS age', () => {
     expect(aged.minutes).toBe(fresh.minutes - 3);
     const over = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 99 }).legs[0];
     expect(over.minutes).toBe(fresh.platformMin);
+  });
+});
+
+describe('byArrival', () => {
+  it('puts the earliest arrival on top and keeps plan order on ties', () => {
+    const js = [{ id: 'a', arriveMin: 30 }, { id: 'b', arriveMin: 20 }, { id: 'c', arriveMin: 30 }, { id: 'd', arriveMin: 25 }];
+    expect(byArrival(js).map((j) => j.id)).toEqual(['b', 'd', 'a', 'c']);
   });
 });

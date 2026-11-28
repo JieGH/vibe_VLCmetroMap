@@ -53,12 +53,12 @@ describe('live request budget (#173)', () => {
     expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toEqual(['Ayora', 'Xàtiva']);
     expect(fetchStopArrivals.mock.calls.map((c) => c[0])).toEqual(['1503']);
 
-    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j3: two Transfers
+    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, arrives last so ranked last
     await waitFor(() => expect(calls()).toBe(5));
     expect(fetchStopArrivals.mock.calls.map((c) => c[0]).sort()).toEqual(['1503', '2001', '2002']);
 
     fireEvent.click(screen.getByLabelText('All journeys'));
-    fireEvent.click(screen.getAllByTestId('journey-row')[3]); // j4: not in the top 3, no Transfers
+    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by arrival): not in the plan's top 3, no Transfers
     await act(async () => {});
     expect(calls()).toBe(5);
   });

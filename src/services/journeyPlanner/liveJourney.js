@@ -4,6 +4,9 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { walkTo } from './walkPace';
 
 /** Key of a Ride Leg's boarding stop in the `arrivals` map. */
+// Fastest first: live times can overtake the plan's order. Stable, so the plan's tie-breaks (transfers, walk) hold.
+export const byArrival = (journeys) => [...journeys].sort((a, b) => a.arriveMin - b.arriveMin);
+
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 
 // A locked departure follows its live update only when the live list has one this close to it.
