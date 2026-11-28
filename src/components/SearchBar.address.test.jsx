@@ -36,11 +36,20 @@ describe('SearchBar addresses', () => {
     expect(opts.userLocation.isMapClick).toBe(true);
   });
 
+  it('shows the loading wave while addresses are on their way, and drops it once they arrive', async () => {
+    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    type('zzzq colon');
+    expect(screen.getByRole('status', { name: 'Searching addresses…' })).toBeTruthy();
+    await screen.findByText('Carrer de Colón, 1, València');
+    expect(screen.queryByRole('status', { name: 'Searching addresses…' })).toBeNull();
+  });
+
   it('shows nothing extra when the geocoder fails', async () => {
     searchAddresses.mockRejectedValueOnce(new Error('offline'));
     render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
     type('zzzq calle');
     await waitFor(() => expect(searchAddresses).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull()); // the failure ends the wave
     expect(screen.queryByRole('option')).toBeNull();
   });
 });

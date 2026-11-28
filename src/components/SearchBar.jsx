@@ -10,6 +10,7 @@ import { getRealBusLines, getAllBusStops } from '../data/emtData';
 import BusBadge from './BusBadge';
 import { POPULAR_BUS_LINE_IDS } from '../utils/popularBus';
 import { searchAddresses } from '../services/geocoder';
+import WaveDots from './WaveDots';
 import { buildAddressPing } from '../utils/centrePin';
 import { nearestFeature } from '../utils/geoUtils';
 
@@ -137,11 +138,14 @@ const SearchBar = ({
     const timer = setTimeout(() => {
       searchAddresses(addrQ, { signal: ac.signal })
         .then((places) => setAddr({ q: addrQ, places }))
-        .catch(() => {});
+        .catch((e) => { if (e?.name !== 'AbortError') setAddr({ q: addrQ, places: [] }); }); // a failure ends the wait, showing nothing
     }, ADDRESS_DEBOUNCE_MS);
     return () => { clearTimeout(timer); ac.abort(); };
   }, [addrQ, isOpen, onSelectStation]);
-  const addressItems = addrQ.length >= ADDRESS_MIN_CHARS && addr.q === addrQ ? addr.places : [];
+  const wantsAddresses = isOpen && addrQ.length >= ADDRESS_MIN_CHARS && Boolean(onSelectStation)
+    && !(typeof navigator !== 'undefined' && navigator.onLine === false);
+  const addressItems = wantsAddresses && addr.q === addrQ ? addr.places : [];
+  const addressesPending = wantsAddresses && addr.q !== addrQ; // the debounce plus CartoCiudad take a moment: show the wave
   // Addresses lead; once they are in, every group keeps only the rows that fit the dropdown.
   const trim = addressItems.length > 0 && avail !== null;
   const [shownAddresses, filteredLines, filteredBusLines, filteredStations, filteredBusStops] = trim
@@ -409,7 +413,7 @@ const SearchBar = ({
       )}
 
       {/* Dropdown */}
-      {isOpen && items.length > 0 && (
+      {isOpen && (items.length > 0 || addressesPending) && (
         <div
           className="glass-panel search-bar-results"
           id="search-bar-listbox"
@@ -427,6 +431,12 @@ const SearchBar = ({
           }}
           role="listbox"
         >
+          {addressesPending && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', color: 'var(--text-secondary)', fontSize: '.8rem' }}>
+              <WaveDots size={5} label={t('journey.searchingAddresses')} />
+              <span aria-hidden="true">{t('journey.searchingAddresses')}</span>
+            </div>
+          )}
           {/* Addresses section */}
           {addrFirst && (
             <div style={{ padding: '4px 0' }}>
