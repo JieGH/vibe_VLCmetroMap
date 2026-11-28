@@ -219,8 +219,12 @@ Where a Journey starts: always the User Location.
 _Avoid_: Start point, from, departure point
 
 **Destination**:
-Where a Journey ends: a Station, an EMT Bus Stop or a dropped pin. Never a typed street address.
-_Avoid_: Address, place, target
+Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded street address within 1 km of a Station or EMT Bus Stop (ADR-0015).
+_Avoid_: Place, target
+
+**Journey Overlay**:
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. Never implies turn-by-turn guidance or boarding detection.
+_Avoid_: Navigation map, route preview, GO map
 
 ### Workspace & Repository Heritage
 
