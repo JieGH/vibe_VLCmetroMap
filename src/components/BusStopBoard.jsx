@@ -383,7 +383,7 @@ export const BusStopBoard = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {journeyDestination && <GetMeHereButton onClick={() => { setIsExpanded(true); journey.start(); }} />}
+          {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { setIsExpanded(true); if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
             onClick={(e) => {
@@ -430,7 +430,7 @@ export const BusStopBoard = ({
 
       {/* Departures Table */}
       {journey.open && journeyDestination ? (
-        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} onBack={journey.close} failure={journey.failure} onRetry={journey.retry} />
       ) : (
       <div
         ref={bodyRef}

@@ -3,7 +3,7 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import StationPanel from '../StationPanel';
-import JourneyUI from './JourneyUI';
+import JourneyUI from './JourneyWithPill';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import * as planHook from './useJourneyPlan';
 
@@ -152,13 +152,13 @@ describe('JourneyUI states', () => {
   it('GO opens On trip with the current step marked; End returns to the detail, where GO reads On trip while active', async () => {
     render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
-    fireEvent.click(screen.getByTestId('journey-go'));
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
+    fireEvent.click(screen.getByTestId('get-me-here'));
     const steps = screen.getAllByTestId('trip-step');
     expect(steps.map((s) => s.dataset.status)).toEqual(['current', 'next', 'next']);
     expect(screen.getByText('Get off here')).toBeTruthy();
     fireEvent.click(screen.getByTestId('journey-end'));
-    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
   });
 });
 
@@ -223,7 +223,7 @@ describe('visual refinement (#176)', () => {
   it('On trip: stops are one plain list, the final stop says Get off here, no stop row has a border', () => {
     withPlan([metroJ]);
     openFirst();
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     expect(screen.getByText('Get off here')).toBeTruthy();
     const rows = screen.getAllByTestId('stop-row');
     expect(rows).toHaveLength(5);

@@ -1,7 +1,7 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Navigation } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
@@ -103,25 +103,11 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
   );
 }
 
-function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
+function Detail({ journey, nowMin, theme, onBack, onChoose }) {
   const { t } = useTranslation();
   const last = journey.legs.length - 1;
   return (
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ alignSelf: 'flex-end' }}>
-        <button
-          type="button"
-          onClick={() => onGo(journey)}
-          data-testid="journey-go"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8, height: 48, padding: '0 22px', borderRadius: 24, border: 'none',
-            background: 'var(--accent-ui)', color: 'var(--bg-base)', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(0,0,0,.35)',
-          }}
-        >
-          <Navigation size={18} /> {t(onTrip ? 'journey.onTrip' : 'journey.go')}
-        </button>
-      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button type="button" onClick={onBack} aria-label={t('journey.allOptions')} style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
           <ChevronLeft size={18} />
@@ -169,10 +155,11 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
  * @param {object} props.destination Place
  * @param {() => void} props.onBack Back to the normal sheet body.
  * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
- * @param {(overlay: {journey, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
+ * @param {number} [props.goSignal] Bumped by the sheet's header pill: starts the trip (or reopens On trip) for the open Journey detail.
+ * @param {(overlay: {journey, onTrip: boolean, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
  *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
  */
-export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange }) {
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange, goSignal = 0 }) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
@@ -192,9 +179,15 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const stepLeg = step?.legIndex;
   const stepKind = step?.kind;
   useEffect(() => {
-    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null } : null);
-  }, [onOverlayChange, selected, view, stepLeg, stepKind, live.position]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
+    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null, onTrip: tripId === selected.id } : null);
+  }, [onOverlayChange, selected, view, tripId, stepLeg, stepKind, live.position]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
   useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
+  // Adjust state while rendering when the sheet's pill bumps goSignal (no effect, no extra commit).
+  const [seenGo, setSeenGo] = useState(goSignal);
+  if (goSignal !== seenGo) {
+    setSeenGo(goSignal);
+    if (selected && !showTrip) { setTripId(selected.id); setShowTrip(true); }
+  }
   const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
@@ -239,9 +232,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         nowMin={nowMin}
         theme={theme}
         onBack={close}
-        onTrip={tripId === selected.id}
         onChoose={(departMin) => live.chooseDeparture(selected.id, departMin)}
-        onGo={() => { setTripId(selected.id); setShowTrip(true); }}
       />
     );
   } else {

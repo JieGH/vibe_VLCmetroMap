@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, afterAll, beforeAll, vi } from 'vitest';
-import JourneyUI from './JourneyUI';
+import JourneyUI from './JourneyWithPill';
 import { createLiveFixChannel } from '../../services/liveTracking';
 import { planJourney, getNetwork } from '../../services/journeyPlanner';
 import { SCENARIOS, placeByName, pickJourney, trackFor, liveFor } from '../../dev/gpsSim/scenarios';
@@ -61,7 +61,7 @@ const run = async (scn, { go = true } = {}) => {
   if (scn.choose != null) fireEvent.click(screen.getAllByTestId('ride-departure')[scn.choose]);
   out.detailText = ui();
   out.choosable = screen.getAllByTestId('journey-step').map((card) => card.querySelectorAll('button[data-testid="ride-departure"]').length);
-  fireEvent.click(screen.getByTestId('journey-go'));
+  fireEvent.click(screen.getByTestId('get-me-here'));
 
   const markerAt = () => screen.queryAllByTestId('stop-row').findIndex((r) => r.querySelector('svg.lucide-navigation'));
   const snap = () => {

@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import JourneyUI from './JourneyUI';
+import JourneyUI from './JourneyWithPill';
 import * as planHook from './useJourneyPlan';
 import { createLiveFixChannel } from '../../services/liveTracking';
 import { useLiveJourney } from './useLiveJourney';
@@ -97,7 +97,7 @@ describe('On trip follows the user', () => {
     const channel = createLiveFixChannel();
     mount(channel);
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     const statuses = () => screen.getAllByTestId('trip-step').map((s) => s.dataset.status);
     expect(statuses()).toEqual(['current', 'next', 'next']);
     await act(async () => { channel.publish({ coordinates: [-0.343, 39.4664], accuracy: 5, updatedAt: Date.now() }); }); // at Ayora
@@ -148,12 +148,12 @@ describe('the held departure and the pace end with the trip / the opened Journey
     const channel = createLiveFixChannel();
     mount(channel, PLAN_2DEP);
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     await act(async () => { channel.publish(fix(AT_STOP)); }); // at the stop: AT+10 is held
     fireEvent.click(screen.getByTestId('journey-end'));
     vi.setSystemTime(Date.now() + 12 * 60000);
     await act(async () => { channel.publish(fix(FAR)); });
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     // Held, the far position would show Ride; released, it is a walk back to the stop.
     expect(screen.getAllByTestId('trip-step')[0].dataset.status).toBe('current');
   });
@@ -161,23 +161,23 @@ describe('the held departure and the pace end with the trip / the opened Journey
   it('trip Back keeps the trip and reads On trip on the detail, which reopens it; the cross ends it', async () => {
     mount(createLiveFixChannel());
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     fireEvent.click(screen.getByTestId('journey-trip-back'));
-    expect(screen.getByTestId('journey-go').textContent).toContain('On trip');
-    fireEvent.click(screen.getByTestId('journey-go'));
+    expect(screen.getByTestId('get-me-here').textContent).toContain('On trip');
+    fireEvent.click(screen.getByTestId('get-me-here'));
     expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
     fireEvent.click(screen.getByTestId('journey-end'));
-    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
   });
 
   it('Back to the list ends the trip, so GO reads GO again on the same Journey', async () => {
     mount(createLiveFixChannel());
     fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
-    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
     fireEvent.click(screen.getByTestId('journey-end'));
     fireEvent.click(screen.getByLabelText('All journeys'));
     fireEvent.click(screen.getAllByTestId('journey-row')[0]);
-    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
+    expect(screen.getByTestId('get-me-here').textContent).toContain('Go');
   });
 
   it('resets the measured pace when the opened Journey changes, even with no last fix to take', () => {

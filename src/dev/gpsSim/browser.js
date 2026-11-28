@@ -42,7 +42,7 @@ export const installSim = async (search) => {
 
   // The user stays at the origin until they press GO, then follows the track on the sim clock.
   let going = false;
-  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-testid="journey-go"]')) going = true; }, true);
+  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-testid="get-me-here"][data-mode="go"]')) going = true; }, true);
   const reading = () => {
     const p = going && track ? track(plan.plannedAtMin + (now() - startMs) / 60000) : { coordinates: scn.from.coordinates, accuracy: 5 };
     return p && { coords: { longitude: p.coordinates[0], latitude: p.coordinates[1], accuracy: p.accuracy }, timestamp: now() };

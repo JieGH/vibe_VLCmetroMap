@@ -10,6 +10,7 @@ import { journeySheetHeight } from '../../utils/journeySheet';
 export function useJourneySheet({ landscape, onOverlayChange }) {
   const [overlay, setOverlay] = useState(null);
   const [peek, setPeek] = useState(false);
+  const [goSignal, setGoSignal] = useState(0);
   const view = overlay?.view ?? null;
   const trip = view === 'trip';
   const peeking = trip && peek;
@@ -22,8 +23,13 @@ export function useJourneySheet({ landscape, onOverlayChange }) {
   useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
 
   const height = landscape ? null : journeySheetHeight({ view, peek: peeking });
+  // Look of the header pill: Navigate before a Journey is open, Go on its detail, On trip once a trip runs.
+  const mode = !overlay ? 'navigate' : trip || overlay.onTrip ? 'onTrip' : 'go';
   return {
     onOverlay,
+    mode,
+    goSignal,
+    go: () => setGoSignal((n) => n + 1),
     height,
     trip: trip && !landscape,
     // Down from half peeks (On trip), up from peek restores; the sheet never dismisses under a journey.

@@ -23,7 +23,8 @@ describe('browser emulator', () => {
     expect([before.coords.longitude, before.coords.latitude]).toEqual(origin);
 
     const go = document.createElement('button');
-    go.dataset.testid = 'journey-go';
+    go.dataset.testid = 'get-me-here';
+    go.dataset.mode = 'go';
     document.body.append(go);
     go.click();
     await new Promise((r) => setTimeout(r, 30)); // 30 ms real = 18 s sim at x600
