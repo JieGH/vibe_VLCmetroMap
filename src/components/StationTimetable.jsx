@@ -73,7 +73,7 @@ export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs, asR
               {r.line}
             </span>
           </td>
-          <td style={{ padding: '4px 6px 4px 2px', width: asRows ? undefined : '100%', maxWidth: 0 }}>
+          <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
           </td>
           <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>

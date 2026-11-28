@@ -853,7 +853,7 @@ const StationPanel = ({
                             {a.line}
                           </span>
                         </td>
-                        <td style={{ padding: '4px 6px 4px 2px', maxWidth: 0 }}>
+                        <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
                           <div style={{
                             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)',

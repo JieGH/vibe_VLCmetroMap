@@ -453,7 +453,7 @@ export const BusStopBoard = ({
                         }}
                       />
                     </td>
-                    <td style={{ padding: '4px 6px 4px 2px', maxWidth: 0 }}>
+                    <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
