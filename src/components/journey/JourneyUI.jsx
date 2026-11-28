@@ -10,6 +10,7 @@ import { quiet, card, rowStyle } from './journeyStyles';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
 import OnTrip from './OnTrip';
+import ToField from './ToField';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
@@ -150,17 +151,22 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip, onChoose }) {
  * @param {() => void} props.onBack Back to the normal sheet body.
  * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
  */
-export default function JourneyUI({ origin, destination, theme = 'dark', onBack, failure, onRetry, fixChannel = null }) {
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null }) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
   const [tripId, setTripId] = useState(null);
+  // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
+  const [picked, setPicked] = useState(null);
+  const sheetKey = `${sheetDestination.kind}|${sheetDestination.id ?? ''}|${sheetDestination.coordinates?.join(',')}`;
+  const destination = picked?.key === sheetKey ? picked.place : sheetDestination;
   const [showTrip, setShowTrip] = useState(false);
   const { plan, plannedAtWallMs, loading, error, replan } = useJourneyPlan(pinned ?? origin, destination);
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
   const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
+  const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
 
   // A Journey with no catchable departure left is stale: re-plan once from the current fix, at most once a minute.
@@ -224,9 +230,7 @@ export default function JourneyUI({ origin, destination, theme = 'dark', onBack,
           <button type="button" onClick={onBack} aria-label={t('journey.backToSheet')} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'inline-flex' }}>
             <ChevronLeft size={16} />
           </button>
-          <span style={{ fontWeight: 700, fontSize: '.85rem', minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {t('journey.to', { name: destination.name })}
-          </span>
+          <ToField destination={destination} onPick={pickDestination} />
         </div>
       )}
       {body}

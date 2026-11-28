@@ -115,6 +115,9 @@ export default {
     linePrefix: 'Línia {{line}}',
   },
   journey: {
+    toField: 'Destí',
+    searchingAddresses: 'Cercant adreces…',
+    addressesUnavailable: 'Adreces no disponibles',
     retry: 'Torna-ho a provar',
     getMeHere: 'Anar',
     to: 'A {{name}}',

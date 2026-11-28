@@ -16,7 +16,7 @@ const stations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 const lines    = metroData.features.filter(f => f.geometry.type === 'LineString');
 
 // One selectable row in the results list: shared option wiring and look, the content is the caller's.
-const ResultOption = ({ idx, highlighted, onPick, onHover, children }) => (
+export const ResultOption = ({ idx, highlighted, onPick, onHover, children }) => (
   <div
     id={`search-bar-option-${idx}`}
     className="search-bar-option"

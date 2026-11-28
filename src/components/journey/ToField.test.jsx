@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import JourneyUI from './JourneyUI';
+import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
+import * as planHook from './useJourneyPlan';
+import * as geocoder from '../../services/geocoder';
+
+vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
+vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
+vi.mock('../../services/geocoder', () => ({ searchAddresses: vi.fn() }));
+
+const origin = { kind: 'user', name: 'Me', coordinates: [-0.34, 39.46] };
+const dest = { kind: 'station', id: '70', name: 'Colón', coordinates: [-0.37, 39.47] };
+const address = { kind: 'pin', name: 'CALLE COLON 10, València', coordinates: [-0.3694, 39.4675] };
+
+const setup = () => render(<JourneyUI origin={origin} destination={dest} onBack={() => {}} />);
+const type = (v) => { const el = screen.getByTestId('to-field'); fireEvent.focus(el); fireEvent.change(el, { target: { value: v } }); };
+
+beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); geocoder.searchAddresses.mockReset().mockResolvedValue([address]); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe('To field', () => {
+  it('starts with the sheet destination and calls no geocoder while closed', () => {
+    setup();
+    expect(screen.getByTestId('to-field').value).toBe('Colón');
+    expect(geocoder.searchAddresses).not.toHaveBeenCalled();
+  });
+
+  it('lists the Metro station and EMT stops for "Colón" at once', () => {
+    setup();
+    type('Colón');
+    const rows = screen.getAllByRole('option');
+    expect(rows.some((r) => r.textContent.includes('Colón') && r.textContent.includes('m'))).toBe(true);
+    expect(screen.getAllByText('EMT').length).toBeGreaterThan(0);
+  });
+
+  it('makes no geocoder call under 3 characters or before the debounce elapses', async () => {
+    setup();
+    type('co');
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(geocoder.searchAddresses).not.toHaveBeenCalled();
+    type('calle colon 10');
+    await act(async () => { vi.advanceTimersByTime(299); });
+    expect(geocoder.searchAddresses).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(geocoder.searchAddresses).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the address and plans to a pin when it is picked', async () => {
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    setup();
+    type('calle colon 10');
+    expect(screen.getByText('Searching addresses…')).toBeTruthy();
+    await act(async () => { vi.advanceTimersByTime(300); });
+    fireEvent.click(await screen.findByText('CALLE COLON 10, València'));
+    expect(spy.mock.calls.at(-1)[1]).toEqual(address);
+    expect(screen.getByTestId('to-field').value).toBe(address.name);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('says addresses are unavailable on a geocoder error and keeps local rows', async () => {
+    geocoder.searchAddresses.mockRejectedValue(new Error('offline'));
+    setup();
+    type('Colón');
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(await screen.findByText('Addresses unavailable')).toBeTruthy();
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+  });
+
+  it('closes on Escape', () => {
+    setup();
+    type('Colón');
+    fireEvent.keyDown(screen.getByTestId('to-field'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
