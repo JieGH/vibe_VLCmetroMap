@@ -17,7 +17,7 @@ import {
   EMT_CACHE_TTL_MS,
 } from '../services/emtArrivalService';
 
-const ROW_HEIGHT_PX = 48;
+const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
 const useIsLandscape = () => {
   const [landscape, setLandscape] = useState(
@@ -421,9 +421,9 @@ export const BusStopBoard = ({
                 fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
                 position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
               }}>
-                <th scope="col" style={{ textAlign: 'left', padding: '5px 2px 4px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                <th scope="col" style={{ textAlign: 'left', padding: '5px 6px 4px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                <th scope="col" style={{ textAlign: 'right', padding: '5px 6px 4px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+                <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
+                <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
+                <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
               </tr>
             </thead>
             <tbody>
@@ -441,19 +441,19 @@ export const BusStopBoard = ({
                     }}
                     onClick={() => onSelectLine && onSelectLine(a.line)}
                   >
-                    <td style={{ padding: '5px 2px 5px 6px', width: 1 }}>
+                    <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                       <BusBadge
                         line={a.line}
                         className="station-line-badge"
                         style={{
-                          ...busBadgeBox(28),
+                          ...busBadgeBox(24),
                           borderRadius: 8,
-                          fontSize: '.86rem',
+                          fontSize: '.78rem',
                           fontWeight: 900,
                         }}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px 5px 2px', maxWidth: 0 }}>
+                    <td style={{ padding: '4px 6px 4px 2px', maxWidth: 0 }}>
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -484,7 +484,7 @@ export const BusStopBoard = ({
                     <td
                       className="station-arrival-due"
                       style={{
-                        padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap',
+                        padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap',
                         fontWeight: 700, fontSize: '1rem', fontVariantNumeric: 'tabular-nums',
                         color: heat,
                       }}

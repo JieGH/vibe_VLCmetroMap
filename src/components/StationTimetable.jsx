@@ -9,8 +9,8 @@ import {
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
-export const ROW_HEIGHT_PX = 48;
-export const BADGE_PX = 28;
+export const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to BusStopBoard's ROW_HEIGHT_PX
+export const BADGE_PX = 24;
 const GAP_PX = 6;
 
 const CHIPS = [['first', 'ttFirst'], ['hour', 'ttHour'], ['last', 'ttLast']];
@@ -126,7 +126,7 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
-              background: lineColor(r.line), color: '#fff', fontSize: '1.1rem', fontWeight: 800, lineHeight: 1,
+              background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
             }}
           >
             {r.line}

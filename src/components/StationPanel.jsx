@@ -828,28 +828,28 @@ const StationPanel = ({
                       fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
                       position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1,
                     }}>
-                      <th scope="col" style={{ textAlign: 'left', padding: '5px 2px 4px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                      <th scope="col" style={{ textAlign: 'left', padding: '5px 6px 4px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                      <th scope="col" style={{ textAlign: 'right', padding: '5px 6px 4px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+                      <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
+                      <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
+                      <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {focus.arrivals.map((a, i) => (
                       <tr key={i} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
-                        <td style={{ padding: '5px 2px 5px 6px', width: 1 }}>
+                        <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                           <span
                             className="station-line-badge"
                             style={{
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
                               background: lineColor(a.line), color: '#fff',
-                              fontSize: '1.1rem', fontWeight: 800, lineHeight: 1,
+                              fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
                             }}
                           >
                             {a.line}
                           </span>
                         </td>
-                        <td style={{ padding: '5px 6px 5px 2px', maxWidth: 0 }}>
+                        <td style={{ padding: '4px 6px 4px 2px', maxWidth: 0 }}>
                           <div style={{
                             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             fontWeight: 600, fontSize: '1.08rem', color: 'var(--text-primary)',
@@ -860,7 +860,7 @@ const StationPanel = ({
                         <td
                           className="station-arrival-due"
                           style={{
-                            padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap',
+                            padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap',
                             fontWeight: 800, fontSize: '1.08rem', fontVariantNumeric: 'tabular-nums',
                             color: countdownHeat(a.seconds, theme),
                           }}
