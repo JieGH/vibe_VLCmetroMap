@@ -22,6 +22,7 @@
     "notify:incident": "node scripts/notify_telegram.cjs incident",
     "fetch:gtfs": "node scripts/fetch_gtfs.cjs",
     "fetch:gtfs:emt": "node scripts/fetch_gtfs.cjs emt",
+    "build:emt-shapes": "node scripts/build_emt_shapes.cjs",
     "build:stop-timetables": "node scripts/build_stop_timetables.cjs",
     "build:data": "npm run build:stations && npm run build:segments",
     "build:geometry": "node scripts/simplify_line_geometry.cjs",
