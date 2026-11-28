@@ -77,6 +77,19 @@ describe('liveJourney: catch and miss', () => {
   });
 });
 
+describe('liveJourney: stale plans', () => {
+  it('flags the Journey stale when no listed departure is catchable, and not otherwise', () => {
+    expect(liveJourney(metro, { nowMin: AT, origin: ORIGIN }).stale).toBeUndefined();
+    const late = liveJourney(metro, { nowMin: AT + 40, origin: ORIGIN }); // past every listed departure (last is AT+31)
+    expect(late.stale).toBe(true);
+    expect(firstRide(late).departures.every((d) => d.missed)).toBe(true);
+  });
+
+  it('a held (locked) departure is never stale', () => {
+    expect(liveJourney(metro, { nowMin: AT + 40, origin: ORIGIN, lockedDepartMin: AT + 31 }).stale).toBeUndefined();
+  });
+});
+
 describe('liveJourney: live departures', () => {
   const key = arrivalsKey(metro.legs[1]);
 

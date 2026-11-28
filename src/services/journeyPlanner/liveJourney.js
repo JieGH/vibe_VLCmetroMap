@@ -36,11 +36,12 @@ export const mergeDepartures = (leg, live = []) => {
  * @param {number} [ctx.paceMps]
  * @param {Record<string, {atMin: number, line?: string, headsign?: string}[]>} [ctx.arrivals] By arrivalsKey.
  * @param {number} [ctx.lockedDepartMin]
- * @returns {import('./journeyShape').Journey}
+ * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
 export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
+  let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
   const legs = journey.legs.map((leg, i) => {
     if (leg.type === 'walk') {
       const w = i === 0 && origin ? { ...leg, ...walkTo(origin.coordinates, leg.to.coordinates, paceMps, leg.platformMin) } : leg;
@@ -49,18 +50,23 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     }
     const departures = mergeDepartures(leg, arrivals[arrivalsKey(leg)]);
     let departMin;
+    let missedBefore; // departures before this are missed
     if (firstRide && lockedDepartMin != null) {
       const near = departures.reduce((best, d) => (!best || Math.abs(d.atMin - lockedDepartMin) < Math.abs(best.atMin - lockedDepartMin) ? d : best), null);
       departMin = near && Math.abs(near.atMin - lockedDepartMin) <= LOCK_MATCH_MIN ? near.atMin : lockedDepartMin;
+      missedBefore = departMin;
     } else {
-      departMin = (departures.find((d) => d.atMin >= clock) ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
+      const catchable = departures.find((d) => d.atMin >= clock);
+      if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
+      departMin = (catchable ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
+      missedBefore = catchable ? departMin : clock; // none catchable: every listed one is missed
     }
     firstRide = false;
     const next = {
       ...leg,
       departMin,
       arriveMin: departMin + (leg.arriveMin - leg.departMin),
-      departures: departures.map((d) => ({ ...d, missed: d.atMin < departMin })),
+      departures: departures.map((d) => ({ ...d, missed: d.atMin < missedBefore })),
     };
     // The time the Journey first promised, when it is no longer catchable.
     if (leg.departMin < clock && leg.departMin < departMin) next.missedMin = leg.departMin;
@@ -73,5 +79,5 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
   const walkMetres = legs.reduce((sum, l) => sum + (l.type === 'walk' ? l.metres : 0), 0);
   const arriveMin = clock;
   const leaveMin = ride ? ride.departMin - (legs[0].type === 'walk' ? legs[0].minutes : 0) : journey.leaveMin;
-  return { ...journey, legs, leaveMin, arriveMin, totalMin: Math.round(arriveMin - nowMin), walkMetres };
+  return { ...journey, legs, leaveMin, arriveMin, totalMin: Math.round(arriveMin - nowMin), walkMetres, ...(stale && { stale }) };
 };

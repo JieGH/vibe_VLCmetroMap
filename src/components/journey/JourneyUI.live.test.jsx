@@ -5,6 +5,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import JourneyUI from './JourneyUI';
 import * as planHook from './useJourneyPlan';
 import { createLiveFixChannel } from '../../services/liveTracking';
+import { useLiveJourney } from './useLiveJourney';
+import { renderHook } from '@testing-library/react';
 
 vi.mock('../../services/emtArrivalService', () => ({ fetchStopArrivals: vi.fn(async () => []) }));
 vi.mock('../../services/arrivalStore', async (importOriginal) => {
@@ -39,8 +41,8 @@ const PLAN = {
   ],
 };
 const calls = () => arrivalStore.getStationArrivals.mock.calls.length + fetchStopArrivals.mock.calls.length;
-const mount = (fixChannel) => {
-  vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: PLAN, plannedAtWallMs: Date.now(), loading: false, error: null });
+const mount = (fixChannel, plan = PLAN, extra = {}) => {
+  vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan, plannedAtWallMs: Date.now(), loading: false, error: null, ...extra });
   return render(<JourneyUI origin={ORIGIN} destination={DEST} onBack={() => {}} fixChannel={fixChannel} />);
 };
 
@@ -105,5 +107,74 @@ describe('On trip follows the user', () => {
     vi.setSystemTime(Date.now() + 12 * 60000);
     await act(async () => { channel.publish({ coordinates: [-0.3437, 39.4776], accuracy: 5, updatedAt: Date.now() }); });
     expect(statuses()).toEqual(['done', 'done', 'current']);
+  });
+});
+
+const AT_STOP = [-0.343, 39.4664];
+const FAR = [-0.3437, 39.4776];
+const PLAN_2DEP = { ...PLAN, journeys: [{ ...PLAN.journeys[0], legs: PLAN.journeys[0].legs.map((l) => (l.type === 'ride' ? { ...l, departures: [...l.departures, { ...l.departures[0], atMin: AT + 30 }] } : l)) }] };
+const fix = (coordinates) => ({ coordinates, accuracy: 5, updatedAt: Date.now() });
+
+describe('stale plans re-plan once a minute', () => {
+  it('re-plans from the current fix when no departure is catchable, at most once per 60 s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const replan = vi.fn();
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN, { replan });
+    vi.setSystemTime(Date.now() + 45 * 60000); // past the only listed departures
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).toHaveBeenCalledTimes(1);
+    expect(replan).toHaveBeenCalledWith(AT_STOP);
+    vi.setSystemTime(Date.now() + 20000);
+    await act(async () => { channel.publish(fix(FAR)); });
+    expect(replan).toHaveBeenCalledTimes(1); // inside 60 s: no loop
+    vi.setSystemTime(Date.now() + 41000);
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not re-plan while the plan still has a catchable departure', async () => {
+    const replan = vi.fn();
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN, { replan });
+    await act(async () => { channel.publish(fix(AT_STOP)); });
+    expect(replan).not.toHaveBeenCalled();
+  });
+});
+
+describe('the held departure and the pace end with the trip / the opened Journey', () => {
+  it('ending a trip releases the held departure: a second trip re-times from the position', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const channel = createLiveFixChannel();
+    mount(channel, PLAN_2DEP);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('journey-go'));
+    await act(async () => { channel.publish(fix(AT_STOP)); }); // at the stop: AT+10 is held
+    fireEvent.click(screen.getByTestId('journey-end'));
+    vi.setSystemTime(Date.now() + 12 * 60000);
+    await act(async () => { channel.publish(fix(FAR)); });
+    fireEvent.click(screen.getByTestId('journey-go'));
+    // Held, the far position would show Ride; released, it is a walk back to the stop.
+    expect(screen.getAllByTestId('trip-step')[0].dataset.status).toBe('current');
+  });
+
+  it('Back to the list ends the trip, so GO reads GO again on the same Journey', async () => {
+    mount(createLiveFixChannel());
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('journey-go'));
+    fireEvent.click(screen.getByTestId('journey-end'));
+    fireEvent.click(screen.getByLabelText('All journeys'));
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+    expect(screen.getByTestId('journey-go').textContent).toContain('GO');
+  });
+
+  it('resets the measured pace when the opened Journey changes, even with no last fix to take', () => {
+    let listener = () => {};
+    const channel = { get: () => null, subscribe: (fn) => { listener = fn; return () => {}; } };
+    const { result, rerender } = renderHook(({ selectedId }) => useLiveJourney({ plan: null, plannedAtWallMs: null, origin: null, fixChannel: channel, selectedId, tripId: null }), { initialProps: { selectedId: 'a' } });
+    act(() => { for (let s = 0; s <= 40; s += 4) listener({ coordinates: [-0.3437, 39.4676 + (1.6 * s) / 111195], updatedAt: 5_000_000 + s * 1000 }); });
+    expect(result.current.paceMps).toBeCloseTo(1.6, 1);
+    rerender({ selectedId: 'b' });
+    expect(result.current.paceMps).toBe(1.25);
   });
 });

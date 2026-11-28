@@ -56,6 +56,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   // Pace is kept per opened Journey, in memory only.
   useEffect(() => {
     fixes.current = [];
+    setPace(measuredPace([])); // pace belongs to one opened Journey
     const take = (fix) => {
       if (!fix?.coordinates) return;
       fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
@@ -91,13 +92,14 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   }, [targets, plan, plannedAtWallMs]);
 
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
-  const lockedFor = (id) => (lock && lock.tripId === id ? lock.departMin : undefined);
+  const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
   const journeys = useMemo(
-    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedFor(j.id) : undefined })) : []),
-    // lockedFor reads `lock`, listed through it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [plan, nowMin, originNow, paceMps, arrivals, tripId, lock],
+    () => (plan ? plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined })) : []),
+    [plan, nowMin, originNow, paceMps, arrivals, tripId, lockedMin],
   );
+
+  // The held departure belongs to one trip: ending it releases the hold.
+  useEffect(() => { if (!tripId) setLock(null); }, [tripId]);
 
   // On a trip, at the boarding stop: hold the departure being waited for. A Live Journey cannot tell the user boarded.
   useEffect(() => {
@@ -106,5 +108,5 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
   }, [tripId, lock, here, journeys]);
 
-  return { journeys, nowMin, position: here, paceMps };
+  return { journeys, nowMin, position: here, paceMps, stale: journeys.some((j) => j.stale) };
 }

@@ -1,6 +1,6 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, leaveWithin, firstRide, isLive } from '../../services/journeyPlanner/journeyShape';
@@ -9,6 +9,8 @@ import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
 import { Live, WalkChip, Badges, Mins, Countdown } from './journeyParts';
 import OnTrip from './OnTrip';
+
+const REPLAN_MIN_INTERVAL_MS = 60000;
 
 const Chain = ({ legs }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
@@ -59,7 +61,7 @@ function RideDepartures({ leg, nowMin, theme }) {
           first={i === 0}
           nowMin={nowMin}
           theme={theme}
-          state={d.missed ?? d.atMin < leg.departMin ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later'}
+          state={(d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later'}
         />
       ))}
     </div>
@@ -72,19 +74,19 @@ function Detail({ journey, nowMin, theme, onBack, onGo, onTrip }) {
   return (
     <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ alignSelf: 'flex-end' }}>
-          <button
-            type="button"
-            onClick={() => onGo(journey)}
-            data-testid="journey-go"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8, height: 48, padding: '0 22px', borderRadius: 24, border: 'none',
-              background: 'var(--accent-ui)', color: 'var(--bg-base)', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(0,0,0,.35)',
-            }}
-          >
-            <Navigation size={18} /> {t(onTrip ? 'journey.onTrip' : 'journey.go')}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onGo(journey)}
+          data-testid="journey-go"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8, height: 48, padding: '0 22px', borderRadius: 24, border: 'none',
+            background: 'var(--accent-ui)', color: 'var(--bg-base)', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer',
+            boxShadow: '0 4px 14px rgba(0,0,0,.35)',
+          }}
+        >
+          <Navigation size={18} /> {t(onTrip ? 'journey.onTrip' : 'journey.go')}
+        </button>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button type="button" onClick={onBack} aria-label={t('journey.allOptions')} style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
           <ChevronLeft size={18} />
@@ -136,12 +138,22 @@ export default function JourneyUI({ origin, destination, theme = 'dark', onBack,
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
   const [tripId, setTripId] = useState(null);
   const [showTrip, setShowTrip] = useState(false);
-  const { plan, plannedAtWallMs, loading, error } = useJourneyPlan(pinned ?? origin, destination);
+  const { plan, plannedAtWallMs, loading, error, replan } = useJourneyPlan(pinned ?? origin, destination);
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
-  const open = (id) => { setPinned(origin); setSelectedId(id); };
-  const close = () => { setSelectedId(null); setPinned(null); };
+  const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
+  const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+
+  // A Journey with no catchable departure left is stale: re-plan once from the current fix, at most once a minute.
+  // Not on a trip, where a new plan would pull the opened Journey out from under the user.
+  const lastReplan = useRef(-Infinity);
+  const { stale, position } = live;
+  useEffect(() => {
+    if (!stale || !position || tripId || Date.now() - lastReplan.current < REPLAN_MIN_INTERVAL_MS) return;
+    lastReplan.current = Date.now();
+    replan?.(position);
+  }, [stale, position, tripId, nowMin, replan]);
 
   let body;
   if (error) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t('journey.error')}</div>;
