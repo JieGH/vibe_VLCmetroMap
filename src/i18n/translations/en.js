@@ -120,7 +120,7 @@ export default {
   },
   journey: {
     retry: 'Try again',
-    getMeHere: 'Navigate',
+    getMeHere: 'Go',
     to: 'To {{name}}',
     backToSheet: 'Back',
     allOptions: 'All journeys',

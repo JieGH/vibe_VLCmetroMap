@@ -116,7 +116,7 @@ export default {
   },
   journey: {
     retry: 'Torna-ho a provar',
-    getMeHere: 'Navega',
+    getMeHere: 'Anar',
     to: 'A {{name}}',
     backToSheet: 'Torna',
     allOptions: 'Tots els trajectes',

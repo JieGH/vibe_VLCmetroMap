@@ -116,7 +116,7 @@ export default {
   },
   journey: {
     retry: 'Reintentar',
-    getMeHere: 'Navegar',
+    getMeHere: 'Ir',
     to: 'A {{name}}',
     backToSheet: 'Volver',
     allOptions: 'Todos los trayectos',

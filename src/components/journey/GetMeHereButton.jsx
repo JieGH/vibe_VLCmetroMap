@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigation } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
-// The header pill "Navigate" that opens the journey UI in the sheet body. Same 32 px height as the other header actions.
+// The header pill "Go" that opens the journey UI in the sheet body. Same 32 px height as the other header actions.
 export default function GetMeHereButton({ onClick }) {
   const { t } = useTranslation();
   return (
