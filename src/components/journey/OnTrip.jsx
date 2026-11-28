@@ -79,7 +79,8 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
 
   return (
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="journey-on-trip">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      {/* Stays at the top of the sheet while the steps scroll under it; bleeds over the body padding so nothing shows through. */}
+      <div data-testid="journey-trip-header" style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, margin: '-8px -12px 0', padding: '8px 12px', background: 'var(--bg-panel-solid)' }}>
         {/* Back sits outside the card, as on Journey detail */}
         <button type="button" onClick={() => setConfirming('back')} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
           <ChevronLeft size={18} />
