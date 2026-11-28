@@ -5,7 +5,7 @@ import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import { loadStationTimetable } from '../services/stationTimetableData';
 import {
-  chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, MAX_MINUTES,
+  chipStart, departuresFor, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, MAX_MINUTES,
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
@@ -25,13 +25,9 @@ const buttonStyle = (selected) => ({
 
 const scrollRow = { display: 'flex', gap: GAP_PX, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: GAP_PX };
 
-const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
-  const { t, language } = useTranslation();
-  const [data, setData] = useState(null); // { calendar, lines } | 'error'
-  const lineKey = lineIds.join(',');
-  const now = useMemo(() => new Date(nowMs), [nowMs]);
-  const nowMinute = Math.floor(nowMs / 60000);
-
+/** Lazy-loads the bundled timetable for a comma-joined list of line ids: { calendar, lines } | 'error' | null while loading. */
+const useStationTimetableData = (lineKey) => {
+  const [data, setData] = useState(null);
   useEffect(() => {
     let live = true;
     loadStationTimetable(lineKey ? lineKey.split(',') : []).then(
@@ -40,6 +36,58 @@ const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
     );
     return () => { live = false; };
   }, [lineKey]);
+  return data;
+};
+
+/** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
+export const TimetableFill = ({ stationProps, lineIds, arrivals, now: nowMs }) => {
+  const { t } = useTranslation();
+  const data = useStationTimetableData(lineIds.join(','));
+  if (!data || data === 'error') return null;
+  const stopId = resolveStopId(data.calendar, stationProps);
+  const rows = timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs));
+  if (rows.length === 0) return null;
+  const cell = { padding: '4px 6px', color: 'var(--text-secondary)', fontWeight: 600, fontSize: '1.08rem' };
+  return (
+    <table className="station-arrivals-table station-timetable-fill" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <tbody>
+        <tr>
+          <th colSpan={3} scope="colgroup" style={{
+            textAlign: 'left', padding: '10px 6px 4px', fontSize: '.68rem', letterSpacing: '.06em',
+            textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700,
+          }}>
+            {t('stationPanel.ttFillDivider')}
+          </th>
+        </tr>
+        {rows.map((r, i) => (
+          <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX, opacity: 0.7 }}>
+            <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
+              <span
+                className="station-line-badge"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
+                  background: lineColor(r.line), color: '#fff', fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+                }}
+              >
+                {r.line}
+              </span>
+            </td>
+            <td style={{ ...cell, padding: '4px 6px 4px 2px', maxWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</td>
+            <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatMinutes(r.min)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+const StationTimetable = ({ stationProps, lineIds, now: nowMs, pill }) => {
+  const { t, language } = useTranslation();
+  const lineKey = lineIds.join(',');
+  const data = useStationTimetableData(lineKey);
+  const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const nowMinute = Math.floor(nowMs / 60000);
 
   // Opens on Leave now; the parent remounts this on a station change.
   const [pick, setPick] = useState(() => chipStart('now', { deps: [], dayIndex: 0, now }));

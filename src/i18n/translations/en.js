@@ -143,6 +143,7 @@ export default {
     ttFwd1h: 'Forward 1 hour',
     ttExpired: 'Timetable out of date',
     ttNoMore: 'No more trains this day',
+    ttFillDivider: 'Timetable · next 2 h',
     ttLoading: 'Loading timetable…',
     ttLoadError: 'The timetable could not be loaded.',
     ttNoStation: 'No timetable for this station.',

@@ -139,6 +139,7 @@ export default {
     ttFwd1h: 'Avançar 1 hora',
     ttExpired: 'Horaris desactualitzats',
     ttNoMore: 'No hi ha més trens este dia',
+    ttFillDivider: 'Horari · pròximes 2 h',
     ttLoading: 'Carregant horaris…',
     ttLoadError: 'No s\'han pogut carregar els horaris.',
     ttNoStation: 'No hi ha horaris per a esta estació.',

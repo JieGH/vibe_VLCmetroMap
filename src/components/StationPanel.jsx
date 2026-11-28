@@ -22,7 +22,7 @@ import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
-import StationTimetable, { ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
@@ -893,6 +893,7 @@ const StationPanel = ({
                   </tbody>
                 </table>
               )}
+              <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
             </>
           )}
         </div>

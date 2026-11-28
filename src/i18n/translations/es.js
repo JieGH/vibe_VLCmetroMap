@@ -139,6 +139,7 @@ export default {
     ttFwd1h: 'Adelantar 1 hora',
     ttExpired: 'Horarios desactualizados',
     ttNoMore: 'No hay más trenes este día',
+    ttFillDivider: 'Horario · próximas 2 h',
     ttLoading: 'Cargando horarios…',
     ttLoadError: 'No se pudieron cargar los horarios.',
     ttNoStation: 'No hay horarios para esta estación.',

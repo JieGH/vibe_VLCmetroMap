@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, formatMinutes,
+  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, formatMinutes, timetableFill,
 } from './stationTimetable';
 import ayoraCalendar from '../data/station-timetables/calendar.json';
 import ayoraL5 from '../data/station-timetables/L5.json';
@@ -136,5 +136,59 @@ describe('generated data for Ayora (stop_id 122)', () => {
   });
   it('ends on the feed end date', () => {
     expect(ayoraCalendar.feedEnd).toBe('20261227');
+  });
+});
+
+describe('timetableFill (Now tab, next 2 h)', () => {
+  // Trains at Xàtiva every 10 min from 10:00 (L3 to Colón), every 30 min from 10:00 (L5 to Aragó).
+  const fillCal = { feedEnd: '20260907', dates: { 20260906: ['S'], 20260907: ['S'] }, stops: calendar.stops };
+  const f3 = { line: '3', patterns: [{ h: 'Colón', s: '1 2 3', o: '0 3 6' }], starts: { S: { 0: [597, ...Array(20).fill(10)] } } };
+  const f5 = { line: '5', patterns: [{ h: 'Aragó', s: '3 2 1', o: '0 4 8' }], starts: { S: { 0: [596, 30, 30, 30, 30] } } };
+  const now = at(2026, 9, 6, 10, 0); // minute 600
+  const fill = (arrivals, lines = [f3], cal = fillCal, when = now) => timetableFill(lines, cal, '2', arrivals, when);
+  const mins = (rows) => rows.map((r) => r.min);
+
+  it('gives every scheduled time from now to now + 120 min when nothing is live (window end inclusive)', () => {
+    const rows = fill([]);
+    expect(rows[0]).toEqual({ min: 600, line: '3', headsign: 'Colón' });
+    expect(mins(rows)).toEqual(Array.from({ length: 13 }, (_, i) => 600 + i * 10));
+  });
+
+  it('skips times earlier than the group latest live arrival + 2 min', () => {
+    // Live at 10:25 -> keep >= 10:27 -> 10:30 onwards.
+    expect(mins(fill([{ line: '3', destination: 'Colón', seconds: 600 }, { line: '3', destination: 'Colón', seconds: 1500 }]))[0]).toBe(630);
+    // Live at 10:28 -> threshold 10:30 is kept (not earlier than).
+    expect(mins(fill([{ line: '3', destination: 'Colón', seconds: 1680 }]))[0]).toBe(630);
+  });
+
+  it('matches destinations ignoring accents and case', () => {
+    expect(mins(fill([{ line: '3', destination: 'COLON', seconds: 1500 }]))[0]).toBe(630);
+  });
+
+  it('dedupes per group: a group without live trains is not touched by another group', () => {
+    const rows = fill([{ line: '3', destination: 'Colón', seconds: 3600 }], [f3, f5]);
+    expect(rows.filter((r) => r.line === '5').map((r) => r.min)).toEqual([600, 630, 660, 690, 720]);
+    expect(Math.min(...mins(rows.filter((r) => r.line === '3')))).toBe(670); // live at 11:00 + 2 min
+  });
+
+  it('falls back to grouping by line when the live destination matches no headsign', () => {
+    const rows = fill([{ line: '3', destination: 'Estació Colón (via X)', seconds: 1500 }]);
+    expect(mins(rows)[0]).toBe(630);
+  });
+
+  it('crosses midnight and into the next Service Day', () => {
+    const cal = { feedEnd: '20260907', dates: { 20260905: ['S'], 20260906: ['T'] }, stops: calendar.stops };
+    const l = { line: '3', patterns: [{ h: 'Colón', s: '1 2 3', o: '0 3 6' }], starts: { S: { 0: [1697, 60] }, T: { 0: [287, 60, 600] } } };
+    // 03:30 on the 6th is minute 1650 of Service Day 20260905: window 1650..1770.
+    const rows = timetableFill([l], cal, '2', [], at(2026, 9, 6, 3, 30));
+    expect(mins(rows)).toEqual([1700, 1730, 1760]);
+    expect(formatMinutes(rows[0].min)).toBe('04:20');
+  });
+
+  it('returns nothing for an expired feed, a missing stop, or an empty window', () => {
+    expect(fill([], [f3], { ...fillCal, feedEnd: '20260905' })).toEqual([]);
+    expect(timetableFill([f3], fillCal, null, [], now)).toEqual([]);
+    expect(fill([], [f3], fillCal, at(2026, 9, 6, 20, 0))).toEqual([]);
+    expect(fill([], [])).toEqual([]);
   });
 });

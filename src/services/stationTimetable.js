@@ -4,6 +4,8 @@
 // Times are minutes since the start of a Service Day, so 24:xx is >= 1440. A train
 // at 01:30 belongs to the previous calendar day's Service Day.
 
+import { normalizeAccents } from '../utils/fuzzySearch';
+
 export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
 export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
 export const DAYS_SHOWN = 8;
@@ -84,4 +86,39 @@ export const chipStart = (chip, { deps, dayIndex, now }) => {
   }
   if (chip === 'hour') return { dayIndex: 0, min: Math.min(nowMin + 60, MAX_MINUTES) };
   return { dayIndex: 0, min: nowMin };
+};
+
+export const FILL_WINDOW_MIN = 120;
+const FILL_LIVE_GAP_MIN = 2;
+
+/**
+ * Scheduled Departures for the Now tab: this stop, now .. now + 2 h, minus what live
+ * Arrivals already cover. A scheduled time is dropped when it is earlier than the
+ * latest live Arrival of its line + destination group + 2 min. A group with no live
+ * Arrivals keeps everything. When a live destination matches no GTFS headsign on its
+ * line (FGV and GTFS spell some differently), that line's live Arrivals gate by line only.
+ * `arrivals` carry `line`, `destination` and `seconds` from `now`. Minutes are Service Day minutes.
+ */
+export const timetableFill = (lines, calendar, stopId, arrivals, now) => {
+  if (!stopId || isExpired(calendar, now)) return [];
+  const { key, minutes } = serviceDayOf(now);
+  const next = dateOfKey(key);
+  next.setDate(next.getDate() + 1);
+  const end = minutes + FILL_WINDOW_MIN;
+  const deps = [
+    ...departuresFor(lines, calendar, stopId, key),
+    ...departuresFor(lines, calendar, stopId, keyOf(next)).map((d) => ({ ...d, min: d.min + 1440 })),
+  ].filter((d) => d.min >= minutes && d.min <= end).sort((a, b) => a.min - b.min);
+
+  const headsigns = new Set(deps.map((d) => `${d.line}|${normalizeAccents(d.headsign)}`));
+  const latest = new Map(); // group key -> latest live minute
+  const bump = (k, m) => latest.set(k, Math.max(latest.get(k) ?? -Infinity, m));
+  for (const a of arrivals) {
+    const k = `${a.line}|${normalizeAccents(a.destination)}`;
+    bump(headsigns.has(k) ? k : String(a.line), minutes + a.seconds / 60);
+  }
+  return deps.filter((d) => {
+    const live = latest.get(`${d.line}|${normalizeAccents(d.headsign)}`) ?? latest.get(String(d.line));
+    return live === undefined || d.min >= live + FILL_LIVE_GAP_MIN;
+  });
 };
