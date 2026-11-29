@@ -20,11 +20,11 @@ const Sign = ({ size, testId, color, paths }) => (
 );
 
 export const ExitSign = ({ size = 14 }) => (
-  <Sign size={size} testId="exit-sign" color="--exit-sign" paths={['M6.5 9H5.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2H18.5a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2H17.5', 'M12 15V2M8.8 5.2L12 2L15.2 5.2']} />
+  <Sign size={size} testId="exit-sign" color="--exit-sign" paths={['M4.5 7a2.5 2.5 0 0 0-2.5 2.5V20a2.5 2.5 0 0 0 2.5 2.5H19.5a2.5 2.5 0 0 0 2.5-2.5V9.5a2.5 2.5 0 0 0-2.5-2.5', 'M12 15V1.8M8.8 5L12 1.8L15.2 5']} />
 );
 
 export const EntrySign = ({ size = 14 }) => (
-  <Sign size={size} testId="entry-sign" color="--entry-sign" paths={['M6.5 17.5H5.5a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2H18.5a2 2 0 0 1 2 2V15.5a2 2 0 0 1-2 2H17.5', 'M12 22.5V9M8 13L12 9L16 13']} />
+  <Sign size={size} testId="entry-sign" color="--entry-sign" paths={['M4.5 17a2.5 2.5 0 0 1-2.5-2.5V4a2.5 2.5 0 0 1 2.5-2.5H19.5a2.5 2.5 0 0 1 2.5 2.5V14.5a2.5 2.5 0 0 1-2.5 2.5', 'M12 22.5V9.8M8.8 13L12 9.8L15.2 13']} />
 );
 
 // Transfer: one arrow out (exit colour), one arrow in (entry colour).

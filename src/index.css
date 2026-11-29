@@ -2217,7 +2217,7 @@ a:focus-visible,
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 4px;
   padding: 3px;
   border-radius: 6px;
   background: var(--bg-panel-solid);
