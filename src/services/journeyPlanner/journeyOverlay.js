@@ -35,6 +35,37 @@ export const legColor = (leg) => (leg.mode === 'bus' ? EMT_RED : lineColor(plann
 
 const modeOf = (place) => (place.kind === 'station' ? 'metro' : place.kind === 'busStop' ? 'bus' : null);
 
+const BELOW_M = 150; // closer than this, the entry label goes below its stop so the two do not overlap
+const DEST_MERGE_M = 5;
+const samePlace = (a, b) => a.id != null && a.kind === b.kind && String(a.id) === String(b.id);
+const dist = (a, b) => getDistance(a.coordinates, b.coordinates);
+// Metro: station name. EMT boarding: every line, no name (names blur together). EMT alighting: the full stop name.
+const rideLabel = (leg, place, role, signs, { lines = false, name = true } = {}) => ({
+  coord: place.coordinates, role, mode: leg.mode, ...(name ? { name: place.name } : {}), ...(lines ? { lines: leg.lines } : {}), signs,
+});
+
+/** The labels one Ride Leg owns: its boarding (unless the previous alighting merged it) and its alighting. */
+const rideLabels = (legs, i, first) => {
+  const leg = legs[i];
+  const prev = legs.slice(0, i).findLast((l) => l.type === 'ride');
+  const next = legs.slice(i + 1).find((l) => l.type === 'ride');
+  const out = [];
+  const bus = leg.mode === 'bus';
+  if (!prev || !samePlace(prev.to, leg.from)) {
+    const below = prev && dist(prev.to, leg.from) < BELOW_M;
+    out.push({ ...rideLabel(leg, leg.from, first ? 'board' : 'transfer', ['entry'], { lines: bus, name: !bus }), ...(below ? { below: true } : {}) });
+  }
+  const dest = legs[legs.length - 1].to;
+  if (next) {
+    if (samePlace(leg.to, next.from)) {
+      out.push({ ...rideLabel(leg, leg.to, 'transfer', ['exit', 'entry']), ...(bus ? { lines: next.lines } : {}) });
+    } else out.push(rideLabel(leg, leg.to, 'alight', ['exit']));
+  } else if (samePlace(leg.to, dest) || dist(leg.to, dest) <= DEST_MERGE_M) {
+    out.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name, signs: ['exit'] });
+  } else out.push({ ...rideLabel(leg, leg.to, 'alight', ['exit']), ...(dist(leg.to, dest) < BELOW_M ? { below: true } : {}) });
+  return out;
+};
+
 /**
  * @param {{journey, view: 'detail'|'trip', step: {legIndex: number, kind: 'walk'|'board'|'ride'}, position?: [number, number]|null}} state
  * @param {{get: (legIndex: number) => Array<[number, number]> | undefined}} shapes resolved street / track coords per Leg
@@ -53,12 +84,11 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
     const coords = legCoords(leg);
     out.lines.push({ coords: shapes.get(i) ?? coords, color, dash: false });
     coords.forEach((coord, k) => out.dots.push({ coord, ring: k === 0 || k === coords.length - 1, color }));
-    // EMT: every line of the leg instead of the stop name (names blur together); Metro station names are distinct.
-    out.labels.push({ coord: leg.from.coordinates, role: i === firstRide ? 'board' : 'transfer', mode: leg.mode, ...(leg.mode === 'bus' ? { lines: leg.lines } : { name: leg.from.name }) });
+    out.labels.push(...rideLabels(legs, i, i === firstRide));
   });
   const dest = legs[legs.length - 1].to;
   out.dots.push({ coord: dest.coordinates, ring: true, color: DEST_COLOR });
-  out.labels.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name });
+  if (!out.labels.some((l) => l.role === 'dest')) out.labels.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name });
 
   const leg = legs[step?.legIndex];
   if (view !== 'trip' || !leg) out.frame = out.lines.flatMap((l) => l.coords);

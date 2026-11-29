@@ -1,7 +1,7 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
 // Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, LogOut, Navigation, X } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, Navigation, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
@@ -9,6 +9,7 @@ import { walkTo } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
 import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
 import { lineColor } from '../../utils/lineColor';
 
@@ -41,7 +42,8 @@ function StopList({ leg, at }) {
               {dot}
             </span>
             <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
-            {i === last && <span style={{ ...quiet, color: 'var(--accent-ui)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><LogOut size={11} />{t('journey.getOffHere')}</span>}
+            {i === 0 && <EntrySign size={14} />}
+            {i === last && <span style={{ ...quiet, color: 'var(--accent-ui)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><ExitSign size={14} />{t('journey.getOffHere')}</span>}
           </div>
         );
       })}
@@ -131,7 +133,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
                 <StepCard status={status}>
                   <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
-                      <span>{t('journey.board')}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><EntrySign size={14} />{t('journey.board')}</span>
                       <Badges leg={leg} />
                     </span>
                     {status !== 'done' && <Countdown departure={departure} state="next" first nowMin={nowMin} theme={theme} />}

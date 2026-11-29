@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Marker, LngLatBounds } from 'maplibre-gl';
 import { MetroMark, EmtMark } from '../components/ModeMarks';
 import { Badges } from '../components/journey/journeyParts';
+import { EntrySign, ExitSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
 
@@ -59,18 +60,18 @@ export const setNetworkHidden = (map, hidden) => {
 const html = (node) => renderToStaticMarkup(node);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** One label: EMT = every line badge, Metro = mark + station name, Destination = name pill with a 2px border. */
+/** One label pill: sign(s), the mode mark, then the name and / or every line badge. Below-labels hang under their stop. */
 export const createJourneyLabelMarker = (map, label) => {
   const el = document.createElement('div');
-  if (label.lines) {
-    el.className = 'journey-label-badges';
-    el.innerHTML = html(createElement(Badges, { leg: { mode: label.mode, lines: label.lines } }));
-  } else {
-    el.className = `journey-label-pill${label.role === 'dest' ? ' is-dest' : ''}`;
-    const mark = label.mode === 'metro' ? html(createElement(MetroMark, { size: 14 })) : label.mode === 'bus' ? html(createElement(EmtMark, { size: 14 })) : '';
-    el.innerHTML = `${mark}<span>${escapeHtml(label.name)}</span>`;
-  }
-  return new Marker({ element: el, anchor: 'bottom', offset: [0, -LABEL_OFFSET_PX] }).setLngLat(label.coord).addTo(map);
+  el.className = `journey-label-pill${label.role === 'dest' ? ' is-dest' : ''}`;
+  const signs = (label.signs ?? []).map((s) => html(createElement(s === 'exit' ? ExitSign : EntrySign, { size: 14 }))).join('');
+  const mark = label.mode === 'metro' ? html(createElement(MetroMark, { size: 14 })) : label.mode === 'bus' ? html(createElement(EmtMark, { size: 14 })) : '';
+  const name = label.name != null ? `<span class="journey-label-name">${escapeHtml(label.name)}</span>` : '';
+  const badges = label.lines ? html(createElement(Badges, { leg: { mode: label.mode, lines: label.lines } })) : '';
+  el.innerHTML = `${signs}${mark}<span class="journey-label-body">${name}${badges}</span>`;
+  return new Marker(label.below
+    ? { element: el, anchor: 'top', offset: [0, LABEL_OFFSET_PX] }
+    : { element: el, anchor: 'bottom', offset: [0, -LABEL_OFFSET_PX] }).setLngLat(label.coord).addTo(map);
 };
 
 /**

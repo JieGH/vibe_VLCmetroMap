@@ -90,17 +90,28 @@ describe('journeyMapLayers', () => {
     expect(map.setLayoutProperty).toHaveBeenCalledWith('bus-routes-fill', 'visibility', 'visible');
   });
 
-  it('labels: EMT shows every line badge, Metro the mark and name, the Destination a bordered pill', () => {
+  it('labels: one pill per label with signs, mark, name and every line badge', () => {
     const map = fakeMap();
-    const emt = createJourneyLabelMarker(map, { coord: [0, 0], role: 'board', mode: 'bus', lines: ['9', '10'] });
-    expect(emt.opts.element.innerHTML).toBe('badges:9,10');
-    expect(emt.opts.offset).toEqual([0, -LABEL_OFFSET_PX]);
-    expect(emt.opts.anchor).toBe('bottom');
-    const metro = createJourneyLabelMarker(map, { coord: [0, 0], role: 'board', mode: 'metro', name: 'Xàtiva' });
-    expect(metro.opts.element.innerHTML).toBe('<span>Xàtiva</span>'.replace('<span>', 'M<span>'));
+    const html = (l) => createJourneyLabelMarker(map, { coord: [0, 0], ...l }).opts.element.innerHTML;
+    const bus = createJourneyLabelMarker(map, { coord: [0, 0], role: 'board', mode: 'bus', lines: ['9', '10'], signs: ['entry'] });
+    expect(bus.opts.element.className).toBe('journey-label-pill');
+    expect(bus.opts.element.innerHTML).toMatch(/^<svg data-testid="entry-sign".*<\/svg>E<span class="journey-label-body">badges:9,10<\/span>$/);
+    expect(bus.opts.offset).toEqual([0, -LABEL_OFFSET_PX]);
+    expect(bus.opts.anchor).toBe('bottom');
+    expect(html({ role: 'board', mode: 'metro', name: 'Xàtiva', signs: ['entry'] })).toContain('M<span class="journey-label-body"><span class="journey-label-name">Xàtiva</span></span>');
+    const both = html({ role: 'transfer', mode: 'bus', name: 'Pau', lines: ['9'], signs: ['exit', 'entry'] });
+    expect(both.indexOf('exit-sign')).toBeLessThan(both.indexOf('entry-sign'));
+    expect(both).toContain('<span class="journey-label-name">Pau</span>badges:9');
     const dest = createJourneyLabelMarker(map, { coord: [0, 0], role: 'dest', mode: null, name: 'A <b>' });
     expect(dest.opts.element.className).toContain('is-dest');
-    expect(dest.opts.element.innerHTML).toBe('<span>A &lt;b&gt;</span>');
+    expect(dest.opts.element.innerHTML).toBe('<span class="journey-label-body"><span class="journey-label-name">A &lt;b&gt;</span></span>');
+    expect(html({ role: 'dest', mode: 'metro', name: 'Colón', signs: ['exit'] })).toContain('exit-sign');
+  });
+
+  it('a below label anchors at its top, under the stop', () => {
+    const m = createJourneyLabelMarker(fakeMap(), { coord: [0, 0], role: 'transfer', mode: 'bus', lines: ['9'], signs: ['entry'], below: true });
+    expect(m.opts.anchor).toBe('top');
+    expect(m.opts.offset).toEqual([0, LABEL_OFFSET_PX]);
   });
 
   it('draws the live fix unless MapView shows its own dot, and removes it when the fix goes', () => {

@@ -1,6 +1,7 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
-import { PersonStanding, DoorStairwell, LogOut, Radio } from 'lucide-react';
+import { PersonStanding, Radio } from 'lucide-react';
+import { EntrySign, ExitSign } from './EntryExitSigns';
 import { MetroMark, EmtMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
@@ -41,8 +42,8 @@ export function WalkSubRows({ leg }) {
   const row = { ...quiet, display: 'flex', alignItems: 'center', gap: 6 };
   return (
     <>
-      {leg.from.kind === 'station' && <div data-testid="walk-leave-station" style={row}><LogOut size={13} />{t('journey.leaveStation')}</div>}
-      {leg.to.kind === 'station' && leg.platformMin > 0 && <div data-testid="walk-platform" style={row}><DoorStairwell size={13} />{t('journey.goToPlatform', { n: leg.platformMin })}</div>}
+      {leg.from.kind === 'station' && <div data-testid="walk-leave-station" style={row}><ExitSign size={14} />{t('journey.leaveStation')}</div>}
+      {leg.to.kind === 'station' && leg.platformMin > 0 && <div data-testid="walk-platform" style={row}><EntrySign size={14} />{t('journey.goToPlatform', { n: leg.platformMin })}</div>}
     </>
   );
 }

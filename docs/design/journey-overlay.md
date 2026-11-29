@@ -34,9 +34,13 @@ Run it: `npm run dev`, then `http://localhost:5173/?sim=metro-happy&speed=1&over
 
 ### Markers and labels
 - White ring dots with a line-coloured border at the board, alight and Transfer stops. Small filled dots at intermediate stops.
-- **Metro board or Transfer: the station name pill** (`MetroMark` + name), because station names are distinct.
-- **EMT board or Transfer: the line badges, not the stop name**, because the line to take matters more and stop names blur together. Show **every line of the leg**, using the same `Badges` component as the list row (3+ lines stack in the compact grid).
-- **Destination: a name pill with a 2 px Destination border.**
+- Every label is one pill (`journey-label-pill`) and carries `signs`: the vector exit and entry signs (`EntryExitSigns.jsx`, green exit, yellow entry; colours from `--exit-sign` and `--entry-sign`). A destination label has no sign unless it is also the last alighting.
+- **Metro boarding: entry sign + `MetroMark` + station name. Metro alighting: exit sign + mark + name.**
+- **EMT boarding: entry sign + `EmtMark` + every line of the leg** (same `Badges` as the list row; 3+ lines stack), no stop name, because the line matters more and stop names blur together. **EMT alighting: exit sign + mark + the full stop name** (2-row clamp, never shortened).
+- Every alighting has a label, including before a Transfer and before a final walk.
+- **Transfer at the same place** (same kind and id, with or without a short walk between): one label with exit + entry signs. Metro: mark + name. EMT: the stop name, then the next lines' badges.
+- **Transfer at different places closer than 150 m:** the exit label sits above its stop, the entry label below its own stop (`below: true`, anchor `top`). Farther apart: both above.
+- **Last alighting is the Destination** (same kind and id, or within 5 m): one `dest` label with the exit sign and the Destination border. A distinct last alighting within 150 m of the Destination is drawn below its stop.
 - Name pills wrap to at most 2 rows at 160 px and sit 20 px above the stop, clear of the ring dot and the line.
 - The blue User Location dot stays on top. **The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay must draw the live fix itself** (from the live fix channel), unless MapView already shows its own dot. Without this, the user's position vanished during the journey.
 

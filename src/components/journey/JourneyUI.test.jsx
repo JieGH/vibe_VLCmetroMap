@@ -205,6 +205,7 @@ describe('visual refinement (#176)', () => {
     expect(walkStep.textContent).toContain('Go to platform · 2 min');
     expect(walkStep.textContent).toContain('Walk to m Ayora');
     expect(screen.queryByTestId('walk-leave-station')).toBeNull();
+    expect(walkStep.querySelector('[data-testid="walk-platform"] [data-testid="entry-sign"]')).toBeTruthy();
   });
 
   it('shows "Leave station" without minutes after a metro ride, and an EMT mark for bus stops', () => {
@@ -213,6 +214,7 @@ describe('visual refinement (#176)', () => {
     withPlan([{ ...metroJ, legs: [ride, out] }, busJ]);
     openFirst();
     expect(screen.getByTestId('walk-leave-station').textContent).toBe('Leave station');
+    expect(screen.getByTestId('walk-leave-station').querySelector('[data-testid="exit-sign"]')).toBeTruthy();
     expect(screen.queryByTestId('walk-platform')).toBeNull();
     cleanup();
     withPlan([busJ]);
@@ -255,6 +257,8 @@ describe('visual refinement (#176)', () => {
     expect(screen.getByText('Get off here')).toBeTruthy();
     const rows = screen.getAllByTestId('stop-row');
     expect(rows).toHaveLength(5);
+    expect(rows[0].querySelector('[data-testid="entry-sign"]')).toBeTruthy();
+    expect(rows[4].querySelector('[data-testid="exit-sign"]')).toBeTruthy();
     rows.forEach((r) => expect(r.style.border).toBe(''));
   });
 });
