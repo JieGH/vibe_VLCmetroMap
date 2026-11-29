@@ -1,15 +1,15 @@
 // How good a Journey is (#184): its arrival plus what Transfers, waiting and walking cost. Lower is better, in minutes.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 
-export const PLATFORM_MIN = 2;
+const PLATFORM_MIN = 2;
 const TRANSFER_COST = 5;
 const COMFORT_SLACK_MIN = 2; // above it the slack is waiting, below it the connection is tight
 const WAIT_COST = 0.5;
 const WALK_COST = 0.25;
 const TIGHT_COST = 2;
 
-/** Minutes a change without a Walk Leg takes before boarding `ride`. A Walk Leg carries its own platform time. */
-export const sameStopMin = (ride) => (ride.mode === 'metro' ? PLATFORM_MIN : 0);
+/** Platform time to board a ride, or at a stop (null: no stop). A change without a Walk Leg takes just this; a Walk Leg carries it in its minutes. */
+export const sameStopMin = (at) => (at?.mode === 'metro' ? PLATFORM_MIN : 0);
 
 /** Cost of walking, at the planning pace. */
 export const walkCost = (metres) => (WALK_COST * metres) / WALKING_SPEED_MPS / 60;

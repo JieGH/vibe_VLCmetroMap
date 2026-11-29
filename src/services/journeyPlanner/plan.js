@@ -5,12 +5,11 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
-import { PLATFORM_MIN, compareJourneys, journeyScore, tightCost, walkCost } from './journeyScore';
+import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
-const BESIDE_MAX_METRES = 80;
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
 const MAX_JOURNEYS = 5;
@@ -37,7 +36,7 @@ const lowerBound = (arr, x) => {
 const metresOf = (straight, real) => Math.round(real ?? straight * DETOUR);
 
 const walkOf = (metres, toStop, pace) => {
-  const platformMin = toStop?.mode === 'metro' ? PLATFORM_MIN : 0;
+  const platformMin = sameStopMin(toStop);
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
@@ -98,7 +97,7 @@ const raptor = (net, day, seed, egressByStop) => {
         const s = stops[i];
         if (trip >= 0) {
           const arr = trips[trip] + offsets[i];
-          const ready = arr + (net.stops[s].mode === 'metro' ? PLATFORM_MIN : 0);
+          const ready = arr + sameStopMin(net.stops[s]);
           if (!best[s] || ready < best[s].ready) {
             best[s] = { kind: 'ride', rides: k, arr, ready, route: r, trip, boardPos, alightPos: i, from: boardLabel, stop: s };
             improved.add(s);
@@ -270,28 +269,30 @@ const walkStraightTo = (day, label, accessAt) => {
   return label;
 };
 
-/** Stops within BESIDE_MAX_METRES of a stop, itself included: the opposite kerb, or the Metro below. */
-const besideOf = (net, stop) => {
-  if (!net.beside.has(stop)) net.beside.set(stop, [stop, ...(net.stops[stop].coordinates ? net.near(net.stops[stop].coordinates, BESIDE_MAX_METRES).map((n) => n.stop) : [])]);
-  return net.beside.get(stop);
-};
-
-/** True when a ride calls beside a stop an earlier ride passed before it was left. */
-const passesBack = (net, day, rides) => {
-  const passed = new Set();
-  return rides.some(({ route, boardPos, alightPos }) => {
-    const { stops } = day.routes[route].pattern;
-    for (let pos = boardPos + 1; pos <= alightPos; pos += 1) if (passed.has(stops[pos])) return true;
-    for (let pos = boardPos; pos < alightPos; pos += 1) besideOf(net, stops[pos]).forEach((s) => passed.add(s));
-    return false;
-  });
-};
+/**
+ * True when a ride goes past a stop and the next one comes back near it, although the rider could have changed there on foot: some
+ * walk between the two is in time for that same vehicle, and its minutes plus its walk cost are less than staying aboard until that
+ * call (out, change, wait and back) plus the walk cost of the change. Rides further apart need no check: RAPTOR would have dropped the one between.
+ */
+const ridesOutAndBack = (net, day, rides, walks, pace) => rides.slice(1).some((late, n) => {
+  const early = rides[n];
+  const a = day.routes[early.route];
+  const b = day.routes[late.route];
+  const changeCost = walkCost(walks[n]?.metres ?? 0);
+  const calls = new Map(); // stop -> when the next ride calls there
+  for (let pos = late.boardPos + 1; pos <= late.alightPos; pos += 1) calls.set(b.pattern.stops[pos], b.trips[late.trip] + b.pattern.offsets[pos]);
+  return a.pattern.stops.slice(early.boardPos, early.alightPos).some((stop, i) => footpathsOf(net, stop, pace).some((w) => {
+    if (!calls.has(w.stop)) return false;
+    const aboard = calls.get(w.stop) - a.trips[early.trip] - a.pattern.offsets[early.boardPos + i];
+    return w.minutes <= aboard && w.minutes + walkCost(w.metres) < aboard + changeCost;
+  }));
+});
 
 /**
  * The best place to change between two fixed vehicles, rides[n - 1] and rides[n]: least walking and tightness, then most slack.
  * The wait is free: the total is the same everywhere, so charging it would only reward riding past and back.
  */
-const bestTransfer = (net, day, rides, n, walk, pace) => {
+const bestTransfer = (net, day, rides, walks, n, pace) => {
   const [ride, next] = [rides[n - 1], rides[n]];
   const a = day.routes[ride.route];
   const b = day.routes[next.route];
@@ -303,17 +304,17 @@ const bestTransfer = (net, day, rides, n, walk, pace) => {
     if (s !== end) boardings.set(s, pos);
   }
   let best = null;
-  const tryPair = (alightPos, boardPos, w) => {
-    const s = a.pattern.stops[alightPos];
-    const minutes = w ? w.minutes : net.stops[s].mode === 'metro' ? PLATFORM_MIN : 0;
+  const tryPair = (alightPos, boardPos, walk) => {
+    const minutes = walk ? walk.minutes : sameStopMin(net.stops[a.pattern.stops[alightPos]]);
     const slack = b.trips[next.trip] + b.pattern.offsets[boardPos] - a.trips[ride.trip] - a.pattern.offsets[alightPos] - minutes;
     if (slack < 0) return;
-    const cost = walkCost(w ? w.metres : 0) + tightCost(slack);
+    const cost = walkCost(walk ? walk.metres : 0) + tightCost(slack);
     if (best && !(cost < best.cost || (cost === best.cost && slack > best.slack))) return;
-    if (best && passesBack(net, day, [...rides.slice(0, n - 1), { ...ride, alightPos }, { ...next, boardPos }, ...rides.slice(n + 1)])) return;
-    best = { cost, slack, alightPos, boardPos, walk: w };
+    const moved = [...rides.slice(0, n - 1), { ...ride, alightPos }, { ...next, boardPos }, ...rides.slice(n + 1)];
+    if (best && ridesOutAndBack(net, day, moved, [...walks.slice(0, n - 1), walk, ...walks.slice(n)], pace)) return;
+    best = { cost, slack, alightPos, boardPos, walk };
   };
-  tryPair(ride.alightPos, next.boardPos, walk); // first, and always allowed: it stays when nothing is better
+  tryPair(ride.alightPos, next.boardPos, walks[n - 1]); // first, and always allowed: it stays when nothing is better
   for (let pos = ride.boardPos + 1; pos < a.pattern.stops.length; pos += 1) {
     const s = a.pattern.stops[pos];
     if (s === start) continue; // a loop Line back to the boarding stop is no ride
@@ -327,17 +328,17 @@ const bestTransfer = (net, day, rides, n, walk, pace) => {
 const moveTransfers = (net, day, label, pace) => {
   const chain = chainOf(label);
   const rides = chain.filter((l) => l.kind === 'ride');
-  const moved = chain.slice(0, chain.indexOf(rides[0]));
+  const firstRide = chain.indexOf(rides[0]);
+  const walks = rides.slice(1).map((r) => { const l = chain[chain.indexOf(r) - 1]; return l.kind === 'walk' ? l : null; }); // walks[n - 1] leads to rides[n]
   for (let n = 1; n < rides.length; n += 1) {
-    const before = chain[chain.indexOf(rides[n]) - 1];
-    const t = bestTransfer(net, day, rides, n, before.kind === 'walk' ? before : null, pace);
+    const t = bestTransfer(net, day, rides, walks, n, pace);
     const { pattern, trips } = day.routes[rides[n - 1].route];
     rides[n - 1] = { ...rides[n - 1], alightPos: t.alightPos, stop: pattern.stops[t.alightPos], arr: trips[rides[n - 1].trip] + pattern.offsets[t.alightPos] };
-    moved.push(rides[n - 1]);
-    if (t.walk) moved.push({ ...t.walk, kind: 'walk' });
     rides[n] = { ...rides[n], boardPos: t.boardPos };
+    walks[n - 1] = t.walk;
   }
-  return [...moved, rides.at(-1)].reduce((from, l) => ({ ...l, from }), null);
+  const moved = rides.flatMap((r, n) => (walks[n - 1] ? [{ ...walks[n - 1], kind: 'walk' }, r] : [r]));
+  return [...chain.slice(0, firstRide), ...moved].reduce((from, l) => ({ ...l, from }), null);
 };
 
 /**

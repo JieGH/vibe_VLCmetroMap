@@ -396,7 +396,7 @@ describe('Transfer point', () => {
     700: { name: 'K1 out', coordinates: [-0.35, 39.46] }, 701: { name: 'K1 back', coordinates: [-0.35, 39.4603] },
     800: { name: 'K2 out', coordinates: [-0.34, 39.46] }, 801: { name: 'K2 back', coordinates: [-0.34, 39.4603] }, 820: { name: 'Terminus', coordinates: [-0.33, 39.46] },
   };
-  const kerbPlan = (lines) => plan(buildNetwork({ bus: { calendar, lines, places: kerbs } }), O, P, at(8, 55));
+  const kerbPlan = (lines, places_ = kerbs) => plan(buildNetwork({ bus: { calendar, lines, places: places_ } }), O, P, at(8, 55));
 
   it('does not ride past a place to come back along the opposite kerb', () => {
     // The terminus would save the 33 m walk and leave more time, but B passes K2 and K1 again from there.
@@ -404,10 +404,29 @@ describe('Transfer point', () => {
     expect(ends(p)).toEqual([['A 1>700', 'B 701>900']]);
   });
 
-  it('checks the rides before the previous one too', () => {
-    // Off M one stop later, M itself would come back past K1, where A already was.
-    const p = kerbPlan([line('A', '1 700 800', '0 10 15', 545), line('M', '800 820 701', '0 10 20', 565), line('C', '820 701 900', '0 10 60', 577)]);
-    p.journeys.filter((j) => j.id !== 'w').forEach((j) => expect(ends({ journeys: [j] })[0].filter((r) => /^M 8.*701/.test(r))).toEqual([]));
+  it('whatever the width of the street: the walk across only has to cost less than the ride out and back', () => {
+    const wide = (deg) => ({ ...kerbs, 701: { ...kerbs[701], coordinates: [-0.35, 39.46 + deg] }, 801: { ...kerbs[801], coordinates: [-0.34, 39.46 + deg] } });
+    const lines = [line('A', '1 700 800 820', '0 10 15 20', 545), line('B', '820 801 701 900', '0 10 20 40', 570)];
+    [0.0012, 0.0018, 0.0026].forEach((deg) => expect(ends(kerbPlan(lines, wide(deg))), `${deg}`).toEqual([['A 1>700', 'B 701>900']])); // 133, 200 and 289 m
+  });
+
+  it('counts the wait at the far end: 25 min of slack after a one-stop ride out is still out and back', () => {
+    const p = kerbPlan([line('A', '1 700 800', '0 10 11', 545), line('B', '800 701 900', '0 1 21', 581)], { ...kerbs, 800: { name: 'K2', coordinates: [-0.3485, 39.46] } });
+    expect(ends(p)).toEqual([['A 1>700', 'B 701>900']]);
+  });
+
+  it('still rides to a corner both lines share when cutting it on foot takes as long', () => {
+    // A runs east to 800, B north from there to 701: 382 m and 6 min on foot from 700, 7 min aboard.
+    const corner = { ...kerbs, 800: { name: 'Corner', coordinates: [-0.3475, 39.46] }, 701: { name: 'North', coordinates: [-0.3475, 39.4618] } };
+    const p = kerbPlan([line('A', '1 700 800', '0 10 13', 545), line('B', '800 701 900', '0 2 22', 560)], corner);
+    expect(ends(p)).toEqual([['A 1>800', 'B 800>900']]);
+  });
+
+  it('adds the Transfer walk to the side of staying aboard', () => {
+    // Across at 700: 405 m, 6 min + 1.35. Aboard to 800, 110 m on foot to 802 and B back: 7 min + 0.37. Without the walk the ride would win.
+    const near = { ...kerbs, 800: { name: 'K2', coordinates: [-0.3475, 39.46] }, 802: { name: 'K2 back', coordinates: [-0.3475, 39.46076] }, 701: { name: 'Back', coordinates: [-0.35, 39.4628] } };
+    const p = kerbPlan([line('A', '1 700 800', '0 10 12', 545), line('B', '802 701 900', '0 2 22', 560)], near);
+    expect(ends(p)[0][0]).toBe('A 1>700');
   });
 
   it('settles the second Transfer from where the first one left the middle ride', () => {
@@ -421,15 +440,18 @@ describe('Transfer point', () => {
   it('keeps every ride in trip order and takes the cheapest valid pair, on random networks with loops', () => {
     let seed = 184;
     const rnd = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor((seed / 4294967296) * n); };
-    const seen = { two: 0, three: 0, loops: 0 };
+    const seen = { two: 0, three: 0, loops: 0, asFound: 0 };
     const straight = (a, b) => getDistance(a.coordinates, b.coordinates);
-    for (let n = 0; n < 2000; n += 1) {
+    for (let n = 0; n < 4000; n += 1) {
+      // Every other network is dense: many walks, and the search's own pair can ride out and back. It must stay, and nothing may fail.
+      const dense = n % 2 === 1;
+      const [count, step] = dense ? [40, 4] : [16, 1];
       const ps = {};
-      for (let i = 1; i <= 16; i += 1) ps[i] = { name: `S${i}`, coordinates: [-0.37 + Math.floor((i - 1) / 2) * 0.01 + rnd(3) * 0.001, 39.46 + (i % 2) * 0.0005] }; // each odd and even pair: two kerbs or the two ends of a short street
+      for (let i = 1; i <= count; i += 1) ps[i] = { name: `S${i}`, coordinates: [-0.37 + Math.floor((i - 1) / 2) * (dense ? 0.0037 : 0.01) + rnd(3) * 0.001, 39.46 + (i % 2) * 0.0005] }; // each odd and even pair: two kerbs or the two ends of a short street
       const lines = Array.from({ length: 7 }, (_, l) => {
-        const first = 1 + rnd(12);
-        const stops = Array.from({ length: 4 + rnd(4) }, (_x, i) => Math.min(16, Math.max(1, first + i + rnd(3) - 1))).filter((x, i, a) => x !== a[i - 1]);
-        if (rnd(2)) stops.push(stops[0] === stops.at(-1) ? stops[1] : stops[0], 1 + rnd(16)); // passes its first stop again
+        const first = 1 + rnd(count - 4);
+        const stops = Array.from({ length: 4 + rnd(4) }, (_x, i) => Math.min(count, Math.max(1, first + i * step + rnd(2 * step + 1) - step))).filter((x, i, a) => x !== a[i - 1]);
+        if (rnd(2)) stops.push(stops[0] === stops.at(-1) ? stops[1] : stops[0], 1 + rnd(count)); // passes its first stop again
         const route = stops.filter((x, i, a) => x !== a[i - 1]);
         let t = 0;
         const offsets = route.map((_x, i) => { if (i) t += 1 + rnd(6); return t; });
@@ -460,33 +482,43 @@ describe('Transfer point', () => {
           expect(w ? w.from.id : leg.from.id).toBe(prev.to.id);
           expect(leg.departMin).toBeGreaterThanOrEqual(prev.arriveMin + (w ? w.minutes : 0));
         });
-        const beside = (x, y) => straight(ps[x], ps[y]) <= 80;
+        // Riding past p and back to q costs more than walking from p to q in time for the same vehicle.
+        const onFoot = (x, y) => { const d = straight(ps[x], ps[y]); return x === y ? 0 : d <= 400 ? Math.round(d * 1.3) : Infinity; };
+        const outAndBack = (from, to, stay) => from.some(([x, t]) => to.some(([y, u]) => {
+          const m = onFoot(Number(x), Number(y));
+          return t + Math.ceil(m / 75) <= u && Math.ceil(m / 75) + m / 300 < u - t + stay / 300;
+        }));
+        const callsOf = (leg) => leg.stopIds.map((id, i) => [id, leg.departMin + leg.stopOffsets[i]]);
+        const walkedBetween = (early, late) => j.legs.slice(j.legs.indexOf(early), j.legs.indexOf(late)).reduce((sum, l) => sum + (l.type === 'walk' ? l.metres : 0), 0);
         rs.forEach((late, y) => rs.slice(0, y).forEach((early) => {
-          const passed = early.stopIds.slice(0, -1).filter((x) => late.stopIds.slice(1).some((q) => beside(x, q)));
-          expect(passed, 'no ride comes back past a place an earlier one passed').toEqual([]);
+          if (!dense && outAndBack(callsOf(early).slice(0, -1), callsOf(late).slice(1), walkedBetween(early, late))) seen.asFound += 1;
         }));
         if (rs.length === 3) seen.three += 1;
         if (rs.length !== 2) continue;
         seen.two += 1;
         const [a, b] = rs.map(spanOf);
-        const back = (x, y) => a.route.slice(a.i, x).some((s) => b.route.slice(y + 1, b.k + 1).some((q) => beside(s, q)));
-        const cost = (x, y) => { // null: not possible
-          if (back(x, y) || a.route[x] === a.route[a.i] || b.route[y] === b.route[b.k]) return null;
+        const span = (v, i, k) => v.route.slice(i, k + 1).map((id, n2) => [id, v.when[i + n2]]);
+        const back = (x, y) => outAndBack(span(a, a.i, x - 1), span(b, y + 1, b.k), onFoot(a.route[x], b.route[y]));
+        const cost = (x, y, checked = true) => { // null: not possible
+          if (a.route[x] === a.route[a.i] || b.route[y] === b.route[b.k]) return null;
           const [from, to] = [ps[a.route[x]], ps[b.route[y]]];
           const same = a.route[x] === b.route[y];
           const d = straight(from, to);
           if (!same && d > 400) return null;
+          if (checked && back(x, y)) return null;
           const metres = same ? 0 : Math.round(d * 1.3);
           const slack = b.when[y] - a.when[x] - Math.ceil(metres / 75);
           return slack < 0 ? null : { c: metres / 300 + 2 * Math.min(1, Math.max(0, 2 - slack)), slack };
         };
-        const mine = cost(a.k, b.i);
+        const mine = cost(a.k, b.i, false);
+        if (!dense) expect(back(a.k, b.i)).toBe(false);
         for (let x = a.i + 1; x < a.route.length; x += 1) for (let y = 0; y < b.k; y += 1) {
           const o = cost(x, y);
           if (o) expect(o.c > mine.c - 1e-9 && (o.c > mine.c + 1e-9 || o.slack <= mine.slack)).toBe(true);
         }
       }
     }
-    expect(Math.min(...Object.values(seen))).toBeGreaterThan(20); // the networks do exercise the rules
+    expect(seen.asFound, 'no listed Journey rides out and back').toBe(0);
+    expect(Math.min(seen.two, seen.three, seen.loops)).toBeGreaterThan(20); // the networks do exercise the rules
   });
 });
