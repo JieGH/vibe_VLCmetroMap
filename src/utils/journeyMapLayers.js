@@ -8,6 +8,7 @@ import { Badges } from '../components/journey/journeyParts';
 import { EntrySign, ExitSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
+import { placeLabels, labelPriorities } from './labelPlacement';
 
 export const JOURNEY_SOURCE = 'journey-overlay-src';
 const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring'];
@@ -17,6 +18,8 @@ const NETWORK_LAYERS = ['metro-casing', 'metro-fill', 'bus-routes-casing', 'bus-
 export const ACTIVE_CLASS = 'journey-overlay-on';
 /** A name pill sits this far above its stop, clear of the ring dot and the line. */
 export const LABEL_OFFSET_PX = 20;
+/** The search bar's bottom edge: labels are kept below it. */
+const SEARCH_BAR_PX = 72;
 export const FIT_PAD = { top: 96, side: 92, bottom: 68 };
 
 const empty = { type: 'FeatureCollection', features: [] };
@@ -69,9 +72,35 @@ export const createJourneyLabelMarker = (map, label) => {
   const name = label.name != null ? `<span class="journey-label-name">${escapeHtml(label.name)}</span>` : '';
   const badges = label.lines ? html(createElement(Badges, { leg: { mode: label.mode, lines: label.lines } })) : '';
   el.innerHTML = `${signs}${mark}<span class="journey-label-body">${name}${badges}</span>`;
-  return new Marker(label.below
-    ? { element: el, anchor: 'top', offset: [0, LABEL_OFFSET_PX] }
-    : { element: el, anchor: 'bottom', offset: [0, -LABEL_OFFSET_PX] }).setLngLat(label.coord).addTo(map);
+  // Centre anchor: placeJourneyLabels moves it (above, below, right or left of the stop) from its measured size.
+  return new Marker({ element: el, anchor: 'center', offset: [0, -LABEL_OFFSET_PX] }).setLngLat(label.coord).addTo(map);
+};
+
+/** The part of the map the user sees: below the search bar, above the sheet (left of it in landscape). */
+const visibleArea = (map, sheetSize) => {
+  const c = map.getContainer();
+  const width = c.clientWidth;
+  const height = c.clientHeight;
+  const side = document.querySelector('aside[data-landscape="true"]');
+  const pad = journeyPadding({ landscape: Boolean(side), width, height, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, height) });
+  return { left: 0, top: SEARCH_BAR_PX, right: width - (side ? pad.right - FIT_PAD.side : 0), bottom: height - (pad.bottom - FIT_PAD.bottom) };
+};
+
+/**
+ * Places the label markers so they do not cover each other, and hides one that fits nowhere. Screen position only:
+ * call on creation, zoomend and moveend. `labels` and `markers` are parallel.
+ */
+export const placeJourneyLabels = (map, markers, labels, { step = null, sheetSize = 'medium' } = {}) => {
+  const priority = labelPriorities(labels, step);
+  const items = markers.map((m, k) => {
+    const { x, y } = map.project(labels[k].coord);
+    const el = m.getElement();
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight, priority: priority[k], below: labels[k].below };
+  });
+  placeLabels(items, visibleArea(map, sheetSize)).forEach(({ offset, hidden }, k) => {
+    markers[k].setOffset(offset);
+    markers[k].getElement().style.visibility = hidden ? 'hidden' : '';
+  });
 };
 
 /**

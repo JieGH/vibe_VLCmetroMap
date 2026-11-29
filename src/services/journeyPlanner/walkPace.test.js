@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { measuredPace, walkTo, DETOUR } from './walkPace';
+import { measuredPace, walkTo, walkMinutesShown, DETOUR } from './walkPace';
 import { getDistance } from '../../utils/geoUtils';
 
 const START = [-0.3437, 39.4676];
@@ -42,5 +42,19 @@ describe('walkTo', () => {
     expect(w.metres).toBe(Math.round(straight * DETOUR));
     expect(w.minutes).toBe(Math.ceil(w.metres / 1.25 / 60) + 2);
     expect(walkTo(START, to, 2, 0).minutes).toBeLessThan(walkTo(START, to, 0.8, 0).minutes);
+  });
+});
+
+describe('walkMinutesShown', () => {
+  it('rounds the exact estimate and adds one: 4.1 -> 5, 4.5 -> 6, 4.9 -> 6', () => {
+    expect([4.1, 4.5, 4.9].map((exactMin) => walkMinutesShown({ exactMin, minutes: 99 }))).toEqual([5, 6, 6]);
+  });
+  it('falls back to the planning minutes, without the extra minute', () => {
+    expect(walkMinutesShown({ minutes: 7 })).toBe(7);
+  });
+  it('walkTo carries the unrounded minutes next to the rounded ones', () => {
+    const w = walkTo(START, [START[0], START[1] + 300 / M_PER_DEG_LAT], 1.25, 2);
+    expect(w.exactMin).toBeCloseTo(w.metres / 1.25 / 60 + 2, 6);
+    expect(w.minutes).toBe(Math.ceil(w.metres / 1.25 / 60) + 2);
   });
 });

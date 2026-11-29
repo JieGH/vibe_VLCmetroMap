@@ -7,8 +7,8 @@ import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '.
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
-import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, DepartureLine } from './journeyParts';
+import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
@@ -37,7 +37,7 @@ const Chain = ({ legs }) => (
     {legs.map((leg, i) => (
       <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         {i > 0 && <ChevronRight size={11} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />}
-        {leg.type === 'walk' ? <WalkChip minutes={leg.minutes} /> : <Badges leg={leg} />}
+        {leg.type === 'walk' ? <WalkChip minutes={walkMinutesShown(leg)} /> : <Badges leg={leg} />}
       </span>
     ))}
     {legs.every((leg) => leg.type === 'walk') && <Exercise />}
@@ -77,21 +77,13 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
   // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
   const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
   const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
-  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {shown.map((d) => {
         const state = stateOf(d);
         const selected = d.atMin === leg.departMin;
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
-        const content = (
-          <>
-            <Badge line={d.line ?? leg.lines[0]} />
-            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
-            <span style={quiet}>{formatClock(d.atMin)}</span>
-            <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
-          </>
-        );
+        const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
         const key = `${d.atMin}-${d.line ?? ''}`;
         return onChoose && state !== 'missed' ? (
           <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
@@ -127,7 +119,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
                 <div style={rowStyle}>
                   <WalkTile />
                   <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.minutes} {t('common.min')}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.metres} m · {t('journey.walkMin', { n: walkMinutesShown(leg) })}</span>
                 </div>
                 <WalkSubRows leg={leg} />
               </>
@@ -135,7 +127,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
               <>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1, minWidth: 0 }}>{leg.lines.join(', ')} – {leg.headsign}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{leg.headsign}</span>
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />

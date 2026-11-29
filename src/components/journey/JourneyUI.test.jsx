@@ -284,3 +284,64 @@ describe('header mode marks', () => {
     expect(screen.getByTestId('leg-badges').style.gridTemplateColumns).toBe('repeat(3, 1fr)');
   });
 });
+
+describe('walk minutes and the Board card', () => {
+  const [metroJ] = SAMPLE_JOURNEY_PLAN.journeys;
+  const withPlan = (journeys) => vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, journeys }, loading: false, error: null });
+  const open = () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+  };
+  const rideOnly = { ...metroJ, legs: [metroJ.legs[1]] };
+
+  it('walk rows read "m · min walk" with whole minutes, in the detail and On trip', () => {
+    withPlan([metroJ]);
+    open();
+    const walk = screen.getAllByTestId('journey-step')[0];
+    expect(walk.textContent).toMatch(/\d+ m · \d+ min walk/);
+    expect(walk.textContent).not.toMatch(/\d\.\d/);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const card = screen.getAllByTestId('trip-step')[0];
+    expect(card.textContent).toMatch(/\d+ m · \d+ min walk/);
+    expect(card.textContent).not.toMatch(/\d\.\d/);
+  });
+
+  it('Board card: one badge for the planned line, its headsign, the stop only on a first ride, and the next departure', () => {
+    withPlan([rideOnly]);
+    open();
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    const card = screen.getAllByTestId('trip-step')[0];
+    expect(within(card).getByTestId('entry-sign')).toBeTruthy();
+    expect(within(card).queryByTestId('leg-badges')).toBeNull();
+    expect(card.textContent).not.toContain('towards');
+    expect(within(card).getByTestId('board-stop').textContent).toContain('Ayora');
+    const next = within(card).getByTestId('next-departure');
+    expect(next.textContent).toMatch(/^ · \d+min$/); // same chip, no clock time and no badge
+  });
+
+  it('the second countdown skips a departure of another line', () => {
+    const [a] = rideOnly.legs[0].departures;
+    const leg = { ...rideOnly.legs[0], departMin: a.atMin, departures: [a, { ...a, line: 'X', atMin: a.atMin + 5 }] };
+    withPlan([{ ...rideOnly, legs: [leg, ...rideOnly.legs.slice(1)] }]);
+    open();
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(screen.queryByTestId('next-departure')).toBeNull();
+  });
+
+  it('no next-departure row without a later departure, and no stop row after a walk', () => {
+    const ride = { ...metroJ.legs[1], departures: [metroJ.legs[1].departures[3]], departMin: metroJ.legs[1].departures[3].atMin };
+    withPlan([{ ...metroJ, legs: [metroJ.legs[0], ride] }]);
+    open();
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(screen.queryByTestId('next-departure')).toBeNull();
+    expect(screen.queryByTestId('board-stop')).toBeNull();
+  });
+
+  it('the detail ride card shows the headsign without the line numbers', () => {
+    withPlan([rideOnly]);
+    open();
+    const ride = screen.getAllByTestId('journey-step')[0];
+    expect(ride.textContent).toContain('Aeroport');
+    expect(ride.textContent).not.toContain('5, 7');
+  });
+});

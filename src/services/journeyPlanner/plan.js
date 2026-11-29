@@ -35,7 +35,7 @@ const lowerBound = (arr, x) => {
 const walkOf = (straight, toStop, pace) => {
   const metres = Math.round(straight * DETOUR);
   const platformMin = toStop?.mode === 'metro' ? PLATFORM_MIN : 0;
-  return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin };
+  return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
 const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates });
@@ -162,7 +162,7 @@ const rideLeg = (net, day, label) => {
   };
 };
 
-const walkLeg = (from, to, w) => ({ type: 'walk', from, to, metres: w.metres, minutes: w.minutes, platformMin: w.platformMin });
+const walkLeg = (from, to, w) => ({ type: 'walk', from, to, metres: w.metres, minutes: w.minutes, exactMin: w.exactMin, platformMin: w.platformMin });
 
 const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, pace) => {
   const chain = [];

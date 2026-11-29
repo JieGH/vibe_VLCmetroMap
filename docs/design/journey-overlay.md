@@ -39,10 +39,17 @@ Run it: `npm run dev`, then `http://localhost:5173/?sim=metro-happy&speed=1&over
 - **EMT boarding: entry sign + `EmtMark` + every line of the leg** (same `Badges` as the list row; 3+ lines stack), no stop name, because the line matters more and stop names blur together. **EMT alighting: exit sign + mark + the full stop name** (2-row clamp, never shortened).
 - Every alighting has a label, including before a Transfer and before a final walk.
 - **Transfer at the same place** (same kind and id, with or without a short walk between): one label with exit + entry signs. Metro: mark + name. EMT: the stop name, then the next lines' badges.
-- **Transfer at different places closer than 150 m:** the exit label sits above its stop, the entry label below its own stop (`below: true`, anchor `top`). Farther apart: both above.
+- **Transfer at different places closer than 150 m:** the exit label sits above its stop, the entry label prefers below its own stop (`below: true`). Farther apart: both prefer above. The placement below can override either.
 - **Last alighting is the Destination** (same kind and id, or within 5 m): one `dest` label with the exit sign and the Destination border. A distinct last alighting within 150 m of the Destination is drawn below its stop.
-- Name pills wrap to at most 2 rows at 160 px and sit 20 px above the stop, clear of the ring dot and the line.
+- Name pills wrap to at most 2 rows at 160 px.
+- **Placement (collisions).** Every label marker is anchored at its centre. `placeJourneyLabels` (pure core: `src/utils/labelPlacement.js`) places them greedily in priority order, trying above, below, right, left (the pill edge 20 px from the stop; `below: true` tries below first). It takes the first side that is free of already placed pills and fully inside the visible area (below the search bar, above the sheet, left of it in landscape); else the first free side; else it hides the pill (`visibility: hidden`). It runs on creation, `zoomend` and `moveend`, so a later zoom-in shows a hidden pill again. It reads screen positions only: no camera move, no rebuild on a live fix.
+- **Priority:** labels of the current trip step's leg first (a walk step: the entry of the next ride), then the Destination, the first boarding, then the rest in journey order. Labels carry `legIndexes`, so a step change (which rebuilds the overlay) re-runs the placement.
 - The blue User Location dot stays on top. **The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay must draw the live fix itself** (from the live fix channel), unless MapView already shows its own dot. Without this, the user's position vanished during the journey.
+
+### Walk minutes and live updates
+- `leg.minutes` stays the rounded planning and catch time. Every walk leg also has `exactMin` (unrounded). The UI shows `walkMinutesShown(leg)` = `Math.round(exactMin) + 1` for walk minutes only (4.1 -> 5, 4.5 -> 6, 4.9 -> 6). Every other displayed minute is a whole number.
+- While navigating, an unmoved fix is republished every 10 s with the same coordinates reference (a heartbeat). It does not touch the movement time, the anchor or the pace history, so standing still does not count as walking, while a real GPS outage still ages the fix.
+- The live clock ticks every 10 s. Arrival requests stay on the 20 s cadence.
 
 ### Camera and sheet (#179)
 - Journey detail: fitBounds the whole Journey above the sheet. On trip: frame the current step.

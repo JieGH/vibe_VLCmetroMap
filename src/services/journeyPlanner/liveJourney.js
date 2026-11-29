@@ -55,7 +55,10 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       if (i === 0 && origin) {
         w = { ...leg, ...walkTo(origin.coordinates, leg.to.coordinates, paceMps, leg.platformMin) };
         // The fix is old: the user kept walking since, so that part of the walk is already done.
-        if (originAgeMin > 0) w = { ...w, minutes: (leg.platformMin ?? 0) + Math.max(0, w.minutes - (leg.platformMin ?? 0) - originAgeMin) };
+        if (originAgeMin > 0) {
+          const plat = leg.platformMin ?? 0;
+          w = { ...w, minutes: plat + Math.max(0, w.minutes - plat - originAgeMin), exactMin: plat + Math.max(0, w.exactMin - plat - originAgeMin) };
+        }
       }
       clock += w.minutes;
       return w;

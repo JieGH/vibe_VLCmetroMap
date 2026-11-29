@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { liveJourney, mergeDepartures, arrivalsKey, byArrival } from './liveJourney';
 import { leaveWithin, isLive, firstRide } from './journeyShape';
 import { SAMPLE_JOURNEY_PLAN } from './sampleJourneyPlan';
-import { walkTo, measuredPace } from './walkPace';
+import { walkTo, measuredPace, walkMinutesShown } from './walkPace';
 
 const AT = SAMPLE_JOURNEY_PLAN.plannedAtMin; // 18:00
 const metro = SAMPLE_JOURNEY_PLAN.journeys[0]; // walk 5 min (3 + 2 platform), departs AT+11, arrives AT+18
@@ -216,6 +216,16 @@ describe('liveJourney: missed note and GPS age', () => {
     expect(aged.minutes).toBe(fresh.minutes - 3);
     const over = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 99 }).legs[0];
     expect(over.minutes).toBe(fresh.platformMin);
+    expect(over.exactMin).toBe(fresh.platformMin);
+  });
+  it('a fractional originAgeMin gives whole walk minutes on screen, and leg.minutes keeps planning', () => {
+    const far = at(-600);
+    const fresh = liveJourney(metro, { nowMin: AT, origin: { coordinates: far } }).legs[0];
+    const aged = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 2.7183 }).legs[0];
+    expect(aged.exactMin).toBeCloseTo(fresh.exactMin - 2.7183, 6);
+    expect(aged.minutes).toBeCloseTo(fresh.minutes - 2.7183, 6); // the catch time still counts
+    expect(Number.isInteger(walkMinutesShown(aged))).toBe(true);
+    expect(walkMinutesShown(fresh)).toBe(Math.round(fresh.exactMin) + 1);
   });
 });
 

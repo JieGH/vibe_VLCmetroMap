@@ -14,8 +14,11 @@ const STEP_MAX_MPS = 3;
 /** Remaining walk from a point to a place: metres, minutes (rounded up) and the platform time added for Metro. */
 export const walkTo = (from, to, paceMps = WALKING_SPEED_MPS, platformMin = 0) => {
   const metres = Math.round(getDistance(from, to) * DETOUR);
-  return { metres, minutes: Math.ceil(metres / paceMps / 60) + platformMin, platformMin };
+  return { metres, minutes: Math.ceil(metres / paceMps / 60) + platformMin, exactMin: metres / paceMps / 60 + platformMin, platformMin };
 };
+
+/** Walk minutes the UI shows: the exact estimate rounded, plus one. Without `exactMin` the planning minutes as they are. */
+export const walkMinutesShown = (leg) => (leg.exactMin != null ? Math.round(leg.exactMin) + 1 : leg.minutes);
 
 /**
  * The user's own pace from consecutive fixes: distance over time across the latest steady run of walking.

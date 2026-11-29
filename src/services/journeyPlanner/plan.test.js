@@ -119,3 +119,13 @@ describe('boarding the same trip further along (no backtracking)', () => {
     expect(rides[1].from.name).toBe('Qnear B'); // boards the same bus at Q
   });
 });
+
+describe('walk exactMin', () => {
+  it('every walk leg carries the unrounded minutes; leg.minutes stays the rounded catch time', () => {
+    const j = plan(net, nearBusX, nearC, at(8, 55)).journeys[0];
+    j.legs.filter((l) => l.type === 'walk').forEach((l) => {
+      expect(l.exactMin).toBeCloseTo(l.metres / 1.25 / 60 + l.platformMin, 6);
+      expect(l.minutes).toBe(Math.ceil(l.metres / 1.25 / 60) + l.platformMin);
+    });
+  });
+});

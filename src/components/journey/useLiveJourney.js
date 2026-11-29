@@ -6,7 +6,7 @@ import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
 
-const TICK_MS = 30000;
+const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
 // The EMT cache lifetime; Metro answers from the Arrival Memory (60 s) on its own. The services decide whether a
 // call is a network request; this only paces how often the open journey UI asks.
@@ -62,8 +62,11 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     setPace(measuredPace([])); // pace belongs to one opened Journey
     const take = (fix) => {
       if (!fix?.coordinates) return;
-      fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
-      setPace(measuredPace(fixes.current));
+      // A heartbeat (same coordinates reference) refreshes the fix age only: it would break the steady run of the pace.
+      if (fix.coordinates !== fixes.current.at(-1)?.coordinates) {
+        fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
+        setPace(measuredPace(fixes.current));
+      }
       setPosition(fix.coordinates);
       setFixAtMs(fix.updatedAt ?? Date.now());
       setWall(Date.now());

@@ -36,6 +36,8 @@ export const ANCHOR_RECOMPUTE_M = 45;
 export const NAV_INTERVAL_MS = 2000;
 export const NAV_MIN_MOVE_M = 5;
 export const NAV_RETRY_MS = 5000;
+// Navigating and standing still: the unmoved fix is republished this often (same coordinates) so the age of the position stays small.
+export const HEARTBEAT_MS = 10000;
 
 export const MOVING_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 };
 export const STATIONARY_WATCH_OPTIONS = { enableHighAccuracy: false, timeout: 30000, maximumAge: STATIONARY_INTERVAL_MS };
@@ -102,6 +104,7 @@ export const createLiveTracker = ({
   let lastFix = null; // last reported fix
   let anchor = null; // where dependants were last computed
   let lastMoveAt = 0;
+  let lastPublishAt = 0; // last onFix, real or heartbeat
   let generation = 0; // invalidates in-flight async work on stop/pause
   let foreground = !doc || !doc.hidden;
 
@@ -155,7 +158,15 @@ export const createLiveTracker = ({
   const report = (fix, { force = false } = {}) => {
     const at = now();
     const moved = !lastFix || getDistance(lastFix.coordinates, fix.coordinates) >= moveGate(fix.accuracy, navigating ? NAV_MIN_MOVE_M : MIN_MOVE_M);
-    if (!moved && !force) return;
+    if (!moved && !force) {
+      // Same coordinates reference: consumers see the user is still here, not that the fix went stale.
+      if (navigating && at - lastPublishAt >= HEARTBEAT_MS) {
+        lastPublishAt = at;
+        onFix({ coordinates: lastFix.coordinates, accuracy: lastFix.accuracy, updatedAt: at });
+      }
+      return;
+    }
+    lastPublishAt = at;
     lastFix = { coordinates: fix.coordinates, accuracy: fix.accuracy };
     lastMoveAt = at;
     clearRetry(); // a fix arrived: the watch is alive
@@ -270,6 +281,7 @@ export const createLiveTracker = ({
       generation += 1;
       mode = 'moving';
       lastMoveAt = now();
+      lastPublishAt = lastMoveAt;
       setState('tracking');
       beginWatch();
       schedule();
@@ -298,6 +310,7 @@ export const createLiveTracker = ({
       if (state !== 'tracking') return; // paused or stopped: the flag applies when tracking begins
       mode = 'moving';
       lastMoveAt = now(); // leaving a trip gives a full stationary and idle period
+      lastPublishAt = lastMoveAt;
       beginWatch();
       schedule();
     },

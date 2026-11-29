@@ -150,7 +150,7 @@ export default {
     arrived: 'Has arribat',
     arrivedAt: 'Vas arribar a {{name}}, {{time}}',
     board: 'Puja a',
-    boardTowardsAt: 'direcció {{headsign}} a {{stop}}',
+    walkMin: '{{n}} min a peu',
     missed: 'Vas perdre el de les {{time}}, agafant la següent eixida assolible.',
     rideStops: 'Viatja {{n}} parades fins a {{stop}}',
     getOffHere: 'Baixa ací',

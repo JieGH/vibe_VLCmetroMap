@@ -61,8 +61,8 @@ describe('dots', () => {
 describe('labels', () => {
   it('Metro board carries the station name, Destination its name', () => {
     const { labels } = build(metroJ);
-    expect(labels[0]).toEqual({ coord: metroJ.legs[1].from.coordinates, role: 'board', mode: 'metro', name: 'Ayora', signs: ['entry'] });
-    expect(labels[1]).toEqual({ coord: metroJ.legs[1].to.coordinates, role: 'dest', mode: 'metro', name: 'Colón', signs: ['exit'] });
+    expect(labels[0]).toEqual({ coord: metroJ.legs[1].from.coordinates, role: 'board', mode: 'metro', name: 'Ayora', legIndexes: [1], signs: ['entry'] });
+    expect(labels[1]).toEqual({ coord: metroJ.legs[1].to.coordinates, role: 'dest', mode: 'metro', name: 'Colón', legIndexes: [1], signs: ['exit'] });
   });
   it('EMT board carries every line and no name', () => {
     const leg = { ...busJ.legs[1], lines: ['32', '40', '41'] };
@@ -85,7 +85,8 @@ describe('labels', () => {
     [[a, b], [a, walk, b]].forEach((legs) => {
       const labels = build({ legs }).labels;
       expect(labels.map((l) => l.role)).toEqual(['board', 'transfer', 'dest']);
-      expect(labels[1]).toEqual({ coord: a.to.coordinates, role: 'transfer', mode: 'metro', name: 'Colón', signs: ['exit', 'entry'] });
+      expect(labels[1]).toEqual({ coord: a.to.coordinates, role: 'transfer', mode: 'metro', name: 'Colón', legIndexes: [0, legs.length - 1], signs: ['exit', 'entry'] });
+      expect(labels[0].legIndexes).toEqual([0]);
     });
   });
   it('same bus stop transfer carries the stop name and the next lines', () => {

@@ -2,12 +2,12 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
-import { fitJourneyFrame } from '../../utils/journeyMapLayers';
+import { fitJourneyFrame, placeJourneyLabels } from '../../utils/journeyMapLayers';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../utils/journeyMapLayers', () => ({
-  setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })),
+  setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })), placeJourneyLabels: vi.fn(),
   JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
@@ -62,6 +62,20 @@ describe('On trip follow', () => {
     rerender({ o: at([3, 3]), tick: 1 });
     expect(fitJourneyFrame.mock.calls.length).toBe(fits + 1);
     expect(buildJourneyOverlay.mock.lastCall[0].position).toEqual([3, 3]);
+  });
+
+  it('places the labels on creation and on zoomend and moveend, with the step, and stops on cleanup', () => {
+    const map = makeMap();
+    buildJourneyOverlay.mockReturnValueOnce({ frame: [[0, 0]], labels: [{ coord: [1, 1], role: 'board' }] });
+    placeJourneyLabels.mockClear();
+    const { unmount } = renderHook(() => useJourneyMapOverlay({ current: map }, trip(1)));
+    expect(placeJourneyLabels).toHaveBeenCalledTimes(1);
+    expect(placeJourneyLabels.mock.lastCall[3]).toMatchObject({ step: { legIndex: 1, kind: 'walk' } });
+    act(() => { map.handlers.zoomend.forEach((f) => f({})); map.handlers.moveend.forEach((f) => f({})); });
+    expect(placeJourneyLabels.mock.calls.length).toBeGreaterThanOrEqual(3);
+    unmount();
+    expect(map.handlers.zoomend).toEqual([]);
+    expect(map.handlers.moveend.filter((f) => f.name === 'place')).toEqual([]);
   });
 
   it('programmatic camera moves do not pause', () => {

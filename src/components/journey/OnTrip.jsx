@@ -5,10 +5,11 @@ import { CheckCircle2, ChevronLeft, Navigation, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
-import { walkTo } from '../../services/journeyPlanner/walkPace';
+import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
-import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import { Live, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Countdown } from './journeyParts';
+import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
 import { lineColor } from '../../utils/lineColor';
@@ -118,7 +119,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
                   <div style={rowStyle}>
                     <WalkTile />
                     <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                    {status !== 'done' && <><span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m</span><Mins value={rest.minutes} live={status === 'current'} /></>}
+                    {status !== 'done' && <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m · {t('journey.walkMin', { n: walkMinutesShown(rest) })}</span>}
                   </div>
                   <WalkSubRows leg={leg} />
                   {tail}
@@ -128,19 +129,22 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
           }
           if (step.kind === 'board') {
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
+            const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+            // Same Line and headsign: the second time has no badge of its own.
+            const following = leg.departures.find((d) => d.atMin > departure.atMin && d.line === departure.line && d.headsign === departure.headsign);
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
                   <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><EntrySign size={14} />{t('journey.board')}</span>
-                      <Badges leg={leg} />
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
+                      <Badge line={departure.line ?? leg.lines[0]} />
+                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
-                    {status !== 'done' && <Countdown departure={departure} state="next" first nowMin={nowMin} theme={theme} />}
+                    {status !== 'done' && <Countdown departure={departure} also={following} state="next" first nowMin={nowMin} theme={theme} />}
                   </div>
-                  <div style={{ fontSize: '.84rem', fontWeight: 600, lineHeight: 1.35 }}>
-                    <PlaceText i18nKey="journey.boardTowardsAt" vars={{ headsign: departure.headsign ?? leg.headsign }} param="stop" place={leg.from} />
-                  </div>
+                  {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
+                  {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
                   {tail}
                 </StepCard>

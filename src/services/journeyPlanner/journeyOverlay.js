@@ -40,29 +40,32 @@ const DEST_MERGE_M = 5;
 const samePlace = (a, b) => a.id != null && a.kind === b.kind && String(a.id) === String(b.id);
 const dist = (a, b) => getDistance(a.coordinates, b.coordinates);
 // Metro: station name. EMT boarding: every line, no name (names blur together). EMT alighting: the full stop name.
-const rideLabel = (leg, place, role, signs, { lines = false, name = true } = {}) => ({
-  coord: place.coordinates, role, mode: leg.mode, ...(name ? { name: place.name } : {}), ...(lines ? { lines: leg.lines } : {}), signs,
+// `legIndexes`: the Ride Legs the label concerns, so the placement can favour the current step's labels.
+const rideLabel = (i, leg, place, role, signs, { lines = false, name = true } = {}) => ({
+  coord: place.coordinates, role, mode: leg.mode, legIndexes: [i], ...(name ? { name: place.name } : {}), ...(lines ? { lines: leg.lines } : {}), signs,
 });
 
 /** The labels one Ride Leg owns: its boarding (unless the previous alighting merged it) and its alighting. */
 const rideLabels = (legs, i, first) => {
   const leg = legs[i];
   const prev = legs.slice(0, i).findLast((l) => l.type === 'ride');
-  const next = legs.slice(i + 1).find((l) => l.type === 'ride');
+  const nextIdx = legs.findIndex((l, k) => k > i && l.type === 'ride');
+  const next = legs[nextIdx];
   const out = [];
   const bus = leg.mode === 'bus';
   if (!prev || !samePlace(prev.to, leg.from)) {
     const below = prev && dist(prev.to, leg.from) < BELOW_M;
-    out.push({ ...rideLabel(leg, leg.from, first ? 'board' : 'transfer', ['entry'], { lines: bus, name: !bus }), ...(below ? { below: true } : {}) });
+    out.push({ ...rideLabel(i, leg, leg.from, first ? 'board' : 'transfer', ['entry'], { lines: bus, name: !bus }), ...(below ? { below: true } : {}) });
   }
   const dest = legs[legs.length - 1].to;
   if (next) {
     if (samePlace(leg.to, next.from)) {
-      out.push({ ...rideLabel(leg, leg.to, 'transfer', ['exit', 'entry']), ...(bus ? { lines: next.lines } : {}) });
-    } else out.push(rideLabel(leg, leg.to, 'alight', ['exit']));
+      const merged = rideLabel(i, leg, leg.to, 'transfer', ['exit', 'entry']);
+      out.push({ ...merged, legIndexes: [i, nextIdx], ...(bus ? { lines: next.lines } : {}) });
+    } else out.push(rideLabel(i, leg, leg.to, 'alight', ['exit']));
   } else if (samePlace(leg.to, dest) || dist(leg.to, dest) <= DEST_MERGE_M) {
-    out.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name, signs: ['exit'] });
-  } else out.push({ ...rideLabel(leg, leg.to, 'alight', ['exit']), ...(dist(leg.to, dest) < BELOW_M ? { below: true } : {}) });
+    out.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), legIndexes: [i], name: dest.name, signs: ['exit'] });
+  } else out.push({ ...rideLabel(i, leg, leg.to, 'alight', ['exit']), ...(dist(leg.to, dest) < BELOW_M ? { below: true } : {}) });
   return out;
 };
 

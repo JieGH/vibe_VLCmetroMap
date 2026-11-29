@@ -13,6 +13,7 @@ import {
   NAV_INTERVAL_MS,
   NAV_RETRY_MS,
   NAV_WATCH_OPTIONS,
+  HEARTBEAT_MS,
 } from './liveTracking';
 
 const ORIGIN = [-0.3763, 39.4699];
@@ -297,6 +298,48 @@ describe('liveTracking while navigating', () => {
     await h.advance(NAV_INTERVAL_MS);
     h.emit(north(16), 40); // gate 20 m for a +-40 m fix
     expect(h.events.fixes).toHaveLength(1);
+  });
+
+  it('heartbeat: an unmoved fix is republished every 10 s with the same coordinates reference', async () => {
+    const h = await nav();
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(2)); // jitter, inside the 5 m gate, inside 10 s
+    expect(h.events.fixes).toHaveLength(0);
+    await h.advance(HEARTBEAT_MS);
+    h.emit(north(2));
+    expect(h.events.fixes).toHaveLength(1);
+    expect(h.events.fixes[0].coordinates).toBe(ORIGIN); // the seed array itself
+    await h.advance(HEARTBEAT_MS / 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(1);
+    await h.advance(HEARTBEAT_MS / 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(2);
+    expect(h.events.fixes[1].coordinates).toBe(ORIGIN);
+    expect(h.events.fixes[1].updatedAt).toBeGreaterThan(h.events.fixes[0].updatedAt);
+  });
+
+  it('a heartbeat changes no anchor, mode or movement time; a real move still reports and anchors', async () => {
+    const h = await nav();
+    for (let i = 0; i < 6; i += 1) { await h.advance(HEARTBEAT_MS); h.emit(north(1)); }
+    expect(h.events.fixes).toHaveLength(6);
+    expect(h.events.anchors).toHaveLength(0);
+    expect(h.tracker.mode).toBe('moving');
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(60));
+    expect(h.events.fixes.at(-1).coordinates).not.toBe(ORIGIN);
+    expect(h.events.anchors).toHaveLength(1);
+  });
+
+  it('no heartbeat when not navigating', async () => {
+    const h = harness();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    await h.advance(MOVING_INTERVAL_MS);
+    h.emit(north(1));
+    await h.advance(HEARTBEAT_MS * 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(0);
   });
 
   it('never slows down or rests, even after 15 minutes without movement', async () => {

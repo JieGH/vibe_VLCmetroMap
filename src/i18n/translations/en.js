@@ -154,7 +154,7 @@ export default {
     arrived: 'Arrived',
     arrivedAt: 'Arrived at {{name}}, {{time}}',
     board: 'Board',
-    boardTowardsAt: 'towards {{headsign}} at {{stop}}',
+    walkMin: '{{n}} min walk',
     missed: 'Missed the {{time}}, taking the next catchable departure.',
     rideStops: 'Ride {{n}} stops to {{stop}}',
     getOffHere: 'Get off here',

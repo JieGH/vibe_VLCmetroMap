@@ -4,7 +4,7 @@ import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../../utils/journeyFollow';
 import { useJourneyRoutes } from './useJourneyRoutes';
 import {
-  frameInView, setJourneyData, setNetworkHidden, createJourneyLabelMarker, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
+  frameInView, setJourneyData, setNetworkHidden, createJourneyLabelMarker, placeJourneyLabels, syncLiveFix, fitJourneyFrame, removeJourneyOverlay,
 } from '../../utils/journeyMapLayers';
 
 /**
@@ -21,6 +21,7 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   const position = overlay?.position ?? null;
   const legIndex = overlay?.step?.legIndex;
   const kind = overlay?.step?.kind;
+  const sheetSize = overlay?.sheetSize ?? 'medium';
   const routes = useJourneyRoutes(journey, position);
 
   // Position only shapes the frame, so a live fix must not rebuild this. The frame is rebuilt at fit time, below.
@@ -51,8 +52,13 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
     draw();
     map.on('style.load', draw); // a theme flip replaces the style and its layers
     const markers = built.labels.map((l) => createJourneyLabelMarker(map, l));
-    return () => { map.off('style.load', draw); markers.forEach((m) => m.remove()); };
-  }, [mapRef, built]);
+    // Screen position and collisions only: no camera move, no rebuild on a live fix.
+    const place = () => placeJourneyLabels(map, markers, built.labels, { step: legIndex === undefined ? null : { legIndex, kind }, sheetSize });
+    place();
+    map.on('zoomend', place);
+    map.on('moveend', place);
+    return () => { map.off('style.load', draw); map.off('zoomend', place); map.off('moveend', place); markers.forEach((m) => m.remove()); };
+  }, [mapRef, built, sheetSize]); // eslint-disable-line react-hooks/exhaustive-deps -- legIndex and kind rebuild `built`
 
   const active = Boolean(journey);
   const fix = useRef(null);
@@ -62,7 +68,6 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   }, [mapRef, active, position]);
 
   const follow = useMemo(createJourneyFollow, []);
-  const sheetSize = overlay?.sheetSize ?? 'medium';
   const seen = useRef({});
   useEffect(() => {
     const map = mapRef.current;

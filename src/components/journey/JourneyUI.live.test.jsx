@@ -194,3 +194,39 @@ describe('the held departure and the pace end with the trip / the opened Journey
     expect(result.current.paceMps).toBe(1.25);
   });
 });
+
+describe('standing still (heartbeats)', () => {
+  const far = journey('far', first('metro', '70', 'Colón', 5));
+  const farPlan = { ...PLAN, journeys: [far] };
+  const setup = () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const channel = createLiveFixChannel();
+    const hook = renderHook(() => useLiveJourney({ plan: farPlan, plannedAtWallMs: Date.now(), origin: ORIGIN, fixChannel: channel, selectedId: 'far', tripId: null }));
+    return { channel, hook };
+  };
+  const walkOf = (hook) => hook.result.current.journeys[0].legs[0];
+
+  it('3 minutes still with heartbeats keep the walk minutes; without them the age eats the walk', () => {
+    const { channel, hook } = setup();
+    const coords = [-0.3437, 39.4676];
+    act(() => channel.publish({ coordinates: coords, accuracy: 8, updatedAt: Date.now() }));
+    const start = walkOf(hook).exactMin;
+    for (let s = 0; s < 180; s += 10) {
+      act(() => { vi.advanceTimersByTime(10000); channel.publish({ coordinates: coords, accuracy: 8, updatedAt: Date.now() }); });
+    }
+    expect(walkOf(hook).exactMin).toBeCloseTo(start, 6);
+    act(() => { vi.advanceTimersByTime(180000); }); // the fix goes silent: a real outage still ages
+    expect(walkOf(hook).exactMin).toBeLessThan(start - 2.9);
+  });
+
+  it('heartbeats do not break the steady run that gives the pace', () => {
+    const { channel, hook } = setup();
+    let last;
+    act(() => {
+      for (let s = 0; s <= 40; s += 4) { last = [-0.3437, 39.4676 + (1.6 * s) / 111195]; channel.publish({ coordinates: last, updatedAt: Date.now() + s * 1000 }); }
+    });
+    expect(hook.result.current.paceMps).toBeCloseTo(1.6, 1);
+    act(() => { for (let s = 1; s <= 6; s += 1) channel.publish({ coordinates: last, accuracy: 8, updatedAt: Date.now() + 40000 + s * 10000 }); });
+    expect(hook.result.current.paceMps).toBeCloseTo(1.6, 1);
+  });
+});

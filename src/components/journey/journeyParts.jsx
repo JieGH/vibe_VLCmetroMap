@@ -8,6 +8,7 @@ import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
+import { formatClock } from '../../services/journeyPlanner/journeyShape';
 
 export const Live = ({ on }) => on && <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
 
@@ -82,11 +83,28 @@ export const Mins = ({ value, live }) => {
   );
 };
 
+// One departure as a row body: line badge, headsign (one line), clock time, countdown.
+export function DepartureLine({ leg, d, nowMin, theme, state }) {
+  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+  return (
+    <>
+      <Badge line={d.line ?? leg.lines[0]} />
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
+      <span style={quiet}>{formatClock(d.atMin)}</span>
+      <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+    </>
+  );
+}
+
 // The existing departure look: heat colour, number, unit; Radio marks a live value.
-export function Countdown({ departure, state, first, nowMin, theme }) {
+// `also`: a following departure in the same chip ("in 12 · 32 min"); the first unit shows only when the two differ.
+export function Countdown({ departure, also, state, first, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
   const unit = countdownUnit(seconds);
+  const alsoSeconds = also ? Math.max(0, (also.atMin - nowMin) * 60) : null;
+  const alsoUnit = also && countdownUnit(alsoSeconds);
+  const unitText = (u) => u && <span style={timeUnitStyle({ compact: false, unit: u, baseFontSize: '0.68rem' })}>{t(`common.${u}`)}</span>;
   return (
     <span
       data-state={state}
@@ -98,7 +116,8 @@ export function Countdown({ departure, state, first, nowMin, theme }) {
       <Live on={departure.live} />
       <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
         {first && unit ? `${t('journey.inPrefix')} ` : ''}{countdownLabel(seconds, t('common.due'))}
-        {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
+        {unit !== alsoUnit && unitText(unit)}
+        {also && <span data-testid="next-departure" style={{ color: countdownHeat(alsoSeconds, theme) }}> · {countdownLabel(alsoSeconds, t('common.due'))}{unitText(alsoUnit)}</span>}
       </span>
     </span>
   );

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   JOURNEY_SOURCE, ACTIVE_CLASS, LABEL_OFFSET_PX, ensureJourneyLayers, setJourneyData, setNetworkHidden,
-  createJourneyLabelMarker, syncLiveFix, journeyPadding, frameInView, fitJourneyFrame, removeJourneyOverlay,
+  createJourneyLabelMarker, placeJourneyLabels, syncLiveFix, journeyPadding, frameInView, fitJourneyFrame, removeJourneyOverlay,
 } from './journeyMapLayers';
 
 const markers = [];
@@ -11,6 +11,8 @@ vi.mock('maplibre-gl', () => ({
     this.setLngLat = vi.fn((c) => { this.lngLat = c; return this; });
     this.addTo = vi.fn().mockReturnThis();
     this.remove = vi.fn();
+    this.setOffset = vi.fn((o) => { this.offset = o; return this; });
+    this.getElement = () => opts.element;
     markers.push(this);
   }),
   LngLatBounds: vi.fn(function (a, b) {
@@ -97,7 +99,7 @@ describe('journeyMapLayers', () => {
     expect(bus.opts.element.className).toBe('journey-label-pill');
     expect(bus.opts.element.innerHTML).toMatch(/^<svg data-testid="entry-sign".*<\/svg>E<span class="journey-label-body">badges:9,10<\/span>$/);
     expect(bus.opts.offset).toEqual([0, -LABEL_OFFSET_PX]);
-    expect(bus.opts.anchor).toBe('bottom');
+    expect(bus.opts.anchor).toBe('center');
     expect(html({ role: 'board', mode: 'metro', name: 'Xàtiva', signs: ['entry'] })).toContain('M<span class="journey-label-body"><span class="journey-label-name">Xàtiva</span></span>');
     const both = html({ role: 'transfer', mode: 'bus', name: 'Pau', lines: ['9'], signs: ['exit', 'entry'] });
     expect(both.indexOf('exit-sign')).toBeLessThan(both.indexOf('entry-sign'));
@@ -108,10 +110,24 @@ describe('journeyMapLayers', () => {
     expect(html({ role: 'dest', mode: 'metro', name: 'Colón', signs: ['exit'] })).toContain('exit-sign');
   });
 
-  it('a below label anchors at its top, under the stop', () => {
-    const m = createJourneyLabelMarker(fakeMap(), { coord: [0, 0], role: 'transfer', mode: 'bus', lines: ['9'], signs: ['entry'], below: true });
-    expect(m.opts.anchor).toBe('top');
-    expect(m.opts.offset).toEqual([0, LABEL_OFFSET_PX]);
+  it('placeJourneyLabels moves each pill clear of the others, hides one that fits nowhere and shows it on a later zoom', () => {
+    const at = { x: 200, y: 400 };
+    const map = { ...fakeMap(), project: vi.fn(() => at), getContainer: () => ({ clientWidth: 400, clientHeight: 800, classList: { toggle() {} }, querySelector: () => null }) };
+    const mk = (id) => {
+      const m = createJourneyLabelMarker(map, { coord: [id, 0], role: 'transfer', mode: 'metro', name: id, signs: ['entry'] });
+      Object.assign(m.opts.element, { offsetWidth: 80, offsetHeight: 20, style: {} });
+      return m;
+    };
+    const labels = [0, 1, 2, 3, 4].map((id) => ({ coord: [id, 0], role: 'transfer', signs: ['entry'] }));
+    const ms = labels.map((l) => mk(l.coord[0]));
+    placeJourneyLabels(map, ms, labels);
+    expect(ms[0].offset).toEqual([0, -30]); // the first one above
+    expect(ms[1].offset).toEqual([0, 30]); // the next below
+    expect(ms.map((m) => m.opts.element.style.visibility)).toEqual(['', '', '', '', 'hidden']);
+    // zoom in: the stops spread out and the hidden label returns
+    map.project.mockImplementation(([x]) => ({ x: 40 + x * 90, y: 400 }));
+    placeJourneyLabels(map, ms, labels);
+    expect(ms.map((m) => m.opts.element.style.visibility)).toEqual(['', '', '', '', '']);
   });
 
   it('draws the live fix unless MapView shows its own dot, and removes it when the fix goes', () => {
