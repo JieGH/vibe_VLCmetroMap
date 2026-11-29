@@ -2123,7 +2123,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   .wave-dot { animation: none; opacity: 0.7; }
 }
 
-/* Loading mark while a journey is planned: a train crossing a track. Space is reserved at once; it fades in after
+/* Loading mark while the location is found and a journey is planned: a train crossing a track. Space is reserved at once; it fades in after
    150 ms so fast plans never flash. The wrapper moves by transform only, so it runs while the main thread is busy. */
 .planning-train {
   position: relative;

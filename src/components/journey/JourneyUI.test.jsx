@@ -101,15 +101,19 @@ describe('JourneyUI states', () => {
     expect(screen.getByText('Could not plan this journey.')).toBeTruthy();
   });
 
-  it('runs the train while planning with an origin, not without one, and drops it when the plan lands', () => {
+  it('runs the train while looking for the location and while planning, each with its text, not on a failure, and drops it when the plan lands', () => {
     const spy = vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: true, error: null });
     const { container, unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
     expect(container.querySelector('.planning-train')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/Planning your journey/);
     unmount();
     const none = render(<JourneyUI origin={null} destination={place('Colón')} onBack={() => {}} />);
-    expect(none.container.querySelector('.planning-train')).toBeNull();
+    expect(none.container.querySelector('.planning-train')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/Looking for your location/);
     none.unmount();
+    const failed = render(<JourneyUI origin={null} failure="timeout" destination={place('Colón')} onBack={() => {}} />);
+    expect(failed.container.querySelector('.planning-train')).toBeNull();
+    failed.unmount();
     spy.mockReturnValue({ plan: SAMPLE_JOURNEY_PLAN, loading: false, error: null });
     const done = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
     expect(done.container.querySelector('.planning-train')).toBeNull();

@@ -219,9 +219,9 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
       </div>
     );
   } else if (loading || !plan) body = (
-    <div role="status" style={{ ...quiet, padding: '0 12px' }}>
+    <div role="status" style={{ padding: '0 12px', fontSize: '.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
       {t(origin ? 'journey.planning' : 'journey.waitingForLocation')}
-      {origin && <PlanningTrain />}
+      <PlanningTrain />
     </div>
   );
   else if (selected && showTrip) {

@@ -1,4 +1,4 @@
-// The loading mark while a journey is planned: a metro train crossing a track.
+// The loading mark while the location is found and a journey is planned: a metro train crossing a track.
 // Motion is transform-only on a full-width wrapper (compositor-run, so it keeps moving while plan() blocks the main thread);
 // under reduced motion the train stands still, centred.
 import React from 'react';
