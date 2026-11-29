@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: how a planned route reveals itself on the map. Delete the prototype/ folder when done. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Route reveal prototype</title>
+<link rel="icon" href="data:," />
+<style>
+  :root { --bg: #1d1d29; --panel: rgba(24,24,36,.88); --fg: #eef0f6; --mut: #9aa3b8; --line: rgba(255,255,255,.14); --acc: #4ea1ff; }
+  [data-theme='light'] { --bg: #f0f2f5; --panel: rgba(255,255,255,.92); --fg: #1a2030; --mut: #5b667d; --line: rgba(0,0,0,.14); --acc: #1d6fe0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 13px/1.3 system-ui, -apple-system, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #map, #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fx { pointer-events: none; z-index: 2; }
+  .panel { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(8px); box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  #hud { top: 8px; left: 8px; right: 8px; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #hud .row { display: flex; gap: 6px; align-items: center; }
+  #hud select, #hud button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 32px; }
+  #hud select { flex: 1; min-width: 0; background: var(--bg); }
+  #hud button { cursor: pointer; }
+  #hud button.go { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  #more { display: none; gap: 6px; grid-template-columns: 1fr 1fr; align-items: center; color: var(--mut); font-size: 12px; }
+  #hud.open #more { display: grid; }
+  #stress { display: none; flex-wrap: wrap; gap: 6px; }
+  #stress.open { display: flex; }
+  #stress button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; min-height: 28px; cursor: pointer; }
+  #more label { display: grid; gap: 2px; }
+  #more input[type=range] { width: 100%; margin: 0; }
+  #status { font: 11px/1.35 ui-monospace, Menlo, monospace; color: var(--mut); white-space: pre-wrap; }
+  #bar { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; }
+  #bar button { font: 600 18px/1 system-ui; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; }
+  #bar button:active { background: var(--line); }
+  #vname { min-width: 150px; text-align: center; font-weight: 600; }
+  body.none #hud { display: none; }
+  body.min #hud .row, body.min #more { display: none !important; }
+  .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+  <canvas id="fx"></canvas>
+  <div id="hud" class="panel">
+    <div class="row">
+      <select id="journey" aria-label="Journey"></select>
+      <button id="replay" class="go" title="Replay (space)">Replay</button>
+      <button id="theme" title="Theme">Theme</button>
+      <button id="stressBtn" title="Stress scenarios">Stress</button>
+      <button id="gear" title="Controls">...</button>
+    </div>
+    <div id="more">
+      <label>Duration <span id="durv">300 ms</span><input id="dur" type="range" min="150" max="1500" step="50" value="300" /></label>
+      <label>Zoom <span id="zoomv">150 ms</span><input id="zoom" type="range" min="50" max="900" step="50" value="150" /></label>
+      <label>Simulated load <span id="loadv">0 ms</span><input id="load" type="range" min="0" max="1500" step="50" value="0" /></label>
+      <label style="grid-column:1/-1;display:flex;gap:6px;align-items:center"><input id="slow" type="checkbox" /> Slow motion x0.25</label>
+    </div>
+    <div id="stress"><button data-s="gesture-zoom">Gesture in zoom</button><button data-s="gesture-reveal">Gesture in reveal</button><button data-s="theme-flip">Theme flip mid-way</button><button data-s="slow">Slow shapes</button><button data-s="fail">Failed shapes</button><button data-s="partial">Half the shapes fail</button><button data-s="rapid">20 rapid switches</button><button data-s="live">Live tick</button><button data-s="cpu">CPU block 200 ms</button></div>
+    <div id="status">loading...</div>
+  </div>
+  <div id="bar" class="panel"><button id="prev" aria-label="Previous variant">&#8249;</button><span id="vname"></span><button id="next" aria-label="Next variant">&#8250;</button></div>
+</div>
+<script type="module" src="./route-reveal.js"></script>
+</body>
+</html>
