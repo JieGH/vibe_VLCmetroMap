@@ -129,3 +129,65 @@ describe('walk exactMin', () => {
     });
   });
 });
+
+// Bus-only fixture. Origin O, destination pin P ~6 km east. Stops (id): M1 300 and M2 301 (line M), L1 302, L2 303 and
+// D 304 (line L), L3 305 and D2 306 (line L the other way). L2 sits 333 m from O, L1 690 m, M1 22 m, L3 100 m.
+describe('access stops and backtracking rides', () => {
+  const O = { kind: 'user', name: 'You', coordinates: [-0.37, 39.46] };
+  const P = { kind: 'pin', name: 'Pin', coordinates: [-0.3, 39.4601] };
+  const places = {
+    300: { name: 'M1', coordinates: [-0.37, 39.4598] }, 301: { name: 'M2', coordinates: [-0.37, 39.4628] },
+    302: { name: 'L1', coordinates: [-0.37, 39.4538] }, 303: { name: 'L2', coordinates: [-0.37, 39.463] },
+    304: { name: 'D', coordinates: [-0.3, 39.46] }, 305: { name: 'L3', coordinates: [-0.3705, 39.459] }, 306: { name: 'D2', coordinates: [-0.3, 39.46] },
+  };
+  const mLine = { line: 'M', patterns: [{ h: 'M2', s: '300 301', o: '0 4' }], starts: { S: { 0: [540] } } }; // 9:00
+  const lFwd = { h: 'D', s: '302 303 304', o: '0 3 10' };
+  const lRev = { h: 'D2', s: '305 303 302 306', o: '0 2 4 6' };
+  const lLine = (patterns, starts) => ({ line: 'L', patterns, starts: { S: starts } });
+  const netOf = (lines, extra = {}) => buildNetwork({ bus: { calendar, lines, places }, ...extra });
+  const rideLines = (p) => p.journeys.map((j) => j.legs.filter((l) => l.type === 'ride').map((l) => l.lines[0]).join('>')).filter(Boolean);
+  const byRides = (p, lines) => p.journeys.find((j) => j.legs.filter((l) => l.type === 'ride').map((l) => l.lines[0]).join('>') === lines);
+  const idx = (n, id) => n.stops.findIndex((s) => s.key === `bus:${id}`);
+  const fwdTrips = { 0: [542, 18] }; // L1 at 9:02 (L2 9:05, D 9:12) and 9:20
+
+  it('bus M to L2 then L is dropped when walking to L2 and taking L arrives no later', () => {
+    const n = netOf([mLine, lLine([lFwd], fwdTrips)]);
+    expect(rideLines(plan(n, O, P, at(8, 55)))).toEqual(['L']);
+  });
+
+  it('keeps it when walking to L2 is too long to catch that bus (the later L from L1 arrives later)', () => {
+    const n = netOf([mLine, lLine([lFwd], fwdTrips)]);
+    const p = plan(n, O, P, at(8, 55), { walks: { access: new Map([[idx(n, 303), 1500]]) } });
+    expect(rideLines(p)).toContain('M>L');
+    expect(byRides(p, 'M>L').arriveMin).toBeLessThan(byRides(p, 'L').arriveMin);
+  });
+
+  it('keeps it when the other way of line L is the one within reach', () => {
+    const n = netOf([mLine, lLine([lFwd, lRev], { 0: [542, 18], 1: [540] })]);
+    const p = plan(n, O, P, at(8, 55), { walks: { access: new Map([[idx(n, 303), 1500]]) } });
+    expect(rideLines(p)).toContain('M>L');
+    expect(byRides(p, 'L').arriveMin).toBeLessThan(byRides(p, 'M>L').arriveMin); // the reverse pattern from L3 is earlier but runs the other way
+  });
+
+  it('seeds an access stop beyond the nearest 12 when it is the nearest boarding of a route', () => {
+    // 14 stops of line A within 460 m; line B boards only at B1, 666 m away (rank 15) and reaches the Destination.
+    const aStops = Array.from({ length: 14 }, (_, i) => 400 + i);
+    const ps = Object.fromEntries(aStops.map((id, i) => [id, { name: `A${i}`, coordinates: [-0.37, 39.4603 + i * 0.0003] }]));
+    ps[500] = { name: 'B1', coordinates: [-0.37, 39.454] };
+    ps[501] = { name: 'B2', coordinates: [-0.3, 39.46] };
+    const n = buildNetwork({ bus: { calendar, places: ps, lines: [
+      { line: 'A', patterns: [{ h: 'A', s: aStops.join(' '), o: aStops.map((_, i) => i).join(' ') }], starts: { S: { 0: [540] } } },
+      { line: 'B', patterns: [{ h: 'B', s: '500 501', o: '0 10' }], starts: { S: { 0: [560] } } },
+    ] } });
+    expect(rideLines(plan(n, O, P, at(8, 55)))).toContain('B');
+  });
+
+  it('uses the given walking metres instead of straight x 1.3, and the transfer table', () => {
+    const n = netOf([mLine, lLine([lFwd], fwdTrips)], { transfers: { 'bus:301': { 'bus:303': 40 } } });
+    const p = plan(n, O, P, at(8, 55), { walks: { access: new Map([[idx(n, 303), 1500], [idx(n, 300), 123]]), egress: new Map([[idx(n, 304), 321]]), direct: 5000 } });
+    expect(byRides(p, 'M>L').legs.filter((l) => l.type === 'walk').map((l) => l.metres)).toEqual([123, 40, 321]);
+    expect(p.journeys.find((x) => x.id === 'w').legs[0].metres).toBe(5000);
+    const fallback = plan(netOf([mLine, lLine([lFwd], fwdTrips)]), O, P, at(8, 55));
+    expect(fallback.journeys.find((x) => x.id === 'w').legs[0].metres).toBeGreaterThan(5000);
+  });
+});

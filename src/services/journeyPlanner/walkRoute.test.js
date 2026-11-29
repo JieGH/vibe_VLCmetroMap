@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeOnEdges, routeWalk } from './walkRoute';
+import { routeOnEdges, routeWalk, lengthsOnEdges, walkRouteOk } from './walkRoute';
 import { getDistance } from '../../utils/geoUtils';
 
 const len = (pts) => pts.slice(1).reduce((s, p, i) => s + getDistance(pts[i], p), 0);
@@ -35,7 +35,35 @@ describe('routeOnEdges', () => {
   });
 });
 
+describe('lengthsOnEdges', () => {
+  it('gives the length of the route routeOnEdges draws, the same edge included, and null beyond maxPath or the snap', () => {
+    const from = [O[0] + 0.0001, O[1] + 0.0009];
+    const targets = [at(2, 1), [O[0] + 0.0006, O[1] + 0.0009], [O[0] + 0.05, O[1]]];
+    const [far, sameEdge, offGraph] = lengthsOnEdges(grid, from, targets, 2000);
+    expect(far).toBe(Math.round(len(routeOnEdges(grid, from, targets[0]))));
+    expect(sameEdge).toBe(Math.round(len(routeOnEdges(grid, from, targets[1]))));
+    expect(offGraph).toBeNull();
+    expect(lengthsOnEdges(grid, from, [at(2, 1)], 100)).toEqual([null]);
+  });
+});
+
+describe('walkRouteOk', () => {
+  it('rejects a route only when it is over 2x the straight line and over 400 m longer', () => {
+    expect(walkRouteOk(250, 100)).toBe(true); // over 2x but only 150 m longer
+    expect(walkRouteOk(1900, 1000)).toBe(true); // 900 m longer but under 2x
+    expect(walkRouteOk(800, 300)).toBe(false); // over 2x and 400 m longer
+  });
+});
+
 describe('routeWalk with the real street graph', () => {
+  it('Àngel Guimerà station to the bus stop 1766 is a street route (289 m, straight 136 m), not the straight line', async () => {
+    const station = (await import('../../data/gtfs_expanded.json')).default.features.find((f) => f.geometry.type === 'Point' && f.properties.stop_id === '25');
+    const stop = (await import('../../data/emt_stops.json')).default.find((x) => x.stopCode === '1766');
+    const route = await routeWalk(station.geometry.coordinates, stop.coordinates);
+    expect(route).not.toBeNull();
+    expect(Math.round(len(route))).toBe(289);
+  });
+
   it('routes Xàtiva to Colón along streets', async () => {
     const from = [-0.3773750067, 39.4671859741];
     const to = [-0.3709277809, 39.4701461792];

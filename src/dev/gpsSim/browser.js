@@ -31,11 +31,12 @@ export const installSim = async (search) => {
   }
   const speed = Number(params.get('speed')) || 1;
   const startMs = new Date(scn.at).getTime();
-  const now = installClock(startMs, speed);
 
   // Plan once, as the app will: the user who opens the same Journey sees the emulated walk and ride match it.
+  // The sim clock starts after the first plan (it loads timetables and walk tiles), so that wait does not run at x speed.
   const origin = { kind: 'user', name: 'You', coordinates: scn.from.coordinates };
-  const plan = await planJourney(origin, placeByName(scn.to), new Date());
+  const plan = await planJourney(origin, placeByName(scn.to), new Date(startMs));
+  const now = installClock(startMs, speed);
   const journey = pickJourney(plan, scn.pick);
   const track = journey ? trackFor(scn, journey, stopLookup(await getNetwork())) : null;
   globalThis.__xarxaSim = scn.slips && journey ? { live: liveFor(scn, journey, plan.plannedAtMin) } : { noLive: true };

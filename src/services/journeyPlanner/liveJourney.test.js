@@ -75,6 +75,17 @@ describe('liveJourney: catch and miss', () => {
     expect(leaveWithin(near, AT)).toBeGreaterThan(leaveWithin(far, AT));
   });
 
+  it('re-times the first walk with its planned detour, and feeding the result back keeps it', () => {
+    const walk = metro.legs[0];
+    const detoured = { ...metro, legs: [{ ...walk, metres: 600, plannedMetres: 600 }, ...metro.legs.slice(1)] };
+    const atStart = liveJourney(detoured, { nowMin: AT, origin: { coordinates: walk.from.coordinates } });
+    expect(atStart.legs[0].metres).toBe(600);
+    const half = liveJourney(atStart, { nowMin: AT, origin: { coordinates: at(-100) } }); // the result goes in again
+    const direct = liveJourney(detoured, { nowMin: AT, origin: { coordinates: at(-100) } });
+    expect(half.legs[0].metres).toBe(direct.legs[0].metres);
+    expect(liveJourney(detoured, { nowMin: AT, origin: { coordinates: walk.to.coordinates } }).legs[0].metres).toBe(0);
+  });
+
   it('uses the measured pace for the walk', () => {
     const slow = liveJourney(metro, { nowMin: AT, origin: { coordinates: at(-300) }, paceMps: 0.8 });
     const fast = liveJourney(metro, { nowMin: AT, origin: { coordinates: at(-300) }, paceMps: 2 });

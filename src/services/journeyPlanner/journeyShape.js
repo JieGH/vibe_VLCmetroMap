@@ -36,7 +36,8 @@
  * @property {'walk'} type
  * @property {Place} from
  * @property {Place} to
- * @property {number} metres Straight line x 1.3 for now (study §5).
+ * @property {number} metres Along the walk graph (walkRoute.js), else straight line x 1.3. liveJourney re-times it from the user's fix.
+ * @property {number} [plannedMetres] `metres` as planned, kept when liveJourney re-times the Leg: walkTo carries its detour over.
  * @property {number} minutes Walk time at the planning pace, plus platformMin.
  * @property {number} platformMin Added time to reach a Metro platform (2), else 0.
  */

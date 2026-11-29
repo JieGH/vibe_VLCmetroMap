@@ -1,5 +1,5 @@
 // Field log (#173): the first walk's estimate against the real walk time, so the estimate can be judged on the
-// street (is straight line x 1.3 often over a minute out?). Dev builds only; nothing is stored or sent.
+// street (is the estimate often over a minute out?). Dev builds only; nothing is stored or sent.
 
 /** The single switch. Off in production builds. */
 export const JOURNEY_FIELD_LOG = Boolean(import.meta.env?.DEV);

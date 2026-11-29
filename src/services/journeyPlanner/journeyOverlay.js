@@ -11,22 +11,21 @@ import { getDistance } from '../../utils/geoUtils';
 export const EMT_RED = '#D62828';
 export const WALK_COLOR = '#64748b';
 export const DEST_COLOR = '#2563eb';
-// Streets only (no footpaths or crossings), so a route can loop far round a plaza or an avenue: past this
-// ratio to the straight line the straight dashed line is the better rough guide.
-export const WALK_MAX_DETOUR = 2;
-const pathM = (pts) => pts.slice(1).reduce((m, p, i) => m + getDistance(pts[i], p), 0);
 
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.
 const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.geometry.coordinates]));
 const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
 
-/** Stop coordinates of a Ride Leg in travel order; an unknown end falls back to the Leg's own place. */
-export const legCoords = (leg) => {
+/** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
+export const legStopXY = (leg) => {
   const index = leg.mode === 'bus' ? busXY : metroXY;
   const last = leg.stopIds.length - 1;
-  const pts = leg.stopIds
-    .map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null))
-    .filter(Boolean);
+  return leg.stopIds.map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null));
+};
+
+/** Stop coordinates of a Ride Leg in travel order; unknown stops are dropped (use legStopXY to keep indices). */
+export const legCoords = (leg) => {
+  const pts = legStopXY(leg).filter(Boolean);
   return pts.length >= 2 ? pts : [leg.from.coordinates, leg.to.coordinates];
 };
 
@@ -98,8 +97,7 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
 export const resolveLegShape = async (leg, { from } = {}) => {
   if (leg.type === 'walk') {
     const start = from ?? leg.from.coordinates;
-    const route = await Promise.resolve(routeWalk(start, leg.to.coordinates)).catch(() => null);
-    return route && pathM(route) <= WALK_MAX_DETOUR * getDistance(start, leg.to.coordinates) ? route : null;
+    return Promise.resolve(routeWalk(start, leg.to.coordinates)).catch(() => null); // routeWalk drops big detours itself
   }
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
