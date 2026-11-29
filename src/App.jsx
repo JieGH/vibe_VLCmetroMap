@@ -52,6 +52,7 @@ import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
+import { useJourneyTracking } from './components/journey/useJourneyTracking';
 import { getRealBusLines } from './data/emtData';
 import './index.css';
 
@@ -133,6 +134,7 @@ function App() {
   const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
+  const onTrip = Boolean(journeyOverlay?.onTrip);
   const centreMode = Boolean(centre);
   const centreModeRef = useRef(false);
   centreModeRef.current = centreMode;
@@ -388,7 +390,7 @@ function App() {
     });
   };
   const beforePrompt = () => requestRationaleRef.current?.() ?? Promise.resolve(true);
-  const getFix = useCallback(() => locate({ beforePrompt: android ? () => requestRationaleRef.current?.() ?? Promise.resolve(true) : undefined }), [android]);
+  const locateFix = useCallback(() => locate({ beforePrompt: android ? () => requestRationaleRef.current?.() ?? Promise.resolve(true) : undefined }), [android]);
 
   // A locate press enters centre-pin mode (#135), keeping the fix so the blue dot stays where it was.
   const enterCentreMode = (fix) => setCentre({ fix });
@@ -598,12 +600,20 @@ function App() {
   // clears `userLocation`; tracking ends with it.
   const liveEligible = Boolean(userLocation) && userLocation.status === 'located' && !userLocation.isMapClick;
   useEffect(() => {
-    if (!liveEligible) {
-      liveTrackerRef.current.stop();
-      liveFixChannelRef.current.publish(null);
-      setFollowing(false);
-    }
+    if (!liveEligible) setFollowing(false);
   }, [liveEligible]);
+  // A journey screen keeps the tracker alive whatever `userLocation` holds (#183); it stops when neither does.
+  // On close the static GPS dot (centre.fix) takes the last live fix, so it does not jump back to the launch fix.
+  const getFix = useJourneyTracking({
+    tracker: liveTrackerRef.current,
+    channel: liveFixChannelRef.current,
+    journeyOpen,
+    liveEligible,
+    userLocationRef,
+    locateFix,
+    onTrip,
+    onClose: (last) => setCentre((c) => (c?.fix ? { ...c, fix: { ...c.fix, coordinates: last.coordinates, accuracy: last.accuracy } } : c)),
+  });
   // Centre mode ends with the hub it belongs to (closed, hidden, GPS mode dismissed, or a station chosen from the map).
   useEffect(() => {
     if (shouldLeaveCentreMode({
@@ -706,7 +716,6 @@ function App() {
   };
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
   const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
-  const onTrip = Boolean(journeyOverlay?.onTrip);
   const guarded = (source, fn) => (...args) =>
     guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
   // The centre pin republishes its own position; that is not a tap.

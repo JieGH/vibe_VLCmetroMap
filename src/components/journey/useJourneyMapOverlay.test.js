@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
 import { fitJourneyFrame } from '../../utils/journeyMapLayers';
+import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../utils/journeyMapLayers', () => ({
@@ -10,7 +11,8 @@ vi.mock('../../utils/journeyMapLayers', () => ({
   JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
-vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => new Map() }));
+const NO_ROUTES = new Map(); // stable, like the real hook's state
+vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => NO_ROUTES }));
 
 const journey = SAMPLE_JOURNEY_PLAN.journeys[0];
 const trip = (legIndex) => ({ journey, view: 'trip', step: { legIndex, kind: 'walk' }, position: null });
@@ -45,6 +47,21 @@ describe('On trip follow', () => {
     expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
     rerender({ o: trip(2), tick: 1 });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(3); // following again
+  });
+
+  it('recenter frames the current position, and a live fix alone neither rebuilds nor refits', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const at = (position) => ({ ...trip(0), position });
+    const { rerender } = renderHook(({ o, tick }) => useJourneyMapOverlay(mapRef, o, tick), { initialProps: { o: at([1, 1]), tick: 0 } });
+    const builds = buildJourneyOverlay.mock.calls.length;
+    const fits = fitJourneyFrame.mock.calls.length;
+    rerender({ o: at([2, 2]), tick: 0 });
+    expect(buildJourneyOverlay.mock.calls.length).toBe(builds);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits);
+    rerender({ o: at([3, 3]), tick: 1 });
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits + 1);
+    expect(buildJourneyOverlay.mock.lastCall[0].position).toEqual([3, 3]);
   });
 
   it('programmatic camera moves do not pause', () => {

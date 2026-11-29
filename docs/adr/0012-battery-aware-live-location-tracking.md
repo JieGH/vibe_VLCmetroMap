@@ -31,3 +31,14 @@ Locating gave a single snapshot. Walking with the app open left the blue dot, th
 - Stationary users cost almost nothing; walking users cost one coarse watch with a 4 s floor.
 - A short-lived `resting` state means a phone left open on a table stops sampling after 10 minutes.
 - The stationary and moving cadences are floors on how often we accept a fix; the OS may still deliver them less often.
+
+## Addendum: tracking during a journey (#183)
+
+The rules above assumed `userLocation` is a GPS fix. A journey can start from a station, an address or a Map Ping, so the tracker also lives while a journey screen is open. This changes the "When it starts", "Errors" and "Stop paths" rules above for that case.
+
+- **Lifetime.** The tracker runs while the viewer's GPS fix owns the map or a journey screen is open. It stops, and the live fix channel clears, when neither holds. A Map Ping replacing `userLocation` mid-journey does not stop it.
+- **Start.** A journey that needs a fix takes one through `locate()` (permission prompt and Android rationale included). Only a located result starts the tracker, seeded with that fix, and only while the journey is still open. A result that arrives after close is ignored. If a GPS fix already owns the map, the tracker is restarted if it had rested or stopped.
+- **Navigating (on trip).** The position drives the trip steps, so the cadence changes: high accuracy, a fix at most every 2 s (`minimumUpdateInterval` 2000 on Android), 5 m minimum move (still widened for noisy fixes). No stationary downgrade and no idle stop, so a long wait for a bus keeps tracking. Leaving a trip restores the normal rules with a fresh stationary and idle period.
+- **Errors on a trip.** `denied` still stops tracking. `unavailable` (tunnel, underground station) does not: the watch restarts after 5 s, one pending retry at most.
+- **Close.** The static GPS dot behind the centre pin takes the last live fix, so it does not jump back to where the journey started.
+- **Unchanged.** Foreground only. No new arrival requests (ADR-0011).

@@ -8,7 +8,8 @@
 // injectable so every rule below is testable without a phone.
 //
 // Battery is the constraint, so every constant is the cheapest value that still
-// feels live while walking.
+// feels live while walking. While the app navigates a trip (`setNavigating`, ADR-0012 addendum) the trade flips:
+// the position drives the trip steps, so it samples faster and never slows down, rests or gives up on a GPS outage.
 import { watchLocation, defaultProvider, classifyError, MAX_USABLE_ACCURACY_M } from './userLocation';
 import { getDistance } from '../utils/geoUtils';
 
@@ -30,16 +31,23 @@ export const IDLE_STOP_AFTER_MS = 10 * 60 * 1000;
 // moved this far from where they were last computed (the 'anchor'). 5-minute walk radius is 375 m, so 45 m
 // changes at most a few markers while skipping ~90% of per-fix recomputation.
 export const ANCHOR_RECOMPUTE_M = 45;
+// Navigating a trip: a fix at most every 2 s, 5 m minimum move (still widened for noisy fixes), and a 5 s wait
+// before the watch restarts after an 'unavailable' error (tunnel, underground station).
+export const NAV_INTERVAL_MS = 2000;
+export const NAV_MIN_MOVE_M = 5;
+export const NAV_RETRY_MS = 5000;
 
 export const MOVING_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 };
 export const STATIONARY_WATCH_OPTIONS = { enableHighAccuracy: false, timeout: 30000, maximumAge: STATIONARY_INTERVAL_MS };
+// `minimumUpdateInterval` is an Android option: the plugin default is 5000 ms.
+export const NAV_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000, minimumUpdateInterval: NAV_INTERVAL_MS };
 // The fresh fix taken when returning to the foreground: never a cached one.
 export const RESUME_FIX_OPTIONS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
 
-const moveGate = (accuracy) => (
+const moveGate = (accuracy, minMove) => (
   Number.isFinite(accuracy)
-    ? Math.max(MIN_MOVE_M, Math.min(accuracy * 0.5, JITTER_GATE_CAP_M))
-    : MIN_MOVE_M
+    ? Math.max(minMove, Math.min(accuracy * 0.5, JITTER_GATE_CAP_M))
+    : minMove
 );
 
 /**
@@ -67,7 +75,7 @@ export const createLiveFixChannel = () => {
  * @param {(fix: {coordinates: [number, number], accuracy: number|null, updatedAt: number}) => void} options.onFix Every reported fix (distance- and accuracy-gated): move the dot only.
  * @param {(fix: object) => void} [options.onAnchor] Called when the viewer has moved ANCHOR_RECOMPUTE_M from the last anchor: recompute dependants.
  * @param {(state: string) => void} [options.onStateChange] 'tracking' | 'paused' | 'resting' | 'stopped'
- * @param {(status: 'denied'|'unavailable') => void} [options.onError] Tracking has stopped for good (no retry).
+ * @param {(status: 'denied'|'unavailable') => void} [options.onError] Tracking has stopped for good. While navigating only 'denied' ends it; 'unavailable' retries.
  * @param {object} [options.provider]
  * @param {() => number} [options.now]
  * @param {Function} [options.setTimer]
@@ -89,6 +97,8 @@ export const createLiveTracker = ({
   let mode = 'moving';
   let stopWatch = null;
   let timer = null;
+  let retryTimer = null; // the one pending restart after an 'unavailable' error while navigating
+  let navigating = false; // owned by the caller (App); stop() leaves it alone
   let lastFix = null; // last reported fix
   let anchor = null; // where dependants were last computed
   let lastMoveAt = 0;
@@ -106,6 +116,11 @@ export const createLiveTracker = ({
     timer = null;
   };
 
+  const clearRetry = () => {
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
+  };
+
   const endWatch = () => {
     if (stopWatch) stopWatch();
     stopWatch = null;
@@ -114,6 +129,7 @@ export const createLiveTracker = ({
   const fail = (status) => {
     generation += 1;
     clearTimers();
+    clearRetry();
     endWatch();
     setState('stopped');
     onError(status);
@@ -122,15 +138,27 @@ export const createLiveTracker = ({
   const handleError = (status) => {
     // A timeout is the plugin saying "nothing yet", not a loss; the watch carries on. Denial and a dead GPS end
     // tracking quietly, with no retry loop.
-    if (status === 'denied' || status === 'unavailable') fail(status);
+    if (status === 'denied') fail(status);
+    else if (status === 'unavailable') {
+      if (!navigating) { fail(status); return; }
+      // On a trip, a GPS outage is not the end. The watch stays up in case a fix arrives; restart it later.
+      if (retryTimer !== null || state !== 'tracking') return;
+      const gen = generation;
+      retryTimer = setTimer(() => {
+        retryTimer = null;
+        if (gen !== generation || state !== 'tracking' || !navigating) return;
+        beginWatch();
+      }, NAV_RETRY_MS);
+    }
   };
 
   const report = (fix, { force = false } = {}) => {
     const at = now();
-    const moved = !lastFix || getDistance(lastFix.coordinates, fix.coordinates) >= moveGate(fix.accuracy);
+    const moved = !lastFix || getDistance(lastFix.coordinates, fix.coordinates) >= moveGate(fix.accuracy, navigating ? NAV_MIN_MOVE_M : MIN_MOVE_M);
     if (!moved && !force) return;
     lastFix = { coordinates: fix.coordinates, accuracy: fix.accuracy };
     lastMoveAt = at;
+    clearRetry(); // a fix arrived: the watch is alive
     onFix({ coordinates: fix.coordinates, accuracy: fix.accuracy, updatedAt: at });
     if (mode === 'stationary') setMode('moving');
     if (!anchor || getDistance(anchor.coordinates, fix.coordinates) >= ANCHOR_RECOMPUTE_M) {
@@ -143,12 +171,13 @@ export const createLiveTracker = ({
 
   const beginWatch = () => {
     endWatch();
+    clearRetry();
     const moving = mode === 'moving';
     stopWatch = watchLocation({
       provider,
       now,
-      watchOptions: moving ? MOVING_WATCH_OPTIONS : STATIONARY_WATCH_OPTIONS,
-      minIntervalMs: moving ? MOVING_INTERVAL_MS : STATIONARY_INTERVAL_MS,
+      watchOptions: navigating ? NAV_WATCH_OPTIONS : moving ? MOVING_WATCH_OPTIONS : STATIONARY_WATCH_OPTIONS,
+      minIntervalMs: navigating ? NAV_INTERVAL_MS : moving ? MOVING_INTERVAL_MS : STATIONARY_INTERVAL_MS,
       onFix: (fix) => { if (state === 'tracking') report(fix); },
       onError: handleError,
     });
@@ -163,7 +192,7 @@ export const createLiveTracker = ({
   // One timer, aimed at the next thing that can change: the stationary slow-down, then the idle stop.
   function schedule() {
     clearTimers();
-    if (state !== 'tracking') return;
+    if (state !== 'tracking' || navigating) return;
     const at = now();
     const slowAt = lastMoveAt + STATIONARY_AFTER_MS;
     const stopAt = lastMoveAt + IDLE_STOP_AFTER_MS;
@@ -173,7 +202,7 @@ export const createLiveTracker = ({
 
   function evaluate() {
     timer = null;
-    if (state !== 'tracking') return;
+    if (state !== 'tracking' || navigating) return;
     const idle = now() - lastMoveAt;
     if (idle >= IDLE_STOP_AFTER_MS) {
       generation += 1;
@@ -208,6 +237,7 @@ export const createLiveTracker = ({
     if (state !== 'tracking') return;
     generation += 1;
     clearTimers();
+    clearRetry();
     endWatch();
     setState('paused');
   };
@@ -232,6 +262,7 @@ export const createLiveTracker = ({
       if (!foreground) {
         generation += 1;
         clearTimers();
+        clearRetry();
         endWatch();
         setState('paused');
         return;
@@ -247,11 +278,28 @@ export const createLiveTracker = ({
     stop() {
       generation += 1;
       clearTimers();
+      clearRetry();
       endWatch();
       lastFix = null;
       anchor = null;
       if (doc) doc.removeEventListener('visibilitychange', onVisibility);
       setState('stopped');
+    },
+
+    /**
+     * On a trip the position drives the steps: fast cadence, no slow-down or idle stop, retry after an outage.
+     * Safe to call at any time and survives start()/stop(). Same value is a no-op.
+     */
+    setNavigating(next) {
+      next = Boolean(next);
+      if (next === navigating) return;
+      navigating = next;
+      if (state === 'resting') { if (next) tracker.start(); return; }
+      if (state !== 'tracking') return; // paused or stopped: the flag applies when tracking begins
+      mode = 'moving';
+      lastMoveAt = now(); // leaving a trip gives a full stationary and idle period
+      beginWatch();
+      schedule();
     },
 
     // Page visibility and the Capacitor App state both land here.
