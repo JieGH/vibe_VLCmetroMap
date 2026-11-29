@@ -30,24 +30,29 @@ function StopList({ leg, at }) {
   const last = leg.stopNames.length - 1;
   const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
   return (
-    <div data-testid="stop-list" style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ position: 'absolute', left: 6, top: 8, bottom: 8, width: 2, background: color }} />
-      {leg.stopNames.map((name, i) => {
-        const end = i === 0 || i === last;
-        let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
-        if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
-        else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
-        return (
-          <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
-            <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
-              {dot}
-            </span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
-            {i === 0 && <EntrySign size={14} />}
-            {i === last && <span style={{ ...quiet, color: 'var(--accent-ui)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><ExitSign size={14} />{t('journey.getOffHere')}</span>}
-          </div>
-        );
-      })}
+    <div data-testid="stop-list">
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'absolute', left: 26, top: 8, bottom: 8, width: 2, background: color }} />
+        {leg.stopNames.map((name, i) => {
+          const end = i === 0 || i === last;
+          let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
+          if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
+          else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
+          return (
+            <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
+              <span style={{ display: 'inline-flex', width: 14, height: 14, marginRight: -4, flexShrink: 0 }}>
+                {i === 0 && <EntrySign size={14} />}
+                {i === last && <ExitSign size={14} />}
+              </span>
+              <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
+                {dot}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 44, opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
     </div>
   );
 }

@@ -259,6 +259,9 @@ describe('visual refinement (#176)', () => {
     expect(rows).toHaveLength(5);
     expect(rows[0].querySelector('[data-testid="entry-sign"]')).toBeTruthy();
     expect(rows[4].querySelector('[data-testid="exit-sign"]')).toBeTruthy();
+    expect(rows[0].firstChild.querySelector('[data-testid="entry-sign"]')).toBeTruthy(); // left of the dot
+    expect(rows[4].firstChild.querySelector('[data-testid="exit-sign"]')).toBeTruthy();
+    expect(rows[4].textContent).not.toContain('Get off here'); // its own line under the route
     rows.forEach((r) => expect(r.style.border).toBe(''));
   });
 });
