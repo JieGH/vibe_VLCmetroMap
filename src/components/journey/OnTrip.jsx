@@ -166,7 +166,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
               <StepCard status={status}>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" vars={{ n: leg.stopIds.length - 1 }} param="stop" place={leg.to} /></span>
+                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" count={leg.stopIds.length - 1} param="stop" place={leg.to} /></span>
                 </div>
                 <StopList leg={leg} at={status === 'current' ? progress.stopIndex : status === 'done' ? leg.stopIds.length : -1} />
                 {tail}

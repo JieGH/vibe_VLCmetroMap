@@ -153,7 +153,6 @@ export default {
     missed: 'Vas perdre el de les {{time}}, agafant la següent eixida assolible.',
     rideStops: 'Viatja {{n}} parades fins a {{stop}}',
     getOffHere: 'Baixa ací',
-    goToPlatform: 'Anar a l’andana · {{n}} min',
     leaveStation: 'Eixir de l’estació',
   },
   stationPanel: {

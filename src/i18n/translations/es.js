@@ -153,7 +153,6 @@ export default {
     missed: 'Perdiste el de las {{time}}, tomando la siguiente salida alcanzable.',
     rideStops: 'Viaja {{n}} paradas hasta {{stop}}',
     getOffHere: 'Baja aquí',
-    goToPlatform: 'Ir al andén · {{n}} min',
     leaveStation: 'Salir de la estación',
   },
   stationPanel: {

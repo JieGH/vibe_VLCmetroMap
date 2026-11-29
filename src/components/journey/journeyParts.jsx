@@ -1,7 +1,7 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
 import { PersonStanding, Radio } from 'lucide-react';
-import { EntrySign, ExitSign } from './EntryExitSigns';
+import { ExitSign } from './EntryExitSigns';
 import { MetroMark, EmtMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
@@ -28,23 +28,31 @@ export const WalkTile = () => (
   </span>
 );
 
+const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-primary)' };
+
 export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? <EmtMark /> : null);
 
-// A translated sentence with the place's mode mark inline before its name: "Walk to [m] Ayora".
-export function PlaceText({ i18nKey, vars, param, place }) {
+// A translated sentence with its count set apart in bold: "6 stops".
+export function CountText({ i18nKey, n }) {
   const { t } = useTranslation();
-  const [before, after] = t(i18nKey, { ...vars, [param]: '\u0001' }).split('\u0001');
-  return <>{before}<PlaceMark place={place} /> {place.name}{after}</>;
+  const [before, after] = t(i18nKey, { n: '\u0001' }).split('\u0001');
+  return <>{before}<b style={countStyle}>{n}</b>{after}</>;
 }
 
-// Quiet sub-rows inside a Walk step: the platform walk into a station, the way out of one.
+// A translated sentence with the place's mode mark inline before its name: "Walk to [m] Ayora".
+export function PlaceText({ i18nKey, count, param, place }) {
+  const { t } = useTranslation();
+  const parts = t(i18nKey, { n: '\u0002', [param]: '\u0001' }).split(/([\u0001\u0002])/);
+  return <>{parts.map((p, i) => (p === '\u0001' ? <React.Fragment key={i}><PlaceMark place={place} /> {place.name}</React.Fragment> : p === '\u0002' ? <b key={i} style={countStyle}>{count}</b> : p))}</>;
+}
+
+// Quiet sub-row inside a Walk step: the way out of a station.
 export function WalkSubRows({ leg }) {
   const { t } = useTranslation();
   const row = { ...quiet, display: 'flex', alignItems: 'center', gap: 6 };
   return (
     <>
       {leg.from.kind === 'station' && <div data-testid="walk-leave-station" style={row}><ExitSign size={14} />{t('journey.leaveStation')}</div>}
-      {leg.to.kind === 'station' && leg.platformMin > 0 && <div data-testid="walk-platform" style={row}><EntrySign size={14} />{t('journey.goToPlatform', { n: leg.platformMin })}</div>}
     </>
   );
 }

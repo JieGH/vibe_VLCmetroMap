@@ -198,14 +198,13 @@ describe('visual refinement (#176)', () => {
     fireEvent.click(screen.getAllByTestId('journey-row')[0]);
   };
 
-  it('shows the platform row on a walk into a station, and a metro mark before the name', () => {
+  it('a walk into a station has the metro mark before the name and no platform row', () => {
     withPlan([metroJ]);
     openFirst();
     const walkStep = screen.getAllByTestId('journey-step')[0];
-    expect(walkStep.textContent).toContain('Go to platform · 2 min');
+    expect(walkStep.textContent).not.toContain('platform');
     expect(walkStep.textContent).toContain('Walk to m Ayora');
     expect(screen.queryByTestId('walk-leave-station')).toBeNull();
-    expect(walkStep.querySelector('[data-testid="walk-platform"] [data-testid="entry-sign"]')).toBeTruthy();
   });
 
   it('shows "Leave station" without minutes after a metro ride, and an EMT mark for bus stops', () => {
@@ -215,7 +214,6 @@ describe('visual refinement (#176)', () => {
     openFirst();
     expect(screen.getByTestId('walk-leave-station').textContent).toBe('Leave station');
     expect(screen.getByTestId('walk-leave-station').querySelector('[data-testid="exit-sign"]')).toBeTruthy();
-    expect(screen.queryByTestId('walk-platform')).toBeNull();
     cleanup();
     withPlan([busJ]);
     openFirst();

@@ -7,7 +7,7 @@ import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '.
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, DepartureLine } from './journeyParts';
+import { Live, WalkChip, WalkTile, PlaceText, CountText, PlaceMark, WalkSubRows, Badges, Mins, DepartureLine } from './journeyParts';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
@@ -128,7 +128,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
                 <div style={rowStyle}>
                   <Badges leg={leg} />
                   <span style={{ flex: 1, minWidth: 0 }}>{leg.headsign}</span>
-                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
               </>
