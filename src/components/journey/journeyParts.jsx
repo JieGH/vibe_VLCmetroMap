@@ -1,8 +1,8 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
-import { PersonStanding, Radio } from 'lucide-react';
+import { Radio } from 'lucide-react';
 import { TransferSign } from './EntryExitSigns';
-import { MetroMark, EmtMark } from '../ModeMarks';
+import { MetroMark, EmtMark, WalkMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
@@ -16,7 +16,7 @@ export const WalkChip = ({ minutes }) => {
   const { t } = useTranslation();
   return (
     <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-      <PersonStanding size={11} />{minutes} {t('common.min')}
+      <WalkMark size={13} />{minutes} {t('common.min')}
     </span>
   );
 };
@@ -24,7 +24,7 @@ export const WalkChip = ({ minutes }) => {
 // The filled tile that opens a Walk step: the walking figure, or the transfer sign between two rides.
 export const WalkTile = ({ transfer = false }) => (
   <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
-    {transfer ? <TransferSign size={16} /> : <PersonStanding size={15} />}
+    {transfer ? <TransferSign size={16} /> : <WalkMark size={17} />}
   </span>
 );
 

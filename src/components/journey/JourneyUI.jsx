@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
+import { WalkMark } from '../ModeMarks';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
@@ -17,15 +18,12 @@ const REPLAN_MIN_INTERVAL_MS = 60000;
 
 const EXERCISE_RED = '#ef4444';
 
-// Material Symbols "directions_run" (Apache 2.0): lucide has no running figure.
-const RUNNER_PATH = 'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z';
-
-// The walking Journey is exercise: a runner and a heart (icons, not emoji) plus a short caption.
+// The walking Journey is exercise: the walking figure and a heart (icons, not emoji) plus a short caption.
 function Exercise() {
   const { t } = useTranslation();
   return (
     <span data-testid="journey-exercise" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '1px 7px 1px 5px', borderRadius: 999, background: `color-mix(in srgb, ${EXERCISE_RED} 14%, transparent)`, color: EXERCISE_RED, fontSize: '.72rem', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
-      <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={RUNNER_PATH} /></svg>
+      <WalkMark size={14} />
       <Heart size={11} fill="currentColor" aria-hidden="true" />
       {t('journey.exercise')}
     </span>

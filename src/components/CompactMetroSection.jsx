@@ -1,7 +1,7 @@
 // CompactMetroSection Component for Variant A (Multimodal Hub Feeder)
 // Compact high-density list of rail arrivals matching the visual rhythm and dimensions of ConnectingBusSection.
 import React from 'react';
-import { Footprints } from 'lucide-react';
+import { WalkMark } from './ModeMarks';
 import { lineColor } from '../utils/lineColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -206,7 +206,7 @@ const CompactMetroSection = ({
                       marginLeft: 6,
                     }}
                   >
-                    <Footprints size={11} />
+                    <WalkMark size={12} />
                     {walkMin} min
                   </span>
                 )}
@@ -620,7 +620,7 @@ const CompactMetroSection = ({
                         gap: 3,
                       }}
                     >
-                      <Footprints size={11} />
+                      <WalkMark size={12} />
                       {walkMin} min
                     </span>
                   )}
