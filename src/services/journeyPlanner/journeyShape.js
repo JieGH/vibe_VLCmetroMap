@@ -103,3 +103,6 @@ export const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin =
 
 /** True when the planned first departure comes from live Arrivals. */
 export const isLive = (journey) => Boolean(plannedDeparture(firstRide(journey))?.live);
+
+/** A walk that links two rides is a Transfer. */
+export const isTransferWalk = (legs, i) => legs[i]?.type === 'walk' && legs[i - 1]?.type === 'ride' && legs[i + 1]?.type === 'ride';

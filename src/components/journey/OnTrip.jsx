@@ -3,12 +3,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, Navigation, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
-import { Live, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Countdown } from './journeyParts';
+import { Live, WalkTile, PlaceText, PlaceMark, WalkText, Badges, Countdown } from './journeyParts';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
@@ -122,11 +122,10 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
                   <div style={rowStyle}>
-                    <WalkTile />
-                    <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                    <WalkTile transfer={isTransferWalk(journey.legs, step.legIndex)} />
+                    <WalkText leg={leg} transfer={isTransferWalk(journey.legs, step.legIndex)} />
                     {status !== 'done' && <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m · {t('journey.walkMin', { n: walkMinutesShown(rest) })}</span>}
                   </div>
-                  <WalkSubRows leg={leg} />
                   {tail}
                 </StepCard>
               </div>

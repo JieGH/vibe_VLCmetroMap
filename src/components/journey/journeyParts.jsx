@@ -1,7 +1,7 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
 import { PersonStanding, Radio } from 'lucide-react';
-import { ExitSign } from './EntryExitSigns';
+import { TransferSign } from './EntryExitSigns';
 import { MetroMark, EmtMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
@@ -21,10 +21,10 @@ export const WalkChip = ({ minutes }) => {
   );
 };
 
-// The filled walk tile that opens a Walk step.
-export const WalkTile = () => (
+// The filled tile that opens a Walk step: the walking figure, or the transfer sign between two rides.
+export const WalkTile = ({ transfer = false }) => (
   <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
-    <PersonStanding size={15} />
+    {transfer ? <TransferSign size={16} /> : <PersonStanding size={15} />}
   </span>
 );
 
@@ -32,29 +32,29 @@ const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-pri
 
 export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? <EmtMark /> : null);
 
+// "Walk to [m] Ayora", led by "Transfer" between two rides.
+export function WalkText({ leg, transfer }) {
+  const { t } = useTranslation();
+  return (
+    <span style={{ flex: 1, minWidth: 0 }}>
+      {transfer && <b style={{ fontWeight: 900, marginRight: 8 }}>{t('journey.transfer')}{' '}</b>}
+      <PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} />
+    </span>
+  );
+}
+
 // A translated sentence with its count set apart in bold: "6 stops".
 export function CountText({ i18nKey, n }) {
   const { t } = useTranslation();
-  const [before, after] = t(i18nKey, { n: '\u0001' }).split('\u0001');
+  const [before, after] = t(i18nKey, { n: '\uE001' }).split('\uE001');
   return <>{before}<b style={countStyle}>{n}</b>{after}</>;
 }
 
 // A translated sentence with the place's mode mark inline before its name: "Walk to [m] Ayora".
 export function PlaceText({ i18nKey, count, param, place }) {
   const { t } = useTranslation();
-  const parts = t(i18nKey, { n: '\u0002', [param]: '\u0001' }).split(/([\u0001\u0002])/);
-  return <>{parts.map((p, i) => (p === '\u0001' ? <React.Fragment key={i}><PlaceMark place={place} /> {place.name}</React.Fragment> : p === '\u0002' ? <b key={i} style={countStyle}>{count}</b> : p))}</>;
-}
-
-// Quiet sub-row inside a Walk step: the way out of a station.
-export function WalkSubRows({ leg }) {
-  const { t } = useTranslation();
-  const row = { ...quiet, display: 'flex', alignItems: 'center', gap: 6 };
-  return (
-    <>
-      {leg.from.kind === 'station' && <div data-testid="walk-leave-station" style={row}><ExitSign size={14} />{t('journey.leaveStation')}</div>}
-    </>
-  );
+  const parts = t(i18nKey, { n: '\uE002', [param]: '\uE001' }).split(/([\uE001\uE002])/);
+  return <>{parts.map((p, i) => (p === '\uE001' ? <React.Fragment key={i}><PlaceMark place={place} /> {place.name}</React.Fragment> : p === '\uE002' ? <b key={i} style={countStyle}>{count}</b> : p))}</>;
 }
 
 const COMPACT_BADGE_PX = 18;

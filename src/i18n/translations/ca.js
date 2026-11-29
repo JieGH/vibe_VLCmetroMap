@@ -153,7 +153,7 @@ export default {
     missed: 'Vas perdre el de les {{time}}, agafant la següent eixida assolible.',
     rideStops: 'Viatja {{n}} parades fins a {{stop}}',
     getOffHere: 'Baixa ací',
-    leaveStation: 'Eixir de l’estació',
+    transfer: 'Transbord',
   },
   stationPanel: {
     neverFetched: 'mai obtingut',

@@ -26,3 +26,11 @@ export const ExitSign = ({ size = 14 }) => (
 export const EntrySign = ({ size = 14 }) => (
   <Sign size={size} testId="entry-sign" color="--entry-sign" paths={['M7 17.9A8.5 8.5 0 1 1 17 17.9', 'M12 22.5V9M8 13L12 9L16 13']} />
 );
+
+// Transfer: one arrow out (exit colour), one arrow in (entry colour).
+export const TransferSign = ({ size = 16 }) => (
+  <svg data-testid="transfer-sign" width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M3 7.5H21M16.5 3L21 7.5L16.5 12" style={{ stroke: 'var(--exit-sign)' }} />
+    <path d="M21 16.5H3M7.5 12L3 16.5L7.5 21" style={{ stroke: 'var(--entry-sign)' }} />
+  </svg>
+);

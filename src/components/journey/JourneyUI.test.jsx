@@ -204,16 +204,23 @@ describe('visual refinement (#176)', () => {
     const walkStep = screen.getAllByTestId('journey-step')[0];
     expect(walkStep.textContent).not.toContain('platform');
     expect(walkStep.textContent).toContain('Walk to m Ayora');
-    expect(screen.queryByTestId('walk-leave-station')).toBeNull();
   });
 
-  it('shows "Leave station" without minutes after a metro ride, and an EMT mark for bus stops', () => {
+  it('a walk between two rides is a Transfer; first and last walks are not; bus stops get the EMT mark', () => {
     const ride = metroJ.legs[1];
-    const out = { type: 'walk', from: ride.to, to: place('Colón'), metres: 100, minutes: 2, platformMin: 0 };
-    withPlan([{ ...metroJ, legs: [ride, out] }, busJ]);
+    const walk = { type: 'walk', from: ride.to, to: ride.from, metres: 100, minutes: 2, platformMin: 0 };
+    withPlan([{ ...metroJ, legs: [metroJ.legs[0], ride, walk, ride, { ...walk, to: place('Colón') }] }]);
     openFirst();
-    expect(screen.getByTestId('walk-leave-station').textContent).toBe('Leave station');
-    expect(screen.getByTestId('walk-leave-station').querySelector('[data-testid="exit-sign"]')).toBeTruthy();
+    const check = (steps) => {
+      const walks = steps.filter((s) => s.querySelector('[data-testid="walk-tile"]'));
+      expect(walks.map((s) => Boolean(s.querySelector('[data-testid="transfer-sign"]')))).toEqual([false, true, false]);
+      expect(walks[1].textContent).toContain('Transfer Walk to m Ayora');
+      expect(walks[2].textContent).not.toContain('Transfer');
+      walks.forEach((s) => expect(s.textContent).not.toContain('Leave station'));
+    };
+    check(screen.getAllByTestId('journey-step'));
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    check(screen.getAllByTestId('trip-step'));
     cleanup();
     withPlan([busJ]);
     openFirst();

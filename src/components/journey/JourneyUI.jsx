@@ -3,11 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { Live, WalkChip, WalkTile, PlaceText, CountText, PlaceMark, WalkSubRows, Badges, Mins, DepartureLine } from './journeyParts';
+import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, Badges, Mins, DepartureLine } from './journeyParts';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
@@ -117,11 +117,10 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
             {leg.type === 'walk' ? (
               <>
                 <div style={rowStyle}>
-                  <WalkTile />
-                  <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
+                  <WalkTile transfer={isTransferWalk(journey.legs, i)} />
+                  <WalkText leg={leg} transfer={isTransferWalk(journey.legs, i)} />
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.metres} m · {t('journey.walkMin', { n: walkMinutesShown(leg) })}</span>
                 </div>
-                <WalkSubRows leg={leg} />
               </>
             ) : (
               <>
