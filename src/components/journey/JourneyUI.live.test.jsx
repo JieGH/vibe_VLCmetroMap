@@ -27,7 +27,7 @@ const ride = (mode, id, name, depart, k) => ({
   stopIds: [id, `${id}z`], stopNames: [name, `${name} z`], departMin: depart, arriveMin: depart + 5,
   departures: [{ atMin: depart, live: false, line: mode === 'metro' ? '5' : '32', headsign: 'X' }],
 });
-const walk = (to) => ({ type: 'walk', from: ORIGIN, to, metres: 100, minutes: 1, platformMin: 0 });
+const walk = (to) => ({ type: 'walk', from: ORIGIN, to, metres: 100, plannedMetres: 100, minutes: 1, platformMin: 0 });
 const journey = (id, legs) => ({ id, legs, leaveMin: AT, arriveMin: AT + 40, totalMin: 40, transfers: legs.filter((l) => l.type === 'ride').length - 1, walkMetres: 100 });
 const first = (mode, id, name, k) => { const r = ride(mode, id, name, AT + 10, k); return [walk(r.from), r]; };
 const PLAN = {
@@ -53,12 +53,12 @@ describe('live request budget (#173)', () => {
     expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toEqual(['Ayora', 'Xàtiva']);
     expect(fetchStopArrivals.mock.calls.map((c) => c[0])).toEqual(['1503']);
 
-    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, arrives last so ranked last
+    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, ranked last
     await waitFor(() => expect(calls()).toBe(5));
     expect(fetchStopArrivals.mock.calls.map((c) => c[0]).sort()).toEqual(['1503', '2001', '2002']);
 
     fireEvent.click(screen.getByLabelText('All journeys'));
-    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by arrival): not in the plan's top 3, no Transfers
+    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by score): not in the plan's top 3, no Transfers
     await act(async () => {});
     expect(calls()).toBe(5);
   });
@@ -196,7 +196,7 @@ describe('the held departure and the pace end with the trip / the opened Journey
 });
 
 describe('standing still (heartbeats)', () => {
-  const far = journey('far', first('metro', '70', 'Colón', 5));
+  const far = journey('far', first('metro', '70', 'Colón', 5).map((l) => ({ ...l, plannedMetres: undefined }))); // no planned detour: the remaining walk is the real ~450 m
   const farPlan = { ...PLAN, journeys: [far] };
   const setup = () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });

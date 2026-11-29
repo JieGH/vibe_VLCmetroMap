@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildNetwork } from './buildNetwork';
 import { plan, MAX_LATER_THAN_BEST_MIN } from './plan';
+import { journeyScore } from './journeyScore';
+import { liveJourney, byScore } from './liveJourney';
 
 // Fixture: metro 5 and 7 share A(1) > B(2) > C(3); bus 9 runs X(100) > Y(101). Y is ~170 m from B.
 // 0.001 deg lat = 111 m, 0.001 deg lon = ~86 m.
@@ -85,20 +87,18 @@ describe('plan', () => {
   it('drops ride Journeys arriving more than the cut-off after the best, never the best', () => {
     const rides = (pl) => pl.journeys.filter((j) => j.legs.some((l) => l.type === 'ride')); // the walk is always kept
     const p = plan(net, nearA, nearC, at(8, 55));
-    const best = rides(p)[0].arriveMin;
+    const best = Math.min(...rides(p).map((j) => j.arriveMin));
     for (const j of rides(p)) expect(j.arriveMin - best).toBeLessThanOrEqual(MAX_LATER_THAN_BEST_MIN);
     // 25:10 train is far later than the 9:00 one: it must not appear.
     const late = rides(plan(net, nearA, nearC, at(9, 31)));
     expect(late.length).toBeGreaterThan(0);
-    expect(late.every((j) => j.arriveMin - late[0].arriveMin <= MAX_LATER_THAN_BEST_MIN)).toBe(true);
+    expect(late.every((j) => j.arriveMin - Math.min(...late.map((x) => x.arriveMin)) <= MAX_LATER_THAN_BEST_MIN)).toBe(true);
   });
 
-  it('always lists the walking Journey, ranked by arrival among the rides', () => {
+  it('always lists the walking Journey', () => {
     const p = plan(net, nearA, nearC, at(8, 55));
     expect(p.status).toBe('ok');
     expect(p.journeys.filter((j) => j.legs.every((l) => l.type === 'walk'))).toHaveLength(1);
-    const arrivals = p.journeys.map((j) => j.arriveMin);
-    expect(arrivals).toEqual([...arrivals].sort((a, b) => a - b));
   });
 });
 
@@ -207,5 +207,69 @@ describe('overlapping calendars', () => {
     const leg = plan(dupBus([540], [541]), nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus');
     expect([leg.departLine, leg.departHeadsign]).toEqual(['9', 'Y']);
     expect(leg.departures.some((d) => d.atMin === leg.departMin)).toBe(true);
+  });
+});
+
+// Bus-only. Origin O, Destination P ~6 km east at stop 900. Every line boards at its own stop, so lines never merge.
+// Boarding stop n (n = 1, 2, ...) is 100 m x n from O; the hub is stop 800.
+describe('selection and order by score', () => {
+  const O = { kind: 'user', name: 'You', coordinates: [-0.37, 39.46] };
+  const P = { kind: 'pin', name: 'Pin', coordinates: [-0.3, 39.4601] };
+  const places = { 800: { name: 'Hub', coordinates: [-0.34, 39.46] }, 810: { name: 'Hub 2', coordinates: [-0.32, 39.46] }, 900: { name: 'End', coordinates: [-0.3, 39.46] } };
+  for (let n = 1; n <= 8; n += 1) places[n] = { name: `S${n}`, coordinates: [-0.37, 39.46 - n * 0.0009] };
+  const line = (id, stops, depart, minutes) => ({ line: id, patterns: [{ h: id, s: stops, o: `0 ${minutes}` }], starts: { S: { 0: [depart] } } });
+  const direct = (id, n, depart, arrive) => line(id, `${n} 900`, depart, arrive - depart);
+  const planOf = (lines, extra) => plan(buildNetwork({ bus: { calendar, lines, places }, ...extra }), O, P, at(8, 55)); // 8:55 = 535
+  const rides = (j) => j.legs.filter((l) => l.type === 'ride');
+  const chains = (p) => p.journeys.filter((j) => rides(j).length).map((j) => rides(j).map((l) => l.lines[0]).join('>'));
+
+  it('puts a direct ride above a Transfer that arrives 4 min sooner, not above one 6 min sooner', () => {
+    const transfer = [line('A', '1 800', 545, 10), line('B', '800 900', 557, 13)]; // 9:30, slack 2
+    expect(chains(planOf([...transfer, direct('D', 1, 545, 574)]))).toEqual(['D', 'A>B']);
+    expect(chains(planOf([...transfer, direct('D', 1, 545, 576)]))).toEqual(['A>B', 'D']);
+  });
+
+  it('always lists the best direct ride, however low its score ranks it', () => {
+    const feeders = [1, 2, 3, 4, 5, 6].map((n) => line(`A${n}`, `${n} 800`, 550, 10));
+    const p = planOf([...feeders, line('Z', '800 900', 562, 8), direct('D', 1, 545, 589)]);
+    expect(chains(p)).toHaveLength(5);
+    expect(chains(p).at(-1)).toBe('D');
+  });
+
+  it('always lists the earliest arrival, however low its score ranks it', () => {
+    const directs = [6, 5, 4, 3, 2, 1].map((n, i) => direct(`D${n}`, n, 550, 571 + i)); // later, but less walking
+    const p = planOf([line('F', '1 800', 540, 10), line('G', '800 810', 550, 9), line('H', '810 900', 559, 9), ...directs]);
+    expect(chains(p)).toHaveLength(5);
+    expect(chains(p).at(-1)).toBe('F>G>H');
+  });
+
+  it('counts the 20 min cut-off from the earliest arrival, not from the top row', () => {
+    const lines = [line('A', '1 800', 545, 10), line('B', '800 900', 555, 5), direct('D', 1, 545, 566), direct('E', 2, 545, 581)]; // A>B 9:20
+    expect(chains(planOf(lines))).toEqual(['D', 'A>B']);
+  });
+
+  it('a spare slot takes a dominated Journey only when its first Lines are new, and bus 5 is not Metro 5', () => {
+    const bus5 = direct('5', 1, 545, 576); // dominated by Metro 5
+    const railPlaces = { 31: { name: 'M1', coordinates: [-0.37, 39.4601] }, 32: { name: 'M2', coordinates: [-0.3, 39.4601] } };
+    const rail = { calendar, lines: [line('5', '31 32', 545, 20)], places: railPlaces };
+    expect(chains(planOf([bus5], { metro: rail }))).toEqual(['5', '5']);
+    // A>B is dominated by the direct A and starts on the same Line.
+    const onA = { line: 'A', patterns: [{ h: 'A', s: '1 800 900', o: '0 10 20' }], starts: { S: { 0: [545] } } };
+    expect(chains(planOf([onA, line('B', '800 900', 556, 13)]))).toEqual(['A']);
+  });
+
+  it('ranks the walk by score among the rides, and nothing live leaves the order as planned', () => {
+    const p = planOf([line('A', '1 800', 545, 10), line('B', '800 900', 557, 13), direct('D', 1, 545, 574), direct('E', 2, 545, 574)]);
+    const scores = p.journeys.map(journeyScore);
+    expect(scores).toEqual([...scores].sort((a, b) => a - b));
+    expect(p.journeys.filter((j) => j.id === 'w')).toHaveLength(1);
+    const live = byScore(p.journeys.map((j) => liveJourney(j, { nowMin: p.plannedAtMin, origin: O })));
+    expect(live.map((j) => j.id)).toEqual(p.journeys.map((j) => j.id));
+  });
+
+  it('lists walking first when nothing runs now, whatever the scores', () => {
+    const none = plan(buildNetwork({ bus: { calendar, lines: [line('D', '1 800', 545, 20)], places } }), O, { ...P, coordinates: [-0.345, 39.46] }, at(3, 0));
+    expect(none.status).toBe('noServiceNow');
+    expect(none.journeys.map((j) => rides(j).length > 0)).toEqual([false, true]);
   });
 });

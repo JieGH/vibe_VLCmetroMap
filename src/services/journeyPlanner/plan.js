@@ -5,15 +5,15 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
+import { PLATFORM_MIN, compareJourneys, journeyScore } from './journeyScore';
 
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
-const PLATFORM_MIN = 2;
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
 const MAX_JOURNEYS = 5;
-export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the best one
+export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the earliest one
 const MAX_ACCESS_STOPS = 12; // one RAPTOR run per access stop, so a bus 32 option is not hidden by a faster Metro one
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -226,18 +226,36 @@ const walkStraightTo = (day, label, accessAt) => {
   return label;
 };
 
-/** Pareto on (arrival, transfers) within each first Ride Leg, so one fast Metro option does not hide a bus alternative. */
-const choose = (candidates) => {
+/**
+ * Up to 5 Journeys in score order. The lowest score, the best direct ride (when faster than walking) and the earliest
+ * arrival always stay; dominated ones only fill spare slots, when they start on other Lines (bus 32 beside Metro 5/7, #171).
+ */
+const choose = (candidates, walkArriveMin) => {
   const byId = new Map();
-  for (const j of candidates) if (!byId.has(j.id) || j.arriveMin < byId.get(j.id).arriveMin) byId.set(j.id, j);
-  const order = (a, b) => a.arriveMin - b.arriveMin || a.transfers - b.transfers || a.walkMetres - b.walkMetres;
-  const first = (j) => { const r = j.legs.find((l) => l.type === 'ride'); return `${r.mode}:${r.lines}`; };
-  const all = [...byId.values()].sort(order);
-  const kept = all.filter((j) => !all.some((o) => o !== j && first(o) === first(j) && o.arriveMin <= j.arriveMin && o.transfers <= j.transfers && order(o, j) < 0));
-  return kept.filter((j) => j.arriveMin - kept[0].arriveMin <= MAX_LATER_THAN_BEST_MIN).slice(0, MAX_JOURNEYS);
+  for (const j of candidates) {
+    const same = byId.get(j.id);
+    if (!same || j.arriveMin < same.arriveMin || (j.arriveMin === same.arriveMin && journeyScore(j) < journeyScore(same))) byId.set(j.id, j);
+  }
+  const earliest = Math.min(...[...byId.values()].map((j) => j.arriveMin));
+  const all = [...byId.values()].filter((j) => j.arriveMin - earliest <= MAX_LATER_THAN_BEST_MIN).sort(compareJourneys);
+  const noWorse = (a, b) => a.arriveMin <= b.arriveMin && a.transfers <= b.transfers && a.walkMetres <= b.walkMetres;
+  const dominated = (j) => all.some((o) => noWorse(o, j) && !noWorse(j, o));
+  const firstLines = (j) => { const r = j.legs.find((l) => l.type === 'ride'); return r.lines.map((line) => `${r.mode}:${line}`); };
+  const reserved = [all[0], all.find((j) => j.transfers === 0 && j.arriveMin < walkArriveMin), all.find((j) => j.arriveMin === earliest)];
+  const kept = new Set(reserved.filter(Boolean));
+  for (const j of all) if (kept.size < MAX_JOURNEYS && !kept.has(j) && !dominated(j)) kept.add(j);
+  const used = new Set([...kept].flatMap(firstLines));
+  for (const j of all) {
+    if (kept.size >= MAX_JOURNEYS) break;
+    const lines = firstLines(j);
+    if (lines.some((line) => used.has(line))) continue; // also every kept one
+    kept.add(j);
+    lines.forEach((line) => used.add(line));
+  }
+  return all.filter((j) => kept.has(j));
 };
 
-const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks) => {
+const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin = Infinity) => {
   const day = routesFor(net, dayKey);
   const egressByStop = new Map(net.near(destination.coordinates, ACCESS_MAX_METRES).map((n) => [n.stop, { stop: n.stop, straight: n.metres, metres: metresOf(n.metres, walks?.egress?.get(n.stop)) }]));
   const near = net.near(origin.coordinates, ACCESS_MAX_METRES);
@@ -257,7 +275,7 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
   for (const seed of seeds) {
     for (const hit of raptor(net, day, seed, egressByStop)) candidates.push(toJourney(net, day, origin, destination, { ...hit, label: walkStraightTo(day, hit.label, accessAt) }, plannedAt, pace));
   }
-  return choose(candidates);
+  return choose(candidates, walkArriveMin);
 };
 
 const walkJourney = (origin, destination, plannedAt, pace, direct) => {
@@ -280,10 +298,10 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const radius = destination.kind === 'station' ? WALK_RADIUS_METRO_METRES : WALK_RADIUS_BUS_METRES;
   if (getDistance(origin.coordinates, destination.coordinates) <= radius) return { ...base, status: 'walkOnly', journeys: [walk] };
 
-  const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks);
+  const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks, walk.arriveMin);
   if (journeys.length) {
-    // Walking is always an option, ranked by arrival among the rides (stable: on a tie the ride stays first).
-    return { ...base, status: 'ok', journeys: [...journeys, walk].sort((a, b) => a.arriveMin - b.arriveMin) };
+    // Walking is always an option, ranked by score among the rides.
+    return { ...base, status: 'ok', journeys: [...journeys, walk].sort(compareJourneys) };
   }
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
@@ -292,6 +310,6 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
   const quick = walk.totalMin < WALK_FALLBACK_MAX_MIN ? [nextWalk] : [];
-  const later = [...quick, ...next].slice(0, MAX_JOURNEYS);
+  const later = [...quick, ...next];
   return { ...nextBase, status: later.length ? 'noServiceNow' : 'noJourney', journeys: later };
 };

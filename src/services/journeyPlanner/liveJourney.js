@@ -2,12 +2,14 @@
 // Pure: the caller supplies the clock, the position and the arrivals. Never mutates its input.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { walkTo } from './walkPace';
+import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture, sameTerminus } from './journeyShape';
 
-/** Key of a Ride Leg's boarding stop in the `arrivals` map. */
-// Fastest first: live times can overtake the plan's order. Stable, so the plan's tie-breaks (transfers, walk) hold.
-export const byArrival = (journeys) => [...journeys].sort((a, b) => a.arriveMin - b.arriveMin);
+// Lowest score first: live times can overtake the plan's order. Stable, so the plan's tie-breaks hold whatever GPS says of the walks.
+// A stale Journey shows a departure that is gone: last.
+export const byScore = (journeys) => [...journeys].sort((a, b) => Boolean(a.stale) - Boolean(b.stale) || journeyScore(a) - journeyScore(b));
 
+/** Key of a Ride Leg's boarding stop in the `arrivals` map. */
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 
 // A locked departure follows its live update only when the live list has one this close to it.
@@ -55,7 +57,7 @@ const matching = (list, id) => (id?.line ? list.filter((d) => d.line === id.line
  * - The first Ride Leg plans on the first Catchable Departure (reachable with the remaining walk, platform time
  *   included); earlier ones are flagged `missed`. `lockedDepartMin` keeps a departure the user is already waiting
  *   at, whatever the position says (a Live Journey does not detect boarding).
- * - Later Legs shift: each plans on the first departure after the previous Leg's end plus the walk between.
+ * - Later Legs shift: each plans on the first departure after the previous Leg's end plus the walk, or the platform time, between.
  * @param {import('./journeyShape').Journey} journey
  * @param {object} ctx
  * @param {number} ctx.nowMin Service-day minutes.
@@ -89,6 +91,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       clock += w.minutes;
       return w;
     }
+    if (journey.legs[i - 1]?.type === 'ride') clock += sameStopMin(leg);
     const departures = mergeDepartures(leg, arrivals[arrivalsKey(leg)]);
     let departMin;
     let picked = false; // the departure is the user's own choice

@@ -37,7 +37,7 @@
  * @property {Place} from
  * @property {Place} to
  * @property {number} metres Along the walk graph (walkRoute.js), else straight line x 1.3. liveJourney re-times it from the user's fix.
- * @property {number} [plannedMetres] `metres` as planned, kept when liveJourney re-times the Leg: walkTo carries its detour over.
+ * @property {number} [plannedMetres] `metres` as planned, kept when liveJourney re-times the Leg: walkTo carries its detour over, journeyScore counts it.
  * @property {number} minutes Walk time at the planning pace, plus platformMin.
  * @property {number} platformMin Added time to reach a Metro platform (2), else 0.
  */
@@ -84,10 +84,11 @@
  * @property {string} serviceDate 'YYYY-MM-DD'
  * @property {number} plannedAtMin "Now", in service-day minutes.
  * @property {'ok'|'walkOnly'|'noServiceNow'|'noJourney'} status
- *   walkOnly: the Destination is within walking reach; one walking Journey. Otherwise (ok) the walk is always listed, ranked by arrival.
+ *   walkOnly: the Destination is within walking reach; one walking Journey. Otherwise (ok) the walk is always listed, ranked by score.
  *   noJourney: neither today nor the next Service Day gives a Journey and no walk applies; journeys is empty.
  *   noServiceNow: nothing runs now; journeys are the next Service Day's first (serviceDate moves), plus walking under 45 min.
- * @property {Journey[]} journeys Up to 5, Pareto on (arrival, transfers), sorted by arrival, then fewer transfers, then less walking.
+ * @property {Journey[]} journeys Up to 5 rides plus the walk, sorted by score (journeyScore.js), then arrival, fewer transfers, less walking.
+ *   noServiceNow: the walk comes first, whatever its score.
  */
 
 /** "Leave within N min": never negative. */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { liveJourney, mergeDepartures, arrivalsKey, byArrival } from './liveJourney';
+import { liveJourney, mergeDepartures, arrivalsKey, byScore } from './liveJourney';
 import { leaveWithin, isLive, firstRide } from './journeyShape';
 import { SAMPLE_JOURNEY_PLAN } from './sampleJourneyPlan';
 import { walkTo, measuredPace, walkMinutesShown } from './walkPace';
@@ -240,10 +240,60 @@ describe('liveJourney: missed note and GPS age', () => {
   });
 });
 
-describe('byArrival', () => {
-  it('puts the earliest arrival on top and keeps plan order on ties', () => {
-    const js = [{ id: 'a', arriveMin: 30 }, { id: 'b', arriveMin: 20 }, { id: 'c', arriveMin: 30 }, { id: 'd', arriveMin: 25 }];
-    expect(byArrival(js).map((j) => j.id)).toEqual(['b', 'd', 'a', 'c']);
+describe('byScore', () => {
+  const ids = (js) => byScore(js).map((j) => j.id);
+  const direct = (id, arriveMin, extra) => ({ id, arriveMin, legs: [{ type: 'ride', mode: 'bus', departMin: 0, arriveMin }], ...extra });
+  const stopAt = (k) => ({ kind: 'busStop', id: `${k}`, name: `${k}`, coordinates: at(k) });
+  const bus = (id, from, to, times, minutes) => ({
+    type: 'ride', mode: 'bus', lines: [id], headsign: id, from, to, stopIds: [], stopNames: [], departMin: times[0], arriveMin: times[0] + minutes,
+    departures: times.map((atMin) => ({ atMin, live: false, line: id, headsign: id })),
+  });
+  const walk = (to, metres) => ({ type: 'walk', from: ORIGIN, to, metres, plannedMetres: metres, minutes: Math.ceil(metres / 75), platformMin: 0 });
+
+  it('puts the lowest score on top and keeps plan order on ties', () => {
+    expect(ids([direct('a', 30), direct('b', 20), direct('c', 30), direct('d', 25)])).toEqual(['b', 'd', 'a', 'c']);
+  });
+
+  it('keeps plan order on a tie even when GPS has shortened one walk', () => {
+    expect(ids([direct('a', 30, { walkMetres: 500 }), direct('b', 30, { walkMetres: 20 })])).toEqual(['a', 'b']);
+  });
+
+  it('counts Transfers, so a direct ride stays above a Transfer 4 min sooner', () => {
+    const leg = (departMin, arriveMin) => ({ type: 'ride', mode: 'bus', departMin, arriveMin });
+    expect(ids([{ id: 't', arriveMin: 26, legs: [leg(0, 10), leg(12, 26)] }, direct('d', 30)])).toEqual(['d', 't']);
+  });
+
+  it('puts stale Journeys last', () => {
+    expect(ids([direct('a', 10, { stale: true }), direct('b', 60), direct('c', 50)])).toEqual(['c', 'b', 'a']);
+  });
+
+  // A walks far to its stop, B less: equal arrivals, B ranks first by walking.
+  const A = { id: 'A', legs: [walk(stopAt(450), 450), bus('A', stopAt(450), stopAt(5000), [AT + 10, AT + 40], 20)], arriveMin: AT + 30 };
+  const B = { id: 'B', legs: [walk(stopAt(-150), 150), bus('B', stopAt(-150), stopAt(5000), [AT + 10, AT + 40], 20)], arriveMin: AT + 30 };
+  const rank = (nowMin, origin) => ids([B, A].map((j) => liveJourney(j, { nowMin, origin: { coordinates: origin } })));
+
+  it('GPS movement alone does not reorder: the planned first walk counts', () => {
+    expect(rank(AT, at(150))).toEqual(['B', 'A']);
+    expect(rank(AT, at(440))).toEqual(['B', 'A']); // at A's stop
+  });
+
+  it('a first departure missed from where the user is does reorder', () => {
+    expect(rank(AT + 7, at(440))).toEqual(['A', 'B']); // B's 10-min bus is out of reach: next at 40
+  });
+});
+
+describe('liveJourney: platform time at a Transfer without a walk', () => {
+  const two = (mode) => {
+    const leg = (id, departMin, minutes, times) => ({ ...metro.legs[1], mode, lines: [id], departMin, arriveMin: departMin + minutes, departures: times.map((atMin) => ({ atMin, live: false, line: id, headsign: 'X' })) });
+    return { ...metro, legs: [leg('1', AT + 5, 10, [AT + 5]), leg('2', AT + 17, 8, [AT + 16, AT + 17, AT + 30])] };
+  };
+  const boards = (mode) => liveJourney(two(mode), { nowMin: AT }).legs[1].departMin;
+
+  it('a Metro change needs 2 min', () => {
+    expect(boards('metro')).toBe(AT + 17); // off at +15
+  });
+  it('a same-stop bus change needs none', () => {
+    expect(boards('bus')).toBe(AT + 16);
   });
 });
 

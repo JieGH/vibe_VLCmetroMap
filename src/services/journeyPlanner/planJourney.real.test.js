@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planJourney } from './index';
+import { planJourney, getNetwork } from './index';
 
 // Acceptance gate (#171), real timetable files. Saturday 2026-11-28 18:00.
 const origin = { kind: 'user', name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] };
@@ -61,5 +61,36 @@ describe('planJourney from Sants to Mislata and Àngel Guimerà (bus 4 backtrack
     const plan = await planJourney(from, await place('25'), sunday);
     expect(plan.journeys.some(backtracks)).toBe(false);
     expect(firstLines(plan).some((l) => l.startsWith('bus:') && l.split(':')[1].split(',').includes('4'))).toBe(true);
+  });
+});
+
+// #184: one vehicle and fewer Transfers when the cost is small. Case numbers are those of the issue.
+describe('planJourney ranks by score', () => {
+  const MON = new Date(2026, 10, 30, 8, 30);
+  const SUN = new Date(2026, 10, 29, 11, 47);
+  const rides = (j) => j.legs.filter((l) => l.type === 'ride');
+  const via = (...lines) => (j) => rides(j).length === lines.length && rides(j).every((l, i) => l.lines.join('/') === lines[i]);
+  const rideFrom = (line, from, to) => (j) => rides(j).length === 1 && rides(j)[0].lines.includes(line) && rides(j)[0].from.id === from && rides(j)[0].to.id === to;
+  const HM = (h, m) => h * 60 + m;
+  const cases = [
+    { n: 1, from: [-0.32795, 39.47247], to: [-0.36775, 39.47795], when: MON, best: rideFrom('31', '44', '224'), arrive: HM(8, 53), below: via('31', '31/81') },
+    { n: 2, from: [-0.37417, 39.49326], to: [-0.37102, 39.46688], when: MON, best: rideFrom('6', '272', '823'), arrive: HM(8, 54), below: (j) => j.transfers === 2 },
+    { n: 3, from: [-0.36459, 39.47461], to: [-0.36871, 39.4606], when: MON, best: rideFrom('6', '2404', '880'), arrive: HM(8, 54), below: via('71/81', '6/14/35') },
+    { n: 6, from: [-0.3953, 39.43632], to: [-0.3374, 39.47122], when: SUN, best: via('59', '99'), arrive: HM(12, 30), below: via('59', '99', '81') },
+    { n: 8, from: [-0.37104, 39.4898], to: [-0.46534, 39.36246], when: SUN, best: (j) => via('11', '1')(j) && rides(j)[0].departMin === HM(12, 23), arrive: HM(13, 37), first: true },
+  ];
+
+  it.for(cases)('case $n', async ({ from, to, when, best, arrive, below, first }, { skip }) => {
+    const { calendars } = await getNetwork();
+    const key = `202611${when.getDate()}`;
+    skip(![calendars.metro, calendars.bus].every((c) => c.dates[key]?.length), `${key} is no longer in both timetable calendars`);
+    const { journeys } = await planJourney({ kind: 'user', name: 'A', coordinates: from }, { kind: 'pin', name: 'B', coordinates: to }, when);
+    const at = journeys.findIndex(best);
+    expect(journeys[at]?.arriveMin).toBe(arrive);
+    if (below) {
+      const worse = journeys.findIndex(below);
+      expect(worse === -1 || worse > at, 'ranked above the faster one with more Transfers').toBe(true);
+    }
+    if (first) expect(at).toBe(0);
   });
 });
