@@ -1,6 +1,13 @@
 {
   "places": [
     {
+      "name": "Universitat Politècnica de València (UPV)",
+      "coordinates": [
+        -0.34165,
+        39.48086
+      ]
+    },
+    {
       "name": "Ciutat de les Arts i les Ciències",
       "coordinates": [
         -0.35162,
@@ -68,13 +75,6 @@
       "coordinates": [
         -0.32359,
         39.47933
-      ]
-    },
-    {
-      "name": "Universitat Politècnica de València (UPV)",
-      "coordinates": [
-        -0.34165,
-        39.48086
       ]
     }
   ],

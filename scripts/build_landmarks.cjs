@@ -38,10 +38,11 @@ const ALIASES = [
   { match: /^universitat politecnica de valencia$|^campus de vera/, add: ['UPV', 'Politécnica de Valencia'] },
 ];
 
-const POPULAR_PLACES = ['Ciutat de les Arts i les Ciències', 'Oceanogràfic', 'Mercat Central', 'Catedral de València',
-  'Ajuntament de València', 'Estadi de Mestalla', 'Roig Arena', 'Bioparc València', 'Estació del Nord', 'Platja de la Malva-rosa',
+const POPULAR_PLACES = [
   // [OSM name, display name]
-  ['Campus de Vera de la Universitat Politècnica de València', 'Universitat Politècnica de València (UPV)']];
+  ['Campus de Vera de la Universitat Politècnica de València', 'Universitat Politècnica de València (UPV)'],
+  'Ciutat de les Arts i les Ciències', 'Oceanogràfic', 'Mercat Central', 'Catedral de València',
+  'Ajuntament de València', 'Estadi de Mestalla', 'Roig Arena', 'Bioparc València', 'Estació del Nord', 'Platja de la Malva-rosa'];
 // Streets are read from the cached OSM ways of the walking graph (data/walk_graph_raw, `npm run build:walk-graph`),
 // not fetched. `name` matches the cleaned OSM name; only ways with a vertex within `radius` m of the anchor
 // (a Metro station or an EMT stop from our own data) count, so a namesake in another town is never picked.

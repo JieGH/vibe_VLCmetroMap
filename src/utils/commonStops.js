@@ -1,11 +1,13 @@
-// The popular stations of the empty search panel. The first ten are FGV's ten most used stations of 2025, in order of use
-// (metrovalencia.es, "Las 10 estaciones más utilizadas ... en 2025", 6 Feb 2026); the last three are hand-picked.
+// The popular stations of the empty search panel. They are FGV's ten most used stations of 2025, in order of use
+// (metrovalencia.es, "Las 10 estaciones más utilizadas ... en 2025", 6 Feb 2026), plus three hand-picked ones:
+// Machado (third place), Alameda and Aeroport (at the end).
 // Names match gtfs_expanded.json exactly.
 import gtfsData from '../data/gtfs_expanded.json';
 
 export const COMMON_STOP_NAMES = [
   'Xàtiva',
   'Colón',
+  'Machado',
   'Àngel Guimerà',
   'Pl. Espanya',
   'Benimaclet',
@@ -14,7 +16,6 @@ export const COMMON_STOP_NAMES = [
   'Túria',
   'Facultats - Manuel Broseta',
   'Nou d\'Octubre',
-  'Machado',
   'Alameda',
   'Aeroport',
 ];
