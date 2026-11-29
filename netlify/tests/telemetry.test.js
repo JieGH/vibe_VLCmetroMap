@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import telemetryHandler, {
   isBot,
   isDevRequest,
@@ -7,6 +7,8 @@ import telemetryHandler, {
   formatStationAccessTelegramMessage,
   formatApiTroubleTelegramMessage,
   isTroubleThrottled,
+  formatMapPinTelegramMessage,
+  formatRouteTelegramMessage,
 } from '../functions/telemetry.js';
 
 describe('telemetry serverless function', () => {
@@ -218,5 +220,73 @@ describe('#144 api_trouble alerts', () => {
     expect(isTroubleThrottled('bus:test-kind', 1000)).toBe(false);
     expect(isTroubleThrottled('bus:test-kind', 1000 + 60_000)).toBe(true);
     expect(isTroubleThrottled('bus:test-kind', 1000 + 11 * 60_000)).toBe(false);
+  });
+});
+
+describe('map_pin and route events', () => {
+  const clientInfo = { ip: '85.50.12.34', city: 'Valencia', country: 'ES' };
+  const post = (body, ip = '85.50.12.34') =>
+    telemetryHandler(new Request('https://xarxa.net/api/telemetry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'user-agent': 'Mozilla/5.0 (iPhone)', 'x-nf-client-connection-ip': ip },
+      body: JSON.stringify(body),
+    }), { NODE_ENV: 'test' });
+  const route = {
+    type: 'route', stage: 'started', platform: 'iOS Native', totalMin: 12, transfers: 0, walkMetres: 150,
+    origin: { name: 'Your location', kind: 'user', coordinates: [-0.344, 39.468] },
+    destination: { name: '<i>Colón</i>', kind: 'station', coordinates: [-0.37, 39.47] },
+    legs: [
+      { type: 'walk', metres: 150, from: 'Your location', to: 'Ayora' },
+      { type: 'ride', mode: 'metro', lines: ['5', '<7>'], from: 'Ayora', to: 'Colón' },
+    ],
+  };
+
+  it('formats a pin with a map link and no IP address', () => {
+    const html = formatMapPinTelegramMessage({ clientInfo, data: { coordinates: [-0.34165, 39.48086], platform: '<b>x</b>' }, timestamp: 't' });
+    expect(html).toContain('https://www.google.com/maps?q=39.48086,-0.34165');
+    expect(html).toContain('Valencia, ES');
+    expect(html).not.toContain('85.50.12.34');
+    expect(html).not.toContain('<b>x</b>');
+  });
+
+  it('formats a route, escaped, one line per leg, with no IP address', () => {
+    const html = formatRouteTelegramMessage({ clientInfo, data: route, timestamp: 't' });
+    expect(html).toContain('Route Started');
+    expect(html).toContain('Walk 150 m: Your location → Ayora');
+    expect(html).toContain('metro 5, &lt;7&gt;: Ayora → Colón');
+    expect(html).toContain('&lt;i&gt;Colón');
+    expect(html).toContain('q=39.468,-0.344');
+    expect(html).not.toContain('85.50.12.34');
+  });
+
+  it('keeps a hostile route under the Telegram limit', () => {
+    const long = '&'.repeat(5000);
+    const place = { name: long, coordinates: [-0.123456789012, 39.123456789012] };
+    const html = formatRouteTelegramMessage({
+      clientInfo,
+      data: { stage: 'opened', platform: long, origin: place, destination: place, legs: Array(500).fill({ type: 'ride', mode: long, lines: Array(99).fill(long), from: long, to: long }) },
+      timestamp: 't',
+    });
+    expect(html.length).toBeLessThan(4096);
+  });
+
+  it('accepts valid events and rejects invalid ones with 400', async () => {
+    expect(await (await post({ type: 'map_pin', coordinates: [-0.34, 39.48] })).json()).toEqual({ ok: true, type: 'map_pin' });
+    expect(await (await post(route)).json()).toEqual({ ok: true, type: 'route' });
+    for (const coordinates of [undefined, [1], ['0', '0'], [181, 0], [0, 91], [null, null]]) {
+      expect((await post({ type: 'map_pin', coordinates })).status).toBe(400);
+    }
+    expect((await post({ ...route, stage: 'other' })).status).toBe(400);
+    expect((await post({ ...route, destination: { coordinates: [0, 999] } })).status).toBe(400);
+  });
+
+  it('limits each type to 20 per IP per 10 minutes, and never calls Telegram under test', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    const pin = { type: 'map_pin', coordinates: [-0.34, 39.48] };
+    for (let i = 0; i < 20; i += 1) expect((await (await post(pin, '203.0.113.9')).json()).type).toBe('map_pin');
+    expect((await (await post(pin, '203.0.113.9')).json()).throttled).toBe(true);
+    expect((await (await post(route, '203.0.113.9')).json()).type).toBe('route');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

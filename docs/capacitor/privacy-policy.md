@@ -2,17 +2,26 @@
 
 _Play requires a privacy policy link to complete the Data safety form, even for apps that collect nothing, and it must be on the store listing and reachable in the app (https://support.google.com/googleplay/android-developer/answer/10787469). Publish this text at a stable public URL (for example the project's GitHub Pages site or a page in this repository) and enter that URL in Play Console. Replace the contact line if the contact address changes._
 
-**Effective date:** 26 October 2026
+**Effective date:** 29 November 2026
 
-Xarxa ("the app") is a free, independent map of the Metrovalencia metro and tram network. This policy explains what the app does with information. In short: it does not collect your personal data.
+Xarxa ("the app") is a free, independent map of the Metrovalencia metro and tram network. This policy explains what the app does with information. In short: it has no accounts, ads or cookies, but it does send usage events and error reports to the developer.
 
 ## What we collect
 
-Nothing. Xarxa has no accounts, no sign-in, no advertising, no analytics and no tracking. We do not receive any information about you or your use of the app.
+The app and the website send these events through Xarxa's server (`xarxa.net`) to the developer's private Telegram chat:
+
+- **Visits:** your IP address and the approximate location (city, region, country) derived from it, platform, screen size, language, time zone, referrer, page address and the time.
+- **Stations opened:** the station name, its lines and zone, your IP address and approximate location, platform and the time. This includes the nearest station when you locate yourself.
+- **Pins you drop by tapping the map:** the exact coordinates of the pin, your approximate location, platform and the time.
+- **Navigation routes you open or start:** the names and coordinates of the start and destination, the stops, lines, walking distances and journey time, your approximate location, platform and the time. When the start or destination is your own location, its coordinates are rounded to about 100 m on your device before they are sent.
+- **Errors:** the error text and stack trace, page address, browser or device identification string, IP address and approximate location. If the live bus or train service refuses or fails, a report with the failure, request counts, platform, IP address and approximate location.
+- **Feedback,** only when you send it: your message, your email address if you give one, your IP address, approximate location and device details.
+
+The messages for pins and routes do not contain your IP address, although the server receives it, as with any internet connection, and uses it to derive the approximate location and to limit repeated messages. Telegram stores the messages under its own privacy policy. They stay in the developer's chat until deleted; to ask for deletion, use the contact below. Xarxa has no accounts, sign-in, advertising or cookies.
 
 ## Your location
 
-If you use the locate button, the app asks Android for your location. It uses the location only on your phone to work out which metro stations and bus stops are nearest and to draw a dot on the map. After you locate yourself, the app keeps following your position, but only while the app is open on screen; it stops when you close or leave the app, and it never tracks you in the background. To save battery it reads your position less often while you stand still. Your location is not sent to us or to anyone else, is not stored, and is not written to logs. You can refuse the permission and still use the whole app; only the locate button needs it. You can withdraw the permission at any time in Android Settings, Apps, Xarxa, Permissions.
+If you use the locate button, the app asks Android for your location. The app uses the location on your phone to work out which metro stations and bus stops are nearest and to draw a dot on the map. After you locate yourself, the app keeps following your position, but only while the app is open on screen; it stops when you close or leave the app, and it never tracks you in the background. To save battery it reads your position less often while you stand still. Your exact position is not sent to the developer. What is sent is the name of the nearest station when you locate yourself and, if you open or start a route from or to your location, that point rounded to about 100 m (see above). A pin you place yourself by tapping the map is sent with its exact coordinates. You can refuse the permission and still use the whole app; only the locate button needs it. You can withdraw the permission at any time in Android Settings, Apps, Xarxa, Permissions.
 
 ## Live departure times
 
@@ -30,7 +39,7 @@ The app is a general-purpose public-transport tool and does not knowingly collec
 
 ## Third parties
 
-The app contains no advertising or analytics code. It uses open-source libraries (the main ones, MapLibre Native, OpenStreetMap data and Protomaps PMTiles, are credited under About in the app; the full list is in the source code repository) and open map data (OpenStreetMap contributors). They run on your phone and do not send your data anywhere.
+The app contains no advertising code and no third-party analytics code; the events above are sent by the app's own code. It uses open-source libraries (the main ones, MapLibre Native, OpenStreetMap data and Protomaps PMTiles, are credited under About in the app; the full list is in the source code repository) and open map data (OpenStreetMap contributors). They run on your phone and do not send your data anywhere.
 
 ## Changes
 

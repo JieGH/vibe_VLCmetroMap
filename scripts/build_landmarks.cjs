@@ -38,7 +38,13 @@ const ALIASES = [
   { match: /^universitat politecnica de valencia$|^campus de vera/, add: ['UPV', 'Politécnica de Valencia'] },
 ];
 
-const POPULAR_PLACES = ['Ciutat de les Arts i les Ciències', 'Oceanogràfic', 'Mercat Central', 'Catedral de València',
+const POPULAR_PLACES = [
+  // [OSM name, display name]
+  ['Campus de Vera de la Universitat Politècnica de València', 'Universitat Politècnica de València (UPV)'],
+  ["Jardins d'Aiora", "Jardins d'Aiora (Ayora)"],
+  // A Metro station (not in the OSM places): copied as is; the search panel opens the station itself.
+  { name: 'Ayora (Metro)', station: 'Ayora', coordinates: [-0.34297, 39.46643] },
+  'Ciutat de les Arts i les Ciències', 'Oceanogràfic', 'Mercat Central', 'Catedral de València',
   'Ajuntament de València', 'Estadi de Mestalla', 'Roig Arena', 'Bioparc València', 'Estació del Nord', 'Platja de la Malva-rosa'];
 // Streets are read from the cached OSM ways of the walking graph (data/walk_graph_raw, `npm run build:walk-graph`),
 // not fetched. `name` matches the cleaned OSM name; only ways with a vertex within `radius` m of the anchor
@@ -237,10 +243,12 @@ const streetWays = (re, anchor, radius) => {
 
   // ---- Popular places and streets (coordinates are OSM's) ----
   const popular = { places: [], streets: [] };
-  for (const name of POPULAR_PLACES) {
+  for (const entry of POPULAR_PLACES) {
+    if (entry.station) { popular.places.push(entry); continue; }
+    const [name, label] = [].concat(entry);
     const p = places.find((x) => [x.name, ...x.keys].some((k) => clean(k) === clean(name)))
       || places.find((x) => clean(x.name).startsWith(`${clean(name)} `)); // OSM: "Oceanogràfic de València" for "Oceanogràfic"
-    if (p) popular.places.push({ name: p.name, coordinates: p.c.map((v) => +v.toFixed(5)) });
+    if (p) popular.places.push({ name: label || p.name, coordinates: p.c.map((v) => +v.toFixed(5)) });
     else console.warn(`popular place not found in OSM data: ${name}`);
   }
   const emt = require('../src/data/emt_stops.json');

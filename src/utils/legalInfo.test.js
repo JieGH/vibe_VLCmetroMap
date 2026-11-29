@@ -68,13 +68,14 @@ describe('APP_LEGAL_INFO metadata', () => {
     },
   );
 
-  it('includes privacy and on-device location policy', () => {
-    const { privacy } = APP_LEGAL_INFO;
-    expect(privacy).toBeDefined();
-    expect(privacy.points.length).toBeGreaterThanOrEqual(2);
-    expect(privacy.points.some((p) => p.includes('on-device'))).toBe(true);
-    expect(privacy.points.some((p) => p.includes('telemetry') || p.includes('analytics'))).toBe(true);
-  });
+  it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
+    'discloses what is sent in %s',
+    (_lang, info) => {
+      const text = info.privacy.points.join(' ');
+      expect(info.privacy.points).toHaveLength(3);
+      for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes']) expect(text).toMatch(new RegExp(fact));
+    },
+  );
 });
 
 describe('Legal metadata sanitation (no raw developer repository links)', () => {

@@ -1,6 +1,28 @@
 {
   "places": [
     {
+      "name": "Universitat Politècnica de València (UPV)",
+      "coordinates": [
+        -0.34165,
+        39.48086
+      ]
+    },
+    {
+      "name": "Jardins d'Aiora (Ayora)",
+      "coordinates": [
+        -0.34422,
+        39.46752
+      ]
+    },
+    {
+      "name": "Ayora (Metro)",
+      "station": "Ayora",
+      "coordinates": [
+        -0.34297,
+        39.46643
+      ]
+    },
+    {
       "name": "Ciutat de les Arts i les Ciències",
       "coordinates": [
         -0.35162,

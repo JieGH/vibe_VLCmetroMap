@@ -321,7 +321,8 @@ function App() {
     }
 
     const stName = station?.properties?.name || station?.name;
-    if (stName) {
+    // Pins are reported by reportMapPin, with their coordinates.
+    if (stName && !station.isPin && !station.properties?.isPin) {
       reportStationAccess(stName, {
         lines: station?.properties?.lines,
         zone: station?.properties?.zona || station?.properties?.zone,

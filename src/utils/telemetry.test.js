@@ -5,6 +5,8 @@ import {
   reportNormalUserVisit,
   reportStationAccess,
   reportIncident,
+  reportMapPin,
+  reportRoute,
 } from './telemetry';
 
 describe('telemetry utility', () => {
@@ -179,6 +181,54 @@ describe('telemetry utility', () => {
     // Clicking another station sends report
     await reportStationAccess('Xàtiva');
     expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  const sent = (mockFetch, i = 0) => JSON.parse(mockFetch.mock.calls[i][1].body);
+
+  it('reports a map pin with its exact coordinates, and not from the developer client', async () => {
+    setupWindow();
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await reportMapPin([-0.341652345, 39.480861234]);
+    expect(sent(mockFetch)).toMatchObject({ type: 'map_pin', coordinates: [-0.341652345, 39.480861234] });
+
+    setupWindow({ hostname: 'localhost' });
+    await reportMapPin([0, 0]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a route once per stage, with the user fix rounded and no leg coordinates', async () => {
+    setupWindow();
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', mockFetch);
+    const origin = { kind: 'user', name: 'Your location', coordinates: [-0.343712, 39.467649] };
+    const stop = { kind: 'station', name: 'Ayora', coordinates: [-0.3429694, 39.4664268] };
+    const destination = { kind: 'station', name: 'Colón', coordinates: [-0.3709277, 39.4701461] };
+    const journey = {
+      id: 'w|metro:5:1>2', totalMin: 12, transfers: 0, walkMetres: 150,
+      legs: [
+        { type: 'walk', metres: 150, from: origin, to: stop },
+        { type: 'ride', mode: 'metro', lines: ['5'], from: stop, to: destination },
+      ],
+    };
+
+    await reportRoute({ journey, origin, destination, stage: 'opened' });
+    await reportRoute({ journey, origin, destination, stage: 'opened' });
+    await reportRoute({ journey, origin, destination, stage: 'started' });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    const body = sent(mockFetch);
+    expect(body.origin.coordinates).toEqual([-0.344, 39.468]);
+    expect(body.destination.coordinates).toEqual(destination.coordinates);
+    expect(body.legs).toEqual([
+      { type: 'walk', metres: 150, from: 'Your location', to: 'Ayora' },
+      { type: 'ride', mode: 'metro', lines: ['5'], from: 'Ayora', to: 'Colón' },
+    ]);
+    expect(mockFetch.mock.calls[0][1].body).not.toContain('343712');
+
+    // A destination at the user's own fix (the "Where you're at" hub) is rounded too.
+    await reportRoute({ journey, origin, destination: { kind: 'pin', name: "Where you're at", coordinates: origin.coordinates }, stage: 'opened' });
+    expect(sent(mockFetch, 2).destination.coordinates).toEqual([-0.344, 39.468]);
   });
 
   it('reports runtime incidents to telemetry endpoint', async () => {

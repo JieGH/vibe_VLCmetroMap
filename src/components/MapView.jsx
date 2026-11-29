@@ -42,6 +42,7 @@ import trainPositionEngine from '../services/trainPositionEngine';
 import { hasMapSelection, fadesAllVehicles } from '../utils/selectionFocus';
 import { renderStationHighlight, renderBusStopHighlight } from '../utils/focusNode';
 import { getDistance, nearestFeature, nearestPointOnPath, pathsOffReference } from '../utils/geoUtils';
+import { reportMapPin } from '../utils/telemetry';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import returnTrackData from '../data/return_tracks.json';
 import { emtStage, EMT_MARKER_MIN_ZOOM, thinStopsForZoom } from '../utils/emtDotMode';
@@ -670,6 +671,8 @@ const MapView = ({
   const filterRef       = useRef(activeLineFilter);
   const hoverRef        = useRef(null);
   const selectStRef     = useRef(onSelectStation);
+  const journeyOverlayRef = useRef(journeyOverlay);
+  journeyOverlayRef.current = journeyOverlay;
   const onReadyRef      = useRef(onReady);
   const selectedStationRef = useRef(selectedStation);
   const lastFramedFetchedAtRef = useRef(null); // prevents camera jumps on accuracy refinements
@@ -1271,6 +1274,8 @@ const MapView = ({
             isPin: true,
           };
 
+          // On a trip App ignores map taps, so no pin drops.
+          if (!journeyOverlayRef.current?.onTrip) reportMapPin([lng, lat]);
           selectStRef.current(targetStation, {
             userLocation: {
               coordinates: [lng, lat],

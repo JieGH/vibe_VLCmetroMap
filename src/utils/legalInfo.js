@@ -44,8 +44,9 @@ export const APP_LEGAL_INFO = {
   privacy: {
     title: 'Privacy & Device Data',
     points: [
-      'Your User Location fix is queried on-device only when requesting nearest station navigation, and is never logged, stored, or transmitted to any server.',
-      'Zero telemetry: no user analytics, tracking cookies, advertising identifiers, or account requirements.',
+      'The app sends usage events to the developer through Telegram: visits and stations opened (including the nearest one when you locate yourself), with your IP address, approximate location and device details. It also sends error reports.',
+      'It also sends the exact coordinates of pins you drop on the map, and the stops and lines of routes you open or start. If a route starts or ends at your own location, that point is rounded to about 100 m.',
+      'No accounts, ads or cookies.',
     ],
   },
 };
@@ -93,8 +94,9 @@ export const APP_LEGAL_INFO_ES = {
   privacy: {
     title: 'Privacidad y datos del dispositivo',
     points: [
-      'Tu ubicación se consulta solo en el dispositivo cuando solicitas la navegación a la estación más cercana, y nunca se registra, almacena ni transmite a ningún servidor.',
-      'Cero telemetría: sin analíticas de usuario, cookies de seguimiento, identificadores publicitarios ni cuentas obligatorias.',
+      'La app envía al desarrollador, a través de Telegram, eventos de uso: visitas y estaciones abiertas (incluida la más cercana cuando te localizas), con tu dirección IP, ubicación aproximada y datos del dispositivo. También envía informes de errores.',
+      'También envía las coordenadas exactas de los marcadores que pones en el mapa, y las paradas y líneas de las rutas que abres o inicias. Si una ruta empieza o termina en tu ubicación, ese punto se redondea a unos 100 m.',
+      'Sin cuentas, anuncios ni cookies.',
     ],
   },
 };
@@ -141,8 +143,9 @@ export const APP_LEGAL_INFO_CA = {
   privacy: {
     title: 'Privacitat i dades del dispositiu',
     points: [
-      'La teua ubicació es consulta només en el dispositiu quan sol·licites la navegació a l\'estació més pròxima, i mai es registra, emmagatzema ni transmet a cap servidor.',
-      'Zero telemetria: sense analítiques d\'usuari, galetes de seguiment, identificadors publicitaris ni comptes obligatoris.',
+      'L\'app envia al desenvolupador, a través de Telegram, esdeveniments d\'ús: visites i estacions obertes (inclosa la més pròxima quan et localitzes), amb la teua adreça IP, ubicació aproximada i dades del dispositiu. També envia informes d\'errors.',
+      'També envia les coordenades exactes dels marcadors que poses en el mapa, i les parades i línies de les rutes que obris o inicies. Si una ruta comença o acaba en la teua ubicació, eixe punt s\'arredonix a uns 100 m.',
+      'Sense comptes, anuncis ni galetes.',
     ],
   },
 };

@@ -61,6 +61,6 @@ The website and the native apps all read FGV's own keyless arrivals feed. A brow
 
 ## Privacy, trademarks, license
 
-An independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, whose public bus arrival service it reads on demand (ADR-0011, ADR-0012). No analytics, no accounts, no tracking; the privacy policy is in [`docs/capacitor/privacy-policy.md`](docs/capacitor/privacy-policy.md).
+An independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, whose public bus arrival service it reads on demand (ADR-0011, ADR-0012). No accounts, ads or cookies; usage events and error reports go to the developer through Telegram, as described in the privacy policy, [`docs/capacitor/privacy-policy.md`](docs/capacitor/privacy-policy.md).
 
 Code: source-available, all rights reserved ([LICENSE](LICENSE)); reuse, redistribution or modification needs written permission. FGV's data, OpenStreetMap's and the Metrovalencia brand carry their own terms.
