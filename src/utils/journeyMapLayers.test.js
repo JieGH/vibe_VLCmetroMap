@@ -114,13 +114,13 @@ describe('journeyMapLayers', () => {
       return { ov, map };
     };
 
-    it('creates a disc per stop group with 18 px signs, a badge row with the lines, a name and the Destination pill', () => {
+    it('creates a disc per stop group with signs sized in rem, a badge row with the lines, a name and the Destination pill', () => {
       mount();
       const discs = by('journey-disc');
       expect(discs).toHaveLength(2);
       expect(discs[0].opts.element.innerHTML).toMatch(/entry-sign/);
       expect(discs[1].opts.element.innerHTML).toMatch(/exit-sign/);
-      expect(discs[0].opts.element.innerHTML).toContain('width="18"');
+      expect(discs[0].opts.element.innerHTML).toContain('width:1.125rem');
       expect(by('journey-badges')[0].opts.element.innerHTML).toBe('badges:32,40');
       expect(by('journey-name')[0].opts.element.innerHTML).toBe('Pau &lt;b&gt;'); // escaped
       expect(by('journey-dest')[0].opts.element.innerHTML).toBe('Colón');

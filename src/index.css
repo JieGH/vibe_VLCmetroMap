@@ -1055,7 +1055,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 /* On trip: the GPS dot on the stop list line. Weak or lost GPS: it breathes at the timetable place (#173). */
 .trip-gps-dot {
   position: absolute;
-  left: 20px;
+  left: calc(.875rem + 6px);
   top: 0;
   width: 14px;
   height: 14px;
@@ -2212,14 +2212,14 @@ a:focus-visible,
   pointer-events: none !important;
 }
 /* Journey Overlay markers. Everything is click-through; the blue dot (z-index 5) stays above all of them. */
-.journey-disc, .journey-badges, .journey-name, .journey-dest { pointer-events: none; font: 800 12px/1.15 var(--font-ui); color: var(--text-primary); }
+.journey-disc, .journey-badges, .journey-name, .journey-dest { pointer-events: none; font: 800 .75rem/1.15 var(--font-ui); color: var(--text-primary); }
 .journey-disc {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 6px;
+  gap: .25rem;
+  padding: .1875rem;
+  border-radius: .375rem;
   background: var(--bg-panel-solid);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
@@ -2227,7 +2227,7 @@ a:focus-visible,
 .journey-badges { z-index: 1; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
 .journey-name {
   z-index: 3;
-  max-width: 160px;
+  max-width: 10rem;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2237,7 +2237,7 @@ a:focus-visible,
 }
 .journey-dest {
   z-index: 4;
-  max-width: 160px;
+  max-width: 10rem;
   padding: 3px 8px;
   border-radius: 10px;
   background: var(--bg-panel-solid);

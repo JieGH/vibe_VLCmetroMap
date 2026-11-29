@@ -7,7 +7,7 @@ import { Badges } from '../components/journey/journeyParts';
 import { EntrySign, ExitSign, TransferSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
-import { placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
+import { DISC_GROUP_PX, placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
 
 export const JOURNEY_SOURCE = 'journey-overlay-src';
 const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring'];
@@ -61,6 +61,8 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const FIXED_UI = '.sidebar-toggle-btn, .search-toggle-btn, .feedback-chip, .locate-button';
 const BADGE_MIN_LEG_PX = 70; // a shorter Ride Leg has no room for its badges
 const DISC_H_PX = 24;
+// The discs grow with the Font size setting (rem), so they share a disc sooner.
+const textScale = () => Number(document.documentElement?.style.getPropertyValue('--font-scale')) || 1;
 const rectAt = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
 const sizeOf = (el, w = 0, h = 0) => ({ w: el.offsetWidth || w, h: el.offsetHeight || h });
 
@@ -106,7 +108,7 @@ export const createJourneyMarkers = (map, built) => {
     const focus = trip ? focusLeg(step, built.badges.map((b) => b.legIndex)) : null;
 
     const stops = built.stops.map((s) => ({ ...s, ...map.project(s.coord) }));
-    const groups = groupStops(stops);
+    const groups = groupStops(stops, DISC_GROUP_PX * textScale());
     discs.forEach((m) => m.remove());
     // Exit then entry in one disc is a Transfer; zoomed in, the two stops part and each shows its own sign.
     const isTransfer = (g) => g.signs.join() === 'exit,entry';
