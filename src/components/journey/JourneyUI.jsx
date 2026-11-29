@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
-import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk, sameTerminus } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
@@ -70,10 +70,20 @@ function Row({ journey, nowMin, onClick }) {
   );
 }
 
+// The distinct destinations of a leg's departures, the planned one first: 'A / B', at most 2, then '…'.
+const destinationsOf = (leg) => {
+  const names = [];
+  for (const h of [plannedDeparture(leg)?.headsign ?? leg.headsign, ...leg.departures.map((d) => d.headsign)]) {
+    if (h && !names.some((n) => sameTerminus(n, h))) names.push(h);
+  }
+  return names.slice(0, 2).join(' / ') + (names.length > 2 ? ' …' : '');
+};
+
 function RideDepartures({ leg, nowMin, theme, onChoose }) {
   // Up to 4 departures in time order; the planned one is highlighted. Before the planned one = missed (faded).
   const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
-  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later');
+  // Selected by object, never by minute: two Lines can leave in the same minute.
+  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d === planned ? 'next' : 'later');
   // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
   const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
   const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
@@ -81,12 +91,12 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {shown.map((d) => {
         const state = stateOf(d);
-        const selected = d.atMin === leg.departMin;
+        const selected = d === planned;
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
         const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
-        const key = `${d.atMin}-${d.line ?? ''}`;
+        const key = `${d.atMin}-${d.line ?? ''}-${d.headsign ?? ''}`;
         return onChoose && state !== 'missed' ? (
-          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
+          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
         ) : (
           <div key={key} data-testid="ride-departure" style={style}>{content}</div>
         );
@@ -126,7 +136,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
               <>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1, minWidth: 0 }}>{leg.headsign}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{destinationsOf(leg)}</span>
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
@@ -237,7 +247,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         nowMin={nowMin}
         theme={theme}
         onBack={close}
-        onChoose={(departMin) => live.chooseDeparture(selected.id, departMin)}
+        onChoose={(d) => live.chooseDeparture(selected.id, d)}
       />
     );
   } else {

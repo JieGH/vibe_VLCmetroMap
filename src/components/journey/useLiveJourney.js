@@ -46,7 +46,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
-  const [choice, setChoice] = useState(null); // { journeyId, departMin }: the departure picked on the first Ride Leg
+  const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
   const fixes = useRef([]);
   const fetchedAt = useRef({});
   const alive = useRef(true);
@@ -106,12 +106,12 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
   const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
   const journeys = useMemo(
-    () => (plan ? byArrival(plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, originAgeMin }))) : []),
-    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, lockedMin, choice],
+    () => (plan ? byArrival(plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, lockedDepart: j.id === tripId ? lock : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, chosenDepart: choice?.journeyId === j.id ? choice : undefined, originAgeMin }))) : []),
+    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, lockedMin, lock, choice],
   );
 
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
-  const chooseDeparture = (journeyId, departMin) => setChoice({ journeyId, departMin });
+  const chooseDeparture = (journeyId, d) => setChoice({ journeyId, departMin: d.atMin, line: d.line, headsign: d.headsign });
 
   // The held departure belongs to one trip: ending it releases the hold.
   useEffect(() => { if (!tripId) setLock(null); }, [tripId]);
@@ -120,7 +120,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   useEffect(() => {
     if (!tripId || lock?.tripId === tripId || !here) return;
     const ride = firstRide(journeys.find((j) => j.id === tripId) ?? { legs: [] });
-    if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
+    if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin, line: ride.departLine, headsign: ride.departHeadsign });
   }, [tripId, lock, here, journeys]);
 
   return { journeys, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };

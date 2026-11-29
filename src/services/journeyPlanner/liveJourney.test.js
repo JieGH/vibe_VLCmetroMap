@@ -138,9 +138,9 @@ describe('liveJourney: live departures', () => {
   it('replaces the Lines\' timetable departures in the same window and flags them live', () => {
     const live = [{ atMin: AT + 9, line: '5', headsign: 'Aeroport' }, { atMin: AT + 19, line: '5', headsign: 'Aeroport' }];
     const ride = mergeDepartures(metro.legs[1], live);
-    // Line 5's AT+1 and AT+21... AT+1 <= AT+19 is dropped; AT+21 is after the live horizon and stays. Line 7 keeps the timetable.
+    // Line 5's AT+1 and AT+21 go: AT+21 is within the metro margin (2 min) of the last live one, AT+19. Line 7 keeps the timetable.
     expect(ride.map((d) => [d.atMin, d.line, d.live])).toEqual([
-      [AT + 9, '5', true], [AT + 11, '7', true], [AT + 19, '5', true], [AT + 21, '5', false], [AT + 31, '7', false],
+      [AT + 9, '5', true], [AT + 11, '7', true], [AT + 19, '5', true], [AT + 31, '7', false],
     ]);
   });
 
@@ -244,5 +244,90 @@ describe('byArrival', () => {
   it('puts the earliest arrival on top and keeps plan order on ties', () => {
     const js = [{ id: 'a', arriveMin: 30 }, { id: 'b', arriveMin: 20 }, { id: 'c', arriveMin: 30 }, { id: 'd', arriveMin: 25 }];
     expect(byArrival(js).map((j) => j.id)).toEqual(['b', 'd', 'a', 'c']);
+  });
+});
+
+describe('mergeDepartures: coverage per line and destination', () => {
+  const tt = (atMin, line, headsign) => ({ atMin, live: false, line, headsign });
+  const rideOf = (mode, departures) => ({ ...metro.legs[1], mode, departures });
+  const view = (r) => r.map((d) => [d.atMin, d.line, d.headsign, d.live]);
+
+  it('a live metro train at 20:30.67 hides the 20:31 timetable row: one row, live', () => {
+    const leg = rideOf('metro', [tt(1231, '7', 'Torrent'), tt(1240, '7', 'Torrent')]);
+    expect(view(mergeDepartures(leg, [{ atMin: 1230.67, line: '7', headsign: 'Torrent' }]))).toEqual([
+      [1230.67, '7', 'Torrent', true], [1240, '7', 'Torrent', false],
+    ]);
+  });
+
+  it('a bus 3.0 min early leaves one row', () => {
+    const leg = rideOf('bus', [tt(1233, '7', 'Nord')]);
+    expect(mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Nord' }]).map((d) => d.live)).toEqual([true]);
+  });
+
+  it('a timetable row beyond the margin stays', () => {
+    const leg = rideOf('metro', [tt(1233.5, '7', 'Torrent')]);
+    expect(mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }]).map((d) => d.live)).toEqual([true, false]);
+  });
+
+  it('live only far ahead for one terminus keeps the other terminus\'s earlier timetable row', () => {
+    const leg = rideOf('metro', [tt(1210, '7', 'Torrent'), tt(1212, '7', 'Llíria'), tt(1235, '7', 'Torrent')]);
+    const ride = mergeDepartures(leg, [{ atMin: 1236, line: '7', headsign: 'Torrent' }]);
+    expect(view(ride)).toEqual([[1212, '7', 'Llíria', false], [1236, '7', 'Torrent', true]]);
+  });
+
+  it('a live headsign unknown to the timetable covers the whole line', () => {
+    const leg = rideOf('metro', [tt(1210, '7', 'Torrent'), tt(1212, '7', 'Llíria')]);
+    expect(mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Other' }]).map((d) => d.live)).toEqual([true]);
+  });
+
+  it('a timetable row near a live row of the same line goes even when the feed labels another terminus', () => {
+    const leg = rideOf('metro', [tt(1231, '7', 'Torrent'), tt(1250, '7', 'Llíria')]);
+    const ride = mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Llíria' }, { atMin: 1260, line: '7', headsign: 'Llíria' }]);
+    expect(view(ride).map((r) => r[3])).toEqual([true, true]);
+  });
+
+  it('live rows of one line and terminus within 0.5 min collapse', () => {
+    const leg = rideOf('metro', [tt(1300, '7', 'Torrent')]);
+    const ride = mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '7', headsign: 'Torrent Av.' }, { atMin: 1230.4, line: '5', headsign: 'Aeroport' }]);
+    expect(ride.filter((d) => d.live).map((d) => [d.atMin, d.line])).toEqual([[1230, '7'], [1230.4, '5']]);
+  });
+});
+
+describe('liveJourney: departure identity', () => {
+  const leg = {
+    ...metro.legs[1],
+    departMin: AT + 11,
+    departLine: '5',
+    departHeadsign: 'Aeroport',
+    departures: [
+      { atMin: AT + 11, live: false, line: '5', headsign: 'Aeroport' },
+      { atMin: AT + 11, live: false, line: '7', headsign: 'Torrent' },
+      { atMin: AT + 31, live: false, line: '5', headsign: 'Aeroport' },
+    ],
+  };
+  const two = { ...metro, legs: [metro.legs[0], leg] };
+  const ride = (j) => firstRide(j);
+
+  it('plans on the first listed departure of a shared minute and records its line and headsign', () => {
+    const r = ride(liveJourney(two, { nowMin: AT, origin: ORIGIN }));
+    expect([r.departLine, r.departHeadsign, r.headsign]).toEqual(['5', 'Aeroport', 'Aeroport']);
+  });
+
+  it('a choice of the second line at the same minute plans on that line', () => {
+    const r = ride(liveJourney(two, { nowMin: AT, origin: ORIGIN, chosenDepartMin: AT + 11, chosenDepart: { line: '7', headsign: 'Torrent' } }));
+    expect([r.departLine, r.headsign]).toEqual(['7', 'Torrent']);
+  });
+
+  it('the choice survives a 2 min live slip and does not jump to the other line', () => {
+    const slipped = { atMin: AT + 13, line: '7', headsign: 'Torrent' };
+    const other = { atMin: AT + 12, line: '5', headsign: 'Aeroport' };
+    const r = ride(liveJourney(two, { nowMin: AT, origin: ORIGIN, arrivals: { [arrivalsKey(leg)]: [slipped, other] }, chosenDepartMin: AT + 11, chosenDepart: { line: '7', headsign: 'Torrent' } }));
+    expect([r.departMin, r.departLine]).toEqual([AT + 13, '7']);
+  });
+
+  it('a lock matches its own line first', () => {
+    const arrivals = { [arrivalsKey(leg)]: [{ atMin: AT + 10, line: '5', headsign: 'Aeroport' }, { atMin: AT + 12.5, line: '7', headsign: 'Torrent' }] };
+    const r = ride(liveJourney(two, { nowMin: AT, origin: ORIGIN, arrivals, lockedDepartMin: AT + 11, lockedDepart: { line: '7', headsign: 'Torrent' } }));
+    expect([r.departMin, r.departLine]).toEqual([AT + 12.5, '7']);
   });
 });

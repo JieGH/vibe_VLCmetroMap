@@ -151,6 +151,14 @@ const rideLeg = (net, day, label) => {
     }
   }
   deps.sort((a, b) => a.atMin - b.atMin);
+  // shortcut: two EMT calendars overlap (L62/L73), so identical trips appear twice; they stay in the data. Fix in the build when EMT's feed says which one is valid.
+  const kept = [];
+  for (const d of deps) {
+    const i = kept.findIndex((k) => k.line === d.line && k.headsign === d.headsign && d.atMin - k.atMin <= 1);
+    if (i < 0) kept.push(d);
+    else if (d.atMin === departMin && d.line === pattern.line && d.headsign === pattern.headsign) kept[i] = d; // never drop the planned one
+  }
+  kept.sort((a, b) => a.atMin - b.atMin);
   const names = slice.map((s) => net.stops[s].name);
   return {
     type: 'ride', mode: pattern.mode,
@@ -158,9 +166,9 @@ const rideLeg = (net, day, label) => {
     headsign: pattern.headsign,
     from: placeOf(net.stops[slice[0]]), to: placeOf(net.stops[slice.at(-1)]),
     stopIds: slice.map((s) => net.stops[s].id), stopNames: names,
-    departMin, arriveMin: trips[label.trip] + offsets[label.alightPos],
+    departMin, departLine: pattern.line, departHeadsign: pattern.headsign, arriveMin: trips[label.trip] + offsets[label.alightPos],
     stopOffsets: offsets.slice(label.boardPos, label.alightPos + 1).map((o) => o - offsets[label.boardPos]),
-    departures: deps.slice(0, NEXT_DEPARTURES),
+    departures: kept.slice(0, NEXT_DEPARTURES),
   };
 };
 

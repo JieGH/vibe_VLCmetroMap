@@ -55,6 +55,9 @@
  * @property {string[]} stopNames Same order as stopIds.
  * @property {number[]} [stopOffsets] Minutes after the departure at each stop, same order (the live layer reads the current stop from it).
  * @property {number} departMin The planned departure: the first Catchable Departure.
+ * @property {string} [departLine] Line of the planned departure. With departHeadsign it identifies it (a Departure is atMin + line + headsign;
+ *   two Lines can leave in the same minute). Absent in sample data: plannedDeparture then matches by atMin only.
+ * @property {string} [departHeadsign] Headsign of the planned departure.
  * @property {number} arriveMin
  * @property {Departure[]} departures Next departures at the boarding stop, earliest first, the planned one included.
  */
@@ -99,8 +102,17 @@ export const formatClock = (min) => {
 /** The first Ride Leg of a Journey, or undefined for a walk-only Journey. */
 export const firstRide = (journey) => journey.legs.find((l) => l.type === 'ride');
 
-/** The Departure a Ride Leg plans to catch. */
-export const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin === ride.departMin);
+/** The Departure a Ride Leg plans to catch: atMin + line + headsign, else atMin alone (sample data lacks the fields). */
+export const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin === ride.departMin && d.line === ride.departLine && d.headsign === ride.departHeadsign)
+  ?? ride?.departures.find((d) => d.atMin === ride.departMin);
+
+const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** The timetable and live spell a terminus alike up to accents and punctuation, or one contains the other ("Torrent" / "Torrent Av."). */
+export const sameTerminus = (a, b) => {
+  const x = norm(a);
+  const y = norm(b);
+  return Boolean(x && y && (x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)))));
+};
 
 /** True when the planned first departure comes from live Arrivals. */
 export const isLive = (journey) => Boolean(plannedDeparture(firstRide(journey))?.live);

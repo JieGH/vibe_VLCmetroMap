@@ -367,3 +367,35 @@ describe('walk minutes and the Board card', () => {
     expect(ride.textContent).not.toContain('5, 7');
   });
 });
+
+describe('departure identity and titles', () => {
+  const [metroJ] = SAMPLE_JOURNEY_PLAN.journeys;
+  const A = { atMin: 1100, live: false, line: '5', headsign: 'Aeroport' };
+  const B = { atMin: 1100, live: false, line: '7', headsign: 'Torrent' };
+  const C = { atMin: 1110, live: false, line: '5', headsign: 'Aeroport' };
+  const D = { atMin: 1120, live: false, line: '7', headsign: 'Llíria' };
+  const journey = (departures) => ({ ...metroJ, legs: [metroJ.legs[0], { ...metroJ.legs[1], departMin: 1100, departLine: '5', departHeadsign: 'Aeroport', headsign: 'Aeroport', departures }] });
+  const open = (departures) => {
+    vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: { ...SAMPLE_JOURNEY_PLAN, plannedAtMin: 1000, journeys: [journey(departures)] }, loading: false, error: null });
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={{ kind: 'station', name: 'Colón', coordinates: [-0.37, 39.47] }} onBack={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('journey-row')[0]);
+  };
+
+  it('two lines at the same minute: exactly one selected row, and tapping each selects that one', () => {
+    open([A, B, C]);
+    const pressed = () => screen.getAllByTestId('ride-departure').map((r) => r.getAttribute('aria-pressed'));
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+    fireEvent.click(screen.getAllByTestId('ride-departure')[1]);
+    expect(pressed()).toEqual(['false', 'true', 'false']);
+    fireEvent.click(screen.getAllByTestId('ride-departure')[0]);
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+  });
+
+  it('the ride title lists the distinct destinations, the planned one first, at most 2 then an ellipsis', () => {
+    open([A, B, C]);
+    expect(screen.getAllByTestId('journey-step')[1].textContent).toContain('Aeroport / Torrent');
+    cleanup();
+    open([A, B, D]);
+    expect(screen.getAllByTestId('journey-step')[1].textContent).toContain('Aeroport / Torrent …');
+  });
+});

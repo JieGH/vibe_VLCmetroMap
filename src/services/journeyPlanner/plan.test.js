@@ -191,3 +191,21 @@ describe('access stops and backtracking rides', () => {
     expect(fallback.journeys.find((x) => x.id === 'w').legs[0].metres).toBeGreaterThan(5000);
   });
 });
+
+describe('overlapping calendars', () => {
+  const dupBus = (...starts) => buildNetwork({
+    metro,
+    bus: { ...bus, lines: starts.map((st) => ({ line: '9', patterns: [{ h: 'Y', s: '100 101', o: '0 15' }], starts: { S: { 0: st } } })) },
+  });
+  const deps = (n) => plan(n, nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus').departures;
+
+  it('collapses exact and 1-min duplicates of one line and headsign', () => {
+    expect(deps(dupBus([540, 30], [540, 30], [541, 30])).map((d) => d.atMin)).toEqual([540, 570]);
+  });
+
+  it('keeps the planned departure of the pair and records its line and headsign', () => {
+    const leg = plan(dupBus([540], [541]), nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus');
+    expect([leg.departLine, leg.departHeadsign]).toEqual(['9', 'Y']);
+    expect(leg.departures.some((d) => d.atMin === leg.departMin)).toBe(true);
+  });
+});

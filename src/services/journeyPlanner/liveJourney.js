@@ -2,6 +2,7 @@
 // Pure: the caller supplies the clock, the position and the arrivals. Never mutates its input.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { walkTo } from './walkPace';
+import { plannedDeparture, sameTerminus } from './journeyShape';
 
 /** Key of a Ride Leg's boarding stop in the `arrivals` map. */
 // Fastest first: live times can overtake the plan's order. Stable, so the plan's tie-breaks (transfers, walk) hold.
@@ -12,18 +13,41 @@ export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 // A locked departure follows its live update only when the live list has one this close to it.
 const LOCK_MATCH_MIN = 3;
 
+// A timetable row this close after live coverage is the same vehicle: live runs a little off the timetable (a bus up to 3 min early).
+// Buses drift more than trains.
+const MERGE_MARGIN_MIN = { metro: 2, bus: 3 };
+const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this close are one vehicle
+
 /**
- * Live departures for a Line replace that Line's timetable departures up to the last live one;
- * later timetable departures stay. Lines with no live data keep the timetable.
+ * Live departures replace the timetable ones they cover, per Line and terminus: a timetable row goes when it is
+ * within the margin of the latest live row for its terminus, or of any live row of its Line (the feed sometimes
+ * labels a train with another terminus). Later timetable departures stay. Lines with no live data keep the timetable.
  * @param {import('./journeyShape').RideLeg} leg
  * @param {{atMin: number, line?: string, headsign?: string}[]} [live]
  */
 export const mergeDepartures = (leg, live = []) => {
-  const horizon = {};
-  for (const d of live) horizon[d.line] = Math.max(horizon[d.line] ?? -Infinity, d.atMin);
-  const kept = leg.departures.filter((d) => !(d.line in horizon) || d.atMin > horizon[d.line]);
-  return [...kept, ...live.map((d) => ({ ...d, live: true }))].sort((a, b) => a.atMin - b.atMin);
+  const margin = MERGE_MARGIN_MIN[leg.mode] ?? MERGE_MARGIN_MIN.bus;
+  const rows = [];
+  for (const d of [...live].sort((a, b) => a.atMin - b.atMin)) {
+    if (!rows.some((r) => r.line === d.line && sameTerminus(r.headsign, d.headsign) && d.atMin - r.atMin <= SAME_VEHICLE_MIN)) rows.push(d);
+  }
+  const known = (line) => leg.departures.filter((t) => t.line === line).map((t) => t.headsign);
+  // A live headsign matching no timetable headsign of its line covers the whole line.
+  const covers = (r, t) => sameTerminus(r.headsign, t.headsign) || !known(r.line).some((h) => sameTerminus(h, r.headsign));
+  const kept = leg.departures.filter((t) => {
+    const same = rows.filter((r) => r.line === t.line);
+    const coverage = Math.max(-Infinity, ...same.filter((r) => covers(r, t)).map((r) => r.atMin));
+    return !(t.atMin <= coverage + margin || same.some((r) => Math.abs(r.atMin - t.atMin) <= margin));
+  });
+  return [...kept, ...rows.map((d) => ({ ...d, live: true }))].sort((a, b) => a.atMin - b.atMin);
 };
+
+// Nearest to `min` within LOCK_MATCH_MIN, the first on a tie.
+const nearest = (list, min) => list
+  .filter((d) => Math.abs(d.atMin - min) <= LOCK_MATCH_MIN)
+  .reduce((best, d) => (!best || Math.abs(d.atMin - min) < Math.abs(best.atMin - min) ? d : best), null);
+// Same Line and terminus as `id` ({line, headsign}); with no line given, everything matches (as before).
+const matching = (list, id) => (id?.line ? list.filter((d) => d.line === id.line && (id.headsign == null || sameTerminus(d.headsign, id.headsign))) : list);
 
 /**
  * Re-time a Journey for where the user is and what is live.
@@ -39,13 +63,15 @@ export const mergeDepartures = (leg, live = []) => {
  * @param {number} [ctx.paceMps]
  * @param {Record<string, {atMin: number, line?: string, headsign?: string}[]>} [ctx.arrivals] By arrivalsKey.
  * @param {number} [ctx.lockedDepartMin]
+ * @param {{line?: string, headsign?: string}} [ctx.lockedDepart] Line and headsign of the locked departure: matched first within LOCK_MATCH_MIN.
  * @param {number} [ctx.chosenDepartMin] The departure the user picked for the first Ride Leg: used when catchable and within
  *   LOCK_MATCH_MIN of a listed one, else the first catchable. Earlier departures are not flagged missed because of it.
+ * @param {{line?: string, headsign?: string}} [ctx.chosenDepart] Line and headsign of the choice: only a row of that Line and terminus matches.
  * @param {number} [ctx.originAgeMin] Minutes since the `origin` fix (0 = fresh). The first walk is shortened by this age, as
  *   the user is assumed to keep walking at pace during a GPS gap: `minutes = platformMin + max(0, walkMinutes - originAgeMin)`.
  * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
-export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin, chosenDepartMin, originAgeMin = 0 } = {}) => {
+export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, lockedDepartMin, lockedDepart, chosenDepartMin, chosenDepart, originAgeMin = 0 } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
   let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
@@ -67,26 +93,27 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     let departMin;
     let picked = false; // the departure is the user's own choice
     let missedBefore; // departures before this are missed
+    let departure; // the departure object the Leg plans on
     if (firstRide && lockedDepartMin != null) {
-      const near = departures.reduce((best, d) => (!best || Math.abs(d.atMin - lockedDepartMin) < Math.abs(best.atMin - lockedDepartMin) ? d : best), null);
-      departMin = near && Math.abs(near.atMin - lockedDepartMin) <= LOCK_MATCH_MIN ? near.atMin : lockedDepartMin;
+      departure = nearest(matching(departures, lockedDepart), lockedDepartMin) ?? nearest(departures, lockedDepartMin);
+      departMin = departure ? departure.atMin : lockedDepartMin;
       missedBefore = departMin;
       picked = chosenDepartMin != null && Math.abs(departMin - chosenDepartMin) <= LOCK_MATCH_MIN; // the lock holds the user's choice
     } else {
       const catchable = departures.find((d) => d.atMin >= clock);
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
-      const pick = firstRide && chosenDepartMin != null
-        ? departures.filter((d) => d.atMin >= clock && Math.abs(d.atMin - chosenDepartMin) <= LOCK_MATCH_MIN)
-          .reduce((best, d) => (!best || Math.abs(d.atMin - chosenDepartMin) < Math.abs(best.atMin - chosenDepartMin) ? d : best), null)
-        : null;
+      const pick = firstRide && chosenDepartMin != null ? nearest(matching(departures, chosenDepart).filter((d) => d.atMin >= clock), chosenDepartMin) : null;
       picked = pick != null;
-      departMin = (pick ?? catchable ?? departures.at(-1))?.atMin ?? Math.max(leg.departMin, clock);
+      departure = pick ?? catchable ?? departures.at(-1);
+      departMin = departure?.atMin ?? Math.max(leg.departMin, clock);
       missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed
     }
     firstRide = false;
     const next = {
       ...leg,
       departMin,
+      departLine: departure?.line ?? leg.departLine,
+      departHeadsign: departure?.headsign ?? leg.departHeadsign,
       arriveMin: departMin + (leg.arriveMin - leg.departMin),
       departures: departures.map((d) => ({ ...d, missed: d.atMin < missedBefore })),
     };
@@ -94,7 +121,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     // Only a departure that really left (the planned train or its live replacement) counts; a train that slipped later, or a chosen later one, is not missed.
     const left = departures.some((d) => d.atMin < clock && d.atMin >= leg.departMin - LOCK_MATCH_MIN && d.atMin !== departMin); // not the one the user waits for
     if (!picked && left && leg.departMin < clock && leg.departMin < departMin) next.missedMin = leg.departMin;
-    const planned = next.departures.find((d) => d.atMin === departMin);
+    const planned = plannedDeparture(next);
     if (planned?.line) next.headsign = planned.headsign ?? leg.headsign;
     clock = next.arriveMin;
     return next;

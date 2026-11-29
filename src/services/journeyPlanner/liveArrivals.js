@@ -3,14 +3,7 @@
 // nothing here polls or fans out across stops (ADR-0011).
 import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
-
-const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-// The timetable and live spell a terminus alike up to accents and punctuation, or one contains the other ("Torrent" / "Torrent Av.").
-const sameTerminus = (a, b) => {
-  const x = norm(a);
-  const y = norm(b);
-  return Boolean(x && y && (x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)))));
-};
+import { sameTerminus } from './journeyShape';
 
 /**
  * The FGV live id of a Metro stop. The router's Metro ids are GTFS stop_id (122 is Ayora); live Metro uses the
