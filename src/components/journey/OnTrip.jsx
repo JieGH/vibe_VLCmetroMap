@@ -1,10 +1,12 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
 // Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
-import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, Navigation, X } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
+import { tripDot } from '../../services/journeyPlanner/tripDot';
+import { legStopXY } from '../../services/journeyPlanner/journeyOverlay';
 import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
@@ -24,22 +26,38 @@ function StepCard({ status, children }) {
 }
 
 // Stops on the ride as one plain list on a connector line (the ride's line colour for Metro): small dots for
-// intermediate stops, ring dots for board and final stop, the vehicle's stop carries the Navigation marker.
-function StopList({ leg, at }) {
+// intermediate stops, ring dots for board and final stop, the blue GPS dot (`gps`: fractional index + weak) floats on the line at the user's place.
+function StopList({ leg, at, gps }) {
   const { t } = useTranslation();
   const last = leg.stopNames.length - 1;
+  const box = useRef(null);
+  const rows = useRef([]);
+  const [centres, setCentres] = useState([]);
+  // Row centres are measured (rows differ in height); re-measured on every render and when the list resizes (font scale).
+  const measure = () => {
+    const c = rows.current.map((r) => (r ? r.offsetTop + r.offsetHeight / 2 : 0));
+    setCentres((prev) => (prev.length === c.length && prev.every((v, i) => v === c[i]) ? prev : c));
+  };
+  useLayoutEffect(measure);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined' || !box.current) return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+  const lo = gps ? Math.floor(gps.index) : 0;
+  const y = gps ? (centres[lo] ?? 0) + ((centres[Math.min(last, lo + 1)] ?? 0) - (centres[lo] ?? 0)) * (gps.index - lo) : 0;
   const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
   return (
     <div data-testid="stop-list">
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      <div ref={box} style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
         <div style={{ position: 'absolute', left: 26, top: 8, bottom: 8, width: 2, background: color }} />
         {leg.stopNames.map((name, i) => {
           const end = i === 0 || i === last;
           let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
-          if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
-          else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
+          if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
           return (
-            <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
+            <div key={`${leg.stopIds[i]}-${i}`} ref={(el) => { rows.current[i] = el; }} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
               <span style={{ display: 'inline-flex', width: 14, height: 14, marginRight: -4, flexShrink: 0 }}>
                 {i === 0 && <EntrySign size={14} />}
                 {i === last && <ExitSign size={14} />}
@@ -51,6 +69,11 @@ function StopList({ leg, at }) {
             </div>
           );
         })}
+        {gps && (
+          <div aria-hidden="true" data-testid="trip-gps-dot" data-weak={String(gps.weak)} className={`trip-gps-dot${gps.weak ? ' weak' : ''}`} style={{ transform: `translateY(${y - 7}px)` }}>
+            <span />
+          </div>
+        )}
       </div>
       <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 44, opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
     </div>
@@ -67,7 +90,7 @@ function StopList({ leg, at }) {
  * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
  * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
  */
-export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
+export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
@@ -117,7 +140,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
             </div>
           );
           if (step.kind === 'walk') {
-            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin) : leg;
+            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin, leg) : leg;
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
@@ -160,6 +183,12 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
               </div>
             );
           }
+          // The dot lives on the current Ride, or on the next one while the user waits at its boarding stop.
+          const waiting = status === 'next' && progress.steps[i - 1]?.kind === 'board' && progress.current === i - 1;
+          const gps = status === 'current' || waiting
+            ? tripDot(leg, { kind: waiting ? 'board' : 'ride', nowMin, wallMs, position, accuracy: fixAccuracy, fixAtMs, stopXY: legStopXY(leg) })
+            : null;
+          const at = status === 'current' ? (gps ? Math.floor(gps.index) : progress.stopIndex) : status === 'done' ? leg.stopIds.length : -1;
           return (
             <div key={i} data-testid="trip-step" data-status={status}>
               <StepCard status={status}>
@@ -167,7 +196,7 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
                   <Badges leg={leg} />
                   <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" count={leg.stopIds.length - 1} param="stop" place={leg.to} /></span>
                 </div>
-                <StopList leg={leg} at={status === 'current' ? progress.stopIndex : status === 'done' ? leg.stopIds.length : -1} />
+                <StopList leg={leg} at={at} gps={gps} />
                 {tail}
               </StepCard>
             </div>

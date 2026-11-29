@@ -42,6 +42,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [wall, setWall] = useState(Date.now);
   const [position, setPosition] = useState(null);
   const [fixAtMs, setFixAtMs] = useState(null); // wall time of the latest fix
+  const [fixAccuracy, setFixAccuracy] = useState(null);
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
@@ -69,6 +70,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
       }
       setPosition(fix.coordinates);
       setFixAtMs(fix.updatedAt ?? Date.now());
+      setFixAccuracy(fix.accuracy ?? null);
       setWall(Date.now());
     };
     take(fixChannel?.get());
@@ -121,5 +123,5 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
   }, [tripId, lock, here, journeys]);
 
-  return { journeys, chooseDeparture, nowMin, position: here, paceMps, stale: journeys.some((j) => j.stale) };
+  return { journeys, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
 }

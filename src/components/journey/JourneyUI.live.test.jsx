@@ -230,3 +230,28 @@ describe('standing still (heartbeats)', () => {
     expect(hook.result.current.paceMps).toBeCloseTo(1.6, 1);
   });
 });
+
+describe('GPS dot on the On trip stop list', () => {
+  const start = async (channel) => {
+    mount(channel);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+  };
+  it('is absent on a walk step and there is no Navigation arrow', async () => {
+    const channel = createLiveFixChannel();
+    await start(channel);
+    expect(screen.queryByTestId('trip-gps-dot')).toBeNull();
+    expect(document.querySelector('svg.lucide-navigation')).toBeNull();
+  });
+  it('sits steady on the first stop of the next ride at the boarding stop, breathes with a weak fix', async () => {
+    const channel = createLiveFixChannel();
+    await start(channel);
+    await act(async () => { channel.publish({ coordinates: AT_STOP, accuracy: 5, updatedAt: Date.now() }); });
+    const dot = screen.getByTestId('trip-gps-dot');
+    expect(dot.dataset.weak).toBe('false');
+    expect(dot.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getAllByTestId('stop-list')).toHaveLength(1);
+    await act(async () => { channel.publish({ coordinates: AT_STOP, accuracy: 120, updatedAt: Date.now() }); });
+    expect(screen.getByTestId('trip-gps-dot').dataset.weak).toBe('true');
+  });
+});

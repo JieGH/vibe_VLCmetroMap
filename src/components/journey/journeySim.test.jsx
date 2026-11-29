@@ -63,7 +63,8 @@ const run = async (scn, { go = true } = {}) => {
   out.choosable = screen.getAllByTestId('journey-step').map((card) => card.querySelectorAll('button[data-testid="ride-departure"]').length);
   fireEvent.click(screen.getByTestId('get-me-here'));
 
-  const markerAt = () => screen.queryAllByTestId('stop-row').findIndex((r) => r.querySelector('svg.lucide-navigation'));
+  // The GPS dot sits on the current Ride; the stop it has reached is the count of dimmed rows before it.
+  const markerAt = () => (screen.queryByTestId('trip-gps-dot') ? screen.queryAllByTestId('stop-row').filter((r) => r.style.opacity === '0.5').length : -1);
   const snap = () => {
     const text = screen.queryByTestId('journey-on-trip')?.textContent ?? '';
     return {
@@ -132,7 +133,7 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     expect(Math.max(...lastRows(r))).toBeGreaterThan(5);
     const walking = r.trace.find((s) => s.status[3] === 'current');
     expect(walking.min).toBeGreaterThanOrEqual(ride.arriveMin - r.P - 1);
-    expect(firstMin(r, (s) => s.arrived)).toBeLessThanOrEqual(r.journey.arriveMin - r.P); // straight line beats the 1.3 street estimate
+    expect(firstMin(r, (s) => s.arrived)).toBeLessThanOrEqual(r.journey.arriveMin - r.P); // the straight line beats the street estimate
     expect(r.trace.some((s) => s.missed)).toBe(false);
     everyTrip(r);
   });

@@ -207,6 +207,9 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         journey={selected}
         nowMin={nowMin}
         position={live.position}
+        fixAtMs={live.fixAtMs}
+        fixAccuracy={live.fixAccuracy}
+        wallMs={live.wallMs}
         paceMps={live.paceMps}
         destinationName={destination.name}
         theme={theme}

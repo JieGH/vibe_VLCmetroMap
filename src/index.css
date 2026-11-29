@@ -1047,6 +1047,36 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   transition: opacity 1s linear;
 }
 
+/* On trip: the GPS dot on the stop list line. Weak or lost GPS: it breathes at the timetable place (#173). */
+.trip-gps-dot {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  transition: transform .8s linear;
+}
+.trip-gps-dot span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 2.5px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+}
+.trip-gps-dot.weak span { animation: trip-gps-breathe 2.4s ease-in-out infinite; }
+@keyframes trip-gps-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trip-gps-dot { transition: none; }
+  .trip-gps-dot.weak span { animation: none; opacity: .5; }
+}
+
 .user-location-dot {
   position: absolute;
   left: 50%;
