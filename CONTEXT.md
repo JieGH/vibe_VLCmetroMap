@@ -195,7 +195,7 @@ One way to get from an Origin to a Destination, leaving now: a chain of Legs wit
 _Avoid_: Route (that is a Line), trip, itinerary, directions
 
 **Journey Option**:
-One Journey among the several offered for the same Origin and Destination, for the user to compare and pick.
+One Journey among the several offered for the same Origin and Destination, for the user to compare and pick. Ordered by score: the arrival plus what Transfers, waiting and walking cost.
 _Avoid_: Route option, suggestion, result
 
 **Leg**:
