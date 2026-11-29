@@ -114,7 +114,7 @@ export const createJourneyMarkers = (map, built) => {
     const isTransfer = (g) => g.signs.join() === 'exit,entry';
     const signsOf = (g) => (isTransfer(g) ? [TransferSign] : g.signs.map((sg) => (sg === 'exit' ? ExitSign : EntrySign)));
     discs = groups.map((g) => put('journey-disc', signsOf(g).map((Sign) => html(createElement(Sign, { size: 18 }))).join(''), built.stops[g.at].coord));
-    const discRects = groups.map((g, k) => { const { w, h } = sizeOf(discs[k].getElement(), signsOf(g).length * 19 + 5, DISC_H_PX); return rectAt(g.x, g.y, w, h); });
+    const discRects = groups.map((g, k) => { const { w, h } = sizeOf(discs[k].getElement(), signsOf(g).length * 19 + 5, DISC_H_PX * textScale()); return rectAt(g.x, g.y, w, h); });
 
     const fixed = fixedObstacles(map, sheetSize);
     const entries = []; // { marker, item }
@@ -122,7 +122,7 @@ export const createJourneyMarkers = (map, built) => {
       const el = badges[k].getElement();
       const { w, h } = sizeOf(el);
       const mid = map.project(b.coord);
-      const blocked = screenLength(b.path.map((c) => map.project(c))) < BADGE_MIN_LEG_PX || discRects.some((r) => collides(r, rectAt(mid.x, mid.y, w, h)));
+      const blocked = screenLength(b.path.map((c) => map.project(c))) < BADGE_MIN_LEG_PX * textScale() || discRects.some((r) => collides(r, rectAt(mid.x, mid.y, w, h)));
       // On the walk and board steps the middle of the ride is usually off screen or under the sheet.
       const boarding = trip && step?.kind !== 'ride' && b.legIndex === focus;
       const unseen = mid.x < 0 || mid.y < 0 || mid.x > area.right || mid.y > area.bottom || fixed.some((r) => collides(r, rectAt(mid.x, mid.y, w, h)));
@@ -141,7 +141,7 @@ export const createJourneyMarkers = (map, built) => {
     entries.push({ marker: dest, item: { ...map.project(built.dest.coord), w, h, priority: trip ? 1 : 0, must: true } });
 
     const live = entries.filter((e) => e.item);
-    const placed = placeLabels(live.map((e) => e.item), { area, obstacles: [...discRects, ...fixed] });
+    const placed = placeLabels(live.map((e) => e.item), { area, obstacles: [...discRects, ...fixed], scale: textScale() });
     entries.filter((e) => !e.item).forEach((e) => { e.marker.getElement().style.visibility = 'hidden'; });
     live.forEach((e, k) => {
       e.marker.setOffset(placed[k].offset);
@@ -169,9 +169,13 @@ export const syncLiveFix = (map, marker, position) => {
   return m.setLngLat(position).addTo(map);
 };
 
-/** Padding that keeps the frame clear of the search bar, the sheet and a 160px pill centred on its stop. */
-export const journeyPadding = ({ landscape, width, height, sheetRect, sheetHeight }) => {
-  const { top, side, bottom } = FIT_PAD;
+const MIN_MAP_ROOM_PX = 120; // fitBounds needs padding below the map size, so a narrow phone at a large scale keeps this much map
+
+/** Padding that keeps the frame clear of the search bar, the sheet and a 10rem pill centred on its stop. */
+export const journeyPadding = ({ landscape, width, height, sheetRect, sheetHeight, scale = textScale() }) => {
+  const { top, bottom } = FIT_PAD;
+  const mapWidth = landscape ? sheetRect?.left ?? width : width;
+  const side = Math.round(Math.min(FIT_PAD.side * scale, Math.max(FIT_PAD.side, (mapWidth - MIN_MAP_ROOM_PX) / 2)));
   if (landscape) return { top, left: side, right: Math.round(width - (sheetRect?.left ?? width)) + side, bottom };
   // The sheet's target height, not its live rect: it is still animating from the list height when the fit runs.
   const sheet = sheetHeight ?? height - (sheetRect?.top ?? height);

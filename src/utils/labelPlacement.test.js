@@ -51,6 +51,7 @@ describe('geometry helpers', () => {
 describe('placeLabels', () => {
   it('a lone label goes above its stop, clear of the disc', () => {
     expect(placeLabels([item(200, 400)], space())[0]).toEqual({ offset: [0, -(LABEL_GAP_PX + 10)], hidden: false });
+    expect(placeLabels([item(200, 400)], { ...space(), scale: 1.5 })[0]).toEqual({ offset: [0, -(LABEL_GAP_PX * 1.5 + 10)], hidden: false });
   });
 
   it('a label that collides moves to the next side: below, right, left', () => {

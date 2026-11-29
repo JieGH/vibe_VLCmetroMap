@@ -56,15 +56,15 @@ const offsetOf = (side, w, h, gap) => {
  * candidate; any other is hidden.
  * @param {{x: number, y: number, w: number, h: number, priority?: number, sides?: string[], gap?: number, must?: boolean}[]} items
  *   stop position and label size in px; `sides` defaults to the eight around the stop
- * @param {{area: {left: number, top: number, right: number, bottom: number}, obstacles?: {l: number, t: number, r: number, b: number}[]}} space
- *   `area` is the visible map; `obstacles` are discs, the blue dot and the fixed UI over the map
+ * @param {{area: {left: number, top: number, right: number, bottom: number}, obstacles?: {l: number, t: number, r: number, b: number}[], scale?: number}} space
+ *   `area` is the visible map; `obstacles` are discs, the blue dot and the fixed UI over the map; `scale` grows the default gap
  * @returns {{offset: [number, number], hidden: boolean}[]} offset of the label centre from its stop, aligned to `items`
  */
-export const placeLabels = (items, { area, obstacles = [] }) => {
+export const placeLabels = (items, { area, obstacles = [], scale = 1 }) => {
   const taken = [...obstacles];
   const out = new Array(items.length);
   items.map((it, k) => [it, k]).sort(([a, i], [b, j]) => (a.priority ?? 0) - (b.priority ?? 0) || i - j).forEach(([it, k]) => {
-    const { x, y, w, h, gap = LABEL_GAP_PX } = it;
+    const { x, y, w, h, gap = LABEL_GAP_PX * scale } = it;
     const stopOn = onScreen(area, x, y);
     const cands = (it.sides ?? SIDES).map((side) => {
       const offset = offsetOf(side, w, h, gap);

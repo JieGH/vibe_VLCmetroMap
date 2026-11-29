@@ -161,6 +161,16 @@ describe('journeyMapLayers', () => {
       expect(by('journey-badges')[0].opts.element.style.visibility).toBe('hidden');
     });
 
+    it('keeps a badge on a 90 px leg at scale 1 and hides it at scale 1.5 (70 px grows with the Font size)', () => {
+      const short = { ...built, badges: [{ ...built.badges[0], path: [[0, 0], [0.45, 0]] }] }; // 90 px on screen
+      mount(short);
+      expect(by('journey-badges')[0].opts.element.style.visibility).toBe('');
+      markers.length = 0;
+      document.documentElement = { style: { getPropertyValue: () => '1.5' } };
+      mount(short);
+      expect(by('journey-badges')[0].opts.element.style.visibility).toBe('hidden');
+    });
+
     it('hides a badge that would hit a disc', () => {
       const close = { ...built, stops: [built.stops[0], { ...built.stops[1], coord: [0.5, 0] }, built.stops[1]] }; // a disc under the mid point
       const map = mapOf(200);
@@ -269,6 +279,11 @@ describe('journeyMapLayers', () => {
   it('pads portrait by the sheet height + 68, landscape by the sheet width on the right', () => {
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 } })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
     expect(journeyPadding({ landscape: true, width: 1200, height: 700, sheetRect: { left: 800 } })).toEqual({ top: 96, left: 92, right: 400 + 92, bottom: 68 });
+    // The side padding follows the Font size scale, clamped so a 320 px phone keeps 120 px of map.
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 138, right: 138 });
+    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 100, right: 100 });
+    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1 })).toMatchObject({ left: 92, right: 92 });
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 0.9 })).toMatchObject({ left: 83 });
     // The sheet's target height wins over its live rect, which is still animating from the list height.
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetHeight: 360 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
   });

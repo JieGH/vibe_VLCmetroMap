@@ -1,9 +1,8 @@
 // The loading mark while the location is found and a journey is planned: a metro train crossing a track.
-// Motion is transform-only on a full-width wrapper (compositor-run, so it keeps moving while plan() blocks the main thread);
-// under reduced motion the train stands still, centred.
+// Motion is transform-only so it keeps running while plan() blocks the main thread.
 import React from 'react';
 
-const CAR = (x, nose) => (
+const renderCar = (x, nose) => (
   <g key={x}>
     <path
       d={nose
@@ -15,13 +14,13 @@ const CAR = (x, nose) => (
   </g>
 );
 
-export const PlanningTrain = () => (
+const PlanningTrain = () => (
   <div className="planning-train" aria-hidden="true">
     <div className="planning-train-run">
       <svg viewBox="0 0 92 28" width="92" height="28">
-        {CAR(0, false)}
-        {CAR(31, false)}
-        {CAR(62, true)}
+        {renderCar(0, false)}
+        {renderCar(31, false)}
+        {renderCar(62, true)}
         {[6, 22, 37, 53, 68, 84].map((cx) => <circle key={cx} cx={cx} cy="22" r="2.4" fill="var(--text-primary)" />)}
       </svg>
     </div>
