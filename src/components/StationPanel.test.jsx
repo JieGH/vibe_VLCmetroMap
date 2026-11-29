@@ -284,7 +284,7 @@ describe('StationPanel component', () => {
     expect(gpsHtml).toContain('station-panel-close');
 
     // In split view, stop walk distances and foot icons are hidden to preserve UI space
-    expect(gpsHtml).not.toContain('lucide-footprints');
+    expect(gpsHtml).not.toContain('walk-mark');
 
     // 2. With Map Ping
     const pingHtml = renderToStaticMarkup(

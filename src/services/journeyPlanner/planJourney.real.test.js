@@ -26,8 +26,40 @@ describe('planJourney on the real timetables', () => {
     // Metro: 18 min on the timetable, 3 under the video's 21 (the video had live times).
     expect(Math.abs(metro.totalMin - 21)).toBeLessThanOrEqual(3);
     // Bus 32: Peter accepted the timetable figure (28 min: ride to Carrer de la Pau, then a 454 m walk) on 2026-11-28.
+    // With walking distances from the walk graph the walks are 470 m and 260 m, a minute shorter: 27 min.
     // The video's ~34 min reflects live times, which #173 re-checks.
-    expect(bus.totalMin).toBe(28);
+    expect(bus.totalMin).toBe(27);
     expect(warm).toBeLessThan(300);
+  });
+});
+
+// Sunday 11:47 from [-0.3440, 39.4680]. Bus 4 westbound sat 21st by distance and was never tried, so the plan boarded
+// bus 4/30/92 at stop 2027 and came back on bus 4 from 1594 instead of boarding bus 4 near the Origin.
+describe('planJourney from Sants to Mislata and Àngel Guimerà (bus 4 backtracking)', () => {
+  const from = { kind: 'user', name: 'You', coordinates: [-0.344, 39.468] };
+  const sunday = new Date(2026, 10, 29, 11, 47);
+  const place = async (id, shift = 0) => {
+    const f = (await import('../../data/gtfs_expanded.json')).default.features.find((x) => x.geometry.type === 'Point' && x.properties.stop_id === id);
+    const [lng, lat] = f.geometry.coordinates;
+    return shift ? { kind: 'pin', name: f.properties.name, coordinates: [lng + shift, lat] } : { kind: 'station', id, name: f.properties.name, coordinates: [lng, lat] };
+  };
+  const rides = (j) => j.legs.filter((l) => l.type === 'ride');
+  const backtracks = (j) => {
+    const [first, ...later] = rides(j);
+    return first?.mode === 'bus' && first.from.id === '2027' && later.some((l) => l.mode === 'bus' && l.from.id === '1594' && l.lines.includes('4'));
+  };
+  const firstLines = (plan) => plan.journeys.filter((j) => rides(j).length).map((j) => `${rides(j)[0].mode}:${rides(j)[0].lines}`);
+
+  it('Mislata: no ride away and back, still bus 32 + metro and metro 5', async () => {
+    const plan = await planJourney(from, await place('75', 0.002), sunday);
+    expect(plan.journeys.some(backtracks)).toBe(false);
+    expect(plan.journeys.some((j) => rides(j)[0]?.lines.includes('32') && rides(j).some((l) => l.mode === 'metro'))).toBe(true);
+    expect(firstLines(plan)).toContain('metro:5');
+  });
+
+  it('Àngel Guimerà: no ride away and back, and a direct bus 4 is offered', async () => {
+    const plan = await planJourney(from, await place('25'), sunday);
+    expect(plan.journeys.some(backtracks)).toBe(false);
+    expect(firstLines(plan).some((l) => l.startsWith('bus:') && l.split(':')[1].split(',').includes('4'))).toBe(true);
   });
 });

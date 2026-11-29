@@ -27,7 +27,7 @@ import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { MetroMark } from './ModeMarks';
+import { MetroMark, WalkMark } from './ModeMarks';
 import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -585,7 +585,7 @@ const StationPanel = ({
                       gap: 3,
                     }}
                   >
-                    · 🚶 {metroWalkMin} min
+                    · <WalkMark size={13} /> {metroWalkMin} min
                   </span>
                 )}
               </div>

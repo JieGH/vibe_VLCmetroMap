@@ -10,6 +10,10 @@ import {
   STATIONARY_AFTER_MS,
   IDLE_STOP_AFTER_MS,
   ANCHOR_RECOMPUTE_M,
+  NAV_INTERVAL_MS,
+  NAV_RETRY_MS,
+  NAV_WATCH_OPTIONS,
+  HEARTBEAT_MS,
 } from './liveTracking';
 
 const ORIGIN = [-0.3763, 39.4699];
@@ -257,6 +261,216 @@ describe('liveTracking lifecycle edges', () => {
     await h.settle();
     expect(h.events.fixes).toHaveLength(0);
     expect(h.tracker.state).toBe('stopped');
+  });
+});
+
+describe('liveTracking while navigating', () => {
+  const nav = async () => {
+    const h = harness();
+    h.tracker.setNavigating(true);
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    return h;
+  };
+  const outage = (h) => h.errorCb()(null, { code: 2 });
+
+  it('uses the navigating watch options and a 2 s cadence', async () => {
+    const h = await nav();
+    expect(h.watches[0]).toEqual(NAV_WATCH_OPTIONS);
+    expect(NAV_WATCH_OPTIONS).toMatchObject({ enableHighAccuracy: true, maximumAge: 1000, minimumUpdateInterval: 2000 });
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(6));
+    await h.advance(1000);
+    h.emit(north(12)); // inside the 2 s window
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(18));
+    expect(h.events.fixes).toHaveLength(2);
+  });
+
+  it('gates at 5 m, still widened for noisy fixes', async () => {
+    const h = await nav();
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(3));
+    expect(h.events.fixes).toHaveLength(0);
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(6));
+    expect(h.events.fixes).toHaveLength(1);
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(16), 40); // gate 20 m for a +-40 m fix
+    expect(h.events.fixes).toHaveLength(1);
+  });
+
+  it('heartbeat: an unmoved fix is republished every 10 s with the same coordinates reference', async () => {
+    const h = await nav();
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(2)); // jitter, inside the 5 m gate, inside 10 s
+    expect(h.events.fixes).toHaveLength(0);
+    await h.advance(HEARTBEAT_MS);
+    h.emit(north(2));
+    expect(h.events.fixes).toHaveLength(1);
+    expect(h.events.fixes[0].coordinates).toBe(ORIGIN); // the seed array itself
+    await h.advance(HEARTBEAT_MS / 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(1);
+    await h.advance(HEARTBEAT_MS / 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(2);
+    expect(h.events.fixes[1].coordinates).toBe(ORIGIN);
+    expect(h.events.fixes[1].updatedAt).toBeGreaterThan(h.events.fixes[0].updatedAt);
+  });
+
+  it('a heartbeat changes no anchor, mode or movement time; a real move still reports and anchors', async () => {
+    const h = await nav();
+    for (let i = 0; i < 6; i += 1) { await h.advance(HEARTBEAT_MS); h.emit(north(1)); }
+    expect(h.events.fixes).toHaveLength(6);
+    expect(h.events.anchors).toHaveLength(0);
+    expect(h.tracker.mode).toBe('moving');
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(60));
+    expect(h.events.fixes.at(-1).coordinates).not.toBe(ORIGIN);
+    expect(h.events.anchors).toHaveLength(1);
+  });
+
+  it('no heartbeat when not navigating', async () => {
+    const h = harness();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    await h.advance(MOVING_INTERVAL_MS);
+    h.emit(north(1));
+    await h.advance(HEARTBEAT_MS * 2);
+    h.emit(north(1));
+    expect(h.events.fixes).toHaveLength(0);
+  });
+
+  it('never slows down or rests, even after 15 minutes without movement', async () => {
+    const h = await nav();
+    expect(h.timers).toHaveLength(0);
+    await h.advance(15 * 60 * 1000);
+    expect(h.tracker.state).toBe('tracking');
+    expect(h.tracker.mode).toBe('moving');
+    expect(h.watches).toHaveLength(1);
+  });
+
+  it('retries the watch once after an unavailable error', async () => {
+    const h = await nav();
+    outage(h);
+    outage(h); // a second error does not queue a second retry
+    expect(h.tracker.state).toBe('tracking');
+    expect(h.events.errors).toEqual([]);
+    expect(h.timers).toHaveLength(1);
+    await h.advance(NAV_RETRY_MS - 1);
+    expect(h.watches).toHaveLength(1);
+    await h.advance(1);
+    expect(h.watches).toHaveLength(2);
+    expect(h.timers).toHaveLength(0);
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(20)); // resumes
+    expect(h.events.fixes).toHaveLength(1);
+  });
+
+  it('a fix during the wait is reported and cancels the retry', async () => {
+    const h = await nav();
+    outage(h);
+    await h.advance(NAV_INTERVAL_MS);
+    h.emit(north(20));
+    expect(h.events.fixes).toHaveLength(1);
+    await h.advance(NAV_RETRY_MS * 2);
+    expect(h.watches).toHaveLength(1);
+  });
+
+  it('pause and stop cancel the retry; a late timer does nothing', async () => {
+    const h = await nav();
+    outage(h);
+    await h.setHidden(true);
+    expect(h.timers).toHaveLength(0);
+    await h.advance(NAV_RETRY_MS * 2);
+    expect(h.watches).toHaveLength(1);
+    await h.setHidden(false);
+    outage(h);
+    h.tracker.stop();
+    expect(h.timers).toHaveLength(0);
+    const n = h.watches.length;
+    await h.advance(NAV_RETRY_MS * 2);
+    expect(h.watches).toHaveLength(n);
+  });
+
+  it('denied still ends tracking', async () => {
+    const h = await nav();
+    h.errorCb()(null, { code: 1 });
+    expect(h.events.errors).toEqual(['denied']);
+    expect(h.tracker.state).toBe('stopped');
+  });
+
+  it('outside navigation an unavailable error still ends tracking', async () => {
+    const h = harness();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    outage(h);
+    expect(h.events.errors).toEqual(['unavailable']);
+  });
+
+  it('toggling while tracking restarts the watch and gives a full stationary period when leaving', async () => {
+    const h = harness();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    h.tracker.setNavigating(true);
+    await h.settle();
+    expect(h.watches[1]).toEqual(NAV_WATCH_OPTIONS);
+    h.tracker.setNavigating(true); // same value: no-op
+    await h.settle();
+    expect(h.watches).toHaveLength(2);
+    await h.advance(20 * 60 * 1000);
+    h.tracker.setNavigating(false);
+    await h.settle();
+    expect(h.watches).toHaveLength(3);
+    expect(h.watches[2].enableHighAccuracy).toBe(true);
+    await h.advance(STATIONARY_AFTER_MS - 1000);
+    expect(h.tracker.mode).toBe('moving');
+    await h.advance(2000);
+    expect(h.tracker.mode).toBe('stationary');
+    await h.advance(IDLE_STOP_AFTER_MS);
+    expect(h.tracker.state).toBe('resting');
+  });
+
+  it('toggling on while resting resumes tracking', async () => {
+    const h = harness();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    await h.advance(IDLE_STOP_AFTER_MS + 100);
+    expect(h.tracker.state).toBe('resting');
+    h.tracker.setNavigating(true);
+    await h.settle();
+    expect(h.tracker.state).toBe('tracking');
+    expect(h.watches.at(-1)).toEqual(NAV_WATCH_OPTIONS);
+  });
+
+  it('toggling while stopped or paused only records the flag, and survives stop()', async () => {
+    const h = harness();
+    h.tracker.setNavigating(true);
+    await h.settle();
+    expect(h.provider.watchPosition).not.toHaveBeenCalled();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    expect(h.watches[0]).toEqual(NAV_WATCH_OPTIONS);
+    h.tracker.stop();
+    h.tracker.start({ coordinates: ORIGIN, accuracy: 8 });
+    await h.settle();
+    expect(h.watches.at(-1)).toEqual(NAV_WATCH_OPTIONS);
+    await h.setHidden(true);
+    h.tracker.setNavigating(false);
+    expect(h.tracker.state).toBe('paused');
+    await h.setHidden(false);
+    await h.settle();
+    expect(h.watches.at(-1).minimumUpdateInterval).toBeUndefined();
+  });
+
+  it('a foreground return while navigating resumes with the navigating watch', async () => {
+    const h = await nav();
+    await h.setHidden(true);
+    await h.setHidden(false);
+    await h.settle();
+    expect(h.tracker.state).toBe('tracking');
+    expect(h.watches.at(-1)).toEqual(NAV_WATCH_OPTIONS);
   });
 });
 

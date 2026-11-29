@@ -11,39 +11,59 @@ import { getDistance } from '../../utils/geoUtils';
 export const EMT_RED = '#D62828';
 export const WALK_COLOR = '#64748b';
 export const DEST_COLOR = '#2563eb';
-// Streets only (no footpaths or crossings), so a route can loop far round a plaza or an avenue: past this
-// ratio to the straight line the straight dashed line is the better rough guide.
-export const WALK_MAX_DETOUR = 2;
-const pathM = (pts) => pts.slice(1).reduce((m, p, i) => m + getDistance(pts[i], p), 0);
 
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.
 const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.geometry.coordinates]));
 const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
 
-/** Stop coordinates of a Ride Leg in travel order; an unknown end falls back to the Leg's own place. */
-export const legCoords = (leg) => {
+/** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
+export const legStopXY = (leg) => {
   const index = leg.mode === 'bus' ? busXY : metroXY;
   const last = leg.stopIds.length - 1;
-  const pts = leg.stopIds
-    .map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null))
-    .filter(Boolean);
+  return leg.stopIds.map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null));
+};
+
+/** Stop coordinates of a Ride Leg in travel order; unknown stops are dropped (use legStopXY to keep indices). */
+export const legCoords = (leg) => {
+  const pts = legStopXY(leg).filter(Boolean);
   return pts.length >= 2 ? pts : [leg.from.coordinates, leg.to.coordinates];
 };
 
 /** Metro: the chosen departure's Line colour, else the first Line. EMT: red. */
 export const legColor = (leg) => (leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
-const modeOf = (place) => (place.kind === 'station' ? 'metro' : place.kind === 'busStop' ? 'bus' : null);
+const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
+const MAX_BADGES = 3;
+const samePlace = (a, b) => a.id != null && a.kind === b.kind && String(a.id) === String(b.id);
+const dist = (a, b) => getDistance(a.coordinates, b.coordinates);
+// EMT stop names read "Street - Cross street": the text before " - " is enough, Metro names stay whole.
+const shortName = (leg) => (leg.mode === 'bus' ? leg.to.name.split(' - ')[0] : leg.to.name);
+
+/** The point half way along a path, by length. */
+export const pathMidpoint = (path) => {
+  const d = path.slice(1).map((p, i) => getDistance(path[i], p));
+  const half = d.reduce((a, b) => a + b, 0) / 2;
+  let run = 0;
+  for (let i = 0; i < d.length; i += 1) {
+    if (run + d[i] >= half) {
+      const k = (half - run) / (d[i] || 1);
+      return path[i].map((v, j) => v + (path[i + 1][j] - v) * k);
+    }
+    run += d[i];
+  }
+  return path[0];
+};
 
 /**
  * @param {{journey, view: 'detail'|'trip', step: {legIndex: number, kind: 'walk'|'board'|'ride'}, position?: [number, number]|null}} state
  * @param {{get: (legIndex: number) => Array<[number, number]> | undefined}} shapes resolved street / track coords per Leg
- * @returns {{lines, dots, labels, frame}}
+ * @returns {{lines, dots, frame, stops, badges, names, dest}} `stops`: every entry and exit sign in travel order; `badges`: the lines of each Ride
+ *   Leg for its mid point; `names`: the short get-off names (not the Destination); `dest`: the Destination pill
  */
 export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) => {
   const { legs } = journey;
-  const firstRide = legs.findIndex((l) => l.type === 'ride');
-  const out = { lines: [], dots: [], labels: [], frame: [] };
+  const out = { lines: [], dots: [], stops: [], badges: [], names: [], dest: null, frame: [] };
+  const destPlace = legs[legs.length - 1].to;
   legs.forEach((leg, i) => {
     if (leg.type === 'walk') {
       out.lines.push({ coords: shapes.get(i) ?? [leg.from.coordinates, leg.to.coordinates], color: WALK_COLOR, dash: true });
@@ -53,12 +73,17 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
     const coords = legCoords(leg);
     out.lines.push({ coords: shapes.get(i) ?? coords, color, dash: false });
     coords.forEach((coord, k) => out.dots.push({ coord, ring: k === 0 || k === coords.length - 1, color }));
-    // EMT: every line of the leg instead of the stop name (names blur together); Metro station names are distinct.
-    out.labels.push({ coord: leg.from.coordinates, role: i === firstRide ? 'board' : 'transfer', mode: leg.mode, ...(leg.mode === 'bus' ? { lines: leg.lines } : { name: leg.from.name }) });
+    const path = shapes.get(i) ?? coords;
+    const planned = plannedDeparture(leg)?.line;
+    out.stops.push({ coord: leg.from.coordinates, sign: 'entry', legIndex: i, mode: leg.mode }, { coord: leg.to.coordinates, sign: 'exit', legIndex: i, mode: leg.mode });
+    out.badges.push({ coord: pathMidpoint(path), path, entry: leg.from.coordinates, lines: [...new Set([planned, ...leg.lines].filter(Boolean).map(String))].slice(0, MAX_BADGES), mode: leg.mode, legIndex: i });
+    if (!samePlace(leg.to, destPlace) && dist(leg.to, destPlace) > DEST_MERGE_M) out.names.push({ coord: leg.to.coordinates, name: shortName(leg), legIndex: i, mode: leg.mode });
   });
-  const dest = legs[legs.length - 1].to;
-  out.dots.push({ coord: dest.coordinates, ring: true, color: DEST_COLOR });
-  out.labels.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name });
+  out.dots.push({ coord: destPlace.coordinates, ring: true, color: DEST_COLOR });
+  out.dest = { coord: destPlace.coordinates, name: destPlace.name };
+  // Two stops that shorten to the same text keep their full names.
+  const texts = out.names.map((n) => n.name);
+  out.names.forEach((n) => { const leg = legs[n.legIndex]; if (leg.mode === 'bus' && texts.filter((t) => t === n.name).length > 1) n.name = leg.to.name; });
 
   const leg = legs[step?.legIndex];
   if (view !== 'trip' || !leg) out.frame = out.lines.flatMap((l) => l.coords);
@@ -72,8 +97,7 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
 export const resolveLegShape = async (leg, { from } = {}) => {
   if (leg.type === 'walk') {
     const start = from ?? leg.from.coordinates;
-    const route = await Promise.resolve(routeWalk(start, leg.to.coordinates)).catch(() => null);
-    return route && pathM(route) <= WALK_MAX_DETOUR * getDistance(start, leg.to.coordinates) ? route : null;
+    return Promise.resolve(routeWalk(start, leg.to.coordinates)).catch(() => null); // routeWalk drops big detours itself
   }
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.

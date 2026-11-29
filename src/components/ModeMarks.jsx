@@ -1,4 +1,4 @@
-// Our two mode marks, one source for the sheet headers and the journey text (#176).
+// Our mode marks, one source for the sheet headers and the journey text (#176).
 // Extra props (className, data-testid, aria-label, title, onClick) pass to the root element.
 import React from 'react';
 
@@ -28,4 +28,11 @@ export const EmtMark = ({ size = 14, fontSize, style, ...rest }) => (
   >
     <span style={{ fontSize: fontSize ?? size * 0.5, fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1, fontFamily: 'var(--font-ui)', userSelect: 'none' }}>EMT</span>
   </span>
+);
+
+/** The walking figure, for everything on foot. `size` is its height in px; it takes the text colour. */
+export const WalkMark = ({ size = 14, style, ...rest }) => (
+  <svg data-testid="walk-mark" {...rest} height={size} width={size * (735 / 1236)} viewBox="0 0 735 1236" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0, ...style }}>
+    <path d="M415 0A105 105 0 1 1 415 210A105 105 0 1 1 415 0ZM310 260C335 240 357 230 385 230C424 230 452 251 478 287C507 365 547 463 571 483C600 506 658 543 717 580C730 589 737 608 734 626C729 659 695 669 677 660C617 625 527 572 509 548C494 529 478 500 460 465L416 663C473 725 587 852 601 882C619 920 638 1041 655 1174C658 1212 623 1236 581 1236C543 1236 520 1214 516 1186C500 1089 479 968 465 943C452 921 380 845 316 781C305 841 290 922 281 947C267 985 199 1096 129 1205C114 1231 64 1237 38 1223C6 1204 -13 1173 11 1133L151 903C168 872 216 633 255 427C225 443 189 468 179 488C168 511 156 586 146 663C141 683 114 698 85 691C62 686 53 670 57 648C75 536 93 440 107 420C124 399 209 334 310 260Z" />
+  </svg>
 );

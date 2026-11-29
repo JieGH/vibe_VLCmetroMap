@@ -36,7 +36,8 @@
  * @property {'walk'} type
  * @property {Place} from
  * @property {Place} to
- * @property {number} metres Straight line x 1.3 for now (study §5).
+ * @property {number} metres Along the walk graph (walkRoute.js), else straight line x 1.3. liveJourney re-times it from the user's fix.
+ * @property {number} [plannedMetres] `metres` as planned, kept when liveJourney re-times the Leg: walkTo carries its detour over.
  * @property {number} minutes Walk time at the planning pace, plus platformMin.
  * @property {number} platformMin Added time to reach a Metro platform (2), else 0.
  */
@@ -103,3 +104,6 @@ export const plannedDeparture = (ride) => ride?.departures.find((d) => d.atMin =
 
 /** True when the planned first departure comes from live Arrivals. */
 export const isLive = (journey) => Boolean(plannedDeparture(firstRide(journey))?.live);
+
+/** A walk that links two rides is a Transfer. */
+export const isTransferWalk = (legs, i) => legs[i]?.type === 'walk' && legs[i - 1]?.type === 'ride' && legs[i + 1]?.type === 'ride';

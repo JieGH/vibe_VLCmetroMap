@@ -2,7 +2,12 @@
 // Timetables load lazily on the first plan; the network index is built once and kept in memory.
 import { loadStationTimetable, loadStopTimetable } from '../stationTimetableData';
 import { buildNetwork } from './buildNetwork';
-import { plan } from './plan';
+import { plan, ACCESS_MAX_METRES } from './plan';
+import { routeWalk, walkLengths, pathLength } from './walkRoute';
+import { getDistance } from '../../utils/geoUtils';
+
+const ACCESS_PATH_MAX_METRES = 2 * ACCESS_MAX_METRES; // a street walk up to twice the straight reach
+const DIRECT_MAX_METRES = 3000; // straight line: farther than this, a walk-only Journey is not worth routing
 
 const lineIds = (glob) => Object.keys(glob).map((p) => p.match(/\/L([^/]+)\.json$/)[1]);
 const METRO_LINES = lineIds(import.meta.glob('../../data/station-timetables/L*.json'));
@@ -12,11 +17,12 @@ let network = null;
 const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
 
 const loadNetwork = async () => {
-  const [metro, bus, gtfs, emt] = await Promise.all([
+  const [metro, bus, gtfs, emt, transfers] = await Promise.all([
     loadStationTimetable(METRO_LINES),
     loadStopTimetable(BUS_LINES),
     import('../../data/gtfs_expanded.json'),
     import('../../data/emt_stops.json'),
+    import('../../data/walk-transfers.json').then((m) => m.default, () => null), // missing: transfers fall back to straight x DETOUR
   ]);
   // Metro ids are the GTFS stop_id (the timetable id space), never paradas_api ids.
   const metroPlaces = {};
@@ -25,7 +31,7 @@ const loadNetwork = async () => {
   }
   const busPlaces = {};
   for (const s of emt.default) busPlaces[s.stopCode] = { name: s.stopName, coordinates: s.coordinates };
-  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces } });
+  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces }, transfers });
 };
 
 /** The loaded network index (exposed for tests that check id spaces). */
@@ -38,5 +44,26 @@ export { getNetwork };
  * @returns {Promise<import('./journeyShape').JourneyPlan>}
  */
 export const planJourney = async (from, to, when = new Date()) => {
-  return plan(await getNetwork(), from, to, when);
+  const net = await getNetwork();
+  return plan(net, from, to, when, { walks: await walksFor(net, from, to) });
+};
+
+/** Real walking metres from the walk graph tiles. Any failure leaves that part out and plan() estimates it. */
+const walksFor = async (net, from, to) => {
+  const stopLengths = async (place) => {
+    try {
+      const near = net.near(place.coordinates, ACCESS_MAX_METRES);
+      const metres = await walkLengths(place.coordinates, near.map((n) => net.stops[n.stop].coordinates), ACCESS_PATH_MAX_METRES);
+      return new Map(near.flatMap((n, i) => (metres[i] == null ? [] : [[n.stop, metres[i]]])));
+    } catch { return new Map(); }
+  };
+  const direct = async () => {
+    try {
+      if (getDistance(from.coordinates, to.coordinates) > DIRECT_MAX_METRES) return null;
+      const route = await routeWalk(from.coordinates, to.coordinates);
+      return route && Math.round(pathLength(route));
+    } catch { return null; }
+  };
+  const [access, egress, walk] = await Promise.all([stopLengths(from), stopLengths(to), direct()]);
+  return { access, egress, direct: walk };
 };

@@ -1,8 +1,10 @@
 // Turns timetable files into the stop and pattern index the router reads (#171).
 // Pure: the caller passes loaded data, so tests can inject a small network.
 //
-//   buildNetwork({ metro, bus }) where each mode is
+//   buildNetwork({ metro, bus, transfers }) where each mode is
 //   { calendar, lines: [{ line, patterns, starts }], places: { [stopId]: { name, coordinates } } }
+//   and `transfers` (optional) is the walking metres between stops close together, { [keyA]: { [keyB]: metres } },
+//   each pair stored once under the smaller key (scripts/build_walk_transfers.mjs).
 //
 // Stops are keyed by mode + id, because the Metro and EMT id spaces overlap.
 import { getDistance } from '../../utils/geoUtils';
@@ -10,7 +12,7 @@ import { getDistance } from '../../utils/geoUtils';
 const CELL_DEG = 0.01; // ~0.9-1.1 km: a 3x3 cell sweep covers any radius up to 800 m
 const cellOf = ([lng, lat]) => [Math.floor(lng / CELL_DEG), Math.floor(lat / CELL_DEG)];
 
-export const buildNetwork = ({ metro, bus }) => {
+export const buildNetwork = ({ metro, bus, transfers }) => {
   const stops = [];
   const index = new Map();
   const grid = new Map();
@@ -59,5 +61,11 @@ export const buildNetwork = ({ metro, bus }) => {
     return out;
   };
 
-  return { stops, patterns, calendars, near, dayRoutes: new Map(), footpaths: new Map() };
+  /** Walking metres between two stops along the walk graph, or undefined (the caller estimates from the straight line). */
+  const transferMetres = (a, b) => {
+    const [ka, kb] = [stops[a].key, stops[b].key];
+    return ka < kb ? transfers?.[ka]?.[kb] : transfers?.[kb]?.[ka];
+  };
+
+  return { stops, patterns, calendars, near, transferMetres, dayRoutes: new Map(), footpaths: new Map() };
 };

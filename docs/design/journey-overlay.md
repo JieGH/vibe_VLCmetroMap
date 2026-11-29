@@ -28,17 +28,33 @@ Run it: `npm run dev`, then `http://localhost:5173/?sim=metro-happy&speed=1&over
 |---|---|---|---|---|
 | Metro Ride | Track Geometry: `metro_lines.json`, Return Tracks in `return_tracks.json`, L4 from `public/line4_osm.geojson` | `src/services/journeyPlanner/metroShape.js` | every stop within 60 m, in travel order; both orientations and Return Tracks tried | stop-to-stop (Off-Track Stations such as Machado) |
 | EMT Ride | GTFS `shapes.txt`, simplified (Douglas-Peucker, 5 m) into per-line lazy chunks `src/data/emt-shapes/L*.json` (44 files, about 130 KB) by `npm run build:emt-shapes` | `src/services/journeyPlanner/busShape.js` | every stop within 40 m, in order. Tries the planned departure's line, then the leg's other lines | stop-to-stop |
-| Walk | OSM streets only, by decision, to cut data and work (living_street, pedestrian, residential, unclassified, tertiary, secondary, primary and their links, service; no footway, path, steps or cycleway). Kept within 1.2 km of a Station or EMT stop. 182 lazy tiles of 0.02°, 2.0 MB total, largest 57 KB, in `src/data/walk-graph/`, built by `npm run build:walk-graph` from a cached Overpass download (`data/walk_graph_raw/`, git-ignored). A* runs on the device: 14 ms for Xàtiva to Colón, capped at 20k nodes, with a 200-entry memo | `src/services/journeyPlanner/walkRoute.js` | both ends snap to a street within 150 m | straight dashed line |
+| Walk | OSM walkable ways: streets (living_street, pedestrian, residential, unclassified, tertiary, secondary, primary and their links, service) plus footway, path, steps and track; no cycleway. Kept within 1.2 km of a Station or EMT stop; isolated fragments of under 100 edges are dropped (a stop that snapped to one would get no route), unless they hold a stop's only street. 185 lazy tiles of 0.02°, 4.3 MB total, largest 182 KB, in `src/data/walk-graph/`, built by `npm run build:walk-graph` from a cached Overpass download (`data/walk_graph_raw/`, git-ignored). A* runs on the device, capped at 20k nodes, with a 200-entry memo. A route is dropped only when it is both over 2x the straight line and over 400 m longer (`walkRouteOk`, `walkRoute.js`: the drawn line and the planned minutes use the same rule) | `src/services/journeyPlanner/walkRoute.js` | both ends snap to the graph within 150 m | straight dashed line |
 
 - The Metro Ride Leg is drawn in the chosen departure's Line colour (it switches live when the user picks another Line's departure), falling back to `leg.lines[0]`. EMT is red `#D62828`. Walks are dashed.
 
-### Markers and labels
-- White ring dots with a line-coloured border at the board, alight and Transfer stops. Small filled dots at intermediate stops.
-- **Metro board or Transfer: the station name pill** (`MetroMark` + name), because station names are distinct.
-- **EMT board or Transfer: the line badges, not the stop name**, because the line to take matters more and stop names blur together. Show **every line of the leg**, using the same `Badges` component as the list row (3+ lines stack in the compact grid).
-- **Destination: a name pill with a 2 px Destination border.**
-- Name pills wrap to at most 2 rows at 160 px and sit 20 px above the stop, clear of the ring dot and the line.
-- The blue User Location dot stays on top. **The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay must draw the live fix itself** (from the live fix channel), unless MapView already shows its own dot. Without this, the user's position vanished during the journey.
+### Markers and labels (design D: signs + get-off names)
+- White ring dots with a line-coloured border at the board, alight and Transfer stops; small filled dots at intermediate stops. They may sit under a disc.
+- **Sign discs, centred on the stop.** An 18 px `EntrySign` or `ExitSign` (green exit, yellow entry; `--exit-sign`, `--entry-sign`) in a small rounded disc with the panel background and a shadow. Stops closer than 34 px on screen and consecutive in journey order share one disc, which shows the signs of the group's first and last stop in travel order: the `TransferSign` at a Transfer (exit then entry; zoomed in, the two stops part and each shows its own sign), one sign when equal, entry + exit for a tiny hop. Grouping is recomputed on every placement (zoomend).
+- **Line badges on the route**, at the midpoint by length of each Ride Leg's drawn path (the resolved shape when there is one). The existing `Badges`, no mode mark, the planned departure's line first, at most 3. Skipped when the leg is under 70 px on screen or the badge would hit a disc. A tiny hop that loses its badge still tells the line: on a trip, for the walk and board steps of that leg, the badge sits beside the entry disc.
+- **Get-off names**: plain text with a halo in the panel colour, no pill, one per alighting that is not the Destination, max 160 px and 2 lines. EMT shows the text before " - "; when two names in the journey shorten to the same text, both keep their full names. Metro names are always whole. Boarding stops have no name.
+- **Destination**: the existing pill with a 2 px Destination border, name only. When the last alighting is the Destination (same kind and id, or within 5 m) its exit disc shows and the pill sits beside it; the Destination ring dot stays.
+- Everything is click-through and the signs are `aria-hidden`; names stay readable text. The discs and labels are below the blue User Location dot (`.user-location-marker` has a higher z-index).
+- **The blue dot.** The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay draws the live fix itself (from the live fix channel), unless MapView already shows its own dot. Without this the user's position vanished during the journey.
+
+#### Placement
+- `buildJourneyOverlay` stays pure: it returns `stops` (`{coord, sign, legIndex, mode}`), `badges`, `names` and `dest`. The screen logic is `src/utils/labelPlacement.js` (pure) and `createJourneyMarkers` in `journeyMapLayers.js` (the map wrapper).
+- Names, badges and the Destination pill go through `placeLabels` in priority order. Candidates: above, below, right, left, then the four diagonals, about 14 px clear of the disc. A badge on the route has only its centre.
+- **Obstacles:** the discs, the blue dot at placement time, and the measured rects of the fixed UI over the map (logo, search, feedback chip, locate button, the sheet), all relative to the map container. In portrait the sheet is taken at its target height, because it animates between sizes.
+- **Outside the map:** a candidate outside the visible map is used only when its stop is itself outside. Otherwise the label hides. **The Destination never hides while its stop is on screen**: it falls back to the least overlapping candidate.
+- **Priority:** on a trip, the current leg's get-off name, then the Destination, then line badges, then the other names. On detail: the Destination, the get-off names, the line badges. A walk step looks ahead to the next ride's leg.
+- Runs on creation, `zoomend`, `moveend` and a sheet size change. Never on a live fix, and it never moves the camera. A later zoom-in shows a hidden label again.
+
+### Walk minutes and live updates
+- **Planned walk metres come from the walk graph, not straight x 1.3.** `planJourney` (`index.js`) runs one bounded Dijkstra from the Origin and one from the Destination over the tiles (path up to 1600 m, stops within 800 m straight) and passes them to `plan()` as `walks: { access, egress, direct }`. The walk-only Journey uses the routed length when the straight line is at most 3 km. Transfers (stops within 400 m) read `src/data/walk-transfers.json` (115 KB, each pair once under the smaller `mode:id` key, built by `scripts/build_walk_transfers.mjs` after the tiles). Any missing value, or a graph that fails to load, falls back to straight x 1.3 (`DETOUR`). The access seeds are the nearest 12 stops plus the nearest boardable stop of every other route that day.
+- **Live re-timing keeps the planned detour.** `walkTo` (`walkPace.js`) takes the planned walk Leg: with `s0` its straight line and `m0` its planned metres (`plannedMetres`, kept when `liveJourney` re-times the Leg), the remaining metres from a point at straight distance `s` are `min(s * m0 / s0, s * 1.3 + max(0, m0 - s0 * 1.3))`: `m0` at the start, 0 on arrival, and a short steep detour does not multiply far away. Without a planned Leg it is straight x 1.3. Other walk estimates in the app (station walk banners) are unchanged.
+- `leg.minutes` stays the rounded planning and catch time. Every walk leg also has `exactMin` (unrounded). The UI shows `walkMinutesShown(leg)` = `Math.round(exactMin) + 1` for walk minutes only (4.1 -> 5, 4.5 -> 6, 4.9 -> 6). Every other displayed minute is a whole number.
+- While navigating, an unmoved fix is republished every 10 s with the same coordinates reference (a heartbeat). It does not touch the movement time, the anchor or the pace history, so standing still does not count as walking, while a real GPS outage still ages the fix.
+- The live clock ticks every 10 s. Arrival requests stay on the 20 s cadence.
 
 ### Camera and sheet (#179)
 - Journey detail: fitBounds the whole Journey above the sheet. On trip: frame the current step.
@@ -53,9 +69,8 @@ Run it: `npm run dev`, then `http://localhost:5173/?sim=metro-happy&speed=1&over
   - When nothing runs now (No service now), walking still shows only if it takes under 45 min.
 - The walking Journey shows an exercise tag: a runner icon (Material Symbols `directions_run` path, Apache 2.0, because Lucide has none) plus a heart, with the caption "Walk all the way · good exercise" / "Todo a pie · buen ejercicio" / "Tot a peu · bon exercici". Icons, never emoji.
 
-### Streets-only walking: known trade-off
-- A walk cannot cut through a park or along a footpath, so some routes run around a block. Example: near Jardins d'Aiora, on the On trip walk step.
-- Good enough to show the route. Walk minutes still come from the planner's own estimate, not from this route.
+### Walking: known trade-off
+- The graph has footpaths and steps now, but a walk still cannot cross a block or a river bed where OSM has no way. Such a route can be long (the rule above hides only the extreme ones), and the planned minutes follow the drawn route.
 
 ## Verified on 2026-11-28
 - Phone 390x844, dark and light (light emulated through `prefers-color-scheme`): metro detail, On trip walk step, bus detail with a multi-line Transfer, walk-only street route, destination pill wrap. Landscape 1200x730: the route fits left of the sheet.

@@ -65,3 +65,6 @@ docs/*.MOV
 
 # Raw Overpass cache for scripts/build_walk_graph.cjs (re-fetch, do not commit)
 data/walk_graph_raw/
+
+# Raw Overpass answers for `npm run build:landmarks`; refetch rather than commit.
+data/landmarks_raw/

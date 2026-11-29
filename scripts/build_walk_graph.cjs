@@ -1,6 +1,6 @@
-// Builds the on-device street graph for Walk Legs (ADR-0014): walkable OSM ways within
-// KEEP_M of any Station or EMT stop, contracted to junction-to-junction edges and split
-// into lazy tiles in src/data/walk-graph/.
+// Builds the on-device walk graph for Walk Legs (ADR-0014): walkable OSM ways (streets, footpaths,
+// steps and tracks) within KEEP_M of any Station or EMT stop, contracted to junction-to-junction edges,
+// stripped of isolated fragments and split into lazy tiles in src/data/walk-graph/.
 //
 // Tile file t<ix>_<iy>.json is a flat int array, one edge after another:
 //   [n, x0, y0, dx1, dy1, ..., dx(n-1), dy(n-1), ...]
@@ -18,9 +18,11 @@ const outDir = path.join(root, 'src/data/walk-graph');
 const FETCH_CELL = 0.05; // degrees per Overpass request
 const TILE = 0.02; // degrees per output tile (the router reads the same constant from index.json)
 const KEEP_M = 1200;
+const SNAP_M = 150; // the router's snap distance (walkRoute.js)
+const MIN_COMPONENT_EDGES = 100; // a smaller island is a dead end for a stop that snaps to it
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
-// Streets only (no footpaths, steps or cycleways): the walk follows the road network.
-const HIGHWAY = 'living_street|pedestrian|residential|unclassified|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|service';
+// No cycleways: footpaths, steps and tracks let a walk cut through parks and stairs.
+const HIGHWAY = 'living_street|pedestrian|residential|unclassified|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|service|footway|path|steps|track';
 const isStreet = (el) => new RegExp(`^(${HIGHWAY})$`).test(el.tags?.highway ?? '') && el.tags.foot !== 'no' && el.tags.access !== 'private' && el.tags.area !== 'yes';
 
 const [W, S, E, N] = JSON.parse(fs.readFileSync(path.join(root, 'src/data/map_region.json'))).bbox;
@@ -135,12 +137,70 @@ const r5 = (v) => Math.round(v * 1e5);
     }
   }
 
-  // Drop zero-length edges, then tile.
-  const tiles = new Map();
-  let edgeCount = 0;
+  // Drop zero-length edges.
+  const clean = [];
   for (const e of live) {
     const pts = e.filter((p, i) => i === 0 || p[0] !== e[i - 1][0] || p[1] !== e[i - 1][1]);
-    if (pts.length < 2) continue;
+    if (pts.length >= 2) clean.push(pts);
+  }
+
+  // Connected components (nodes are coordinates, as in the router). A component under MIN_COMPONENT_EDGES is dropped,
+  // unless it holds the only street within SNAP_M of some stop: that stop would lose its snap.
+  const parent = new Map();
+  const find = (k) => { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
+  for (const pts of clean) for (const p of [pts[0], pts[pts.length - 1]]) if (!parent.has(key(p))) parent.set(key(p), key(p));
+  for (const pts of clean) parent.set(find(key(pts[0])), find(key(pts[pts.length - 1])));
+  const size = new Map();
+  for (const pts of clean) { const r = find(key(pts[0])); size.set(r, (size.get(r) ?? 0) + 1); }
+
+  // Segments in 0.002 degree cells (a cell is wider than SNAP_M), to find the nearest street of a stop.
+  const SC = 0.002 * 1e5;
+  const segCells = new Map();
+  clean.forEach((pts, ei) => {
+    for (let i = 1; i < pts.length; i += 1) {
+      const [a, b] = [pts[i - 1], pts[i]];
+      for (let x = Math.floor(Math.min(a[0], b[0]) / SC); x <= Math.floor(Math.max(a[0], b[0]) / SC); x += 1) {
+        for (let y = Math.floor(Math.min(a[1], b[1]) / SC); y <= Math.floor(Math.max(a[1], b[1]) / SC); y += 1) {
+          const c = `${x},${y}`;
+          if (!segCells.has(c)) segCells.set(c, []);
+          segCells.get(c).push([ei, i]);
+        }
+      }
+    }
+  });
+  const segDist = (p, a, b) => {
+    const dx = (b[0] - a[0]) * KX / 1e5;
+    const dy = (b[1] - a[1]) * KY / 1e5;
+    const len2 = dx * dx + dy * dy;
+    const px = (p[0] * 1e5 - a[0]) * KX / 1e5;
+    const py = (p[1] * 1e5 - a[1]) * KY / 1e5;
+    const t = len2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / len2)) : 0;
+    return Math.hypot(px - t * dx, py - t * dy);
+  };
+  const dropped = (ei) => size.get(find(key(clean[ei][0]))) < MIN_COMPONENT_EDGES;
+  const keepRoots = new Set();
+  let lost = 0;
+  for (const s of stops) {
+    const cx = Math.floor((s[0] * 1e5) / SC);
+    const cy = Math.floor((s[1] * 1e5) / SC);
+    let any = null;
+    let kept = Infinity;
+    for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) {
+      for (const [ei, k] of segCells.get(`${cx + i},${cy + j}`) ?? []) {
+        const d = segDist(s, clean[ei][k - 1], clean[ei][k]);
+        if (d <= SNAP_M && (!any || d < any.d)) any = { d, ei };
+        if (!dropped(ei)) kept = Math.min(kept, d);
+      }
+    }
+    if (any && kept > SNAP_M) { lost += 1; keepRoots.add(find(key(clean[any.ei][0]))); }
+  }
+  const pruned = clean.filter((pts, ei) => !dropped(ei) || keepRoots.has(find(key(pts[0]))));
+  console.log(`${clean.length - pruned.length} of ${clean.length} edges pruned; ${lost} stops would lose their snap, ${keepRoots.size} small components kept for them`);
+
+  // Tile.
+  const tiles = new Map();
+  let edgeCount = 0;
+  for (const pts of pruned) {
     edgeCount += 1;
     const cells = new Set();
     pts.forEach((p, i) => {

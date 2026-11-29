@@ -3,12 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { WalkMark } from '../ModeMarks';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
-import { Live, WalkChip, WalkTile, PlaceText, PlaceMark, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, Badges, Mins, DepartureLine } from './journeyParts';
+import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
@@ -17,15 +18,12 @@ const REPLAN_MIN_INTERVAL_MS = 60000;
 
 const EXERCISE_RED = '#ef4444';
 
-// Material Symbols "directions_run" (Apache 2.0): lucide has no running figure.
-const RUNNER_PATH = 'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z';
-
-// The walking Journey is exercise: a runner and a heart (icons, not emoji) plus a short caption.
+// The walking Journey is exercise: the walking figure and a heart (icons, not emoji) plus a short caption.
 function Exercise() {
   const { t } = useTranslation();
   return (
     <span data-testid="journey-exercise" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '1px 7px 1px 5px', borderRadius: 999, background: `color-mix(in srgb, ${EXERCISE_RED} 14%, transparent)`, color: EXERCISE_RED, fontSize: '.72rem', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
-      <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={RUNNER_PATH} /></svg>
+      <WalkMark size={14} />
       <Heart size={11} fill="currentColor" aria-hidden="true" />
       {t('journey.exercise')}
     </span>
@@ -37,7 +35,7 @@ const Chain = ({ legs }) => (
     {legs.map((leg, i) => (
       <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         {i > 0 && <ChevronRight size={11} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />}
-        {leg.type === 'walk' ? <WalkChip minutes={leg.minutes} /> : <Badges leg={leg} />}
+        {leg.type === 'walk' ? <WalkChip minutes={walkMinutesShown(leg)} /> : <Badges leg={leg} />}
       </span>
     ))}
     {legs.every((leg) => leg.type === 'walk') && <Exercise />}
@@ -77,21 +75,13 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
   // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
   const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
   const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
-  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {shown.map((d) => {
         const state = stateOf(d);
         const selected = d.atMin === leg.departMin;
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
-        const content = (
-          <>
-            <Badge line={d.line ?? leg.lines[0]} />
-            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
-            <span style={quiet}>{formatClock(d.atMin)}</span>
-            <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
-          </>
-        );
+        const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
         const key = `${d.atMin}-${d.line ?? ''}`;
         return onChoose && state !== 'missed' ? (
           <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
@@ -125,18 +115,17 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
             {leg.type === 'walk' ? (
               <>
                 <div style={rowStyle}>
-                  <WalkTile />
-                  <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.minutes} {t('common.min')}</span>
+                  <WalkTile transfer={isTransferWalk(journey.legs, i)} />
+                  <WalkText leg={leg} transfer={isTransferWalk(journey.legs, i)} />
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.metres} m · {t('journey.walkMin', { n: walkMinutesShown(leg) })}</span>
                 </div>
-                <WalkSubRows leg={leg} />
               </>
             ) : (
               <>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1, minWidth: 0 }}>{leg.lines.join(', ')} – {leg.headsign}</span>
-                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('journey.stops', { n: leg.stopIds.length - 1 })}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{leg.headsign}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
               </>
@@ -218,6 +207,9 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         journey={selected}
         nowMin={nowMin}
         position={live.position}
+        fixAtMs={live.fixAtMs}
+        fixAccuracy={live.fixAccuracy}
+        wallMs={live.wallMs}
         paceMps={live.paceMps}
         destinationName={destination.name}
         theme={theme}

@@ -1,12 +1,14 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
-import { PersonStanding, DoorStairwell, LogOut, Radio } from 'lucide-react';
-import { MetroMark, EmtMark } from '../ModeMarks';
+import { Radio } from 'lucide-react';
+import { TransferSign } from './EntryExitSigns';
+import { MetroMark, EmtMark, WalkMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
+import { formatClock } from '../../services/journeyPlanner/journeyShape';
 
 export const Live = ({ on }) => on && <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
 
@@ -14,37 +16,45 @@ export const WalkChip = ({ minutes }) => {
   const { t } = useTranslation();
   return (
     <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-      <PersonStanding size={11} />{minutes} {t('common.min')}
+      <WalkMark size={13} />{minutes} {t('common.min')}
     </span>
   );
 };
 
-// The filled walk tile that opens a Walk step.
-export const WalkTile = () => (
+// The filled tile that opens a Walk step: the walking figure, or the transfer sign between two rides.
+export const WalkTile = ({ transfer = false }) => (
   <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
-    <PersonStanding size={15} />
+    {transfer ? <TransferSign size={16} /> : <WalkMark size={17} />}
   </span>
 );
 
+const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-primary)' };
+
 export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? <EmtMark /> : null);
 
-// A translated sentence with the place's mode mark inline before its name: "Walk to [m] Ayora".
-export function PlaceText({ i18nKey, vars, param, place }) {
+// "Walk to [m] Ayora", led by "Transfer" between two rides.
+export function WalkText({ leg, transfer }) {
   const { t } = useTranslation();
-  const [before, after] = t(i18nKey, { ...vars, [param]: '\u0001' }).split('\u0001');
-  return <>{before}<PlaceMark place={place} /> {place.name}{after}</>;
+  return (
+    <span style={{ flex: 1, minWidth: 0 }}>
+      {transfer && <b style={{ fontWeight: 900, marginRight: 8 }}>{t('journey.transfer')}{' '}</b>}
+      <PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} />
+    </span>
+  );
 }
 
-// Quiet sub-rows inside a Walk step: the platform walk into a station, the way out of one.
-export function WalkSubRows({ leg }) {
+// A translated sentence with its count set apart in bold: "6 stops".
+export function CountText({ i18nKey, n }) {
   const { t } = useTranslation();
-  const row = { ...quiet, display: 'flex', alignItems: 'center', gap: 6 };
-  return (
-    <>
-      {leg.from.kind === 'station' && <div data-testid="walk-leave-station" style={row}><LogOut size={13} />{t('journey.leaveStation')}</div>}
-      {leg.to.kind === 'station' && leg.platformMin > 0 && <div data-testid="walk-platform" style={row}><DoorStairwell size={13} />{t('journey.goToPlatform', { n: leg.platformMin })}</div>}
-    </>
-  );
+  const [before, after] = t(i18nKey, { n: '\uE001' }).split('\uE001');
+  return <>{before}<b style={countStyle}>{n}</b>{after}</>;
+}
+
+// A translated sentence with the place's mode mark inline before its name: "Walk to [m] Ayora".
+export function PlaceText({ i18nKey, count, param, place }) {
+  const { t } = useTranslation();
+  const parts = t(i18nKey, { n: '\uE002', [param]: '\uE001' }).split(/([\uE001\uE002])/);
+  return <>{parts.map((p, i) => (p === '\uE001' ? <React.Fragment key={i}><PlaceMark place={place} /> {place.name}</React.Fragment> : p === '\uE002' ? <b key={i} style={countStyle}>{count}</b> : p))}</>;
 }
 
 const COMPACT_BADGE_PX = 18;
@@ -81,8 +91,21 @@ export const Mins = ({ value, live }) => {
   );
 };
 
+// One departure as a row body: line badge, headsign (one line), clock time, countdown.
+export function DepartureLine({ leg, d, nowMin, theme, state }) {
+  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+  return (
+    <>
+      <Badge line={d.line ?? leg.lines[0]} />
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
+      <span style={quiet}>{formatClock(d.atMin)}</span>
+      <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+    </>
+  );
+}
+
 // The existing departure look: heat colour, number, unit; Radio marks a live value.
-export function Countdown({ departure, state, first, nowMin, theme }) {
+export function Countdown({ departure, state, compact, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
   const unit = countdownUnit(seconds);
@@ -90,13 +113,13 @@ export function Countdown({ departure, state, first, nowMin, theme }) {
     <span
       data-state={state}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px', borderRadius: 6,
+        display: 'inline-flex', alignItems: 'center', gap: compact ? 2 : 4, padding: compact ? '3px 4px' : '3px 6px', borderRadius: 6, flexShrink: 0,
         background: theme === 'light' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.18)', opacity: state === 'missed' ? 0.45 : 1,
       }}
     >
       <Live on={departure.live} />
       <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
-        {first && unit ? `${t('journey.inPrefix')} ` : ''}{countdownLabel(seconds, t('common.due'))}
+        {countdownLabel(seconds, t('common.due'))}
         {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
       </span>
     </span>

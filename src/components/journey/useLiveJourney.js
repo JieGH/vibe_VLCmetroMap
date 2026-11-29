@@ -6,7 +6,7 @@ import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
 
-const TICK_MS = 30000;
+const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
 // The EMT cache lifetime; Metro answers from the Arrival Memory (60 s) on its own. The services decide whether a
 // call is a network request; this only paces how often the open journey UI asks.
@@ -42,6 +42,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [wall, setWall] = useState(Date.now);
   const [position, setPosition] = useState(null);
   const [fixAtMs, setFixAtMs] = useState(null); // wall time of the latest fix
+  const [fixAccuracy, setFixAccuracy] = useState(null);
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
@@ -62,10 +63,14 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     setPace(measuredPace([])); // pace belongs to one opened Journey
     const take = (fix) => {
       if (!fix?.coordinates) return;
-      fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
-      setPace(measuredPace(fixes.current));
+      // A heartbeat (same coordinates reference) refreshes the fix age only: it would break the steady run of the pace.
+      if (fix.coordinates !== fixes.current.at(-1)?.coordinates) {
+        fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
+        setPace(measuredPace(fixes.current));
+      }
       setPosition(fix.coordinates);
       setFixAtMs(fix.updatedAt ?? Date.now());
+      setFixAccuracy(fix.accuracy ?? null);
       setWall(Date.now());
     };
     take(fixChannel?.get());
@@ -118,5 +123,5 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
   }, [tripId, lock, here, journeys]);
 
-  return { journeys, chooseDeparture, nowMin, position: here, paceMps, stale: journeys.some((j) => j.stale) };
+  return { journeys, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
 }

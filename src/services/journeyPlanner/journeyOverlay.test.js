@@ -58,26 +58,74 @@ describe('dots', () => {
   });
 });
 
-describe('labels', () => {
-  it('Metro board carries the station name, Destination its name', () => {
-    const { labels } = build(metroJ);
-    expect(labels[0]).toEqual({ coord: metroJ.legs[1].from.coordinates, role: 'board', mode: 'metro', name: 'Ayora' });
-    expect(labels[1]).toEqual({ coord: metroJ.legs[1].to.coordinates, role: 'dest', mode: 'metro', name: 'Colón' });
+describe('markers', () => {
+  const ride = busJ.legs[1]; // bus 32, ends at 'Carrer de la Pau'
+  const named = (name, id) => ({ ...ride, lines: ['40'], to: { ...ride.to, id, name } });
+
+  it('stops: an entry and an exit per Ride Leg, in travel order', () => {
+    const { stops } = build({ legs: [ride, { ...ride, from: ride.to, to: ride.from }] });
+    expect(stops.map((s) => [s.sign, s.legIndex, s.mode])).toEqual([['entry', 0, 'bus'], ['exit', 0, 'bus'], ['entry', 1, 'bus'], ['exit', 1, 'bus']]);
+    expect(stops[1].coord).toEqual(ride.to.coordinates);
   });
-  it('EMT board carries every line and no name', () => {
-    const leg = { ...busJ.legs[1], lines: ['32', '40', '41'] };
-    const l = build({ legs: [busJ.legs[0], leg, busJ.legs[2]] }).labels[0];
-    expect(l).toMatchObject({ role: 'board', mode: 'bus', lines: ['32', '40', '41'] });
-    expect(l).not.toHaveProperty('name');
+
+  it('a walk-only Journey has the Destination pill and nothing else', () => {
+    const o = build({ legs: [metroJ.legs[0]] });
+    expect([o.stops, o.badges, o.names]).toEqual([[], [], []]);
+    expect(o.dest).toEqual({ coord: metroJ.legs[0].to.coordinates, name: 'Ayora' });
   });
-  it('later Ride Legs are Transfers; a bus-stop-free walk end has no mode', () => {
-    const j = { legs: [metroJ.legs[1], busJ.legs[1], busJ.legs[2]] };
-    expect(build(j).labels.map((l) => l.role)).toEqual(['board', 'transfer', 'dest']);
-    expect(build(j).labels.at(-1).mode).toBe('metro'); // Colón is a station
+
+  it('badges: at the mid point by length of the drawn path, planned line first, at most 3', () => {
+    const leg = { ...metroJ.legs[1], lines: ['3', '5', '7', '9'] }; // planned departure is line 7
+    const path = [[0, 0], [0.001, 0], [0.004, 0]]; // 3 of 4 units on the second segment
+    const [b] = build({ legs: [leg] }, {}, new Map([[0, path]])).badges;
+    expect(b.lines).toEqual(['7', '3', '5']);
+    expect(b.coord[0]).toBeCloseTo(0.002, 6);
+    expect(b).toMatchObject({ legIndex: 0, mode: 'metro', entry: leg.from.coordinates });
   });
-  it('walk-only Journey has just a Destination label', () => {
-    const j = { legs: [metroJ.legs[0]] };
-    expect(build(j).labels.map((l) => l.role)).toEqual(['dest']);
+
+  it('badges: with no shape the mid point is on the stop to stop path', () => {
+    const [b] = build(metroJ).badges;
+    expect(b.path).toEqual(legCoords(metroJ.legs[1]));
+  });
+
+  it('names: the text before " - " for EMT, one per alighting that is not the Destination', () => {
+    const a = named('Misser Mascó - Monforte', '1');
+    const b = { ...named('Colón', '70'), from: a.to, to: { ...ride.to, id: '70', name: 'Colón', coordinates: [-0.3, 39.4] } };
+    const { names } = build({ legs: [a, b] });
+    expect(names).toEqual([{ coord: a.to.coordinates, name: 'Misser Mascó', legIndex: 0, mode: 'bus' }]);
+  });
+
+  it('names: two stops that shorten to the same text keep their full names', () => {
+    const a = named('Misser Mascó - Monforte', '1');
+    const b = { ...named('Misser Mascó - Moliner', '2'), from: a.to, to: { ...ride.to, id: '2', name: 'Misser Mascó - Moliner', coordinates: [-0.3, 39.4] } };
+    const c = { ...b, from: b.to, to: { ...ride.to, id: '3', name: 'Elsewhere', coordinates: [-0.2, 39.4] } };
+    const { names } = build({ legs: [a, b, c] });
+    expect(names.map((n) => n.name)).toEqual(['Misser Mascó - Monforte', 'Misser Mascó - Moliner']);
+  });
+
+  it('names: Metro names stay whole', () => {
+    const leg = { ...metroJ.legs[1], to: { ...metroJ.legs[1].to, name: 'Alameda - Ayuntamiento', id: '69' } };
+    const j = { legs: [leg, { ...leg, from: leg.to, to: { ...leg.from, name: 'Z' } }] };
+    expect(build(j).names[0].name).toBe('Alameda - Ayuntamiento');
+  });
+
+  it('the last alighting at the Destination (same id and kind, or within 5 m) has no name', () => {
+    expect(build(metroJ).names).toEqual([]);
+    const near = { kind: 'user', name: 'Home', coordinates: [ride.to.coordinates[0] + 0.00002, ride.to.coordinates[1]] }; // ~1.7 m
+    const j = { legs: [ride, { type: 'walk', from: ride.to, to: near, metres: 2, minutes: 0, platformMin: 0 }] };
+    expect(build(j).names).toEqual([]);
+    expect(build(j).dest.name).toBe('Home');
+  });
+
+  it('the last alighting away from the Destination keeps its name, and the Destination its pill and ring dot', () => {
+    const o = build(busJ);
+    expect(o.names.map((n) => n.name)).toEqual(['Carrer de la Pau']);
+    expect(o.dest).toEqual({ coord: busJ.legs[2].to.coordinates, name: 'Colón' });
+    expect(o.dots.at(-1).color).toBe(DEST_COLOR);
+  });
+
+  it('has no labels field any more', () => {
+    expect(build(metroJ)).not.toHaveProperty('labels');
   });
 });
 
@@ -116,13 +164,6 @@ describe('resolveLegShape', () => {
     expect(routeWalk).toHaveBeenCalledWith([1, 2], walk.to.coordinates);
     await resolveLegShape(walk);
     expect(routeWalk).toHaveBeenLastCalledWith(walk.from.coordinates, walk.to.coordinates);
-  });
-  it('drops a street walk that loops more than twice the straight line (the straight line is drawn instead)', async () => {
-    const leg = { ...walk, from: { coordinates: [-0.37, 39.47] }, to: { coordinates: [-0.369, 39.47] } }; // about 86 m apart
-    routeWalk.mockResolvedValue([[-0.37, 39.47], [-0.37, 39.4702], [-0.369, 39.4702], [-0.369, 39.47]]); // about 130 m
-    expect(await resolveLegShape(leg)).not.toBeNull();
-    routeWalk.mockResolvedValue([[-0.37, 39.47], [-0.37, 39.472], [-0.369, 39.472], [-0.369, 39.47]]); // about 530 m
-    expect(await resolveLegShape(leg)).toBeNull();
   });
   it('slices the Metro track on the planned Line after loading L4 OSM', async () => {
     sliceMetroTrack.mockReturnValue([[1, 1]]);

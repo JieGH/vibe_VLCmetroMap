@@ -2,7 +2,7 @@
 import { getDistance } from '../../utils/geoUtils';
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 
-/** Street distance is estimated as the straight line x 1.3 until the device has street routing. */
+/** Street distance estimate: the straight line x 1.3, where the walk graph gives no real distance. */
 export const DETOUR = 1.3;
 export const MIN_PACE_MPS = 0.8;
 export const MAX_PACE_MPS = 2.0;
@@ -11,11 +11,21 @@ export const STEADY_WALK_MS = 30000;
 const STEP_MIN_MPS = 0.5;
 const STEP_MAX_MPS = 3;
 
-/** Remaining walk from a point to a place: metres, minutes (rounded up) and the platform time added for Metro. */
-export const walkTo = (from, to, paceMps = WALKING_SPEED_MPS, platformMin = 0) => {
-  const metres = Math.round(getDistance(from, to) * DETOUR);
-  return { metres, minutes: Math.ceil(metres / paceMps / 60) + platformMin, platformMin };
+/**
+ * Remaining walk from a point to a place: metres, minutes (rounded up) and the platform time added for Metro.
+ * With the PLANNED walk Leg (never one already re-timed) its own detour carries over: the remaining metres equal the
+ * planned ones at the start and 0 on arrival, and a short steep detour does not multiply when the user is far away.
+ */
+export const walkTo = (from, to, paceMps = WALKING_SPEED_MPS, platformMin = 0, planned = null) => {
+  const s = getDistance(from, to);
+  const s0 = planned?.plannedMetres != null ? getDistance(planned.from.coordinates, planned.to.coordinates) : 0;
+  const m0 = planned?.plannedMetres;
+  const metres = Math.round(s0 > 0 ? Math.min((s * m0) / s0, s * DETOUR + Math.max(0, m0 - s0 * DETOUR)) : s * DETOUR);
+  return { metres, minutes: Math.ceil(metres / paceMps / 60) + platformMin, exactMin: metres / paceMps / 60 + platformMin, platformMin };
 };
+
+/** Walk minutes the UI shows: the exact estimate rounded, plus one. Without `exactMin` the planning minutes as they are. */
+export const walkMinutesShown = (leg) => (leg.exactMin != null ? Math.round(leg.exactMin) + 1 : leg.minutes);
 
 /**
  * The user's own pace from consecutive fixes: distance over time across the latest steady run of walking.

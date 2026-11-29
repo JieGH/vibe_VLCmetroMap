@@ -26,7 +26,7 @@ export const APP_LEGAL_INFO = {
     },
     osm: {
       title: 'OpenStreetMap Contributors',
-      text: 'Street basemap and railway track geometry data © OpenStreetMap contributors, licensed under the Open Database License (ODbL).',
+      text: 'Street basemap, railway track geometry and landmark names and locations © OpenStreetMap contributors, licensed under the Open Database License (ODbL).',
     },
     protomaps: {
       title: 'Protomaps Vector Tiles',
@@ -75,7 +75,7 @@ export const APP_LEGAL_INFO_ES = {
     },
     osm: {
       title: 'Colaboradores de OpenStreetMap',
-      text: 'El mapa base de calles y la geometría de las vías © colaboradores de OpenStreetMap, con licencia Open Database License (ODbL).',
+      text: 'El mapa base de calles, la geometría de las vías y los nombres y ubicaciones de los lugares © colaboradores de OpenStreetMap, con licencia Open Database License (ODbL).',
     },
     protomaps: {
       title: 'Mosaicos vectoriales de Protomaps',
@@ -123,7 +123,7 @@ export const APP_LEGAL_INFO_CA = {
     },
     osm: {
       title: 'Col·laboradors d\'OpenStreetMap',
-      text: 'El mapa base de carrers i la geometria de les vies © col·laboradors d\'OpenStreetMap, amb llicència Open Database License (ODbL).',
+      text: 'El mapa base de carrers, la geometria de les vies i els noms i ubicacions dels llocs © col·laboradors d\'OpenStreetMap, amb llicència Open Database License (ODbL).',
     },
     protomaps: {
       title: 'Mosaics vectorials de Protomaps',

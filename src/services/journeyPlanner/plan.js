@@ -7,7 +7,7 @@ import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
 
 const MAX_RIDES = 3;
-const ACCESS_MAX_METRES = 800;
+export const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
 const PLATFORM_MIN = 2;
 const NEXT_DEPARTURES = 4;
@@ -32,10 +32,12 @@ const lowerBound = (arr, x) => {
   return lo;
 };
 
-const walkOf = (straight, toStop, pace) => {
-  const metres = Math.round(straight * DETOUR);
+/** Walk metres: the graph distance when the caller has one, else the straight line x DETOUR. */
+const metresOf = (straight, real) => Math.round(real ?? straight * DETOUR);
+
+const walkOf = (metres, toStop, pace) => {
   const platformMin = toStop?.mode === 'metro' ? PLATFORM_MIN : 0;
-  return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin };
+  return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
 const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates });
@@ -68,7 +70,7 @@ const footpathsOf = (net, stop, pace) => {
     net.footpaths.set(key, here.coordinates
       ? net.near(here.coordinates, TRANSFER_MAX_METRES)
         .filter((n) => n.stop !== stop)
-        .map((n) => ({ stop: n.stop, ...walkOf(n.metres, net.stops[n.stop], pace) }))
+        .map((n) => ({ stop: n.stop, ...walkOf(metresOf(n.metres, net.transferMetres(stop, n.stop)), net.stops[n.stop], pace) }))
       : []);
   }
   return net.footpaths.get(key);
@@ -162,7 +164,7 @@ const rideLeg = (net, day, label) => {
   };
 };
 
-const walkLeg = (from, to, w) => ({ type: 'walk', from, to, metres: w.metres, minutes: w.minutes, platformMin: w.platformMin });
+const walkLeg = (from, to, w) => ({ type: 'walk', from, to, metres: w.metres, plannedMetres: w.metres, minutes: w.minutes, exactMin: w.exactMin, platformMin: w.platformMin });
 
 const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, pace) => {
   const chain = [];
@@ -180,7 +182,7 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
       prev = legs.at(-1).to;
     }
   }
-  if (egress.metres > 0) legs.push(walkLeg(prev, destination, walkOf(egress.straight, null, pace)));
+  if (Math.round(egress.straight) > 0) legs.push(walkLeg(prev, destination, walkOf(egress.metres, null, pace)));
   const firstRide = legs.findIndex((l) => l.type === 'ride');
   const leaveMin = Math.max(plannedAt, legs[firstRide].departMin - (firstRide > 0 ? legs[0].minutes : 0));
   const last = legs.at(-1);
@@ -188,9 +190,32 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
   return {
     id: legs.map((l) => (l.type === 'walk' ? 'w' : `${l.mode}:${l.lines.join(',')}:${l.from.id}>${l.to.id}`)).join('|'),
     legs, leaveMin, arriveMin, totalMin: arriveMin - plannedAt,
-    transfers: label.rides - 1,
+    transfers: legs.filter((l) => l.type === 'ride').length - 1,
     walkMetres: legs.reduce((sum, l) => sum + (l.type === 'walk' ? l.metres : 0), 0),
   };
+};
+
+/**
+ * Cuts a needless start: when a later ride passes a stop the user can walk to in time for that same vehicle, board it there
+ * and drop everything before. Never a worse arrival. Looks only past the boarding stop, so bus 32 to a Metro further on stays.
+ * @param {Map<number, object>} accessAt stop -> its access label
+ */
+const walkStraightTo = (day, label, accessAt) => {
+  const chain = [];
+  for (let l = label; l; l = l.from) chain.unshift(l);
+  const firstRide = chain.findIndex((l) => l.kind === 'ride');
+  for (let k = chain.length - 1; k > firstRide; k -= 1) {
+    const ride = chain[k];
+    if (ride.kind !== 'ride') continue;
+    const { pattern, trips } = day.routes[ride.route];
+    let best = null;
+    for (let i = ride.boardPos; i < ride.alightPos; i += 1) {
+      const access = accessAt.get(pattern.stops[i]);
+      if (access && access.arr <= trips[ride.trip] + pattern.offsets[i] && !(best?.access.arr <= access.arr)) best = { i, access };
+    }
+    if (best) return chain.slice(k + 1).reduce((from, l) => ({ ...l, from }), { ...ride, boardPos: best.i, from: best.access });
+  }
+  return label;
 };
 
 /** Pareto on (arrival, transfers) within each first Ride Leg, so one fast Metro option does not hide a bus alternative. */
@@ -204,45 +229,57 @@ const choose = (candidates) => {
   return kept.filter((j) => j.arriveMin - kept[0].arriveMin <= MAX_LATER_THAN_BEST_MIN).slice(0, MAX_JOURNEYS);
 };
 
-const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace) => {
+const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks) => {
   const day = routesFor(net, dayKey);
-  const egressByStop = new Map(net.near(destination.coordinates, ACCESS_MAX_METRES).map((n) => [n.stop, { stop: n.stop, metres: Math.round(n.metres), straight: n.metres }]));
-  const seeds = net.near(origin.coordinates, ACCESS_MAX_METRES)
+  const egressByStop = new Map(net.near(destination.coordinates, ACCESS_MAX_METRES).map((n) => [n.stop, { stop: n.stop, straight: n.metres, metres: metresOf(n.metres, walks?.egress?.get(n.stop)) }]));
+  const near = net.near(origin.coordinates, ACCESS_MAX_METRES);
+  // Past the nearest 12, a stop still seeds when it is the nearest boardable one of some route: bus 4 westbound was the 21st stop.
+  const seen = new Set();
+  const access = near
     .filter((n) => day.byStop[n.stop].length)
-    .sort((a, b) => a.metres - b.metres).slice(0, MAX_ACCESS_STOPS)
-    .map((n) => { const w = walkOf(n.metres, net.stops[n.stop], pace); return { stop: n.stop, pace, ...w, arr: departMin + w.minutes }; });
+    .sort((a, b) => a.metres - b.metres)
+    .map((n) => { const w = walkOf(metresOf(n.metres, walks?.access?.get(n.stop)), net.stops[n.stop], pace); return { kind: 'access', stop: n.stop, pace, ...w, arr: departMin + w.minutes }; });
+  const accessAt = new Map(access.map((a) => [a.stop, a]));
+  const seeds = access.filter(({ stop }, rank) => {
+    const fresh = day.byStop[stop].filter(([r, pos]) => pos < day.routes[r].pattern.stops.length - 1 && !seen.has(r));
+    fresh.forEach(([r]) => seen.add(r));
+    return rank < MAX_ACCESS_STOPS || fresh.length > 0;
+  });
   const candidates = [];
   for (const seed of seeds) {
-    for (const hit of raptor(net, day, seed, egressByStop)) candidates.push(toJourney(net, day, origin, destination, hit, plannedAt, pace));
+    for (const hit of raptor(net, day, seed, egressByStop)) candidates.push(toJourney(net, day, origin, destination, { ...hit, label: walkStraightTo(day, hit.label, accessAt) }, plannedAt, pace));
   }
   return choose(candidates);
 };
 
-const walkJourney = (origin, destination, plannedAt, pace) => {
-  const w = walkOf(getDistance(origin.coordinates, destination.coordinates), null, pace);
+const walkJourney = (origin, destination, plannedAt, pace, direct) => {
+  const w = walkOf(metresOf(getDistance(origin.coordinates, destination.coordinates), direct), null, pace);
   const arriveMin = plannedAt + w.minutes;
   return { id: 'w', legs: [walkLeg(origin, destination, w)], leaveMin: plannedAt, arriveMin, totalMin: w.minutes, transfers: 0, walkMetres: w.metres };
 };
 
 /**
  * @param {object} net from buildNetwork
+ * @param {{ walks?: { access: Map<number, number>, egress: Map<number, number>, direct: number | null } }} [options]
+ *   `walks`: real walking metres from the Origin to stops (access), from stops to the Destination (egress) and
+ *   Origin to Destination (direct); any missing value falls back to the straight line x DETOUR.
  * @returns {import('./journeyShape').JourneyPlan}
  */
-export const plan = (net, origin, destination, when = new Date(), { paceMps = WALKING_SPEED_MPS } = {}) => {
+export const plan = (net, origin, destination, when = new Date(), { paceMps = WALKING_SPEED_MPS, walks } = {}) => {
   const { key, minutes: plannedAt } = serviceDayOf(when);
-  const walk = walkJourney(origin, destination, plannedAt, paceMps);
+  const walk = walkJourney(origin, destination, plannedAt, paceMps, walks?.direct);
   const base = { origin, destination, serviceDate: dashed(key), plannedAtMin: plannedAt };
   const radius = destination.kind === 'station' ? WALK_RADIUS_METRO_METRES : WALK_RADIUS_BUS_METRES;
   if (getDistance(origin.coordinates, destination.coordinates) <= radius) return { ...base, status: 'walkOnly', journeys: [walk] };
 
-  const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps);
+  const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks);
   if (journeys.length) {
     // Walking is always an option, ranked by arrival among the rides (stable: on a tie the ride stays first).
     return { ...base, status: 'ok', journeys: [...journeys, walk].sort((a, b) => a.arriveMin - b.arriveMin) };
   }
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
-  const next = transitJourneys(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps);
+  const next = transitJourneys(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks);
   const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).

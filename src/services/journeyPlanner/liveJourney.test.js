@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { liveJourney, mergeDepartures, arrivalsKey, byArrival } from './liveJourney';
 import { leaveWithin, isLive, firstRide } from './journeyShape';
 import { SAMPLE_JOURNEY_PLAN } from './sampleJourneyPlan';
-import { walkTo, measuredPace } from './walkPace';
+import { walkTo, measuredPace, walkMinutesShown } from './walkPace';
 
 const AT = SAMPLE_JOURNEY_PLAN.plannedAtMin; // 18:00
 const metro = SAMPLE_JOURNEY_PLAN.journeys[0]; // walk 5 min (3 + 2 platform), departs AT+11, arrives AT+18
@@ -73,6 +73,17 @@ describe('liveJourney: catch and miss', () => {
     expect(near.legs[0].minutes).toBeLessThan(far.legs[0].minutes);
     expect(near.legs[0].platformMin).toBe(2);
     expect(leaveWithin(near, AT)).toBeGreaterThan(leaveWithin(far, AT));
+  });
+
+  it('re-times the first walk with its planned detour, and feeding the result back keeps it', () => {
+    const walk = metro.legs[0];
+    const detoured = { ...metro, legs: [{ ...walk, metres: 600, plannedMetres: 600 }, ...metro.legs.slice(1)] };
+    const atStart = liveJourney(detoured, { nowMin: AT, origin: { coordinates: walk.from.coordinates } });
+    expect(atStart.legs[0].metres).toBe(600);
+    const half = liveJourney(atStart, { nowMin: AT, origin: { coordinates: at(-100) } }); // the result goes in again
+    const direct = liveJourney(detoured, { nowMin: AT, origin: { coordinates: at(-100) } });
+    expect(half.legs[0].metres).toBe(direct.legs[0].metres);
+    expect(liveJourney(detoured, { nowMin: AT, origin: { coordinates: walk.to.coordinates } }).legs[0].metres).toBe(0);
   });
 
   it('uses the measured pace for the walk', () => {
@@ -216,6 +227,16 @@ describe('liveJourney: missed note and GPS age', () => {
     expect(aged.minutes).toBe(fresh.minutes - 3);
     const over = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 99 }).legs[0];
     expect(over.minutes).toBe(fresh.platformMin);
+    expect(over.exactMin).toBe(fresh.platformMin);
+  });
+  it('a fractional originAgeMin gives whole walk minutes on screen, and leg.minutes keeps planning', () => {
+    const far = at(-600);
+    const fresh = liveJourney(metro, { nowMin: AT, origin: { coordinates: far } }).legs[0];
+    const aged = liveJourney(metro, { nowMin: AT, origin: { coordinates: far }, originAgeMin: 2.7183 }).legs[0];
+    expect(aged.exactMin).toBeCloseTo(fresh.exactMin - 2.7183, 6);
+    expect(aged.minutes).toBeCloseTo(fresh.minutes - 2.7183, 6); // the catch time still counts
+    expect(Number.isInteger(walkMinutesShown(aged))).toBe(true);
+    expect(walkMinutesShown(fresh)).toBe(Math.round(fresh.exactMin) + 1);
   });
 });
 

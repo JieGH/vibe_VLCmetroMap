@@ -1,14 +1,18 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
 // Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
-import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, LogOut, Navigation, X } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { formatClock, plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
-import { walkTo } from '../../services/journeyPlanner/walkPace';
+import { tripDot } from '../../services/journeyPlanner/tripDot';
+import { legStopXY } from '../../services/journeyPlanner/journeyOverlay';
+import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
-import { Live, WalkTile, PlaceText, WalkSubRows, Badges, Mins, Countdown } from './journeyParts';
+import { Live, WalkTile, PlaceText, PlaceMark, WalkText, Badges, Countdown } from './journeyParts';
+import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
+import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
 import { lineColor } from '../../utils/lineColor';
 
@@ -22,29 +26,56 @@ function StepCard({ status, children }) {
 }
 
 // Stops on the ride as one plain list on a connector line (the ride's line colour for Metro): small dots for
-// intermediate stops, ring dots for board and final stop, the vehicle's stop carries the Navigation marker.
-function StopList({ leg, at }) {
+// intermediate stops, ring dots for board and final stop, the blue GPS dot (`gps`: fractional index + weak) floats on the line at the user's place.
+function StopList({ leg, at, gps }) {
   const { t } = useTranslation();
   const last = leg.stopNames.length - 1;
+  const box = useRef(null);
+  const rows = useRef([]);
+  const [centres, setCentres] = useState([]);
+  // Row centres are measured (rows differ in height); re-measured on every render and when the list resizes (font scale).
+  const measure = () => {
+    const c = rows.current.map((r) => (r ? r.offsetTop + r.offsetHeight / 2 : 0));
+    setCentres((prev) => (prev.length === c.length && prev.every((v, i) => v === c[i]) ? prev : c));
+  };
+  useLayoutEffect(measure);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined' || !box.current) return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+  const lo = gps ? Math.floor(gps.index) : 0;
+  const y = gps ? (centres[lo] ?? 0) + ((centres[Math.min(last, lo + 1)] ?? 0) - (centres[lo] ?? 0)) * (gps.index - lo) : 0;
   const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
   return (
-    <div data-testid="stop-list" style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ position: 'absolute', left: 6, top: 8, bottom: 8, width: 2, background: color }} />
-      {leg.stopNames.map((name, i) => {
-        const end = i === 0 || i === last;
-        let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
-        if (i === at) dot = <Navigation size={12} style={{ color: 'var(--accent-ui)' }} />;
-        else if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
-        return (
-          <div key={`${leg.stopIds[i]}-${i}`} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
-            <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
-              {dot}
-            </span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
-            {i === last && <span style={{ ...quiet, color: 'var(--accent-ui)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><LogOut size={11} />{t('journey.getOffHere')}</span>}
+    <div data-testid="stop-list">
+      <div ref={box} style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'absolute', left: 26, top: 8, bottom: 8, width: 2, background: color }} />
+        {leg.stopNames.map((name, i) => {
+          const end = i === 0 || i === last;
+          let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
+          if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
+          return (
+            <div key={`${leg.stopIds[i]}-${i}`} ref={(el) => { rows.current[i] = el; }} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
+              <span style={{ display: 'inline-flex', width: 14, height: 14, marginRight: -4, flexShrink: 0 }}>
+                {i === 0 && <EntrySign size={14} />}
+                {i === last && <ExitSign size={14} />}
+              </span>
+              <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
+                {dot}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: end ? '.85rem' : '.74rem', fontWeight: end ? 800 : 600 }}>{name}</span>
+            </div>
+          );
+        })}
+        {gps && (
+          <div aria-hidden="true" data-testid="trip-gps-dot" data-weak={String(gps.weak)} className={`trip-gps-dot${gps.weak ? ' weak' : ''}`} style={{ transform: `translateY(${y - 7}px)` }}>
+            <span />
           </div>
-        );
-      })}
+        )}
+      </div>
+      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 44, opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
     </div>
   );
 }
@@ -59,7 +90,7 @@ function StopList({ leg, at }) {
  * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
  * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
  */
-export default function OnTrip({ journey, nowMin, position, paceMps, destinationName, theme, onBack, onEnd }) {
+export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
@@ -109,16 +140,15 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
             </div>
           );
           if (step.kind === 'walk') {
-            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin) : leg;
+            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin, leg) : leg;
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
                   <div style={rowStyle}>
-                    <WalkTile />
-                    <span style={{ flex: 1, minWidth: 0 }}><PlaceText i18nKey="journey.walkTo" param="name" place={leg.to} /></span>
-                    {status !== 'done' && <><span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m</span><Mins value={rest.minutes} live={status === 'current'} /></>}
+                    <WalkTile transfer={isTransferWalk(journey.legs, step.legIndex)} />
+                    <WalkText leg={leg} transfer={isTransferWalk(journey.legs, step.legIndex)} />
+                    {status !== 'done' && <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m · {t('journey.walkMin', { n: walkMinutesShown(rest) })}</span>}
                   </div>
-                  <WalkSubRows leg={leg} />
                   {tail}
                 </StepCard>
               </div>
@@ -126,33 +156,47 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
           }
           if (step.kind === 'board') {
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
+            const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+            // Same Line and headsign: the second time has no badge of its own.
+            const following = leg.departures.find((d) => d.atMin > departure.atMin && d.line === departure.line && d.headsign === departure.headsign);
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
-                  <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
-                      <span>{t('journey.board')}</span>
-                      <Badges leg={leg} />
+                  <div style={{ ...rowStyle, gap: 5, justifyContent: 'space-between' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
+                      <Badge line={departure.line ?? leg.lines[0]} />
+                      <span data-testid="board-headsign" style={{ flex: 1, minWidth: 0, fontSize: '.76rem', lineHeight: 1.15, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
-                    {status !== 'done' && <Countdown departure={departure} state="next" first nowMin={nowMin} theme={theme} />}
+                    {status !== 'done' && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                        <Countdown departure={departure} state="next" compact nowMin={nowMin} theme={theme} />
+                        {following && <span data-testid="next-departure" style={{ display: 'inline-flex' }}><Countdown departure={following} state="later" compact nowMin={nowMin} theme={theme} /></span>}
+                      </span>
+                    )}
                   </div>
-                  <div style={{ fontSize: '.84rem', fontWeight: 600, lineHeight: 1.35 }}>
-                    <PlaceText i18nKey="journey.boardTowardsAt" vars={{ headsign: departure.headsign ?? leg.headsign }} param="stop" place={leg.from} />
-                  </div>
+                  {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
+                  {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
                   {tail}
                 </StepCard>
               </div>
             );
           }
+          // The dot lives on the current Ride, or on the next one while the user waits at its boarding stop.
+          const waiting = status === 'next' && progress.steps[i - 1]?.kind === 'board' && progress.current === i - 1;
+          const gps = status === 'current' || waiting
+            ? tripDot(leg, { kind: waiting ? 'board' : 'ride', nowMin, wallMs, position, accuracy: fixAccuracy, fixAtMs, stopXY: legStopXY(leg) })
+            : null;
+          const at = status === 'current' ? (gps ? Math.floor(gps.index) : progress.stopIndex) : status === 'done' ? leg.stopIds.length : -1;
           return (
             <div key={i} data-testid="trip-step" data-status={status}>
               <StepCard status={status}>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" vars={{ n: leg.stopIds.length - 1 }} param="stop" place={leg.to} /></span>
+                  <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" count={leg.stopIds.length - 1} param="stop" place={leg.to} /></span>
                 </div>
-                <StopList leg={leg} at={status === 'current' ? progress.stopIndex : status === 'done' ? leg.stopIds.length : -1} />
+                <StopList leg={leg} at={at} gps={gps} />
                 {tail}
               </StepCard>
             </div>

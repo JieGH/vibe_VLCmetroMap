@@ -1,7 +1,7 @@
 // ConnectingBusSection Component for Variant A (Multimodal Hub Feeder)
 // Shows street bus stops within 200m walking shed of the focused metro station.
 import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { Footprints } from 'lucide-react';
+import { WalkMark } from './ModeMarks';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -306,7 +306,7 @@ export const ConnectingBusSection = ({
                     gap: 3,
                   }}
                 >
-                  <Footprints size={11} />
+                  <WalkMark size={12} />
                   {stop.walkMin} min
                 </span>
               )}
