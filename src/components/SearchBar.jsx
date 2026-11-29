@@ -4,7 +4,7 @@ import metroData from '../data/metro_lines.json';
 import gtfsData from '../data/gtfs_expanded.json';
 import { buildSearchResults, selectResult } from '../utils/searchResults';
 import { useTranslation } from '../i18n';
-import { COMMON_STOPS } from '../utils/commonStops';
+import { COMMON_STOPS, resolveCommonStops } from '../utils/commonStops';
 import { lineColor } from '../utils/lineColor';
 import { getRealBusLines, getAllBusStops } from '../data/emtData';
 import BusBadge from './BusBadge';
@@ -459,7 +459,9 @@ const SearchBar = ({
                     key={row.name}
                     type="button"
                     className="search-suggest-station search-suggest-place"
-                    onClick={() => handleSelectAddress({ kind: 'pin', ...row })}
+                    onClick={() => (row.station
+                      ? handleSelectStation(resolveCommonStops([row.station])[0])
+                      : handleSelectAddress({ kind: 'pin', ...row }))}
                   >
                     <Icon size={14} color="var(--text-secondary)" aria-hidden="true" style={{ flexShrink: 0 }} />
                     <span className="search-suggest-name">{row.name}</span>
