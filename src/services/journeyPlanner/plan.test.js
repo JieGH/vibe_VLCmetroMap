@@ -3,6 +3,7 @@ import { buildNetwork } from './buildNetwork';
 import { plan, MAX_LATER_THAN_BEST_MIN } from './plan';
 import { journeyScore } from './journeyScore';
 import { liveJourney, byScore } from './liveJourney';
+import { getDistance } from '../../utils/geoUtils';
 
 // Fixture: metro 5 and 7 share A(1) > B(2) > C(3); bus 9 runs X(100) > Y(101). Y is ~170 m from B.
 // 0.001 deg lat = 111 m, 0.001 deg lon = ~86 m.
@@ -307,5 +308,139 @@ describe('direct scan', () => {
   it('never rides a loop back to its boarding stop', () => {
     const near = plan(buildNetwork({ bus: { calendar, places, lines: [{ line: 'C', patterns: [{ h: 'C', s: '500 511 500', o: '0 10 20' }], starts: { S: { 0: [550] } } }] } }), O, { ...P, coordinates: [-0.37, 39.4505] }, at(8, 55));
     expect(near.journeys.flatMap((j) => j.legs).filter((l) => l.type === 'ride' && l.from.id === l.to.id)).toEqual([]);
+  });
+});
+
+describe('Transfer point', () => {
+  const O = { kind: 'user', name: 'You', coordinates: [-0.37, 39.46] };
+  const P = { kind: 'pin', name: 'Pin', coordinates: [-0.3, 39.4601] };
+  // 800 and 801, 820 and 821: 215 m apart, a 4 min walk.
+  const places = {
+    1: { name: 'S1', coordinates: [-0.37, 39.459] }, 800: { name: 'H1', coordinates: [-0.34, 39.46] }, 801: { name: 'H2', coordinates: [-0.3375, 39.46] },
+    820: { name: 'H3', coordinates: [-0.32, 39.46] }, 821: { name: 'H4', coordinates: [-0.3175, 39.46] }, 900: { name: 'End', coordinates: [-0.3, 39.46] },
+  };
+  const line = (id, s, o, depart) => ({ line: id, patterns: [{ h: id, s, o }], starts: { S: { 0: [depart] } } });
+  const planOf = (lines) => plan(buildNetwork({ bus: { calendar, lines, places } }), O, P, at(8, 55));
+  const rides = (j) => j.legs.filter((l) => l.type === 'ride');
+  const ends = (p) => p.journeys.filter((j) => j.id !== 'w').map((j) => rides(j).map((l) => `${l.lines[0]} ${l.from.id}>${l.to.id}`));
+  const transferWalks = (p) => p.journeys[0].legs.slice(1, -1).filter((l) => l.type === 'walk');
+
+  it('changes at the shared stop instead of walking on to a later stop of the same vehicle', () => {
+    const p = planOf([line('A', '1 800', '0 10', 545), line('B', '800 801 900', '0 5 15', 562)]);
+    expect(ends(p)).toEqual([['A 1>800', 'B 800>900']]);
+    expect(transferWalks(p)).toEqual([]);
+    expect(p.journeys[0].arriveMin).toBe(578); // B is at End at 9:37, then 1 min on foot
+  });
+
+  it('rides on to a shared stop further along, on both rides', () => {
+    const p = planOf([line('A', '1 800 820', '0 10 20', 545), line('B', '801 820 900', '0 8 18', 560)]);
+    expect(ends(p)).toEqual([['A 1>820', 'B 820>900']]);
+  });
+
+  it('walks when the shared stop leaves a tight connection that costs more', () => {
+    // At 800 no minute is left. At 801, 4 min later on foot, 4 min are left: the walk costs 0.9, the tight connection 2.
+    const p = planOf([line('A', '1 800', '0 10', 545), line('B', '800 801 900', '0 8 18', 555)]);
+    expect(ends(p)).toEqual([['A 1>800', 'B 801>900']]);
+  });
+
+  it('on a tie takes the stop with more slack', () => {
+    // Both lines call at 800 and 820 and the walk is 0 at both: B is slower between them, so 820 leaves more time.
+    const p = planOf([line('A', '1 800 820', '0 10 20', 545), line('B', '800 820 900', '0 13 23', 558)]);
+    expect(ends(p)).toEqual([['A 1>820', 'B 820>900']]);
+  });
+
+  it('with three rides moves both ends of the middle one', () => {
+    const p = planOf([line('A', '1 800', '0 10', 545), line('M', '800 801 820 821', '0 6 15 25', 565), line('C', '821 900', '0 10', 595)]);
+    expect(ends(p)).toEqual([['A 1>800', 'M 800>821', 'C 821>900']]);
+    expect(transferWalks(p)).toEqual([]);
+  });
+
+  it('counts the platform time of a same-station Metro change', () => {
+    // At M2 3 min less the platform leave 1: tight. M2b, 4 min on foot and 2 of platform away, leaves 4 and costs less.
+    const metroPlaces = { 1: { name: 'M1', coordinates: [-0.37, 39.459] }, 2: { name: 'M2', coordinates: [-0.34, 39.46] }, 3: { name: 'M2b', coordinates: [-0.3375, 39.46] }, 4: { name: 'M4', coordinates: [-0.3, 39.46] } };
+    const lines = [line('1', '1 2', '0 10', 545), line('2', '2 3 4', '0 7 17', 558)];
+    const p = plan(buildNetwork({ metro: { calendar, lines, places: metroPlaces } }), O, P, at(8, 55));
+    expect(ends(p)).toEqual([['1 1>2', '2 3>4']]);
+  });
+
+  it('boards a loop Line on the pass that can be caught', () => {
+    // B calls at 800 at 9:13, before A does (9:15), and again at 9:28, then at 801.
+    const p = planOf([line('A', '1 800', '0 10', 545), line('B', '800 820 800 801 900', '0 7 15 21 31', 553)]);
+    expect(ends(p)).toEqual([['A 1>800', 'B 800>900']]);
+    expect(rides(p.journeys[0])[1].departMin).toBe(568);
+  });
+
+  it('settles the second Transfer from where the first one left the middle ride', () => {
+    // M is first boarded at 801; moved back to 800, it can be left at 805, which comes before 801.
+    const extra = { ...places, 801: { name: 'H2', coordinates: [-0.34, 39.4625] }, 805: { name: 'H5', coordinates: [-0.334, 39.46] } };
+    const lines = [line('A', '1 800', '0 10', 545), line('M', '800 805 801 820', '0 3 7 15', 565), line('C', '805 821 900', '0 10 20', 590)];
+    expect(ends(plan(buildNetwork({ bus: { calendar, lines, places: extra } }), O, P, at(8, 55)))).toEqual([['A 1>800', 'M 800>805', 'C 805>900']]);
+  });
+
+  // Small random networks full of loop Lines, checked against the rules from scratch.
+  it('keeps every ride in trip order and takes the cheapest valid pair, on random networks with loops', () => {
+    let seed = 184;
+    const rnd = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor((seed / 4294967296) * n); };
+    const seen = { two: 0, three: 0, loops: 0 };
+    const straight = (a, b) => getDistance(a.coordinates, b.coordinates);
+    for (let n = 0; n < 400; n += 1) {
+      const ps = {};
+      for (let i = 1; i <= 16; i += 1) ps[i] = { name: `S${i}`, coordinates: [-0.37 + Math.floor((i - 1) / 2) * 0.01 + rnd(3) * 0.001, 39.46 + (i % 2) * 0.002] };
+      const lines = Array.from({ length: 7 }, (_, l) => {
+        const first = 1 + rnd(12);
+        const stops = Array.from({ length: 4 + rnd(4) }, (_x, i) => Math.min(16, Math.max(1, first + i + rnd(3) - 1))).filter((x, i, a) => x !== a[i - 1]);
+        if (rnd(2)) stops.push(stops[0] === stops.at(-1) ? stops[1] : stops[0], 1 + rnd(16)); // passes its first stop again
+        const route = stops.filter((x, i, a) => x !== a[i - 1]);
+        let t = 0;
+        const offsets = route.map((_x, i) => { if (i) t += 1 + rnd(6); return t; });
+        return { id: `L${l}`, route, offsets, start: 540 + rnd(30) };
+      });
+      const p = plan(buildNetwork({ bus: { calendar, places: ps, lines: lines.map((l) => line(l.id, l.route.join(' '), l.offsets.join(' '), l.start)) } }), O, P, at(8, 55));
+      // One vehicle per line, and the departure line names it.
+      const spanOf = (leg) => {
+        const { route, offsets, start } = lines.find((l) => l.id === leg.departLine);
+        const i = offsets.findIndex((o, k) => start + o === leg.departMin && route[k] === Number(leg.from.id));
+        return { route, when: offsets.map((o) => start + o), i, k: i + leg.stopIds.length - 1 };
+      };
+      for (const j of p.journeys.filter((x) => x.id !== 'w')) {
+        const rs = rides(j);
+        rs.forEach((leg) => {
+          const { route, when, i, k } = spanOf(leg);
+          expect(i).toBeGreaterThanOrEqual(0);
+          expect(leg.stopIds.map(Number)).toEqual(route.slice(i, k + 1));
+          expect(when[k]).toBe(leg.arriveMin);
+          expect(leg.from.id).not.toBe(leg.to.id);
+          if (new Set(route).size < route.length) seen.loops += 1;
+        });
+        j.legs.forEach((leg, i) => {
+          if (leg.type === 'walk' || i === 0) return;
+          const w = j.legs[i - 1].type === 'walk' ? j.legs[i - 1] : null;
+          const prev = w ? j.legs[i - 2] : j.legs[i - 1];
+          if (!prev) return;
+          expect(w ? w.from.id : leg.from.id).toBe(prev.to.id);
+          expect(leg.departMin).toBeGreaterThanOrEqual(prev.arriveMin + (w ? w.minutes : 0));
+        });
+        if (rs.length === 3) seen.three += 1;
+        if (rs.length !== 2) continue;
+        seen.two += 1;
+        const [a, b] = rs.map(spanOf);
+        const cost = (x, y) => { // null: not possible
+          if (a.route[x] === a.route[a.i] || b.route[y] === b.route[b.k]) return null;
+          const [from, to] = [ps[a.route[x]], ps[b.route[y]]];
+          const same = a.route[x] === b.route[y];
+          const d = straight(from, to);
+          if (!same && d > 400) return null;
+          const metres = same ? 0 : Math.round(d * 1.3);
+          const slack = b.when[y] - a.when[x] - Math.ceil(metres / 75);
+          return slack < 0 ? null : { c: metres / 300 + 2 * Math.min(1, Math.max(0, 2 - slack)), slack };
+        };
+        const mine = cost(a.k, b.i);
+        for (let x = a.i + 1; x < a.route.length; x += 1) for (let y = 0; y < b.k; y += 1) {
+          const o = cost(x, y);
+          if (o) expect(o.c > mine.c - 1e-9 && (o.c > mine.c + 1e-9 || o.slack <= mine.slack)).toBe(true);
+        }
+      }
+    }
+    expect(Math.min(...Object.values(seen))).toBeGreaterThan(20); // the networks do exercise the rules
   });
 });

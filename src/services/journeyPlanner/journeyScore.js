@@ -14,10 +14,12 @@ export const sameStopMin = (ride) => (ride.mode === 'metro' ? PLATFORM_MIN : 0);
 /** Cost of walking, at the planning pace. */
 export const walkCost = (metres) => (WALK_COST * metres) / WALKING_SPEED_MPS / 60;
 
-/** Cost of one Transfer. The tight charge is a ramp, so fractional live times do not make it jump. */
+/** Cost of a tight connection. A ramp, so fractional live times do not make it jump. */
+export const tightCost = (slack) => TIGHT_COST * Math.min(1, Math.max(0, COMFORT_SLACK_MIN - slack));
+
 const transferCost = (slack) => TRANSFER_COST
   + WAIT_COST * Math.max(0, slack - COMFORT_SLACK_MIN)
-  + TIGHT_COST * Math.min(1, Math.max(0, COMFORT_SLACK_MIN - slack));
+  + tightCost(slack);
 
 /**
  * The same for a planned and a Live Journey. Walking counts as planned: GPS movement alone must not reorder Journeys.

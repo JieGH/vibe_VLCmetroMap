@@ -5,7 +5,7 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
-import { PLATFORM_MIN, compareJourneys, journeyScore, walkCost } from './journeyScore';
+import { PLATFORM_MIN, compareJourneys, journeyScore, tightCost, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
@@ -106,7 +106,7 @@ const raptor = (net, day, seed, egressByStop) => {
         const here = snap[s];
         if (here && i < stops.length - 1 && (trip < 0 || here.ready <= trips[trip] + offsets[i])) {
           const j = lowerBound(trips, here.ready - offsets[i]);
-          // `<=`: the same trip catchable further along is boarded there, so a Journey never rides past a stop and comes back on the bus.
+          // `<=`: the same trip catchable further along is boarded there, so a Journey does not ride past a stop and come back on the bus. moveTransfers has the last word.
           if (j < trips.length && (trip < 0 || j <= trip)) { trip = j; boardPos = i; boardLabel = here; }
         }
       }
@@ -211,9 +211,15 @@ const rideLeg = (net, day, label) => {
 
 const walkLeg = (from, to, w) => ({ type: 'walk', from, to, metres: w.metres, plannedMetres: w.metres, minutes: w.minutes, exactMin: w.exactMin, platformMin: w.platformMin });
 
-const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, pace) => {
+/** The labels from the access walk to the last ride. */
+const chainOf = (label) => {
   const chain = [];
   for (let l = label; l; l = l.from) chain.unshift(l);
+  return chain;
+};
+
+const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, pace) => {
+  const chain = chainOf(label);
   const legs = [];
   let prev = origin;
   for (const l of chain) {
@@ -246,8 +252,7 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
  * @param {Map<number, object>} accessAt stop -> its access label
  */
 const walkStraightTo = (day, label, accessAt) => {
-  const chain = [];
-  for (let l = label; l; l = l.from) chain.unshift(l);
+  const chain = chainOf(label);
   const firstRide = chain.findIndex((l) => l.kind === 'ride');
   for (let k = chain.length - 1; k > firstRide; k -= 1) {
     const ride = chain[k];
@@ -261,6 +266,53 @@ const walkStraightTo = (day, label, accessAt) => {
     if (best) return chain.slice(k + 1).reduce((from, l) => ({ ...l, from }), { ...ride, boardPos: best.i, from: best.access });
   }
   return label;
+};
+
+/** The best place to change between two fixed vehicles: least walking and tightness, then most slack. Waiting is the same in total, so it is free. */
+const bestTransfer = (net, day, ride, next, walk, pace) => {
+  const a = day.routes[ride.route];
+  const b = day.routes[next.route];
+  const start = a.pattern.stops[ride.boardPos];
+  const end = b.pattern.stops[next.alightPos];
+  const boardings = new Map(); // stop -> its last position before the end: a loop Line's later pass leaves more slack
+  for (let pos = 0; pos < next.alightPos; pos += 1) {
+    const s = b.pattern.stops[pos];
+    if (s !== end) boardings.set(s, pos);
+  }
+  let best = null;
+  const tryPair = (alightPos, boardPos, w) => {
+    const s = a.pattern.stops[alightPos];
+    const minutes = w ? w.minutes : net.stops[s].mode === 'metro' ? PLATFORM_MIN : 0;
+    const slack = b.trips[next.trip] + b.pattern.offsets[boardPos] - a.trips[ride.trip] - a.pattern.offsets[alightPos] - minutes;
+    if (slack < 0) return;
+    const cost = walkCost(w ? w.metres : 0) + tightCost(slack);
+    if (!best || cost < best.cost || (cost === best.cost && slack > best.slack)) best = { cost, slack, alightPos, boardPos, walk: w };
+  };
+  tryPair(ride.alightPos, next.boardPos, walk); // first: it stays when nothing is better
+  for (let pos = ride.boardPos + 1; pos < a.pattern.stops.length; pos += 1) {
+    const s = a.pattern.stops[pos];
+    if (s === start) continue; // a loop Line back to the boarding stop is no ride
+    if (boardings.has(s)) tryPair(pos, boardings.get(s), null);
+    for (const f of footpathsOf(net, s, pace)) if (boardings.has(f.stop)) tryPair(pos, boardings.get(f.stop), f);
+  }
+  return best;
+};
+
+/** Moves each Transfer to its best stops, the first one first. The vehicles and the arrival stay. */
+const moveTransfers = (net, day, label, pace) => {
+  const chain = chainOf(label);
+  const moved = [];
+  chain.forEach((l, i) => {
+    if (l.kind === 'walk') return; // a Transfer walk: placed anew below
+    const prev = moved.at(-1);
+    if (prev?.kind !== 'ride') { moved.push(l); return; }
+    const t = bestTransfer(net, day, prev, l, chain[i - 1].kind === 'walk' ? chain[i - 1] : null, pace);
+    const { pattern, trips } = day.routes[prev.route];
+    moved[moved.length - 1] = { ...prev, alightPos: t.alightPos, stop: pattern.stops[t.alightPos], arr: trips[prev.trip] + pattern.offsets[t.alightPos] };
+    if (t.walk) moved.push({ ...t.walk, kind: 'walk' });
+    moved.push({ ...l, boardPos: t.boardPos });
+  });
+  return moved.reduce((from, l) => ({ ...l, from }), null);
 };
 
 /**
@@ -309,7 +361,7 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
     return rank < MAX_ACCESS_STOPS || fresh.length > 0;
   });
   const hits = [...seeds.flatMap((seed) => raptor(net, day, seed, egressByStop)), ...directScan(day, accessAt, egressByStop, pace)];
-  const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: walkStraightTo(day, hit.label, accessAt) }, plannedAt, pace));
+  const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: moveTransfers(net, day, walkStraightTo(day, hit.label, accessAt), pace) }, plannedAt, pace));
   return choose(candidates, walkArriveMin);
 };
 
