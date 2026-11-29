@@ -98,8 +98,8 @@ export const ViewPill = ({ view, onChange, t }) => (
         style={{
           flex: 1, padding: PILL_BUTTON_PADDING, borderRadius: 999, border: 'none', cursor: 'pointer',
           fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
-          background: view === id ? 'var(--surface-selected)' : 'transparent',
-          color: view === id ? 'var(--accent-ui)' : 'var(--text-secondary)',
+          background: view === id ? 'var(--accent-ui)' : 'transparent',
+          color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
         }}
       >
         {t(key)}
