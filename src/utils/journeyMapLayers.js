@@ -3,12 +3,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Marker, LngLatBounds } from 'maplibre-gl';
-import { MetroMark, EmtMark } from '../components/ModeMarks';
 import { Badges } from '../components/journey/journeyParts';
 import { EntrySign, ExitSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
-import { placeLabels, labelPriorities } from './labelPlacement';
+import { placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
 
 export const JOURNEY_SOURCE = 'journey-overlay-src';
 const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring'];
@@ -16,10 +15,6 @@ const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-s
 const NETWORK_LAYERS = ['metro-casing', 'metro-fill', 'bus-routes-casing', 'bus-routes-fill', 'bus-feeder-walk-layer', 'bus-walk-radius-fill', 'bus-walk-radius-line'];
 /** index.css hides Stations, EMT stops, live Vehicles and the Map Ping under this class. */
 export const ACTIVE_CLASS = 'journey-overlay-on';
-/** A name pill sits this far above its stop, clear of the ring dot and the line. */
-export const LABEL_OFFSET_PX = 20;
-/** The search bar's bottom edge: labels are kept below it. */
-const SEARCH_BAR_PX = 72;
 export const FIT_PAD = { top: 96, side: 92, bottom: 68 };
 
 const empty = { type: 'FeatureCollection', features: [] };
@@ -63,44 +58,94 @@ export const setNetworkHidden = (map, hidden) => {
 const html = (node) => renderToStaticMarkup(node);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** One label pill: sign(s), the mode mark, then the name and / or every line badge. Below-labels hang under their stop. */
-export const createJourneyLabelMarker = (map, label) => {
-  const el = document.createElement('div');
-  el.className = `journey-label-pill${label.role === 'dest' ? ' is-dest' : ''}`;
-  const signs = (label.signs ?? []).map((s) => html(createElement(s === 'exit' ? ExitSign : EntrySign, { size: 14 }))).join('');
-  const mark = label.mode === 'metro' ? html(createElement(MetroMark, { size: 14 })) : label.mode === 'bus' ? html(createElement(EmtMark, { size: 14 })) : '';
-  const name = label.name != null ? `<span class="journey-label-name">${escapeHtml(label.name)}</span>` : '';
-  const badges = label.lines ? html(createElement(Badges, { leg: { mode: label.mode, lines: label.lines } })) : '';
-  el.innerHTML = `${signs}${mark}<span class="journey-label-body">${name}${badges}</span>`;
-  // Centre anchor: placeJourneyLabels moves it (above, below, right or left of the stop) from its measured size.
-  return new Marker({ element: el, anchor: 'center', offset: [0, -LABEL_OFFSET_PX] }).setLngLat(label.coord).addTo(map);
-};
+const FIXED_UI = '.sidebar-toggle-btn, .search-toggle-btn, .feedback-chip, .locate-button';
+const BADGE_MIN_LEG_PX = 70; // a shorter Ride Leg has no room for its badges
+const DISC_H_PX = 24;
+const rectAt = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
+const sizeOf = (el, w = 0, h = 0) => ({ w: el.offsetWidth || w, h: el.offsetHeight || h });
 
-/** The part of the map the user sees: below the search bar, above the sheet (left of it in landscape). */
-const visibleArea = (map, sheetSize) => {
-  const c = map.getContainer();
-  const width = c.clientWidth;
-  const height = c.clientHeight;
-  const side = document.querySelector('aside[data-landscape="true"]');
-  const pad = journeyPadding({ landscape: Boolean(side), width, height, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, height) });
-  return { left: 0, top: SEARCH_BAR_PX, right: width - (side ? pad.right - FIT_PAD.side : 0), bottom: height - (pad.bottom - FIT_PAD.bottom) };
+/** What the labels must keep clear of, relative to the map: the fixed UI, the sheet and the blue dot. */
+const fixedObstacles = (map, sheetSize) => {
+  const box = map.getContainer().getBoundingClientRect();
+  const rel = (r, pad = 0) => ({ l: r.left - box.left - pad, r: r.right - box.left + pad, t: r.top - box.top - pad, b: r.bottom - box.top + pad });
+  const out = [...document.querySelectorAll(FIXED_UI)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => rel(r));
+  const sheet = document.querySelector('aside');
+  if (sheet) {
+    const r = sheet.getBoundingClientRect();
+    // The sheet animates between sizes: in portrait take its target height, not the rect of this frame.
+    const portrait = sheet.getAttribute('data-landscape') !== 'true';
+    out.push(rel(portrait ? { left: r.left, right: r.right, top: window.innerHeight - sheetPx(sheetSize, window.innerHeight), bottom: window.innerHeight } : r));
+  }
+  const dot = map.getContainer().querySelector('.user-location-dot')?.getBoundingClientRect();
+  if (dot?.width) out.push(rel(dot, 4));
+  return out;
 };
 
 /**
- * Places the label markers so they do not cover each other, and hides one that fits nowhere. Screen position only:
- * call on creation, zoomend and moveend. `labels` and `markers` are parallel.
+ * The map markers of a built overlay: sign discs on the stops, line badges on the route, get-off names and the
+ * Destination pill. `place` decides what is shown where, from screen positions only: call it on creation, zoomend,
+ * moveend and a sheet size change, never on a live fix. `remove` takes every marker off the map.
+ * @param {{stops, badges, names, dest}} built from buildJourneyOverlay
  */
-export const placeJourneyLabels = (map, markers, labels, { step = null, sheetSize = 'medium' } = {}) => {
-  const priority = labelPriorities(labels, step);
-  const items = markers.map((m, k) => {
-    const { x, y } = map.project(labels[k].coord);
-    const el = m.getElement();
-    return { x, y, w: el.offsetWidth, h: el.offsetHeight, priority: priority[k], below: labels[k].below };
-  });
-  placeLabels(items, visibleArea(map, sheetSize)).forEach(({ offset, hidden }, k) => {
-    markers[k].setOffset(offset);
-    markers[k].getElement().style.visibility = hidden ? 'hidden' : '';
-  });
+export const createJourneyMarkers = (map, built) => {
+  const put = (className, inner, coord) => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.innerHTML = inner;
+    return new Marker({ element: el, anchor: 'center' }).setLngLat(coord).addTo(map);
+  };
+  const badges = built.badges.map((b) => put('journey-badges', html(createElement(Badges, { leg: { mode: b.mode, lines: b.lines } })), b.coord));
+  const names = built.names.map((n) => put('journey-name', escapeHtml(n.name), n.coord));
+  const dest = put('journey-dest', escapeHtml(built.dest.name), built.dest.coord);
+  let discs = [];
+
+  const place = ({ view, step = null, sheetSize = 'medium' } = {}) => {
+    const box = map.getContainer().getBoundingClientRect();
+    const area = { left: 0, top: 0, right: box.width, bottom: box.height };
+    const trip = view === 'trip';
+    const focus = trip ? focusLeg(step, built.badges.map((b) => b.legIndex)) : null;
+
+    const stops = built.stops.map((s) => ({ ...s, ...map.project(s.coord) }));
+    const groups = groupStops(stops);
+    discs.forEach((m) => m.remove());
+    discs = groups.map((g) => put('journey-disc', g.signs.map((sg) => html(createElement(sg === 'exit' ? ExitSign : EntrySign, { size: 18 }))).join(''), built.stops[g.at].coord));
+    const discRects = groups.map((g, k) => { const { w, h } = sizeOf(discs[k].getElement(), g.signs.length * 19 + 5, DISC_H_PX); return rectAt(g.x, g.y, w, h); });
+
+    const fixed = fixedObstacles(map, sheetSize);
+    const entries = []; // { marker, item }
+    built.badges.forEach((b, k) => {
+      const el = badges[k].getElement();
+      const { w, h } = sizeOf(el);
+      const mid = map.project(b.coord);
+      const blocked = screenLength(b.path.map((c) => map.project(c))) < BADGE_MIN_LEG_PX || discRects.some((r) => collides(r, rectAt(mid.x, mid.y, w, h)));
+      // On the walk and board steps the middle of the ride is usually off screen or under the sheet.
+      const boarding = trip && step?.kind !== 'ride' && b.legIndex === focus;
+      const unseen = mid.x < 0 || mid.y < 0 || mid.x > area.right || mid.y > area.bottom || fixed.some((r) => collides(r, rectAt(mid.x, mid.y, w, h)));
+      if (!blocked && !(boarding && unseen)) { badges[k].setLngLat(b.coord); entries.push({ marker: badges[k], item: { ...mid, w, h, sides: ['center'], priority: 2 } }); return; }
+      // The entry disc must still tell the line while the user walks to it or waits for it.
+      if (boarding) {
+        badges[k].setLngLat(b.entry);
+        entries.push({ marker: badges[k], item: { ...map.project(b.entry), w, h, priority: 0 } });
+      } else entries.push({ marker: badges[k], item: null });
+    });
+    built.names.forEach((n, k) => {
+      const { w, h } = sizeOf(names[k].getElement());
+      entries.push({ marker: names[k], item: { ...map.project(n.coord), w, h, priority: trip ? (n.legIndex === focus ? 0 : 3) : 1 } });
+    });
+    const { w, h } = sizeOf(dest.getElement());
+    entries.push({ marker: dest, item: { ...map.project(built.dest.coord), w, h, priority: trip ? 1 : 0, must: true } });
+
+    const live = entries.filter((e) => e.item);
+    const placed = placeLabels(live.map((e) => e.item), { area, obstacles: [...discRects, ...fixed] });
+    entries.filter((e) => !e.item).forEach((e) => { e.marker.getElement().style.visibility = 'hidden'; });
+    live.forEach((e, k) => {
+      e.marker.setOffset(placed[k].offset);
+      e.marker.getElement().style.visibility = placed[k].hidden ? 'hidden' : '';
+    });
+  };
+
+  const remove = () => { [...badges, ...names, dest, ...discs].forEach((m) => m.remove()); discs = []; };
+  return { place, remove };
 };
 
 /**

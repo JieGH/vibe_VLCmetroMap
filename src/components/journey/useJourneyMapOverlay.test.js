@@ -2,15 +2,15 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
-import { fitJourneyFrame, placeJourneyLabels } from '../../utils/journeyMapLayers';
+import { fitJourneyFrame, createJourneyMarkers } from '../../utils/journeyMapLayers';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../utils/journeyMapLayers', () => ({
-  setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyLabelMarker: vi.fn(() => ({ remove: vi.fn() })), placeJourneyLabels: vi.fn(),
+  setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyMarkers: vi.fn(() => ({ place: vi.fn(), remove: vi.fn() })),
   JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
-vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], labels: [] })) }));
+vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({ buildJourneyOverlay: vi.fn(() => ({ frame: [[0, 0]], stops: [], badges: [], names: [], dest: { coord: [0, 0], name: 'D' } })) }));
 const NO_ROUTES = new Map(); // stable, like the real hook's state
 vi.mock('./useJourneyRoutes', () => ({ useJourneyRoutes: () => NO_ROUTES }));
 
@@ -64,18 +64,28 @@ describe('On trip follow', () => {
     expect(buildJourneyOverlay.mock.lastCall[0].position).toEqual([3, 3]);
   });
 
-  it('places the labels on creation and on zoomend and moveend, with the step, and stops on cleanup', () => {
+  it('places the markers on creation, zoomend, moveend and a sheet size change, never on a live fix, and cleans up', () => {
     const map = makeMap();
-    buildJourneyOverlay.mockReturnValueOnce({ frame: [[0, 0]], labels: [{ coord: [1, 1], role: 'board' }] });
-    placeJourneyLabels.mockClear();
-    const { unmount } = renderHook(() => useJourneyMapOverlay({ current: map }, trip(1)));
-    expect(placeJourneyLabels).toHaveBeenCalledTimes(1);
-    expect(placeJourneyLabels.mock.lastCall[3]).toMatchObject({ step: { legIndex: 1, kind: 'walk' } });
+    createJourneyMarkers.mockClear();
+    const at = (position, sheetSize) => ({ ...trip(1), position, sheetSize });
+    const mapRef = { current: map };
+    const { rerender, unmount } = renderHook(({ o }) => useJourneyMapOverlay(mapRef, o), { initialProps: { o: at([1, 1], 'medium') } });
+    const first = createJourneyMarkers.mock.results[0].value;
+    expect(first.place).toHaveBeenCalledTimes(1);
+    expect(first.place).toHaveBeenLastCalledWith({ view: 'trip', step: { legIndex: 1, kind: 'walk' }, sheetSize: 'medium' });
     act(() => { map.handlers.zoomend.forEach((f) => f({})); map.handlers.moveend.forEach((f) => f({})); });
-    expect(placeJourneyLabels.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(first.place).toHaveBeenCalledTimes(3);
+    rerender({ o: at([2, 2], 'medium') }); // a live fix
+    expect(first.place).toHaveBeenCalledTimes(3);
+    expect(createJourneyMarkers).toHaveBeenCalledTimes(1);
+    rerender({ o: at([2, 2], 'large') }); // sheet size: markers are made again and placed
+    expect(first.remove).toHaveBeenCalled();
+    expect(createJourneyMarkers).toHaveBeenCalledTimes(2);
+    expect(createJourneyMarkers.mock.results[1].value.place).toHaveBeenLastCalledWith(expect.objectContaining({ sheetSize: 'large' }));
     unmount();
+    expect(createJourneyMarkers.mock.results[1].value.remove).toHaveBeenCalled();
     expect(map.handlers.zoomend).toEqual([]);
-    expect(map.handlers.moveend.filter((f) => f.name === 'place')).toEqual([]);
+    expect(map.handlers.moveend.some((f) => f.name === 'place')).toBe(false);
   });
 
   it('programmatic camera moves do not pause', () => {

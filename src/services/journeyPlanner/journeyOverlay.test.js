@@ -58,86 +58,74 @@ describe('dots', () => {
   });
 });
 
-describe('labels', () => {
-  it('Metro board carries the station name, Destination its name', () => {
-    const { labels } = build(metroJ);
-    expect(labels[0]).toEqual({ coord: metroJ.legs[1].from.coordinates, role: 'board', mode: 'metro', name: 'Ayora', legIndexes: [1], signs: ['entry'] });
-    expect(labels[1]).toEqual({ coord: metroJ.legs[1].to.coordinates, role: 'dest', mode: 'metro', name: 'Colón', legIndexes: [1], signs: ['exit'] });
+describe('markers', () => {
+  const ride = busJ.legs[1]; // bus 32, ends at 'Carrer de la Pau'
+  const named = (name, id) => ({ ...ride, lines: ['40'], to: { ...ride.to, id, name } });
+
+  it('stops: an entry and an exit per Ride Leg, in travel order', () => {
+    const { stops } = build({ legs: [ride, { ...ride, from: ride.to, to: ride.from }] });
+    expect(stops.map((s) => [s.sign, s.legIndex, s.mode])).toEqual([['entry', 0, 'bus'], ['exit', 0, 'bus'], ['entry', 1, 'bus'], ['exit', 1, 'bus']]);
+    expect(stops[1].coord).toEqual(ride.to.coordinates);
   });
-  it('EMT board carries every line and no name', () => {
-    const leg = { ...busJ.legs[1], lines: ['32', '40', '41'] };
-    const l = build({ legs: [busJ.legs[0], leg, busJ.legs[2]] }).labels[0];
-    expect(l).toMatchObject({ role: 'board', mode: 'bus', lines: ['32', '40', '41'] });
-    expect(l).not.toHaveProperty('name');
-    expect(l.signs).toEqual(['entry']);
+
+  it('a walk-only Journey has the Destination pill and nothing else', () => {
+    const o = build({ legs: [metroJ.legs[0]] });
+    expect([o.stops, o.badges, o.names]).toEqual([[], [], []]);
+    expect(o.dest).toEqual({ coord: metroJ.legs[0].to.coordinates, name: 'Ayora' });
   });
-  it('EMT alight carries the full stop name and no lines, before a final walk', () => {
-    const l = build(busJ).labels;
-    expect(l.map((x) => x.role)).toEqual(['board', 'alight', 'dest']);
-    expect(l[1]).toMatchObject({ mode: 'bus', name: 'Carrer de la Pau', signs: ['exit'] });
-    expect(l[1]).not.toHaveProperty('lines');
-    expect(l[1]).not.toHaveProperty('below');
-    expect(l[2]).toEqual({ coord: busJ.legs[2].to.coordinates, role: 'dest', mode: 'metro', name: 'Colón' }); // no sign
+
+  it('badges: at the mid point by length of the drawn path, planned line first, at most 3', () => {
+    const leg = { ...metroJ.legs[1], lines: ['3', '5', '7', '9'] }; // planned departure is line 7
+    const path = [[0, 0], [0.001, 0], [0.004, 0]]; // 3 of 4 units on the second segment
+    const [b] = build({ legs: [leg] }, {}, new Map([[0, path]])).badges;
+    expect(b.lines).toEqual(['7', '3', '5']);
+    expect(b.coord[0]).toBeCloseTo(0.002, 6);
+    expect(b).toMatchObject({ legIndex: 0, mode: 'metro', entry: leg.from.coordinates });
   });
-  it('same station transfer is one exit+entry label, with a zero walk between or not', () => {
-    const [a, b] = [metroJ.legs[1], { ...metroJ.legs[1], from: metroJ.legs[1].to, to: metroJ.legs[1].from, lines: ['3'] }];
-    const walk = { type: 'walk', from: a.to, to: a.to, metres: 0, minutes: 0, platformMin: 0 };
-    [[a, b], [a, walk, b]].forEach((legs) => {
-      const labels = build({ legs }).labels;
-      expect(labels.map((l) => l.role)).toEqual(['board', 'transfer', 'dest']);
-      expect(labels[1]).toEqual({ coord: a.to.coordinates, role: 'transfer', mode: 'metro', name: 'Colón', legIndexes: [0, legs.length - 1], signs: ['exit', 'entry'] });
-      expect(labels[0].legIndexes).toEqual([0]);
-    });
+
+  it('badges: with no shape the mid point is on the stop to stop path', () => {
+    const [b] = build(metroJ).badges;
+    expect(b.path).toEqual(legCoords(metroJ.legs[1]));
   });
-  it('same bus stop transfer carries the stop name and the next lines', () => {
-    const a = busJ.legs[1];
-    const b = { ...a, from: a.to, to: a.from, lines: ['40', '41', '60'] };
-    const l = build({ legs: [a, b] }).labels[1];
-    expect(l).toMatchObject({ role: 'transfer', mode: 'bus', name: 'Carrer de la Pau', lines: ['40', '41', '60'], signs: ['exit', 'entry'] });
-    expect(l).not.toHaveProperty('below');
+
+  it('names: the text before " - " for EMT, one per alighting that is not the Destination', () => {
+    const a = named('Misser Mascó - Monforte', '1');
+    const b = { ...named('Colón', '70'), from: a.to, to: { ...ride.to, id: '70', name: 'Colón', coordinates: [-0.3, 39.4] } };
+    const { names } = build({ legs: [a, b] });
+    expect(names).toEqual([{ coord: a.to.coordinates, name: 'Misser Mascó', legIndex: 0, mode: 'bus' }]);
   });
-  it('bus to bus at different stops under 150 m: exit above, entry below; farther: both above', () => {
-    const a = busJ.legs[1];
-    const near = { ...a.to, id: '9999', name: 'Next door', coordinates: [a.to.coordinates[0] + 0.0005, a.to.coordinates[1]] }; // ~42 m
-    const far = { ...near, coordinates: [a.to.coordinates[0] + 0.005, a.to.coordinates[1]] }; // ~420 m
-    const labels = (from) => build({ legs: [a, { ...a, lines: ['40'], from, to: a.from }] }).labels;
-    const n = labels(near);
-    expect(n[1]).toMatchObject({ role: 'alight', name: 'Carrer de la Pau', signs: ['exit'] });
-    expect(n[1]).not.toHaveProperty('below');
-    expect(n[2]).toMatchObject({ role: 'transfer', lines: ['40'], signs: ['entry'], below: true });
-    expect(n[2]).not.toHaveProperty('name');
-    expect(labels(far)[2]).not.toHaveProperty('below');
+
+  it('names: two stops that shorten to the same text keep their full names', () => {
+    const a = named('Misser Mascó - Monforte', '1');
+    const b = { ...named('Misser Mascó - Moliner', '2'), from: a.to, to: { ...ride.to, id: '2', name: 'Misser Mascó - Moliner', coordinates: [-0.3, 39.4] } };
+    const c = { ...b, from: b.to, to: { ...ride.to, id: '3', name: 'Elsewhere', coordinates: [-0.2, 39.4] } };
+    const { names } = build({ legs: [a, b, c] });
+    expect(names.map((n) => n.name)).toEqual(['Misser Mascó - Monforte', 'Misser Mascó - Moliner']);
   });
-  it('bus to metro keeps each mode and puts every alighting on a label', () => {
-    const j = { legs: [busJ.legs[1], { ...metroJ.legs[1], from: { ...metroJ.legs[1].from, coordinates: [busJ.legs[1].to.coordinates[0] + 0.0004, busJ.legs[1].to.coordinates[1]] } }] };
-    const l = build(j).labels;
-    expect(l.map((x) => [x.role, x.mode, x.signs.join('+')])).toEqual([['board', 'bus', 'entry'], ['alight', 'bus', 'exit'], ['transfer', 'metro', 'entry'], ['dest', 'metro', 'exit']]);
-    expect(l[2].below).toBe(true);
+
+  it('names: Metro names stay whole', () => {
+    const leg = { ...metroJ.legs[1], to: { ...metroJ.legs[1].to, name: 'Alameda - Ayuntamiento', id: '69' } };
+    const j = { legs: [leg, { ...leg, from: leg.to, to: { ...leg.from, name: 'Z' } }] };
+    expect(build(j).names[0].name).toBe('Alameda - Ayuntamiento');
   });
-  it('the last alighting merges into the Destination (same place, or within 5 m)', () => {
-    const l = build({ legs: [metroJ.legs[1]] }).labels;
-    expect(l).toHaveLength(2);
-    const ride = busJ.legs[1];
-    const close = { ...ride.to, kind: 'user', id: undefined, coordinates: [ride.to.coordinates[0] + 0.00002, ride.to.coordinates[1]] }; // ~1.7 m
-    const m = build({ legs: [ride, { type: 'walk', from: ride.to, to: close, metres: 2, minutes: 0, platformMin: 0 }] }).labels;
-    expect(m.at(-1)).toMatchObject({ role: 'dest', signs: ['exit'], name: close.name });
-    expect(m).toHaveLength(2);
+
+  it('the last alighting at the Destination (same id and kind, or within 5 m) has no name', () => {
+    expect(build(metroJ).names).toEqual([]);
+    const near = { kind: 'user', name: 'Home', coordinates: [ride.to.coordinates[0] + 0.00002, ride.to.coordinates[1]] }; // ~1.7 m
+    const j = { legs: [ride, { type: 'walk', from: ride.to, to: near, metres: 2, minutes: 0, platformMin: 0 }] };
+    expect(build(j).names).toEqual([]);
+    expect(build(j).dest.name).toBe('Home');
   });
-  it('a distinct last alighting within 150 m of the Destination is drawn below it', () => {
-    const ride = busJ.legs[1];
-    const dest = { kind: 'user', name: 'Home', coordinates: [ride.to.coordinates[0] + 0.0005, ride.to.coordinates[1]] };
-    const l = build({ legs: [ride, { type: 'walk', from: ride.to, to: dest, metres: 42, minutes: 1, platformMin: 0 }] }).labels;
-    expect(l[1]).toMatchObject({ role: 'alight', below: true, signs: ['exit'] });
-    expect(l[2]).toEqual({ coord: dest.coordinates, role: 'dest', mode: null, name: 'Home' });
+
+  it('the last alighting away from the Destination keeps its name, and the Destination its pill and ring dot', () => {
+    const o = build(busJ);
+    expect(o.names.map((n) => n.name)).toEqual(['Carrer de la Pau']);
+    expect(o.dest).toEqual({ coord: busJ.legs[2].to.coordinates, name: 'Colón' });
+    expect(o.dots.at(-1).color).toBe(DEST_COLOR);
   });
-  it('later Ride Legs are Transfers; a bus-stop-free walk end has no mode', () => {
-    const j = { legs: [metroJ.legs[1], busJ.legs[1], busJ.legs[2]] };
-    expect(build(j).labels.map((l) => l.role)).toEqual(['board', 'alight', 'transfer', 'alight', 'dest']);
-    expect(build(j).labels.at(-1).mode).toBe('metro'); // Colón is a station
-  });
-  it('walk-only Journey has just a Destination label', () => {
-    const j = { legs: [metroJ.legs[0]] };
-    expect(build(j).labels.map((l) => l.role)).toEqual(['dest']);
+
+  it('has no labels field any more', () => {
+    expect(build(metroJ)).not.toHaveProperty('labels');
   });
 });
 

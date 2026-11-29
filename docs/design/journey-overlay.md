@@ -32,19 +32,22 @@ Run it: `npm run dev`, then `http://localhost:5173/?sim=metro-happy&speed=1&over
 
 - The Metro Ride Leg is drawn in the chosen departure's Line colour (it switches live when the user picks another Line's departure), falling back to `leg.lines[0]`. EMT is red `#D62828`. Walks are dashed.
 
-### Markers and labels
-- White ring dots with a line-coloured border at the board, alight and Transfer stops. Small filled dots at intermediate stops.
-- Every label is one pill (`journey-label-pill`) and carries `signs`: the vector exit and entry signs (`EntryExitSigns.jsx`, green exit, yellow entry; colours from `--exit-sign` and `--entry-sign`). A destination label has no sign unless it is also the last alighting.
-- **Metro boarding: entry sign + `MetroMark` + station name. Metro alighting: exit sign + mark + name.**
-- **EMT boarding: entry sign + `EmtMark` + every line of the leg** (same `Badges` as the list row; 3+ lines stack), no stop name, because the line matters more and stop names blur together. **EMT alighting: exit sign + mark + the full stop name** (2-row clamp, never shortened).
-- Every alighting has a label, including before a Transfer and before a final walk.
-- **Transfer at the same place** (same kind and id, with or without a short walk between): one label with exit + entry signs. Metro: mark + name. EMT: the stop name, then the next lines' badges.
-- **Transfer at different places closer than 150 m:** the exit label sits above its stop, the entry label prefers below its own stop (`below: true`). Farther apart: both prefer above. The placement below can override either.
-- **Last alighting is the Destination** (same kind and id, or within 5 m): one `dest` label with the exit sign and the Destination border. A distinct last alighting within 150 m of the Destination is drawn below its stop.
-- Name pills wrap to at most 2 rows at 160 px.
-- **Placement (collisions).** Every label marker is anchored at its centre. `placeJourneyLabels` (pure core: `src/utils/labelPlacement.js`) places them greedily in priority order, trying above, below, right, left (the pill edge 20 px from the stop; `below: true` tries below first). It takes the first side that is free of already placed pills and fully inside the visible area (below the search bar, above the sheet, left of it in landscape); else the first free side; else it hides the pill (`visibility: hidden`). It runs on creation, `zoomend` and `moveend`, so a later zoom-in shows a hidden pill again. It reads screen positions only: no camera move, no rebuild on a live fix.
-- **Priority:** labels of the current trip step's leg first (a walk step: the entry of the next ride), then the Destination, the first boarding, then the rest in journey order. Labels carry `legIndexes`, so a step change (which rebuilds the overlay) re-runs the placement.
-- The blue User Location dot stays on top. **The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay must draw the live fix itself** (from the live fix channel), unless MapView already shows its own dot. Without this, the user's position vanished during the journey.
+### Markers and labels (design D: signs + get-off names)
+- White ring dots with a line-coloured border at the board, alight and Transfer stops; small filled dots at intermediate stops. They may sit under a disc.
+- **Sign discs, centred on the stop.** An 18 px `EntrySign` or `ExitSign` (green exit, yellow entry; `--exit-sign`, `--entry-sign`) in a small rounded disc with the panel background and a shadow. Stops closer than 34 px on screen and consecutive in journey order share one disc, which shows the signs of the group's first and last stop in travel order: exit + entry at a Transfer, one sign when equal, entry + exit for a tiny hop. Grouping is recomputed on every placement (zoomend).
+- **Line badges on the route**, at the midpoint by length of each Ride Leg's drawn path (the resolved shape when there is one). The existing `Badges`, no mode mark, the planned departure's line first, at most 3. Skipped when the leg is under 70 px on screen or the badge would hit a disc. A tiny hop that loses its badge still tells the line: on a trip, for the walk and board steps of that leg, the badge sits beside the entry disc.
+- **Get-off names**: plain text with a halo in the panel colour, no pill, one per alighting that is not the Destination, max 160 px and 2 lines. EMT shows the text before " - "; when two names in the journey shorten to the same text, both keep their full names. Metro names are always whole. Boarding stops have no name.
+- **Destination**: the existing pill with a 2 px Destination border, name only. When the last alighting is the Destination (same kind and id, or within 5 m) its exit disc shows and the pill sits beside it; the Destination ring dot stays.
+- Everything is click-through and the signs are `aria-hidden`; names stay readable text. The discs and labels are below the blue User Location dot (`.user-location-marker` has a higher z-index).
+- **The blue dot.** The app turns a GPS fix into a Map Ping, which the overlay hides, so the overlay draws the live fix itself (from the live fix channel), unless MapView already shows its own dot. Without this the user's position vanished during the journey.
+
+#### Placement
+- `buildJourneyOverlay` stays pure: it returns `stops` (`{coord, sign, legIndex, mode}`), `badges`, `names` and `dest`. The screen logic is `src/utils/labelPlacement.js` (pure) and `createJourneyMarkers` in `journeyMapLayers.js` (the map wrapper).
+- Names, badges and the Destination pill go through `placeLabels` in priority order. Candidates: above, below, right, left, then the four diagonals, about 14 px clear of the disc. A badge on the route has only its centre.
+- **Obstacles:** the discs, the blue dot at placement time, and the measured rects of the fixed UI over the map (logo, search, feedback chip, locate button, the sheet), all relative to the map container. In portrait the sheet is taken at its target height, because it animates between sizes.
+- **Outside the map:** a candidate outside the visible map is used only when its stop is itself outside. Otherwise the label hides. **The Destination never hides while its stop is on screen**: it falls back to the least overlapping candidate.
+- **Priority:** on a trip, the current leg's get-off name, then the Destination, then line badges, then the other names. On detail: the Destination, the get-off names, the line badges. A walk step looks ahead to the next ride's leg.
+- Runs on creation, `zoomend`, `moveend` and a sheet size change. Never on a live fix, and it never moves the camera. A later zoom-in shows a hidden label again.
 
 ### Walk minutes and live updates
 - `leg.minutes` stays the rounded planning and catch time. Every walk leg also has `exactMin` (unrounded). The UI shows `walkMinutesShown(leg)` = `Math.round(exactMin) + 1` for walk minutes only (4.1 -> 5, 4.5 -> 6, 4.9 -> 6). Every other displayed minute is a whole number.

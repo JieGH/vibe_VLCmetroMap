@@ -33,51 +33,38 @@ export const legCoords = (leg) => {
 /** Metro: the chosen departure's Line colour, else the first Line. EMT: red. */
 export const legColor = (leg) => (leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
-const modeOf = (place) => (place.kind === 'station' ? 'metro' : place.kind === 'busStop' ? 'bus' : null);
-
-const BELOW_M = 150; // closer than this, the entry label goes below its stop so the two do not overlap
-const DEST_MERGE_M = 5;
+const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
+const MAX_BADGES = 3;
 const samePlace = (a, b) => a.id != null && a.kind === b.kind && String(a.id) === String(b.id);
 const dist = (a, b) => getDistance(a.coordinates, b.coordinates);
-// Metro: station name. EMT boarding: every line, no name (names blur together). EMT alighting: the full stop name.
-// `legIndexes`: the Ride Legs the label concerns, so the placement can favour the current step's labels.
-const rideLabel = (i, leg, place, role, signs, { lines = false, name = true } = {}) => ({
-  coord: place.coordinates, role, mode: leg.mode, legIndexes: [i], ...(name ? { name: place.name } : {}), ...(lines ? { lines: leg.lines } : {}), signs,
-});
+// EMT stop names read "Street - Cross street": the text before " - " is enough, Metro names stay whole.
+const shortName = (leg) => (leg.mode === 'bus' ? leg.to.name.split(' - ')[0] : leg.to.name);
 
-/** The labels one Ride Leg owns: its boarding (unless the previous alighting merged it) and its alighting. */
-const rideLabels = (legs, i, first) => {
-  const leg = legs[i];
-  const prev = legs.slice(0, i).findLast((l) => l.type === 'ride');
-  const nextIdx = legs.findIndex((l, k) => k > i && l.type === 'ride');
-  const next = legs[nextIdx];
-  const out = [];
-  const bus = leg.mode === 'bus';
-  if (!prev || !samePlace(prev.to, leg.from)) {
-    const below = prev && dist(prev.to, leg.from) < BELOW_M;
-    out.push({ ...rideLabel(i, leg, leg.from, first ? 'board' : 'transfer', ['entry'], { lines: bus, name: !bus }), ...(below ? { below: true } : {}) });
+/** The point half way along a path, by length. */
+export const pathMidpoint = (path) => {
+  const d = path.slice(1).map((p, i) => getDistance(path[i], p));
+  const half = d.reduce((a, b) => a + b, 0) / 2;
+  let run = 0;
+  for (let i = 0; i < d.length; i += 1) {
+    if (run + d[i] >= half) {
+      const k = (half - run) / (d[i] || 1);
+      return path[i].map((v, j) => v + (path[i + 1][j] - v) * k);
+    }
+    run += d[i];
   }
-  const dest = legs[legs.length - 1].to;
-  if (next) {
-    if (samePlace(leg.to, next.from)) {
-      const merged = rideLabel(i, leg, leg.to, 'transfer', ['exit', 'entry']);
-      out.push({ ...merged, legIndexes: [i, nextIdx], ...(bus ? { lines: next.lines } : {}) });
-    } else out.push(rideLabel(i, leg, leg.to, 'alight', ['exit']));
-  } else if (samePlace(leg.to, dest) || dist(leg.to, dest) <= DEST_MERGE_M) {
-    out.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), legIndexes: [i], name: dest.name, signs: ['exit'] });
-  } else out.push({ ...rideLabel(i, leg, leg.to, 'alight', ['exit']), ...(dist(leg.to, dest) < BELOW_M ? { below: true } : {}) });
-  return out;
+  return path[0];
 };
 
 /**
  * @param {{journey, view: 'detail'|'trip', step: {legIndex: number, kind: 'walk'|'board'|'ride'}, position?: [number, number]|null}} state
  * @param {{get: (legIndex: number) => Array<[number, number]> | undefined}} shapes resolved street / track coords per Leg
- * @returns {{lines, dots, labels, frame}}
+ * @returns {{lines, dots, frame, stops, badges, names, dest}} `stops`: every entry and exit sign in travel order; `badges`: the lines of each Ride
+ *   Leg for its mid point; `names`: the short get-off names (not the Destination); `dest`: the Destination pill
  */
 export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) => {
   const { legs } = journey;
-  const firstRide = legs.findIndex((l) => l.type === 'ride');
-  const out = { lines: [], dots: [], labels: [], frame: [] };
+  const out = { lines: [], dots: [], stops: [], badges: [], names: [], dest: null, frame: [] };
+  const destPlace = legs[legs.length - 1].to;
   legs.forEach((leg, i) => {
     if (leg.type === 'walk') {
       out.lines.push({ coords: shapes.get(i) ?? [leg.from.coordinates, leg.to.coordinates], color: WALK_COLOR, dash: true });
@@ -87,11 +74,17 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
     const coords = legCoords(leg);
     out.lines.push({ coords: shapes.get(i) ?? coords, color, dash: false });
     coords.forEach((coord, k) => out.dots.push({ coord, ring: k === 0 || k === coords.length - 1, color }));
-    out.labels.push(...rideLabels(legs, i, i === firstRide));
+    const path = shapes.get(i) ?? coords;
+    const planned = plannedDeparture(leg)?.line;
+    out.stops.push({ coord: leg.from.coordinates, sign: 'entry', legIndex: i, mode: leg.mode }, { coord: leg.to.coordinates, sign: 'exit', legIndex: i, mode: leg.mode });
+    out.badges.push({ coord: pathMidpoint(path), path, entry: leg.from.coordinates, lines: [...new Set([planned, ...leg.lines].filter(Boolean).map(String))].slice(0, MAX_BADGES), mode: leg.mode, legIndex: i });
+    if (!samePlace(leg.to, destPlace) && dist(leg.to, destPlace) > DEST_MERGE_M) out.names.push({ coord: leg.to.coordinates, name: shortName(leg), legIndex: i, mode: leg.mode });
   });
-  const dest = legs[legs.length - 1].to;
-  out.dots.push({ coord: dest.coordinates, ring: true, color: DEST_COLOR });
-  if (!out.labels.some((l) => l.role === 'dest')) out.labels.push({ coord: dest.coordinates, role: 'dest', mode: modeOf(dest), name: dest.name });
+  out.dots.push({ coord: destPlace.coordinates, ring: true, color: DEST_COLOR });
+  out.dest = { coord: destPlace.coordinates, name: destPlace.name };
+  // Two stops that shorten to the same text keep their full names.
+  const texts = out.names.map((n) => n.name);
+  out.names.forEach((n) => { const leg = legs[n.legIndex]; if (leg.mode === 'bus' && texts.filter((t) => t === n.name).length > 1) n.name = leg.to.name; });
 
   const leg = legs[step?.legIndex];
   if (view !== 'trip' || !leg) out.frame = out.lines.flatMap((l) => l.coords);
