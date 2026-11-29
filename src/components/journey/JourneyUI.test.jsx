@@ -316,7 +316,7 @@ describe('walk minutes and the Board card', () => {
     expect(card.textContent).not.toContain('towards');
     expect(within(card).getByTestId('board-stop').textContent).toContain('Ayora');
     const next = within(card).getByTestId('next-departure');
-    expect(next.textContent).toMatch(/^ · \d+min$/); // same chip, no clock time and no badge
+    expect(next.textContent).toMatch(/^\d+min$/); // its own block, no clock time and no badge
   });
 
   it('the second countdown skips a departure of another line', () => {

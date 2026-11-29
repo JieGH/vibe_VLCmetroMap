@@ -135,13 +135,18 @@ export default function OnTrip({ journey, nowMin, position, paceMps, destination
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
-                  <div style={{ ...rowStyle, justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                  <div style={{ ...rowStyle, gap: 5, justifyContent: 'space-between' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
                       <Badge line={departure.line ?? leg.lines[0]} />
-                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{departure.headsign ?? leg.headsign}</span>
+                      <span data-testid="board-headsign" style={{ flex: 1, minWidth: 0, fontSize: '.76rem', lineHeight: 1.15, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
-                    {status !== 'done' && <Countdown departure={departure} also={following} state="next" first nowMin={nowMin} theme={theme} />}
+                    {status !== 'done' && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                        <Countdown departure={departure} state="next" compact nowMin={nowMin} theme={theme} />
+                        {following && <span data-testid="next-departure" style={{ display: 'inline-flex' }}><Countdown departure={following} state="later" compact nowMin={nowMin} theme={theme} /></span>}
+                      </span>
+                    )}
                   </div>
                   {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
                   {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}

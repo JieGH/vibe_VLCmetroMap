@@ -97,27 +97,22 @@ export function DepartureLine({ leg, d, nowMin, theme, state }) {
 }
 
 // The existing departure look: heat colour, number, unit; Radio marks a live value.
-// `also`: a following departure in the same chip ("in 12 · 32 min"); the first unit shows only when the two differ.
-export function Countdown({ departure, also, state, first, nowMin, theme }) {
+export function Countdown({ departure, state, compact, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
   const unit = countdownUnit(seconds);
-  const alsoSeconds = also ? Math.max(0, (also.atMin - nowMin) * 60) : null;
-  const alsoUnit = also && countdownUnit(alsoSeconds);
-  const unitText = (u) => u && <span style={timeUnitStyle({ compact: false, unit: u, baseFontSize: '0.68rem' })}>{t(`common.${u}`)}</span>;
   return (
     <span
       data-state={state}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px', borderRadius: 6,
+        display: 'inline-flex', alignItems: 'center', gap: compact ? 2 : 4, padding: compact ? '3px 4px' : '3px 6px', borderRadius: 6, flexShrink: 0,
         background: theme === 'light' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.18)', opacity: state === 'missed' ? 0.45 : 1,
       }}
     >
       <Live on={departure.live} />
       <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
-        {first && unit ? `${t('journey.inPrefix')} ` : ''}{countdownLabel(seconds, t('common.due'))}
-        {unit !== alsoUnit && unitText(unit)}
-        {also && <span data-testid="next-departure" style={{ color: countdownHeat(alsoSeconds, theme) }}> · {countdownLabel(alsoSeconds, t('common.due'))}{unitText(alsoUnit)}</span>}
+        {countdownLabel(seconds, t('common.due'))}
+        {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
       </span>
     </span>
   );

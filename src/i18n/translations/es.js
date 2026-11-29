@@ -129,7 +129,6 @@ export default {
     leaveNow: 'Sal ahora',
     exercise: 'Todo a pie · buen ejercicio',
     arrive: 'Llegas',
-    inPrefix: 'en',
     walkTo: 'Camina a {{name}}',
     stops: '{{n}} paradas',
     noService: 'Sin servicio ahora',

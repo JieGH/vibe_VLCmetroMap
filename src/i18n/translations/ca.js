@@ -129,7 +129,6 @@ export default {
     leaveNow: 'Ix ara',
     exercise: 'Tot a peu · bon exercici',
     arrive: 'Arribes',
-    inPrefix: 'en',
     walkTo: 'Camina a {{name}}',
     stops: '{{n}} parades',
     noService: 'Sense servei ara',

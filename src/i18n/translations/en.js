@@ -133,7 +133,6 @@ export default {
     leaveNow: 'Leave now',
     exercise: 'Walk all the way · good exercise',
     arrive: 'Arrive',
-    inPrefix: 'in',
     walkTo: 'Walk to {{name}}',
     stops: '{{n}} stops',
     noService: 'No service now',
