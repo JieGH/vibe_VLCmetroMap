@@ -76,6 +76,8 @@ describe('planJourney ranks by score', () => {
     { n: 1, from: [-0.32795, 39.47247], to: [-0.36775, 39.47795], when: MON, best: rideFrom('31', '44', '224'), arrive: HM(8, 53), below: via('31', '31/81') },
     { n: 2, from: [-0.37417, 39.49326], to: [-0.37102, 39.46688], when: MON, best: rideFrom('6', '272', '823'), arrive: HM(8, 54), below: (j) => j.transfers === 2 },
     { n: 3, from: [-0.36459, 39.47461], to: [-0.36871, 39.4606], when: MON, best: rideFrom('6', '2404', '880'), arrive: HM(8, 54), below: via('71/81', '6/14/35') },
+    { n: 4, from: [-0.39119, 39.46119], to: [-0.38892, 39.5433], when: new Date(2026, 10, 30, 22, 0), best: rideFrom('1', '23', '35'), arrive: HM(22, 37), below: via('11', '26') },
+    { n: 5, from: [-0.32795, 39.47247], to: [-0.36775, 39.47795], when: SUN, best: rideFrom('32', '1243', '872'), arrive: HM(12, 15) },
     { n: 6, from: [-0.3953, 39.43632], to: [-0.3374, 39.47122], when: SUN, best: via('59', '99'), arrive: HM(12, 30), below: via('59', '99', '81') },
     { n: 8, from: [-0.37104, 39.4898], to: [-0.46534, 39.36246], when: SUN, best: (j) => via('11', '1')(j) && rides(j)[0].departMin === HM(12, 23), arrive: HM(13, 37), first: true },
   ];

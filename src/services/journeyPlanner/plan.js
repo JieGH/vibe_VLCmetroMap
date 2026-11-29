@@ -5,7 +5,7 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
-import { PLATFORM_MIN, compareJourneys, journeyScore } from './journeyScore';
+import { PLATFORM_MIN, compareJourneys, journeyScore, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
@@ -130,6 +130,43 @@ const raptor = (net, day, seed, egressByStop) => {
     marked = [...next];
   }
   return found;
+};
+
+/**
+ * Direct rides from every access stop: per route, the best-score and the earliest-arrival (board, alight) pair. RAPTOR runs
+ * from a few seeds and keeps the earliest label per stop, so it can miss the farther stop that catches the earlier vehicle.
+ */
+const directScan = (day, accessAt, egressByStop, pace) => {
+  const hits = [];
+  day.routes.forEach(({ pattern: { stops, offsets }, trips }, route) => {
+    const ends = stops.flatMap((s, pos) => {
+      const egress = egressByStop.get(s);
+      if (!egress) return [];
+      const walks = Math.round(egress.straight) > 0; // else toJourney adds no final walk
+      return [{ pos, egress, minutes: walks ? walkOf(egress.metres, null, pace).minutes : 0, metres: walks ? egress.metres : 0 }];
+    });
+    if (!ends.length) return;
+    let best = null;
+    let earliest = null;
+    for (let i = 0; i < ends.at(-1).pos; i += 1) {
+      const access = accessAt.get(stops[i]);
+      if (!access) continue;
+      const trip = lowerBound(trips, access.arr - offsets[i]);
+      if (trip >= trips.length) continue;
+      for (const { pos, egress, minutes, metres } of ends) {
+        if (pos <= i || stops[pos] === stops[i]) continue; // a loop Line back to the boarding stop is no ride
+        const arriveMin = trips[trip] + offsets[pos] + minutes;
+        const score = arriveMin + walkCost(access.metres + metres);
+        const pair = { arriveMin, score, trip, boardPos: i, alightPos: pos, access, egress };
+        if (!best || score < best.score || (score === best.score && arriveMin < best.arriveMin)) best = pair;
+        if (!earliest || arriveMin < earliest.arriveMin || (arriveMin === earliest.arriveMin && score < earliest.score)) earliest = pair;
+      }
+    }
+    for (const { trip, boardPos, alightPos, access, egress } of new Set([best, earliest].filter(Boolean))) {
+      hits.push({ egress, label: { kind: 'ride', rides: 1, arr: trips[trip] + offsets[alightPos], route, trip, boardPos, alightPos, from: access, stop: stops[alightPos] } });
+    }
+  });
+  return hits;
 };
 
 const rideLeg = (net, day, label) => {
@@ -271,10 +308,8 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
     fresh.forEach(([r]) => seen.add(r));
     return rank < MAX_ACCESS_STOPS || fresh.length > 0;
   });
-  const candidates = [];
-  for (const seed of seeds) {
-    for (const hit of raptor(net, day, seed, egressByStop)) candidates.push(toJourney(net, day, origin, destination, { ...hit, label: walkStraightTo(day, hit.label, accessAt) }, plannedAt, pace));
-  }
+  const hits = [...seeds.flatMap((seed) => raptor(net, day, seed, egressByStop)), ...directScan(day, accessAt, egressByStop, pace)];
+  const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: walkStraightTo(day, hit.label, accessAt) }, plannedAt, pace));
   return choose(candidates, walkArriveMin);
 };
 

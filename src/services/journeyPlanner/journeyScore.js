@@ -11,6 +11,9 @@ const TIGHT_COST = 2;
 /** Minutes a change without a Walk Leg takes before boarding `ride`. A Walk Leg carries its own platform time. */
 export const sameStopMin = (ride) => (ride.mode === 'metro' ? PLATFORM_MIN : 0);
 
+/** Cost of walking, at the planning pace. */
+export const walkCost = (metres) => (WALK_COST * metres) / WALKING_SPEED_MPS / 60;
+
 /** Cost of one Transfer. The tight charge is a ramp, so fractional live times do not make it jump. */
 const transferCost = (slack) => TRANSFER_COST
   + WAIT_COST * Math.max(0, slack - COMFORT_SLACK_MIN)
@@ -32,7 +35,7 @@ export const journeyScore = ({ legs, arriveMin }) => {
     const prev = legs[walk ? i - 2 : i - 1];
     if (prev) score += transferCost(leg.departMin - prev.arriveMin - (walk ? walk.minutes : sameStopMin(leg)));
   });
-  return score + (WALK_COST * walkMetres) / WALKING_SPEED_MPS / 60;
+  return score + walkCost(walkMetres);
 };
 
 /** Plan order: lowest score; ties go to the earlier arrival, fewer Transfers, less walking. */

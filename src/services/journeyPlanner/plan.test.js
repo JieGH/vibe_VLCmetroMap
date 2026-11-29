@@ -273,3 +273,39 @@ describe('selection and order by score', () => {
     expect(none.journeys.map((j) => rides(j).length > 0)).toEqual([false, true]);
   });
 });
+
+// 14 stops of line A fill the nearest 12 access stops. Line B calls at B1 (666 m, seeded as its nearest stop) at 9:05, which is
+// missed, then at B2 (farther, not seeded) at 9:11, which is caught. Its next vehicle is 20 min behind. Destination P.
+describe('direct scan', () => {
+  const O = { kind: 'user', name: 'You', coordinates: [-0.37, 39.46] };
+  const P = { kind: 'pin', name: 'Pin', coordinates: [-0.3, 39.46] };
+  const aStops = Array.from({ length: 14 }, (_, i) => 400 + i);
+  const places = {
+    ...Object.fromEntries(aStops.map((id, i) => [id, { name: `A${i}`, coordinates: [-0.37, 39.4603 + i * 0.0003] }])),
+    500: { name: 'B1', coordinates: [-0.37, 39.454] }, 501: { name: 'B2', coordinates: [-0.37, 39.4532] },
+    510: { name: 'E1', coordinates: [-0.3, 39.453] }, 511: { name: 'E2', coordinates: [-0.3, 39.46] },
+  };
+  const lineA = { line: 'A', patterns: [{ h: 'A', s: aStops.join(' '), o: aStops.map((_, i) => i).join(' ') }], starts: { S: { 0: [540] } } };
+  const planOf = (s, o, starts) => plan(buildNetwork({ bus: { calendar, places, lines: [lineA, { line: 'B', patterns: [{ h: 'B', s, o }], starts: { S: { 0: starts } } }] } }), O, P, at(8, 55));
+  const rows = (p) => p.journeys.filter((j) => j.id !== 'w').map((j) => { const r = j.legs.find((l) => l.type === 'ride'); return [r.from.id, r.to.id, j.arriveMin]; });
+
+  it('boards at the farther stop that catches the earlier vehicle', () => {
+    expect(rows(planOf('500 501 511', '0 6 16', [545, 20]))[0]).toEqual(['501', '511', 561]);
+  });
+
+  it('offers both the best score and the earliest arrival of a route', () => {
+    // E1 is 780 m from P: 14 min of walking from 9:15 gives 9:29. E2 is at P, 9:30.
+    expect(rows(planOf('500 501 510 511', '0 6 10 25', [545, 40]))).toEqual([['501', '511', 570], ['501', '510', 569]]);
+  });
+
+  it('finds the last vehicle of the day when only the farther stop still catches it', () => {
+    const p = planOf('500 501 511', '0 6 16', [545]);
+    expect(p.status).toBe('ok');
+    expect(rows(p)).toEqual([['501', '511', 561]]);
+  });
+
+  it('never rides a loop back to its boarding stop', () => {
+    const near = plan(buildNetwork({ bus: { calendar, places, lines: [{ line: 'C', patterns: [{ h: 'C', s: '500 511 500', o: '0 10 20' }], starts: { S: { 0: [550] } } }] } }), O, { ...P, coordinates: [-0.37, 39.4505] }, at(8, 55));
+    expect(near.journeys.flatMap((j) => j.legs).filter((l) => l.type === 'ride' && l.from.id === l.to.id)).toEqual([]);
+  });
+});
