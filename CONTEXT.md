@@ -219,7 +219,7 @@ Where a Journey starts: always the User Location.
 _Avoid_: Start point, from, departure point
 
 **Destination**:
-Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded street address within 1 km of a Station or EMT Bus Stop (ADR-0015).
+Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded street address or a named landmark within 1 km of a Station or EMT Bus Stop (ADR-0015, ADR-0016).
 _Avoid_: Place, target
 
 **Journey Overlay**:

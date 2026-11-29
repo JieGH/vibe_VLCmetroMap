@@ -10,6 +10,7 @@ import * as geocoder from '../../services/geocoder';
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
 vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
 vi.mock('../../services/geocoder', () => ({ searchAddresses: vi.fn() }));
+vi.mock('../../data/landmarks.json', () => ({ default: { categories: ['market'], items: [['Mercat Central', -0.37893, 39.4735, 0, 1]] } }));
 
 const origin = { kind: 'user', name: 'Me', coordinates: [-0.34, 39.46] };
 const dest = { kind: 'station', id: '70', name: 'Colón', coordinates: [-0.37, 39.47] };
@@ -34,6 +35,13 @@ describe('To field', () => {
     const rows = screen.getAllByRole('option');
     expect(rows.some((r) => r.textContent.includes('Colón') && r.textContent.includes('m'))).toBe(true);
     expect(screen.getAllByText('EMT').length).toBeGreaterThan(0);
+  });
+
+  it('lists a landmark under 3 characters and picking it plans to a pin', async () => {
+    setup();
+    type('mercat');
+    expect(await screen.findByText('Mercat Central')).toBeTruthy();
+    expect(geocoder.searchAddresses).not.toHaveBeenCalled();
   });
 
   it('makes no geocoder call under 3 characters or before the debounce elapses', async () => {

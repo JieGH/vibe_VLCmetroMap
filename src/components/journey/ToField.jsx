@@ -1,11 +1,13 @@
 // The editable "To" of the journey list (#177): local Metro / EMT matches at once, CartoCiudad addresses once they arrive.
 // The geocoder is only called while the field is open and holds 3+ characters (ADR-0015).
 import React, { useEffect, useMemo, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Landmark } from 'lucide-react';
 import gtfsData from '../../data/gtfs_expanded.json';
 import { getAllBusStops } from '../../data/emtData';
 import { buildSearchResults } from '../../utils/searchResults';
 import { searchAddresses } from '../../services/geocoder';
+import { useLandmarks, searchLandmarks } from '../../utils/landmarks';
+import { cleanSearchText } from '../../utils/fuzzySearch';
 import { useTranslation } from '../../i18n';
 import { ResultOption } from '../SearchBar';
 import { MetroMark, EmtMark } from '../ModeMarks';
@@ -14,7 +16,7 @@ import { quiet, CARD_BG } from './journeyStyles';
 const stations = gtfsData.features.filter((f) => f.geometry.type === 'Point');
 const MIN_CHARS = 3;
 const DEBOUNCE_MS = 300;
-const LOCAL_CAP = 3; // per kind
+const LOCAL_CAP = 3; // per kind, places included
 const title = { fontSize: '0.88rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const sub = { fontSize: '0.7rem', color: 'var(--text-secondary)' };
 
@@ -25,11 +27,12 @@ export default function ToField({ destination, onPick }) {
   const [addr, setAddr] = useState({ q: '', status: 'idle', places: [] });
   const q = (query ?? '').trim();
 
+  const landmarks = useLandmarks(query !== null);
   const local = useMemo(() => {
-    if (!q) return { st: [], stops: [] };
+    if (!q) return { st: [], stops: [], places: [] };
     const r = buildSearchResults({ query: q, lines: [], busLines: [], stations, busStops: getAllBusStops() });
-    return { st: r.filteredStations.slice(0, LOCAL_CAP), stops: r.filteredBusStops.slice(0, LOCAL_CAP) };
-  }, [q]);
+    return { st: r.filteredStations.slice(0, LOCAL_CAP), stops: r.filteredBusStops.slice(0, LOCAL_CAP), places: searchLandmarks(landmarks, q, LOCAL_CAP) };
+  }, [q, landmarks]);
 
   useEffect(() => {
     if (query === null || q.length < MIN_CHARS) return undefined;
@@ -45,11 +48,13 @@ export default function ToField({ destination, onPick }) {
   const pick = (place) => { setQuery(null); setHl(-1); onPick(place); };
   const wantsAddr = query !== null && q.length >= MIN_CHARS;
   const addrState = addr.q === q ? addr.status : 'pending';
-  const places = addr.q === q ? addr.places : [];
+  const placeNames = new Set(local.places.map((r) => cleanSearchText(r.place.name)));
+  const places = (addr.q === q ? addr.places : []).filter((p) => !placeNames.has(cleanSearchText(p.name)));
 
   const rows = [
     ...local.st.map((s) => ({ key: `s-${s.properties.stop_id}`, place: { kind: 'station', id: s.properties.stop_id, name: s.properties.name, coordinates: s.geometry.coordinates }, mark: <MetroMark size={16} />, sub: t('searchBar.stationLines', { lines: (s.properties.lines || []).join(', ') }) })),
     ...local.stops.map((s) => ({ key: `b-${s.stopCode}`, place: { kind: 'busStop', id: s.stopCode, name: s.stopName, coordinates: s.coordinates }, mark: <EmtMark size={14} />, sub: t('bus.stopResult', { code: s.stopCode, lines: (s.lines || []).join(', ') }) })),
+    ...local.places.map((r, i) => ({ key: `p-${i}`, place: r.place, mark: <Landmark size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />, sub: t(`searchBar.placeCategory.${r.category}`) })),
     ...places.map((p, i) => ({ key: `a-${i}`, place: p, mark: <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} /> })),
   ];
 

@@ -1894,7 +1894,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 
 
-/* ── Search suggestions: popular stations | line grid, compact ───────────── */
+/* ── Search suggestions: popular stations | popular places and streets, compact ───────────── */
 .search-suggest {
   position: absolute;
   top: calc(100% + 10px);
@@ -1907,6 +1907,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   padding: 8px 6px 10px;
   background: var(--bg-panel-solid);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  overflow-y: auto; /* max-height comes from SearchBar: the panel scrolls inside, above the keyboard */
+  overscroll-behavior: contain;
 }
 .search-suggest-sep { background: var(--border-color); margin: 28px 0 6px; }
 .search-suggest-title {
@@ -1935,17 +1937,11 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
 }
 .search-suggest-station:hover { background: var(--bg-hover); }
-.search-suggest-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-suggest-name { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .search-suggest-dots { display: inline-flex; gap: 3px; flex-shrink: 0; }
 .search-suggest-dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
-.search-suggest-lines { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 0 6px; }
-.search-suggest-line {
-  width: 44px; height: 44px;
-  display: grid; place-items: center;
-  border: none; border-radius: 12px;
-  background: transparent; cursor: pointer;
-}
-.search-suggest-line:hover { background: var(--bg-hover); }
+.search-suggest-place { justify-content: flex-start; }
+@media (max-width: 340px) { .search-suggest-dots { display: none; } } /* no room: the dots would split the names */
 
 .app-banner-intro { font-weight: 600; }
 .app-banner-benefits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

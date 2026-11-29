@@ -1,0 +1,111 @@
+{
+  "places": [
+    {
+      "name": "Ciutat de les Arts i les Ciències",
+      "coordinates": [
+        -0.35162,
+        39.45565
+      ]
+    },
+    {
+      "name": "Oceanogràfic de València",
+      "coordinates": [
+        -0.34721,
+        39.45308
+      ]
+    },
+    {
+      "name": "Mercat Central",
+      "coordinates": [
+        -0.37893,
+        39.4735
+      ]
+    },
+    {
+      "name": "Catedral de València",
+      "coordinates": [
+        -0.3751,
+        39.47557
+      ]
+    },
+    {
+      "name": "Ajuntament de València",
+      "coordinates": [
+        -0.3772,
+        39.4698
+      ]
+    },
+    {
+      "name": "Mestalla",
+      "coordinates": [
+        -0.35809,
+        39.47454
+      ]
+    },
+    {
+      "name": "Roig Arena",
+      "coordinates": [
+        -0.36435,
+        39.44906
+      ]
+    },
+    {
+      "name": "Bioparc València",
+      "coordinates": [
+        -0.41006,
+        39.47832
+      ]
+    },
+    {
+      "name": "València - Estació del Nord",
+      "coordinates": [
+        -0.37719,
+        39.46691
+      ]
+    },
+    {
+      "name": "Platja de la Malva-rosa",
+      "coordinates": [
+        -0.32359,
+        39.47933
+      ]
+    }
+  ],
+  "streets": [
+    {
+      "name": "Carrer de Colón",
+      "coordinates": [
+        -0.37204,
+        39.46909
+      ]
+    },
+    {
+      "name": "Carrer de la Pau",
+      "coordinates": [
+        -0.3732,
+        39.47332
+      ]
+    },
+    {
+      "name": "Gran Via del Marqués del Túria",
+      "coordinates": [
+        -0.36976,
+        39.46642
+      ]
+    },
+    {
+      "name": "Avinguda de Blasco Ibáñez",
+      "coordinates": [
+        -0.35424,
+        39.47592
+      ]
+    },
+    {
+      "name": "Plaça de l'Ajuntament",
+      "coordinates": [
+        -0.37622,
+        39.47038
+      ]
+    }
+  ]
+}

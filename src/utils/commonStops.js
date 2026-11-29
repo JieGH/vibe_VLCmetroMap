@@ -1,15 +1,18 @@
-// The popular stops offered as chips under the search pill, in the order the
-// native app shows them. Names match gtfs_expanded.json exactly.
+// The popular stations of the empty search panel, in FGV's order of use: the ten most used stations of 2025
+// (metrovalencia.es, "Las 10 estaciones más utilizadas ... en 2025", 6 Feb 2026). Names match gtfs_expanded.json exactly.
 import gtfsData from '../data/gtfs_expanded.json';
 
 export const COMMON_STOP_NAMES = [
-  'Grau - La Marina',
-  'Marítim',
-  'Colón',
   'Xàtiva',
+  'Colón',
   'Àngel Guimerà',
-  'La Carrasca',
-  'Russafa',
+  'Pl. Espanya',
+  'Benimaclet',
+  'Mislata',
+  'Av. del Cid',
+  'Túria',
+  'Facultats - Manuel Broseta',
+  'Nou d\'Octubre',
 ];
 
 /** The station Point features for `names`, in order; names with no match are skipped. */

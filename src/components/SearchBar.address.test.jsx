@@ -16,6 +16,9 @@ vi.mock('../services/geocoder', () => ({
   searchAddresses: vi.fn(async () => [{ kind: 'pin', name: 'Carrer de Colón, 1, València', coordinates: [-0.3745, 39.4699] }]),
 }));
 
+// No landmarks here, so the address-fit tests see only addresses and the network groups (places: SearchBar.places.test.jsx).
+vi.mock('../data/landmarks.json', () => ({ default: { categories: [], items: [] } }));
+
 afterEach(cleanup);
 
 const type = (value) => fireEvent.change(screen.getByRole('combobox'), { target: { value } });
