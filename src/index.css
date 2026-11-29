@@ -1655,10 +1655,12 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     margin-bottom: 8px;
   }
 
-  .region-notice { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; width: min(200px, calc(100vw - 24px)); }
+  .hub-chips-container { top: calc(80px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
+  .region-notice { top: calc(12px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); right: 12px; width: min(200px, calc(100vw - 24px)); }
 
+  /* The extra min(): iOS blurs the page a little below its status bar; a screen with no inset keeps 12px. */
   .top-bar-container {
-    top: calc(12px + env(safe-area-inset-top, 0px));
+    top: calc(12px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)));
     left: 12px;
     right: 12px;
     width: auto;
