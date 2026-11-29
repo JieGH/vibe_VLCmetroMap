@@ -866,7 +866,7 @@ function App() {
         <button
           type="button"
           onClick={() => setIsSearchOpen((prev) => !prev)}
-          className={`search-toggle-btn glass-panel ${isSearchOpen ? 'active' : ''}`}
+          className={`pressable search-toggle-btn glass-panel ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
           aria-label={t('searchBar.ariaLabel')}
           aria-expanded={isSearchOpen}
@@ -876,7 +876,7 @@ function App() {
         <button
           type="button"
           onClick={() => setIsFeedbackOpen(true)}
-          className="feedback-chip glass-panel"
+          className="feedback-chip glass-panel pressable"
           data-testid="feedback-chip"
         >
           <MessageSquare size={14} aria-hidden="true" />

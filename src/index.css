@@ -42,7 +42,6 @@
   --accent-ui: #8fc9ee;
   --exit-sign: #3DBE5A;
   --entry-sign: #FFCC00;
-  --surface-selected: #343f4c;
   --focus-ring: #8fc9ee;
   --border-color: rgba(255, 255, 255, 0.10);
   
@@ -103,7 +102,6 @@ html {
   --accent-ui: #185b87;
   --exit-sign: #12801F;
   --entry-sign: #B58900;
-  --surface-selected: #e2ebf2;
   --focus-ring: #185b87;
   --border-color: rgba(15, 23, 42, 0.12);
   --shadow-panel: 0 3px 12px rgba(15, 23, 42, 0.14);
@@ -629,8 +627,9 @@ textarea {
 }
 
 .search-toggle-btn.active {
-  background: var(--bg-hover);
-  border-color: var(--accent);
+  background: var(--accent-ui);
+  color: var(--bg-panel-solid);
+  border-color: var(--accent-ui);
 }
 
 .search-bar-container {
@@ -740,6 +739,12 @@ button:hover {
 
 button:active {
   transform: scale(0.96);
+}
+
+/* !important: these buttons set background and colour inline. */
+.pressable:active:not(:disabled) {
+  background: var(--accent-ui) !important;
+  color: var(--bg-panel-solid) !important;
 }
 
 .search-item-hover:hover {
@@ -1650,10 +1655,12 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     margin-bottom: 8px;
   }
 
-  .region-notice { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; width: min(200px, calc(100vw - 24px)); }
+  .hub-chips-container { top: calc(80px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
+  .region-notice { top: calc(12px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); right: 12px; width: min(200px, calc(100vw - 24px)); }
 
+  /* The extra min(): iOS blurs the page a little below its status bar; a screen with no inset keeps 12px. */
   .top-bar-container {
-    top: calc(12px + env(safe-area-inset-top, 0px));
+    top: calc(12px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)));
     left: 12px;
     right: 12px;
     width: auto;
@@ -1673,13 +1680,15 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   }
 
   .search-toggle-btn {
-    width: 52px;
+    width: 72px;
     height: auto;
     align-self: stretch;
-    min-width: 52px;
+    min-width: 72px;
     flex-shrink: 0;
     display: flex;
   }
+
+  .search-overlay { padding-top: calc(16px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
 
   .search-bar-container {
     width: auto;
@@ -1872,8 +1881,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 .font-size-option-btn.active,
 .lang-option-btn.active {
-  background: var(--bg-panel-solid);
-  color: #FFD100;
+  background: var(--accent-ui);
+  color: var(--bg-panel-solid);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   font-weight: 700;
 }
@@ -2014,7 +2023,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 }
 .size-stepper-btn:hover:not(:disabled), .theme-icon-btn:hover, .lang-icon-btn:hover { color: var(--text-primary); background: var(--bg-hover-active, var(--bg-hover)); }
 .size-stepper-btn:disabled { opacity: 0.35; cursor: default; }
-.theme-icon-btn.active, .lang-icon-btn.active { background: var(--bg-panel-solid); color: #FFD100; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.theme-icon-btn.active, .lang-icon-btn.active { background: var(--accent-ui); color: var(--bg-panel-solid); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .size-stepper-value { min-width: 24px; text-align: center; font-size: 0.88rem; font-weight: 800; color: var(--text-primary); }
 .lang-icon-btn {
   font-size: 0.72rem;
@@ -2024,14 +2033,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 }
 .lang-code-text {
   line-height: 1;
-}
-
-/* Yellow on a light panel is too faint to read: the selected option takes a deeper amber there. */
-[data-theme='light'] .font-size-option-btn.active,
-[data-theme='light'] .lang-option-btn.active,
-[data-theme='light'] .theme-icon-btn.active,
-[data-theme='light'] .lang-icon-btn.active {
-  color: #A15C00;
 }
 
 /* Text size, appearance, and language sit on one row, each as a compact group of three elements. */

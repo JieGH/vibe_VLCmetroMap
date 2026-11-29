@@ -51,8 +51,8 @@ export const MetroLineBadge = ({ line, size = BADGE_PX }) => (
 const buttonStyle = (selected) => ({
   padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
   whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.8rem', fontFamily: 'inherit',
-  background: selected ? 'var(--surface-selected)' : 'transparent',
-  color: selected ? 'var(--accent-ui)' : 'var(--text-primary)',
+  background: selected ? 'var(--accent-ui)' : 'transparent',
+  color: selected ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
 });
 
 const scrollRow = { display: 'flex', gap: GAP_PX, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: GAP_PX };
@@ -188,7 +188,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         <div style={scrollRow}>
           {days.map((d, i) => (
             <button
-              key={d.key} type="button" aria-pressed={i === draft.dayIndex}
+              key={d.key} type="button" className="pressable" aria-pressed={i === draft.dayIndex}
               onClick={() => setDraft((p) => ({ ...p, dayIndex: i }))}
               style={{ ...ctrl(i === draft.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2 }}
             >
@@ -230,7 +230,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           );
         })()}
         <button
-          type="button" onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
+          type="button" className="pressable" onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
           style={{ ...ctrl(true), width: '100%', padding: '9px 0', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
         >
           <Check size={18} />{when(draft.dayIndex, draft.min)}
@@ -249,7 +249,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
             <div style={scrollRow}>
               {CHIPS.map(([id, key, Icon]) => (
                 <button
-                  key={id} type="button" aria-pressed={pick.chip === id}
+                  key={id} type="button" className="pressable" aria-pressed={pick.chip === id}
                   style={{ ...ctrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
                   onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
                 >
@@ -259,14 +259,14 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
               ))}
             </div>
             <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t('stationPanel.ttStepAria')}>
-              <button type="button" aria-label={t('stationPanel.ttBack1h')} style={{ ...ctrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
+              <button type="button" className="pressable" aria-label={t('stationPanel.ttBack1h')} style={{ ...ctrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
               <button
                 type="button" aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
                 style={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontFamily: 'inherit', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}
               >
                 <CalendarDays size={15} />{when(pick.dayIndex, pick.min)}
               </button>
-              <button type="button" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...ctrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
+              <button type="button" className="pressable" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...ctrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
             </div>
             {lineIds.length > 1 && (
               <div style={{ ...scrollRow, gap: 4, padding: '4px 2px 2px' }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow */}

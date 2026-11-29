@@ -395,7 +395,7 @@ export const BusStopBoard = ({
               setIsExpanded((v) => !v);
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            className="station-panel-expand"
+            className="station-panel-expand pressable"
             aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
             title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
             style={{
@@ -404,8 +404,8 @@ export const BusStopBoard = ({
               minWidth: 32,
               borderRadius: '50%',
               border: 'none',
-              background: isExpanded ? 'rgba(255, 209, 0, 0.22)' : 'var(--bg-hover)',
-              color: isExpanded ? '#FFD100' : 'var(--text-primary)',
+              background: isExpanded ? 'var(--accent-ui)' : 'var(--bg-hover)',
+              color: isExpanded ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -419,7 +419,7 @@ export const BusStopBoard = ({
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}
             onPointerDown={(e) => e.stopPropagation()}
-            className="station-panel-close"
+            className="station-panel-close pressable"
             aria-label={t('stationPanel.closeAria')}
             style={{
               width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none',

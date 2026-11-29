@@ -91,6 +91,7 @@ export const ViewPill = ({ view, onChange, t }) => (
     {[['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']].map(([id, key]) => (
       <button
         key={id}
+        className="pressable"
         type="button"
         role="tab"
         aria-selected={view === id}
@@ -98,8 +99,8 @@ export const ViewPill = ({ view, onChange, t }) => (
         style={{
           flex: 1, padding: PILL_BUTTON_PADDING, borderRadius: 999, border: 'none', cursor: 'pointer',
           fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
-          background: view === id ? 'var(--surface-selected)' : 'transparent',
-          color: view === id ? 'var(--accent-ui)' : 'var(--text-secondary)',
+          background: view === id ? 'var(--accent-ui)' : 'transparent',
+          color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
         }}
       >
         {t(key)}
@@ -354,6 +355,7 @@ const StationPanel = ({
       <button
         type="button"
         role="tab"
+        className="pressable"
         aria-selected={activeTab === 'split'}
         onClick={() => setActiveTab('split')}
         title={t('stationPanel.tabAllTitle')}
@@ -361,8 +363,8 @@ const StationPanel = ({
           padding: '6px 12px',
           borderRadius: 8,
           border: '1px solid var(--border-color)',
-          background: activeTab === 'split' ? 'var(--surface-selected)' : 'transparent',
-          color: activeTab === 'split' ? 'var(--accent-ui)' : 'var(--text-secondary)',
+          background: activeTab === 'split' ? 'var(--accent-ui)' : 'transparent',
+          color: activeTab === 'split' ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
           fontWeight: 600,
           fontSize: '.84rem',
           cursor: 'pointer',
@@ -381,6 +383,7 @@ const StationPanel = ({
       <button
         type="button"
         role="tab"
+        className="pressable"
         aria-label={t('stationPanel.tabMetroAria')}
         aria-selected={activeTab === 'metro'}
         onClick={() => setActiveTab('metro')}
@@ -389,7 +392,7 @@ const StationPanel = ({
           padding: '6px 12px',
           borderRadius: 8,
           border: '1px solid var(--border-color)',
-          background: activeTab === 'metro' ? 'var(--surface-selected)' : 'transparent',
+          background: activeTab === 'metro' ? 'var(--accent-ui)' : 'transparent',
           color: 'var(--text-primary)',
           fontWeight: 600,
           fontSize: '.84rem',
@@ -426,6 +429,7 @@ const StationPanel = ({
       <button
         type="button"
         role="tab"
+        className="pressable"
         aria-label={t('stationPanel.tabBusAria')}
         aria-selected={activeTab === 'bus'}
         onClick={() => setActiveTab('bus')}
@@ -434,7 +438,7 @@ const StationPanel = ({
           padding: '6px 12px',
           borderRadius: 8,
           border: '1px solid var(--border-color)',
-          background: activeTab === 'bus' ? 'var(--surface-selected)' : 'transparent',
+          background: activeTab === 'bus' ? 'var(--accent-ui)' : 'transparent',
           color: 'var(--text-primary)',
           fontWeight: 600,
           fontSize: '.84rem',
@@ -661,7 +665,7 @@ const StationPanel = ({
               e.stopPropagation();
               setIsExpanded((v) => !v);
             }}
-            className="station-panel-expand"
+            className="station-panel-expand pressable"
             aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
             title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
             style={{
@@ -670,8 +674,8 @@ const StationPanel = ({
               minWidth: 32,
               borderRadius: '50%',
               border: 'none',
-              background: isExpanded ? 'rgba(255, 209, 0, 0.22)' : 'var(--bg-hover)',
-              color: isExpanded ? '#FFD100' : 'var(--text-primary)',
+              background: isExpanded ? 'var(--accent-ui)' : 'var(--bg-hover)',
+              color: isExpanded ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -684,7 +688,7 @@ const StationPanel = ({
 
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}
-            className="station-panel-close"
+            className="station-panel-close pressable"
             aria-label={t('stationPanel.closeAria')}
             style={{
               width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none',
