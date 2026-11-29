@@ -13,6 +13,7 @@ import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
+import PlanningTrain from './PlanningTrain';
 import { reportRoute } from '../../utils/telemetry';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
@@ -207,7 +208,12 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         {onRetry && <button type="button" onClick={onRetry} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t('journey.retry')}</button>}
       </div>
     );
-  } else if (loading || !plan) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t(origin ? 'journey.planning' : 'journey.waitingForLocation')}</div>;
+  } else if (loading || !plan) body = (
+    <div role="status" style={{ ...quiet, padding: '0 12px' }}>
+      {t(origin ? 'journey.planning' : 'journey.waitingForLocation')}
+      {origin && <PlanningTrain />}
+    </div>
+  );
   else if (selected && showTrip) {
     body = (
       <OnTrip

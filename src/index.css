@@ -2123,6 +2123,42 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   .wave-dot { animation: none; opacity: 0.7; }
 }
 
+/* Loading mark while a journey is planned: a train crossing a track. Space is reserved at once; it fades in after
+   150 ms so fast plans never flash. The wrapper moves by transform only, so it runs while the main thread is busy. */
+.planning-train {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  margin-top: 8px;
+  overflow: hidden;
+  opacity: 0;
+  animation: planningTrainIn 0.2s ease-out 0.15s forwards;
+}
+.planning-train::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  border-top: 1px solid var(--text-secondary, #9aa0a6);
+  opacity: 0.5;
+}
+.planning-train-run {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  animation: planningTrainRun 2.2s linear infinite;
+}
+.planning-train-run svg { display: block; }
+@keyframes planningTrainIn { to { opacity: 1; } }
+@keyframes planningTrainRun {
+  from { transform: translateX(calc(-50% - 46px)); }
+  to { transform: translateX(calc(50% + 46px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planning-train-run { animation: none; }
+}
+
 /* The whole non-interactive header is a drag surface; overflowing chip strips
    retain horizontal panning, and arrival lists below retain vertical scrolling. */
 .station-panel-header {

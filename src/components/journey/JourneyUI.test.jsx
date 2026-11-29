@@ -101,6 +101,20 @@ describe('JourneyUI states', () => {
     expect(screen.getByText('Could not plan this journey.')).toBeTruthy();
   });
 
+  it('runs the train while planning with an origin, not without one, and drops it when the plan lands', () => {
+    const spy = vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: true, error: null });
+    const { container, unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(container.querySelector('.planning-train')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/Planning your journey/);
+    unmount();
+    const none = render(<JourneyUI origin={null} destination={place('Colón')} onBack={() => {}} />);
+    expect(none.container.querySelector('.planning-train')).toBeNull();
+    none.unmount();
+    spy.mockReturnValue({ plan: SAMPLE_JOURNEY_PLAN, loading: false, error: null });
+    const done = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(done.container.querySelector('.planning-train')).toBeNull();
+  });
+
   it('derives "Leave within" from the plan base, right after midnight', () => {
     // 00:30 on the previous Service Day: plan base 1470, first ride leaves at 1476, plan resolved 2 min ago.
     const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
