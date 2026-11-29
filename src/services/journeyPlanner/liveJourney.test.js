@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { liveJourney, mergeDepartures, arrivalsKey, byScore } from './liveJourney';
+import { liveJourney, mergeDepartures, arrivalsKey, byScore, liveJourneys } from './liveJourney';
 import { leaveWithin, isLive, firstRide } from './journeyShape';
 import { SAMPLE_JOURNEY_PLAN } from './sampleJourneyPlan';
 import { walkTo, measuredPace, walkMinutesShown } from './walkPace';
@@ -213,10 +213,10 @@ describe('liveJourney: missed note and GPS age', () => {
   });
 
   it('a planned train that slipped later is not missed; one that left is', () => {
-    const slipped = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, lockedDepartMin: undefined, arrivals: { [key]: [{ atMin: AT + 16, line: '7' }] } });
+    const slipped = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, lockedDepartMin: undefined, arrivals: { [key]: [{ atMin: AT + 16, line: '7', headsign: 'Torrent Avinguda' }] } });
     expect(firstRide(slipped).departMin).toBe(AT + 16);
     expect(firstRide(slipped).missedMin).toBeUndefined();
-    const left = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, arrivals: { [key]: [{ atMin: AT + 11, line: '7' }] } });
+    const left = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: AYORA }, arrivals: { [key]: [{ atMin: AT + 11, line: '7', headsign: 'Torrent Avinguda' }] } });
     expect(firstRide(left).missedMin).toBe(AT + 11);
   });
 
@@ -270,15 +270,40 @@ describe('byScore', () => {
   // A walks far to its stop, B less: equal arrivals, B ranks first by walking.
   const A = { id: 'A', legs: [walk(stopAt(450), 450), bus('A', stopAt(450), stopAt(5000), [AT + 10, AT + 40], 20)], arriveMin: AT + 30 };
   const B = { id: 'B', legs: [walk(stopAt(-150), 150), bus('B', stopAt(-150), stopAt(5000), [AT + 10, AT + 40], 20)], arriveMin: AT + 30 };
-  const rank = (nowMin, origin) => ids([B, A].map((j) => liveJourney(j, { nowMin, origin: { coordinates: origin } })));
+  const walkAll = (minutes) => ({ id: 'w', legs: [walk(stopAt(5000), minutes * 75)], arriveMin: AT + minutes });
+  const rank = (nowMin, origin, plan = [B, A], ctx) => liveJourneys({ plannedAtMin: AT, journeys: plan }, () => ({ nowMin, origin: { coordinates: origin }, ...ctx })).map((j) => j.id);
 
-  it('GPS movement alone does not reorder: the planned first walk counts', () => {
+  it('GPS movement alone does not reorder, the planned first walk counts', () => {
     expect(rank(AT, at(150))).toEqual(['B', 'A']);
     expect(rank(AT, at(440))).toEqual(['B', 'A']); // at A's stop
   });
 
-  it('a first departure missed from where the user is does reorder', () => {
-    expect(rank(AT + 7, at(440))).toEqual(['A', 'B']); // B's 10-min bus is out of reach: next at 40
+  it('a fix from which the departure cannot be reached does not reorder: noise and distance look alike', () => {
+    expect(rank(AT + 7, at(440))).toEqual(['B', 'A']);
+    expect(firstRide(liveJourney(B, { nowMin: AT + 7, origin: { coordinates: at(440) } })).departMin).toBe(AT + 40); // the row itself says so
+  });
+
+  it('a departure that has left does reorder', () => {
+    const later = { ...A, legs: [A.legs[0], { ...A.legs[1], departMin: AT + 14, departures: [AT + 14, AT + 40].map((atMin) => ({ atMin, live: false, line: 'A', headsign: 'A' })) }], arriveMin: AT + 34 };
+    expect(rank(AT + 9, at(150), [B, later])).toEqual(['B', 'A']);
+    expect(rank(AT + 10.5, at(150), [B, later])).toEqual(['A', 'B']);
+  });
+
+  it('the walk row does not move with GPS, pace or an old fix', () => {
+    const w = walkAll(28); // 35 in the score, B 30.5, A 31.5
+    const order = rank(AT, at(150), [B, A, w]);
+    expect(rank(AT + 3, at(4000), [B, A, w])).toEqual(order);
+    expect(rank(AT + 3, at(-3000), [B, A, w], { paceMps: 0.8, originAgeMin: 3 })).toEqual(order);
+  });
+
+  it('a live delay still reorders', () => {
+    const arrivals = { [arrivalsKey(B.legs[1])]: [{ atMin: AT + 13, line: 'B', headsign: 'B' }] };
+    expect(rank(AT, at(150), [B, A], { arrivals })).toEqual(['A', 'B']);
+  });
+
+  it('shows live minutes while it ranks by planned ones', () => {
+    const [first] = liveJourneys({ plannedAtMin: AT, journeys: [B] }, () => ({ nowMin: AT, origin: { coordinates: at(-140) } }));
+    expect(first.legs[0].metres).toBeLessThan(60);
   });
 });
 
@@ -336,10 +361,60 @@ describe('mergeDepartures: coverage per line and destination', () => {
     expect(view(ride).map((r) => r[3])).toEqual([true, true]);
   });
 
+  it('a train to another terminus stays when the live row near it already is its own train', () => {
+    const leg = rideOf('metro', [tt(1231, '7', 'Torrent'), tt(1232, '7', 'Llíria')]);
+    expect(view(mergeDepartures(leg, [{ atMin: 1231, line: '7', headsign: 'Torrent' }]))).toEqual([[1231, '7', 'Torrent', true], [1232, '7', 'Llíria', false]]);
+  });
+
+  it('one live row hides one train: of two near it, only the nearest', () => {
+    const leg = rideOf('metro', [tt(1229, '7', 'Torrent'), tt(1231.5, '7', 'Torrent'), tt(1250, '7', 'Llíria')]);
+    const mislabelled = [{ atMin: 1231, line: '7', headsign: 'Llíria' }];
+    expect(view(mergeDepartures(leg, mislabelled)).filter((r) => r[2] === 'Torrent')).toEqual([[1229, '7', 'Torrent', false]]);
+  });
+
+  it('two live rows with one label: the one that is not its own train is the mislabelled one', () => {
+    const leg = rideOf('metro', [tt(1231, '7', 'Torrent'), tt(1233, '7', 'Llíria')]);
+    const live = [{ atMin: 1231.2, line: '7', headsign: 'Llíria' }, { atMin: 1233, line: '7', headsign: 'Llíria' }];
+    expect(view(mergeDepartures(leg, live)).map((r) => r[3])).toEqual([true, true]);
+  });
+
+  it('two real trains a minute apart are each matched to their own live row', () => {
+    const leg = rideOf('bus', [tt(1230, '7', 'Nord'), tt(1231, '7', 'Nord'), tt(1240, '7', 'Nord')]);
+    const ride = mergeDepartures(leg, [{ atMin: 1230.2, line: '7', headsign: 'Nord' }, { atMin: 1231.1, line: '7', headsign: 'Nord' }]);
+    expect(view(ride).map((r) => [r[0], r[3]])).toEqual([[1230.2, true], [1231.1, true], [1240, false]]);
+  });
+
+  it('never adds another Line to the Leg', () => {
+    const leg = { ...rideOf('metro', [tt(1231, '7', 'Torrent')]), lines: ['7'] };
+    expect(view(mergeDepartures(leg, [{ atMin: 1225, line: '3', headsign: 'Torrent' }]))).toEqual([[1231, '7', 'Torrent', false]]);
+  });
+
   it('live rows of one line and terminus within 0.5 min collapse', () => {
     const leg = rideOf('metro', [tt(1300, '7', 'Torrent')]);
     const ride = mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '7', headsign: 'Torrent Av.' }, { atMin: 1230.4, line: '5', headsign: 'Aeroport' }]);
     expect(ride.filter((d) => d.live).map((d) => [d.atMin, d.line])).toEqual([[1230, '7'], [1230.4, '5']]);
+  });
+});
+
+describe('liveJourney: one live answer per stop serves every Leg there', () => {
+  const legOf = (line, headsign, atMin) => ({ ...metro.legs[1], mode: 'bus', lines: [line], headsign, departMin: atMin, departures: [{ atMin, live: false, line, headsign }] });
+  const a = { ...metro, legs: [metro.legs[0], legOf('4', 'Nord', AT + 11)] };
+  const b = { ...metro, legs: [metro.legs[0], legOf('6', 'Sud', AT + 12)] };
+  const arrivals = { [arrivalsKey(a.legs[1])]: [
+    { atMin: AT + 10, line: '4', headsign: 'Nord' }, { atMin: AT + 8, line: '4', headsign: 'Sud' }, // the other way
+    { atMin: AT + 13, line: '6', headsign: 'Sud' }, { atMin: AT + 6, line: '9', headsign: 'Nord' },
+  ] };
+  const rows = (j) => firstRide(liveJourney(j, { nowMin: AT, arrivals })).departures.map((d) => [d.line, d.atMin - AT, d.live]);
+
+  it('each option takes its own Line and direction, never another', () => {
+    expect(rows(a)).toEqual([['4', 10, true]]);
+    expect(rows(b)).toEqual([['6', 13, true]]);
+  });
+
+  it('a live terminus spelled shorter still is the Leg\'s', () => {
+    const j = { ...metro, legs: [metro.legs[0], { ...legOf('7', 'Torrent Avinguda', AT + 11), mode: 'metro' }] };
+    const out = liveJourney(j, { nowMin: AT, arrivals: { [arrivalsKey(j.legs[1])]: [{ atMin: AT + 11, line: '7', headsign: 'Torrent Av.' }] } });
+    expect(isLive(out)).toBe(true);
   });
 });
 

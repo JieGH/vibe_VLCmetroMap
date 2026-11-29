@@ -142,6 +142,51 @@ describe('stale plans re-plan once a minute', () => {
   });
 });
 
+describe('a re-plan that lacks the opened Journey (#184)', () => {
+  const other = (id, line, stop) => { // the same Line from another stop
+    const j = journey(id, first('bus', stop, `Stop ${stop}`, 1));
+    return { ...j, legs: j.legs.map((l) => (l.type === 'ride' ? { ...l, lines: [line] } : l)) };
+  };
+  const old = other('w|bus:32:1503>1503z', '32', '1503');
+  const moved = other('w|bus:32:1504>1503z', '32', '1504');
+  const alien = other('w|bus:4:1503>1503z', '4', '1503');
+  const replanTo = async (next, { go, to = DEST } = {}) => {
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    const show = (journeys) => spy.mockReturnValue({ plan: { ...PLAN, journeys }, plannedAtWallMs: Date.now(), loading: false, error: null });
+    show([old]);
+    const ui = (destination) => <JourneyUI origin={ORIGIN} destination={destination} onBack={() => {}} fixChannel={null} />;
+    const { rerender } = render(ui(DEST));
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    if (go) fireEvent.click(screen.getByTestId('get-me-here'));
+    show(next);
+    rerender(ui(to));
+    await act(async () => {});
+  };
+
+  it('keeps the detail open on the option with the same Lines', async () => {
+    await replanTo([alien, moved]);
+    expect(screen.queryAllByTestId('journey-row')).toHaveLength(0);
+    expect(screen.getAllByTestId('journey-step')).toHaveLength(2);
+    expect(screen.getByTestId('journey-ui').textContent).toContain('Stop 1504');
+  });
+
+  it('shows the list when no option has the same Lines', async () => {
+    await replanTo([alien]);
+    expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
+  });
+
+  it('shows the list for another Destination, even with the same Lines', async () => {
+    await replanTo([moved], { to: { ...DEST, id: '71', coordinates: [-0.38, 39.47] } });
+    expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
+  });
+
+  it('a trip that just started goes on', async () => {
+    await replanTo([alien, moved], { go: true });
+    expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    expect(screen.queryByTestId('journey-end')).toBeTruthy();
+  });
+});
+
 describe('the held departure and the pace end with the trip / the opened Journey', () => {
   it('ending a trip releases the held departure: a second trip re-times from the position', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

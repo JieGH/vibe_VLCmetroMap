@@ -10,6 +10,7 @@ import { PLATFORM_MIN, compareJourneys, journeyScore, tightCost, walkCost } from
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
+const BESIDE_MAX_METRES = 80;
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
 const MAX_JOURNEYS = 5;
@@ -48,15 +49,15 @@ const routesFor = (net, dayKey) => {
   const routes = [];
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
-    const trips = [];
+    const runs = []; // [start minute, service id]
     for (const sid of net.calendars[p.mode]?.dates[dayKey] || []) {
       let t = 0;
-      for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; trips.push(t); }
+      for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; runs.push([t, sid]); }
     }
-    if (!trips.length) continue;
-    trips.sort((a, b) => a - b);
+    if (!runs.length) continue;
+    runs.sort((a, b) => a[0] - b[0]);
     p.stops.forEach((s, pos) => byStop[s].push([routes.length, pos]));
-    routes.push({ pattern: p, trips });
+    routes.push({ pattern: p, trips: runs.map((r) => r[0]), services: runs.map((r) => r[1]) });
   }
   const day = { routes, byStop };
   net.dayRoutes.set(dayKey, day);
@@ -174,28 +175,29 @@ const rideLeg = (net, day, label) => {
   const { stops, offsets } = pattern;
   const slice = stops.slice(label.boardPos, label.alightPos + 1);
   const departMin = trips[label.trip] + offsets[label.boardPos];
-  const deps = [];
+  // shortcut: EMT calendars overlap (L6, L10, L12, L32, L60, L62, L73), so one vehicle appears under two service ids, also as a
+  // variant a few minutes off. Same line, headsign and start minute under another service id = one vehicle. The data keeps both: fix in the build when EMT's feed says which is valid.
+  const vehicles = [];
   const lines = new Set();
   for (const [r, pos] of day.byStop[slice[0]]) {
     const o = day.routes[r];
+    const { line, headsign } = o.pattern;
     if (o.pattern.mode !== pattern.mode) continue;
     if (!slice.every((s, n) => o.pattern.stops[pos + n] === s)) continue;
     const first = lowerBound(o.trips, departMin - o.pattern.offsets[pos]);
     if (first >= o.trips.length) continue;
-    lines.add(o.pattern.line);
-    for (let j = first; j < Math.min(first + NEXT_DEPARTURES, o.trips.length); j += 1) {
-      deps.push({ atMin: o.trips[j] + o.pattern.offsets[pos], live: false, line: o.pattern.line, headsign: o.pattern.headsign });
+    lines.add(line);
+    const own = new Set();
+    for (let j = first; j < o.trips.length && own.size < NEXT_DEPARTURES; j += 1) {
+      const [start, service] = [o.trips[j], o.services[j]];
+      let v = vehicles.find((x) => x.d.line === line && x.d.headsign === headsign && x.start === start && !x.services.includes(service));
+      if (!v) vehicles.push(v = { start, services: [] });
+      v.services.push(service);
+      if (!v.d || o.pattern === pattern) v.d = { atMin: start + o.pattern.offsets[pos], live: false, line, headsign }; // the planned variant wins
+      own.add(v);
     }
   }
-  deps.sort((a, b) => a.atMin - b.atMin);
-  // shortcut: two EMT calendars overlap (L62/L73), so identical trips appear twice; they stay in the data. Fix in the build when EMT's feed says which one is valid.
-  const kept = [];
-  for (const d of deps) {
-    const i = kept.findIndex((k) => k.line === d.line && k.headsign === d.headsign && d.atMin - k.atMin <= 1);
-    if (i < 0) kept.push(d);
-    else if (d.atMin === departMin && d.line === pattern.line && d.headsign === pattern.headsign) kept[i] = d; // never drop the planned one
-  }
-  kept.sort((a, b) => a.atMin - b.atMin);
+  const kept = vehicles.map((v) => v.d).sort((x, y) => x.atMin - y.atMin);
   const names = slice.map((s) => net.stops[s].name);
   return {
     type: 'ride', mode: pattern.mode,
@@ -268,8 +270,29 @@ const walkStraightTo = (day, label, accessAt) => {
   return label;
 };
 
-/** The best place to change between two fixed vehicles: least walking and tightness, then most slack. Waiting is the same in total, so it is free. */
-const bestTransfer = (net, day, ride, next, walk, pace) => {
+/** Stops within BESIDE_MAX_METRES of a stop, itself included: the opposite kerb, or the Metro below. */
+const besideOf = (net, stop) => {
+  if (!net.beside.has(stop)) net.beside.set(stop, [stop, ...(net.stops[stop].coordinates ? net.near(net.stops[stop].coordinates, BESIDE_MAX_METRES).map((n) => n.stop) : [])]);
+  return net.beside.get(stop);
+};
+
+/** True when a ride calls beside a stop an earlier ride passed before it was left. */
+const passesBack = (net, day, rides) => {
+  const passed = new Set();
+  return rides.some(({ route, boardPos, alightPos }) => {
+    const { stops } = day.routes[route].pattern;
+    for (let pos = boardPos + 1; pos <= alightPos; pos += 1) if (passed.has(stops[pos])) return true;
+    for (let pos = boardPos; pos < alightPos; pos += 1) besideOf(net, stops[pos]).forEach((s) => passed.add(s));
+    return false;
+  });
+};
+
+/**
+ * The best place to change between two fixed vehicles, rides[n - 1] and rides[n]: least walking and tightness, then most slack.
+ * The wait is free: the total is the same everywhere, so charging it would only reward riding past and back.
+ */
+const bestTransfer = (net, day, rides, n, walk, pace) => {
+  const [ride, next] = [rides[n - 1], rides[n]];
   const a = day.routes[ride.route];
   const b = day.routes[next.route];
   const start = a.pattern.stops[ride.boardPos];
@@ -286,9 +309,11 @@ const bestTransfer = (net, day, ride, next, walk, pace) => {
     const slack = b.trips[next.trip] + b.pattern.offsets[boardPos] - a.trips[ride.trip] - a.pattern.offsets[alightPos] - minutes;
     if (slack < 0) return;
     const cost = walkCost(w ? w.metres : 0) + tightCost(slack);
-    if (!best || cost < best.cost || (cost === best.cost && slack > best.slack)) best = { cost, slack, alightPos, boardPos, walk: w };
+    if (best && !(cost < best.cost || (cost === best.cost && slack > best.slack))) return;
+    if (best && passesBack(net, day, [...rides.slice(0, n - 1), { ...ride, alightPos }, { ...next, boardPos }, ...rides.slice(n + 1)])) return;
+    best = { cost, slack, alightPos, boardPos, walk: w };
   };
-  tryPair(ride.alightPos, next.boardPos, walk); // first: it stays when nothing is better
+  tryPair(ride.alightPos, next.boardPos, walk); // first, and always allowed: it stays when nothing is better
   for (let pos = ride.boardPos + 1; pos < a.pattern.stops.length; pos += 1) {
     const s = a.pattern.stops[pos];
     if (s === start) continue; // a loop Line back to the boarding stop is no ride
@@ -301,18 +326,18 @@ const bestTransfer = (net, day, ride, next, walk, pace) => {
 /** Moves each Transfer to its best stops, the first one first. The vehicles and the arrival stay. */
 const moveTransfers = (net, day, label, pace) => {
   const chain = chainOf(label);
-  const moved = [];
-  chain.forEach((l, i) => {
-    if (l.kind === 'walk') return; // a Transfer walk: placed anew below
-    const prev = moved.at(-1);
-    if (prev?.kind !== 'ride') { moved.push(l); return; }
-    const t = bestTransfer(net, day, prev, l, chain[i - 1].kind === 'walk' ? chain[i - 1] : null, pace);
-    const { pattern, trips } = day.routes[prev.route];
-    moved[moved.length - 1] = { ...prev, alightPos: t.alightPos, stop: pattern.stops[t.alightPos], arr: trips[prev.trip] + pattern.offsets[t.alightPos] };
+  const rides = chain.filter((l) => l.kind === 'ride');
+  const moved = chain.slice(0, chain.indexOf(rides[0]));
+  for (let n = 1; n < rides.length; n += 1) {
+    const before = chain[chain.indexOf(rides[n]) - 1];
+    const t = bestTransfer(net, day, rides, n, before.kind === 'walk' ? before : null, pace);
+    const { pattern, trips } = day.routes[rides[n - 1].route];
+    rides[n - 1] = { ...rides[n - 1], alightPos: t.alightPos, stop: pattern.stops[t.alightPos], arr: trips[rides[n - 1].trip] + pattern.offsets[t.alightPos] };
+    moved.push(rides[n - 1]);
     if (t.walk) moved.push({ ...t.walk, kind: 'walk' });
-    moved.push({ ...l, boardPos: t.boardPos });
-  });
-  return moved.reduce((from, l) => ({ ...l, from }), null);
+    rides[n] = { ...rides[n], boardPos: t.boardPos };
+  }
+  return [...moved, rides.at(-1)].reduce((from, l) => ({ ...l, from }), null);
 };
 
 /**

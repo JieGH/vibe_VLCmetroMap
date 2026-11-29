@@ -67,5 +67,5 @@ export const buildNetwork = ({ metro, bus, transfers }) => {
     return ka < kb ? transfers?.[ka]?.[kb] : transfers?.[kb]?.[ka];
   };
 
-  return { stops, patterns, calendars, near, transferMetres, dayRoutes: new Map(), footpaths: new Map() };
+  return { stops, patterns, calendars, near, transferMetres, dayRoutes: new Map(), footpaths: new Map(), beside: new Map() };
 };

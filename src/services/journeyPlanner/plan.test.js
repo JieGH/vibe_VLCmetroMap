@@ -194,20 +194,40 @@ describe('access stops and backtracking rides', () => {
 });
 
 describe('overlapping calendars', () => {
-  const dupBus = (...starts) => buildNetwork({
+  // EMT lists line 9 under two calendars; the second one has a variant that calls at 102 on the way.
+  const twice = { feedEnd: '20261231', dates: { 20261128: ['S', 'S2'] } };
+  const netWith = (patterns, starts) => buildNetwork({
     metro,
-    bus: { ...bus, lines: starts.map((st) => ({ line: '9', patterns: [{ h: 'Y', s: '100 101', o: '0 15' }], starts: { S: { 0: st } } })) },
+    bus: { calendar: twice, lines: [{ line: '9', patterns, starts }], places: { ...bus.places, 102: { name: 'Via', coordinates: [-0.376, 39.47] }, 103: { name: 'After', coordinates: [-0.372, 39.49] }, 99: { name: 'First', coordinates: [-0.39, 39.45] } } },
   });
-  const deps = (n) => plan(n, nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus').departures;
+  const plain = { h: 'Y', s: '100 101', o: '0 15' };
+  const legOf = (n) => plan(n, nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus');
+  const times = (n) => legOf(n).departures.map((d) => d.atMin);
 
-  it('collapses exact and 1-min duplicates of one line and headsign', () => {
-    expect(deps(dupBus([540, 30], [540, 30], [541, 30])).map((d) => d.atMin)).toEqual([540, 570]);
+  it('keeps real departures of one line and headsign a minute apart', () => {
+    expect(times(netWith([plain], { S: { 0: [540, 1, 29, 1] } }))).toEqual([540, 541, 570, 571]);
   });
 
-  it('keeps the planned departure of the pair and records its line and headsign', () => {
-    const leg = plan(dupBus([540], [541]), nearBusX, nearC, at(8, 55)).journeys.flatMap((j) => j.legs).find((l) => l.mode === 'bus');
-    expect([leg.departLine, leg.departHeadsign]).toEqual(['9', 'Y']);
-    expect(leg.departures.some((d) => d.atMin === leg.departMin)).toBe(true);
+  it('lists a trip of two calendars once, before the cap: four different departures', () => {
+    const s = [540, 10, 10, 10];
+    expect(times(netWith([plain], { S: { 0: s }, S2: { 0: s } }))).toEqual([540, 550, 560, 570]);
+  });
+
+  it('lists it once when the second calendar starts the trip at another first stop (L6, L60)', () => {
+    const [a, b] = [{ h: 'Y', s: '99 100 101', o: '0 10 25' }, { h: 'Y', s: '98 100 101', o: '0 10 25' }];
+    expect(times(netWith([a, b], { S: { 0: [530, 30] }, S2: { 1: [530, 30] } }))).toEqual([540, 570]);
+  });
+
+  it('keeps two trips of one calendar that start together at different stops', () => {
+    const [a, b] = [{ h: 'Y', s: '99 100 101', o: '0 10 25' }, { h: 'Y', s: '102 100 101', o: '0 12 27' }];
+    expect(times(netWith([a, b], { S: { 0: [530], 1: [530] } }))).toEqual([540, 542]);
+  });
+
+  it('lists it once when the variants reach the stop a minute apart', () => {
+    const [a, b] = [{ h: 'Y', s: '99 100 101', o: '0 10 25' }, { h: 'Y', s: '99 102 100 101', o: '0 5 11 26' }];
+    const leg = legOf(netWith([a, b], { S: { 0: [530, 30] }, S2: { 1: [530, 30] } }));
+    expect(leg.departures.map((d) => d.atMin)).toEqual([540, 570]);
+    expect([leg.departMin, leg.departLine, leg.departHeadsign]).toEqual([540, '9', 'Y']);
   });
 });
 
@@ -370,6 +390,26 @@ describe('Transfer point', () => {
     expect(rides(p.journeys[0])[1].departMin).toBe(568);
   });
 
+  // 700/701, 800/801 and 820/821 are the two kerbs of one street, 33 m apart: A runs out along one, B comes back along the other.
+  const kerbs = {
+    1: places[1], 900: { name: 'End', coordinates: [-0.3, 39.46] },
+    700: { name: 'K1 out', coordinates: [-0.35, 39.46] }, 701: { name: 'K1 back', coordinates: [-0.35, 39.4603] },
+    800: { name: 'K2 out', coordinates: [-0.34, 39.46] }, 801: { name: 'K2 back', coordinates: [-0.34, 39.4603] }, 820: { name: 'Terminus', coordinates: [-0.33, 39.46] },
+  };
+  const kerbPlan = (lines) => plan(buildNetwork({ bus: { calendar, lines, places: kerbs } }), O, P, at(8, 55));
+
+  it('does not ride past a place to come back along the opposite kerb', () => {
+    // The terminus would save the 33 m walk and leave more time, but B passes K2 and K1 again from there.
+    const p = kerbPlan([line('A', '1 700 800 820', '0 10 15 20', 545), line('B', '820 801 701 900', '0 10 20 40', 570)]);
+    expect(ends(p)).toEqual([['A 1>700', 'B 701>900']]);
+  });
+
+  it('checks the rides before the previous one too', () => {
+    // Off M one stop later, M itself would come back past K1, where A already was.
+    const p = kerbPlan([line('A', '1 700 800', '0 10 15', 545), line('M', '800 820 701', '0 10 20', 565), line('C', '820 701 900', '0 10 60', 577)]);
+    p.journeys.filter((j) => j.id !== 'w').forEach((j) => expect(ends({ journeys: [j] })[0].filter((r) => /^M 8.*701/.test(r))).toEqual([]));
+  });
+
   it('settles the second Transfer from where the first one left the middle ride', () => {
     // M is first boarded at 801; moved back to 800, it can be left at 805, which comes before 801.
     const extra = { ...places, 801: { name: 'H2', coordinates: [-0.34, 39.4625] }, 805: { name: 'H5', coordinates: [-0.334, 39.46] } };
@@ -383,9 +423,9 @@ describe('Transfer point', () => {
     const rnd = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor((seed / 4294967296) * n); };
     const seen = { two: 0, three: 0, loops: 0 };
     const straight = (a, b) => getDistance(a.coordinates, b.coordinates);
-    for (let n = 0; n < 400; n += 1) {
+    for (let n = 0; n < 2000; n += 1) {
       const ps = {};
-      for (let i = 1; i <= 16; i += 1) ps[i] = { name: `S${i}`, coordinates: [-0.37 + Math.floor((i - 1) / 2) * 0.01 + rnd(3) * 0.001, 39.46 + (i % 2) * 0.002] };
+      for (let i = 1; i <= 16; i += 1) ps[i] = { name: `S${i}`, coordinates: [-0.37 + Math.floor((i - 1) / 2) * 0.01 + rnd(3) * 0.001, 39.46 + (i % 2) * 0.0005] }; // each odd and even pair: two kerbs or the two ends of a short street
       const lines = Array.from({ length: 7 }, (_, l) => {
         const first = 1 + rnd(12);
         const stops = Array.from({ length: 4 + rnd(4) }, (_x, i) => Math.min(16, Math.max(1, first + i + rnd(3) - 1))).filter((x, i, a) => x !== a[i - 1]);
@@ -420,12 +460,18 @@ describe('Transfer point', () => {
           expect(w ? w.from.id : leg.from.id).toBe(prev.to.id);
           expect(leg.departMin).toBeGreaterThanOrEqual(prev.arriveMin + (w ? w.minutes : 0));
         });
+        const beside = (x, y) => straight(ps[x], ps[y]) <= 80;
+        rs.forEach((late, y) => rs.slice(0, y).forEach((early) => {
+          const passed = early.stopIds.slice(0, -1).filter((x) => late.stopIds.slice(1).some((q) => beside(x, q)));
+          expect(passed, 'no ride comes back past a place an earlier one passed').toEqual([]);
+        }));
         if (rs.length === 3) seen.three += 1;
         if (rs.length !== 2) continue;
         seen.two += 1;
         const [a, b] = rs.map(spanOf);
+        const back = (x, y) => a.route.slice(a.i, x).some((s) => b.route.slice(y + 1, b.k + 1).some((q) => beside(s, q)));
         const cost = (x, y) => { // null: not possible
-          if (a.route[x] === a.route[a.i] || b.route[y] === b.route[b.k]) return null;
+          if (back(x, y) || a.route[x] === a.route[a.i] || b.route[y] === b.route[b.k]) return null;
           const [from, to] = [ps[a.route[x]], ps[b.route[y]]];
           const same = a.route[x] === b.route[y];
           const d = straight(from, to);

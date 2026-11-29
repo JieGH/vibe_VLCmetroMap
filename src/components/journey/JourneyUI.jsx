@@ -58,6 +58,9 @@ function LeaveArrive({ journey, nowMin }) {
   );
 }
 
+// The modes and Lines of a Journey id, in order: 'w|metro:5,7:122>70|w' is 'metro:5,7'.
+const linesOf = (id) => id.split('|').filter((leg) => leg !== 'w').map((leg) => leg.split(':').slice(0, 2).join(':')).join('|');
+
 function Row({ journey, nowMin, onClick }) {
   return (
     <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -165,6 +168,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
   const [tripId, setTripId] = useState(null);
+  const [openedTo, setOpenedTo] = useState(null); // coordinates of the Destination of the opened Journey
   // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
   const [picked, setPicked] = useState(null);
   const sheetKey = `${sheetDestination.kind}|${sheetDestination.id ?? ''}|${sheetDestination.coordinates?.join(',')}`;
@@ -174,6 +178,12 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
+  // A re-plan can move a stop, which changes the id: stay on the option with the same Lines (adjusted while rendering, like goSignal below).
+  const successor = selectedId && !selected && openedTo === destination.coordinates?.join() ? live.journeys.find((j) => linesOf(j.id) === linesOf(selectedId)) : null;
+  if (successor) {
+    setSelectedId(successor.id);
+    if (tripId === selectedId) setTripId(successor.id);
+  }
   const view = !selected ? null : showTrip ? 'trip' : 'detail';
   const progress = useMemo(() => (view === 'trip' ? tripProgress(selected, { nowMin, position: live.position }) : null), [view, selected, nowMin, live.position]);
   const step = progress?.steps[progress.current];
@@ -191,9 +201,9 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   }
   useEffect(() => {
     if (tripId && selected) reportRoute({ journey: selected, origin: pinned ?? origin, destination, stage: 'started' });
-  }, [tripId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update
+  }, [Boolean(tripId)]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update or re-plan
   const open = (journey) => {
-    setPinned(origin); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
+    setPinned(origin); setOpenedTo(destination.coordinates?.join()); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
     reportRoute({ journey, origin, destination, stage: 'opened' });
   };
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };

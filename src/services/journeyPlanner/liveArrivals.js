@@ -3,7 +3,6 @@
 // nothing here polls or fans out across stops (ADR-0011).
 import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
-import { sameTerminus } from './journeyShape';
 
 /**
  * The FGV live id of a Metro stop. The router's Metro ids are GTFS stop_id (122 is Ayora); live Metro uses the
@@ -13,7 +12,8 @@ import { sameTerminus } from './journeyShape';
 export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
 
 /**
- * Live departures of the Ride Leg's Lines, in the direction the Leg rides, as service-day minutes.
+ * Every live departure at a Ride Leg's boarding stop, as service-day minutes. One answer serves all Legs that board there:
+ * liveJourney picks each Leg's own rows.
  * @param {import('./journeyShape').RideLeg} leg
  * @param {(wallMs: number) => number} toMin wall clock to service-day minutes
  * @returns {Promise<{atMin: number, line: string, headsign: string}[]>}
@@ -30,8 +30,5 @@ export const fetchLegArrivals = async (leg, toMin) => {
     const buses = await fetchStopArrivals(leg.from.id);
     rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: at + a.dueSeconds * 1000 }));
   }
-  const headsigns = (line) => [...leg.departures.filter((d) => d.line === line).map((d) => d.headsign), leg.headsign];
-  return rows
-    .filter((r) => leg.lines.includes(r.line) && headsigns(r.line).some((h) => sameTerminus(h, r.headsign)))
-    .map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign }));
+  return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign }));
 };

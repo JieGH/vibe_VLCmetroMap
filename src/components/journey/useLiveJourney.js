@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDistance } from '../../utils/geoUtils';
 import { firstRide } from '../../services/journeyPlanner/journeyShape';
-import { liveJourney, arrivalsKey, byScore } from '../../services/journeyPlanner/liveJourney';
+import { liveJourneys, arrivalsKey } from '../../services/journeyPlanner/liveJourney';
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
@@ -106,7 +106,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
   const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
   const journeys = useMemo(
-    () => (plan ? byScore(plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, lockedDepart: j.id === tripId ? lock : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, chosenDepart: choice?.journeyId === j.id ? choice : undefined, originAgeMin }))) : []),
+    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, lockedDepart: j.id === tripId ? lock : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, chosenDepart: choice?.journeyId === j.id ? choice : undefined, originAgeMin })) : []),
     [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, lockedMin, lock, choice],
   );
 
