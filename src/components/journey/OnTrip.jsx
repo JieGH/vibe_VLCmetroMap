@@ -33,7 +33,7 @@ function StopList({ leg, at, gps }) {
   const box = useRef(null);
   const rows = useRef([]);
   const [centres, setCentres] = useState([]);
-  // Row centres are measured (rows differ in height); re-measured on every render and when the list resizes (font scale).
+  // Row heights differ, so centres are measured on every render and on resize (font scale).
   const measure = () => {
     const c = rows.current.map((r) => (r ? r.offsetTop + r.offsetHeight / 2 : 0));
     setCentres((prev) => (prev.length === c.length && prev.every((v, i) => v === c[i]) ? prev : c));

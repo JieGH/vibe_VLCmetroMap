@@ -402,4 +402,11 @@ describe('departure identity and titles', () => {
     open([A, B, D]);
     expect(screen.getAllByTestId('journey-step')[1].textContent).toContain('Aeroport / Torrent …');
   });
+
+  it('the ride title wraps instead of cutting a destination (large Font size)', () => {
+    open([A, B, C]);
+    const { whiteSpace, textOverflow } = screen.getByText('Aeroport / Torrent').style;
+    expect([whiteSpace, textOverflow]).not.toContain('nowrap');
+    expect(textOverflow).not.toBe('ellipsis');
+  });
 });

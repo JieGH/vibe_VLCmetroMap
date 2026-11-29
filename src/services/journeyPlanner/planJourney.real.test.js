@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { planJourney, getNetwork } from './index';
+import { plannedDeparture } from './journeyShape';
 
 // Acceptance gate (#171), real timetable files. Saturday 2026-11-28 18:00.
 const origin = { kind: 'user', name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] };
@@ -30,6 +31,17 @@ describe('planJourney on the real timetables', () => {
     // The video's ~34 min reflects live times, which #173 re-checks.
     expect(bus.totalMin).toBe(27);
     expect(warm).toBeLessThan(300);
+  });
+
+  it('every Ride Leg carries the Line and headsign of a departure in its list', async () => {
+    const plan = await planJourney(origin, colon, new Date(2026, 10, 28, 18, 0));
+    const ridesOf = plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));
+    expect(ridesOf.length).toBeGreaterThan(0);
+    for (const r of ridesOf) {
+      expect(r.departLine && r.departHeadsign).toBeTruthy();
+      expect(r.departures.every((d) => d.line && d.headsign)).toBe(true);
+      expect(plannedDeparture(r)).toBeDefined();
+    }
   });
 });
 

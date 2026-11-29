@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
-import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk, sameTerminus } from '../../services/journeyPlanner/journeyShape';
+import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
+import { sameTerminus } from '../../services/journeyPlanner/terminusName';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
@@ -139,7 +140,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
               <>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{destinationsOf(leg)}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{destinationsOf(leg)}</span>
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
@@ -209,8 +210,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
 
-  // A Journey with no catchable departure left is stale: re-plan once from the current fix, at most once a minute.
-  // Not on a trip, where a new plan would pull the opened Journey out from under the user.
+  // A stale Journey re-plans from the current fix, at most once a minute; never on a trip, where it would swap the opened Journey.
   const lastReplan = useRef(-Infinity);
   const { stale, position } = live;
   useEffect(() => {
