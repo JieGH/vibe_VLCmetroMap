@@ -177,7 +177,7 @@ const Sidebar = ({
                   <div className="size-stepper segmented-control" role="group" aria-label={t('sidebar.textSizeSelectionAria')}>
                     <button
                       type="button"
-                      className="size-stepper-btn"
+                      className="size-stepper-btn pressable"
                       onClick={() => step(-1)}
                       disabled={index <= 0}
                       aria-label={t('sidebar.textSmaller')}
@@ -195,7 +195,7 @@ const Sidebar = ({
                     </span>
                     <button
                       type="button"
-                      className="size-stepper-btn"
+                      className="size-stepper-btn pressable"
                       onClick={() => step(1)}
                       disabled={index >= FONT_SIZES.length - 1}
                       aria-label={t('sidebar.textLarger')}
@@ -219,7 +219,7 @@ const Sidebar = ({
                       key={id}
                       type="button"
                       onClick={() => onSelectTheme && onSelectTheme(id)}
-                      className={`theme-icon-btn ${isSelected ? 'active' : ''}`}
+                      className={`pressable theme-icon-btn ${isSelected ? 'active' : ''}`}
                       aria-pressed={isSelected}
                       aria-label={label}
                       title={label}
@@ -242,7 +242,7 @@ const Sidebar = ({
                       key={lang}
                       type="button"
                       onClick={() => setLanguage(lang)}
-                      className={`lang-icon-btn ${isSelected ? 'active' : ''}`}
+                      className={`pressable lang-icon-btn ${isSelected ? 'active' : ''}`}
                       aria-pressed={isSelected}
                       aria-label={t('sidebar.languageOptionAria', { language: name })}
                       title={name}
@@ -259,6 +259,7 @@ const Sidebar = ({
             <button
               type="button"
               onClick={onOpenDashboard}
+              className="pressable"
               title={t('app.dashboardModeTitle')}
               style={{
                 display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '44px',
@@ -381,7 +382,7 @@ const Sidebar = ({
                 gap: '6px',
                 transition: 'all 0.2s ease',
               }}
-              className="about-legal-btn sidebar-about-btn"
+              className="about-legal-btn sidebar-about-btn pressable"
             >
               <Info size={14} />
               <span>{t('sidebar.aboutLegalButton')}</span>
@@ -391,7 +392,7 @@ const Sidebar = ({
               type="button"
               onClick={onOpenFeedback}
               aria-label={t('sidebar.contactAuthor')}
-              className="sidebar-contact-btn"
+              className="sidebar-contact-btn pressable"
               style={{
                 marginTop: '8px',
                 width: '100%',
