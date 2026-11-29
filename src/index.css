@@ -1680,13 +1680,15 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   }
 
   .search-toggle-btn {
-    width: 52px;
+    width: 72px;
     height: auto;
     align-self: stretch;
-    min-width: 52px;
+    min-width: 72px;
     flex-shrink: 0;
     display: flex;
   }
+
+  .search-overlay { padding-top: calc(16px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
 
   .search-bar-container {
     width: auto;
