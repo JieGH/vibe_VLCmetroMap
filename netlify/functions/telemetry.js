@@ -223,7 +223,81 @@ export function formatApiTroubleTelegramMessage({ clientInfo, data, timestamp })
   return lines.join('\n');
 }
 
-async function forwardTelegram(env, messageHtml) {
+// map_pin and route: 20 of each per IP per 10 minutes (per server instance).
+const EVENT_LIMIT = 20;
+const EVENT_WINDOW_MS = 10 * 60 * 1000;
+const recentEvents = new Map();
+
+export function isEventRateLimited(key, now = Date.now()) {
+  if (recentEvents.size > 500) {
+    for (const [k, v] of recentEvents.entries()) if (now - v.since > EVENT_WINDOW_MS) recentEvents.delete(k);
+  }
+  const seen = recentEvents.get(key);
+  if (!seen || now - seen.since > EVENT_WINDOW_MS) {
+    recentEvents.set(key, { since: now, count: 1 });
+    return false;
+  }
+  seen.count += 1;
+  return seen.count > EVENT_LIMIT;
+}
+
+/** [lng, lat], finite numbers in range. */
+const isLngLat = (c) =>
+  Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1])
+  && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
+
+const MAX_LEGS = 10;
+const MAX_ROUTE_CHARS = 3200; // leaves room under Telegram's 4096 for the lines after the legs
+const ROUTE_STAGES = new Set(['opened', 'started']);
+
+const text = (s) => escapeHtml(String(s ?? '?').slice(0, 60));
+const mapsLink = ([lng, lat]) => `<a href="https://www.google.com/maps?q=${lat},${lng}">${lat},${lng}</a>`;
+// No IP address in the pin and route messages, only the coarse location.
+const geoLine = (clientInfo) => {
+  const geo = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean).join(', ');
+  return `👤 <b>From:</b> ${geo ? escapeHtml(geo) : 'Unknown'}`;
+};
+
+export function formatMapPinTelegramMessage({ clientInfo, data, timestamp }) {
+  return [
+    `📌 <b>Map Pin Dropped</b>\n`,
+    `📍 <b>Pin (lat,lng):</b> ${mapsLink(data.coordinates)}`,
+    geoLine(clientInfo),
+    `📱 <b>Platform:</b> ${text(data.platform)}`,
+    `⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`,
+  ].join('\n');
+}
+
+export function formatRouteTelegramMessage({ clientInfo, data, timestamp }) {
+  const { origin, destination } = data;
+  const lines = [
+    `🧭 <b>Route ${data.stage === 'started' ? 'Started' : 'Opened'}</b>\n`,
+    `<b>${text(origin.name)}</b> → <b>${text(destination.name)}</b>`,
+  ];
+  let length = 0;
+  for (const leg of (Array.isArray(data.legs) ? data.legs : []).slice(0, MAX_LEGS)) {
+    const ends = `${text(leg?.from)} → ${text(leg?.to)}`;
+    const line = leg?.type === 'walk'
+      ? `🚶 Walk ${count(leg.metres)} m: ${ends}`
+      : `🚇 ${text(leg?.mode)} ${text(Array.isArray(leg?.lines) ? leg.lines.slice(0, 6).join(', ') : '?')}: ${ends}`;
+    length += line.length;
+    if (length > MAX_ROUTE_CHARS) break;
+    lines.push(line);
+  }
+  lines.push(
+    `⏳ <b>Total:</b> ${count(data.totalMin)} min, ${count(data.transfers)} transfers, ${count(data.walkMetres)} m walking`,
+    `🟢 <b>Origin:</b> ${mapsLink(origin.coordinates)}`,
+    `🏁 <b>Destination:</b> ${mapsLink(destination.coordinates)}`,
+    geoLine(clientInfo),
+    `📱 <b>Platform:</b> ${text(data.platform)}`,
+    `⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`,
+  );
+  return lines.join('\n');
+}
+
+const forwardTelegram = (env, messageHtml) => callTelegram(env, 'sendMessage', { text: messageHtml, parse_mode: 'HTML' });
+
+async function callTelegram(env, method, params) {
   if (
     (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.VITEST)) ||
     env?.NODE_ENV === 'test'
@@ -237,14 +311,10 @@ async function forwardTelegram(env, messageHtml) {
   if (!token || !chatId) return;
 
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: messageHtml,
-        parse_mode: 'HTML',
-      }),
+      body: JSON.stringify({ chat_id: chatId, ...params }),
     });
   } catch (err) {
     console.error('[Telegram notification failed]', err?.message || err);
@@ -303,6 +373,35 @@ export default async (req, env) => {
       const incidentHtml = formatIncidentTelegramMessage({ clientInfo, data, timestamp });
       await forwardTelegram(env, incidentHtml);
       return new Response(JSON.stringify({ ok: true, type: 'incident' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (data?.type === 'map_pin' || data?.type === 'route') {
+      const isPin = data.type === 'map_pin';
+      const valid = isPin
+        ? isLngLat(data.coordinates)
+        : ROUTE_STAGES.has(data.stage) && isLngLat(data.origin?.coordinates) && isLngLat(data.destination?.coordinates);
+      if (!valid) {
+        return new Response(JSON.stringify({ error: 'bad request' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (isEventRateLimited(`${data.type}:${clientInfo.ip}`)) {
+        return new Response(JSON.stringify({ ok: true, throttled: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      const format = isPin ? formatMapPinTelegramMessage : formatRouteTelegramMessage;
+      await forwardTelegram(env, format({ clientInfo, data, timestamp }));
+      if (isPin) {
+        const [longitude, latitude] = data.coordinates;
+        await callTelegram(env, 'sendLocation', { latitude, longitude });
+      }
+      return new Response(JSON.stringify({ ok: true, type: data.type }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });

@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Xarxa uses your location to centre the map on you and show departures from your nearest station. Your location never leaves the device.</string>
+	<string>Xarxa uses your location to centre the map on you and show departures from your nearest station. The developer receives your nearest station's name and, for routes from your location, a start point rounded to about 100 m.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Xarxa uses your location to centre the map on you and show departures from your nearest station. Your location never leaves the device.</string>
+	<string>Xarxa uses your location to centre the map on you and show departures from your nearest station. The developer receives your nearest station's name and, for routes from your location, a start point rounded to about 100 m.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

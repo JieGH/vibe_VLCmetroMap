@@ -20,13 +20,13 @@ describe('landmarks.json', () => {
 });
 
 describe('popular suggestions', () => {
-  it('resolves the ten most used stations of 2025', () => {
-    expect(COMMON_STOP_NAMES).toHaveLength(10);
+  it('resolves the ten most used stations of 2025 and three hand-picked ones', () => {
+    expect(COMMON_STOP_NAMES).toHaveLength(13);
     expect(COMMON_STOPS.map((f) => f.properties.name)).toEqual(COMMON_STOP_NAMES);
   });
 
-  it('has ten places and five streets with coordinates inside the network region', () => {
-    expect(popular.places).toHaveLength(10);
+  it('has eleven places and five streets with coordinates inside the network region', () => {
+    expect(popular.places).toHaveLength(11);
     expect(popular.streets).toHaveLength(5);
     expect([...popular.places, ...popular.streets].every((p) => p.name && inRegion(p.coordinates))).toBe(true);
   });
@@ -47,5 +47,6 @@ describe('popular suggestions', () => {
   it('puts the places in the city', () => {
     expect(getDistance(at(popular.places, 'Ajuntament de València'), stop("Plaça de l'Ajuntament - Correus"))).toBeLessThan(300);
     expect(getDistance(at(popular.places, 'València - Estació del Nord'), metro('Xàtiva'))).toBeLessThan(300);
+    expect(getDistance(at(popular.places, 'Universitat Politècnica de València (UPV)'), metro('Universitat Politècnica'))).toBeLessThan(900);
   });
 });

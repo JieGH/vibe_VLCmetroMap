@@ -44,7 +44,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Locate button: a fix to find the Nearest Station. Never sent anywhere. -->
+    <!-- Locate button: a fix to find the Nearest Station. What is sent: docs/capacitor/privacy-policy.md. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />

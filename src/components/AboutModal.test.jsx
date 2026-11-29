@@ -31,8 +31,8 @@ describe('AboutModal component', () => {
 
     // Privacy disclosures
     expect(html).toContain('Privacy &amp; Device Data');
-    expect(html).toContain('on-device');
-    expect(html).toContain('Zero telemetry');
+    expect(html).toContain('Telegram');
+    expect(html).toContain('No accounts, ads or cookies.');
   });
 
   it('strictly excludes raw developer repository links from client markup', () => {

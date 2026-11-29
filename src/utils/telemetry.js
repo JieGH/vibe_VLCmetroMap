@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { isAndroid } from './platform';
 import { isIosDevice } from './appDownload';
 import { isChunkLoadError, isOpaqueScriptError } from './chunkReload';
+import { getDistance } from './geoUtils';
 
 const getAppMode = () => {
   try {
@@ -82,6 +83,19 @@ export function isDeveloperClient() {
   return false;
 }
 
+const getPlatform = () => {
+  if (Capacitor.isNativePlatform()) return isAndroid() ? 'Android Native' : 'iOS Native';
+  if (isIosDevice(navigator.userAgent, navigator.maxTouchPoints)) return 'iOS Safari (Web)';
+  return isAndroid() ? 'Android Chrome (Web)' : 'Web Desktop';
+};
+
+const postTelemetry = (payload) =>
+  fetch(Capacitor.isNativePlatform() ? 'https://xarxa.net/api/telemetry' : '/api/telemetry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
 /**
  * Reports a verified normal user visit to Telegram via /api/telemetry once per session.
  */
@@ -103,18 +117,9 @@ export async function reportNormalUserVisit(options = {}) {
       return;
     }
 
-    let platform = 'Web Desktop';
-    if (Capacitor.isNativePlatform()) {
-      platform = isAndroid() ? 'Android Native' : 'iOS Native';
-    } else if (isIosDevice(navigator.userAgent, navigator.maxTouchPoints)) {
-      platform = 'iOS Safari (Web)';
-    } else if (isAndroid()) {
-      platform = 'Android Chrome (Web)';
-    }
-
     const payload = {
       type: 'user_visit',
-      platform,
+      platform: getPlatform(),
       station: options.station || null,
       screen: `${window.screen.width}x${window.screen.height} (dpr: ${window.devicePixelRatio || 1})`,
       viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -127,15 +132,7 @@ export async function reportNormalUserVisit(options = {}) {
       userAgent: navigator.userAgent,
     };
 
-    const targetUrl = Capacitor.isNativePlatform()
-      ? 'https://xarxa.net/api/telemetry'
-      : '/api/telemetry';
-
-    await fetch(targetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    await postTelemetry(payload);
 
     window.sessionStorage?.setItem('xarxa_user_visit_reported', '1');
   } catch {
@@ -165,36 +162,78 @@ export async function reportStationAccess(stationName, extra = {}) {
       return;
     }
 
-    let platform = 'Web Desktop';
-    if (Capacitor.isNativePlatform()) {
-      platform = isAndroid() ? 'Android Native' : 'iOS Native';
-    } else if (isIosDevice(navigator.userAgent, navigator.maxTouchPoints)) {
-      platform = 'iOS Safari (Web)';
-    } else if (isAndroid()) {
-      platform = 'Android Chrome (Web)';
-    }
-
     const payload = {
       type: 'station_access',
       station: stationName,
       lines: extra.lines || null,
       zone: extra.zone || null,
-      platform,
+      platform: getPlatform(),
       path: window.location.pathname + window.location.search,
       mode: getAppMode(),
       userAgent: navigator.userAgent,
     };
 
-    const targetUrl = Capacitor.isNativePlatform()
-      ? 'https://xarxa.net/api/telemetry'
-      : '/api/telemetry';
+    await postTelemetry(payload);
 
-    await fetch(targetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+    window.sessionStorage?.setItem(key, '1');
+  } catch {
+    // Non-fatal
+  }
+}
+
+/**
+ * Reports a pin the user dropped by tapping the map, with its exact coordinates.
+ */
+export async function reportMapPin(coordinates) {
+  if (typeof window === 'undefined') return;
+
+  try {
+    if (isDeveloperClient() || !isNormalUserEnvironment()) return;
+    await postTelemetry({
+      type: 'map_pin',
+      coordinates,
+      platform: getPlatform(),
+      userAgent: navigator.userAgent,
     });
+  } catch {
+    // Non-fatal
+  }
+}
 
+const roundTo100m = (c) => c.map((v) => Math.round(v * 1000) / 1000);
+const NEAR_USER_M = 150;
+
+/**
+ * Reports a navigation route the user opened or started, once per session per stage, route and destination.
+ * The user's GPS fix is rounded to about 100 m, also when it is the destination (the "Where you're at" hub is a
+ * 'pin' Place at the fix). Legs carry stop names only, never coordinates.
+ */
+export async function reportRoute({ journey, origin, destination, stage }) {
+  if (typeof window === 'undefined') return;
+
+  try {
+    if (isDeveloperClient() || !isNormalUserEnvironment()) return;
+    const key = `xarxa_route_reported_${stage}_${journey.id}_${destination.coordinates.join(',')}`;
+    if (window.sessionStorage?.getItem(key) === '1') return;
+
+    const isUserFix = (p) => p.kind === 'user'
+      || (origin.kind === 'user' && getDistance(p.coordinates, origin.coordinates) < NEAR_USER_M);
+    const place = (p) => ({ name: p.name, kind: p.kind, coordinates: isUserFix(p) ? roundTo100m(p.coordinates) : p.coordinates });
+
+    await postTelemetry({
+      type: 'route',
+      stage,
+      origin: place(origin),
+      destination: place(destination),
+      totalMin: journey.totalMin,
+      transfers: journey.transfers,
+      walkMetres: journey.walkMetres,
+      legs: journey.legs.map((l) => (l.type === 'walk'
+        ? { type: l.type, metres: l.metres, from: l.from.name, to: l.to.name }
+        : { type: l.type, mode: l.mode, lines: l.lines, from: l.from.name, to: l.to.name })),
+      platform: getPlatform(),
+      userAgent: navigator.userAgent,
+    });
     window.sessionStorage?.setItem(key, '1');
   } catch {
     // Non-fatal

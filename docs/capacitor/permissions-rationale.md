@@ -14,7 +14,7 @@ Not requested: background location, notifications, contacts, storage, camera, mi
 
 ## How location is asked for
 
-1. The app never raises the system prompt cold. On Android, before the first system prompt, `LocationRationale` (an M3-style dialog) explains that location is used only on the device to find the nearest station and is never sent anywhere. **Continue** raises the system prompt; **Not now** does not, and the locate button can be pressed later.
+1. The app never raises the system prompt cold. On Android, before the first system prompt, `LocationRationale` (an M3-style dialog) explains that location is used to find the nearest station, and what the developer receives (that station's name; for routes from your location, a start point rounded to about 100 m). **Continue** raises the system prompt; **Not now** does not, and the locate button can be pressed later.
 2. Launch-time auto-locate (ADR-0008, ADR-0010) runs if location was already granted, and asks once on a first launch. The one first-launch prompt that ADR-0008 allows on native is preceded by the same dialog on Android.
 3. A refusal is final until the viewer changes it. When the system reports "denied", a snackbar with an **Open settings** action is shown; the action calls the `AppSettings.open()` plugin method from `src/services/openSettings.js`.
 
@@ -24,4 +24,4 @@ Not requested: background location, notifications, contacts, storage, camera, mi
 
 ## Play Console text for the permissions declaration
 
-"Location is used only when the user taps the locate button, to find and show the nearest metro station. It is processed on the device and is not collected, stored or shared. The app works fully without it."
+"Location is used to find and show the nearest stations and to plan routes from it. The developer receives the nearest station's name and, for routes from or to the user's location, that point rounded to about 100 m. The app works fully without it."

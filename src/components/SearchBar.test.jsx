@@ -48,11 +48,11 @@ describe('SearchBar component', () => {
     expect(html).toContain('Xàtiva');
   });
 
-  it('suggests the ten top stations, popular places and popular streets, and no buses', () => {
+  it('suggests the popular stations, popular places and popular streets, and no buses', () => {
     const html = renderToStaticMarkup(
       <SearchBar autoFocus onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />
     );
-    expect(html.match(/search-suggest-station"/g)).toHaveLength(10);
+    expect(html.match(/search-suggest-station"/g)).toHaveLength(13);
     expect(html).toContain('Popular stations');
     expect(html).toContain('Popular places');
     expect(html).toContain('Popular streets');

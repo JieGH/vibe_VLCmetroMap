@@ -13,6 +13,7 @@ import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
+import { reportRoute } from '../../utils/telemetry';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
@@ -177,7 +178,13 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     setSeenGo(goSignal);
     if (selected && !showTrip) { setTripId(selected.id); setShowTrip(true); }
   }
-  const open = (id) => { setPinned(origin); setSelectedId(id); setTripId(null); setShowTrip(false); };
+  useEffect(() => {
+    if (tripId && selected) reportRoute({ journey: selected, origin: pinned ?? origin, destination, stage: 'started' });
+  }, [tripId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update
+  const open = (journey) => {
+    setPinned(origin); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
+    reportRoute({ journey, origin, destination, stage: 'opened' });
+  };
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
 
@@ -232,7 +239,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
         {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noJourney')}</div>}
-        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j.id)} />)}
+        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j)} />)}
       </div>
     );
   }

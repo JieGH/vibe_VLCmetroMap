@@ -26,7 +26,7 @@
 ## What you can do
 
 - **Watch trains move** live on the real track
-- **Nearest station in one tap**, with walk time (location never leaves your phone)
+- **Nearest station in one tap**, with walk time
 - **Live countdowns** for any station
 - **City buses too**: live EMT València arrivals at any stop, loaded when you tap it
 - **Metro and bus side by side**: drop a pin or find yourself and see the nearby trains (within 450 m) and buses (within 300 m) in one view, a few soonest departures per stop; bus times fill in nearest stop first with a small wave of dots while they load, and the map opens close enough that one tap drops a pin
@@ -71,7 +71,7 @@ Metrovalencia publishes when a train is due at a station, but not where it is. X
 
 - **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, whose public bus arrival times it shows.
 - **How does it get the bus times?** Only when you ask: tapping a stop, or opening a pin or your own location, fetches that stop's arrivals from EMT València's public service, briefly cached. Xarxa never polls all 1,155 stops in the background.
-- **What about my privacy?** No accounts, no analytics, no tracking. Your location is only used on your device to find the nearby stations and stops, and to follow you while the app is open. See the [privacy policy](docs/capacitor/privacy-policy.md).
+- **What about my privacy?** No accounts, ads or cookies. The app does send usage events to the developer through Telegram: visits and stations opened (with your IP address, approximate location and device details), the exact coordinates of pins you drop on the map, routes you open or start (stops and lines; your own location is rounded to about 100 m) and error reports. See the [privacy policy](docs/capacitor/privacy-policy.md).
 - **Something is wrong or missing?** [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the menu inside the app.
 - **Where is the old address?** The previous site (`tangerine-panda-1aeea5.netlify.app`) now just points visitors to xarxa.net.
 
