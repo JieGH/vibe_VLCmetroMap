@@ -138,6 +138,20 @@ describe('journeyMapLayers', () => {
       expect(by('journey-disc')).toHaveLength(2);
     });
 
+    it('a transfer is one transfer sign zoomed out, and an exit and an entry sign once the stops part', () => {
+      const [a, b] = built.stops;
+      const xfer = { ...built, stops: [{ ...a, coord: [-2, 0] }, { ...b, coord: [0, 0] }, { ...a, coord: [0.1, 0] }, { ...b, coord: [2, 0] }] };
+      const map = mapOf(100); // the two middle stops are 10 px apart
+      const ov = createJourneyMarkers(map, xfer);
+      const signs = () => by('journey-disc').slice(-4).map((m) => [...m.opts.element.innerHTML.matchAll(/data-testid="(entry|exit|transfer)-sign"/g)].map((x) => x[1]).join('+'));
+      ov.place({ view: 'detail' });
+      expect(signs()).toEqual(['entry', 'transfer', 'exit']);
+      map.project.mockImplementation(([x]) => ({ x: x * 1000, y: 400 }));
+      markers.length = 0;
+      ov.place({ view: 'detail' });
+      expect(signs()).toEqual(['entry', 'exit', 'entry', 'exit']);
+    });
+
     it('shows the badges on a long leg and hides them under 70 px on screen', () => {
       const map = mapOf(200);
       const { ov } = mount(built, map);

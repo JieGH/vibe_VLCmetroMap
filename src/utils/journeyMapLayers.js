@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Marker, LngLatBounds } from 'maplibre-gl';
 import { Badges } from '../components/journey/journeyParts';
-import { EntrySign, ExitSign } from '../components/journey/EntryExitSigns';
+import { EntrySign, ExitSign, TransferSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
 import { placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
@@ -108,8 +108,11 @@ export const createJourneyMarkers = (map, built) => {
     const stops = built.stops.map((s) => ({ ...s, ...map.project(s.coord) }));
     const groups = groupStops(stops);
     discs.forEach((m) => m.remove());
-    discs = groups.map((g) => put('journey-disc', g.signs.map((sg) => html(createElement(sg === 'exit' ? ExitSign : EntrySign, { size: 18 }))).join(''), built.stops[g.at].coord));
-    const discRects = groups.map((g, k) => { const { w, h } = sizeOf(discs[k].getElement(), g.signs.length * 19 + 5, DISC_H_PX); return rectAt(g.x, g.y, w, h); });
+    // Exit then entry in one disc is a Transfer; zoomed in, the two stops part and each shows its own sign.
+    const isTransfer = (g) => g.signs.join() === 'exit,entry';
+    const signsOf = (g) => (isTransfer(g) ? [TransferSign] : g.signs.map((sg) => (sg === 'exit' ? ExitSign : EntrySign)));
+    discs = groups.map((g) => put('journey-disc', signsOf(g).map((Sign) => html(createElement(Sign, { size: 18 }))).join(''), built.stops[g.at].coord));
+    const discRects = groups.map((g, k) => { const { w, h } = sizeOf(discs[k].getElement(), signsOf(g).length * 19 + 5, DISC_H_PX); return rectAt(g.x, g.y, w, h); });
 
     const fixed = fixedObstacles(map, sheetSize);
     const entries = []; // { marker, item }
