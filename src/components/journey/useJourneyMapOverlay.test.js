@@ -622,7 +622,7 @@ describe('the camera and the bus marker', () => {
   });
 
   it('switch off: the frames and the number of fits are today\'s', async () => {
-    localStorage.clear(); resetBusMarkerSwitch();
+    localStorage.setItem('xarxa_bus_marker', '0'); resetBusMarkerSwitch();
     const { rerender } = mount(overlay('walk'));
     await flush(60000);
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1);

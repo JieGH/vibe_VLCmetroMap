@@ -4,7 +4,7 @@ Date: 2026-11-30
 
 ## Status
 
-Accepted, behind a local switch (off by default). Amends [ADR-0011](0011-on-demand-realtime-bus-fetching-and-prototype-preservation.md) for the Journey Overlay only: ADR-0011 calls a timetable walk unnecessary for buses, and says live fleet GPS may be queried (layer 384). Builds on [ADR-0014](0014-plan-journeys-on-the-device.md). Spec: `docs/design/live-bus-on-journey.md` (#192).
+Accepted, with a local switch (on by default since 2026-11-30, by decision of the owner). Amends [ADR-0011](0011-on-demand-realtime-bus-fetching-and-prototype-preservation.md) for the Journey Overlay only: ADR-0011 calls a timetable walk unnecessary for buses, and says live fleet GPS may be queried (layer 384). Builds on [ADR-0014](0014-plan-journeys-on-the-device.md). Spec: `docs/design/live-bus-on-journey.md` (#192).
 
 ## Decision
 
@@ -33,7 +33,7 @@ The dot never moves backwards for one departure and never passes the boarding st
 
 **Requests.** One GPS request per line every 30 s at most (2 a minute, failures counted), only while a bus is wanted and the page is visible; none otherwise. Straight from the device to the city server. The EMT arrivals the marker uses are the ones the Journey already asks for (ADR-0011's budget is unchanged). GPS has its own refusal tracker and never feeds the arrival status or the "trouble" notices.
 
-**Switch.** `localStorage` `xarxa_bus_marker` = `1`, set by opening the app with `?busMarker=1` and cleared with `?busMarker=0`. Off: no route load, no GPS request, no layer, no DOM.
+**Switch.** On by default. Opening the app with `?busMarker=0` stores `xarxa_bus_marker` = `0` in `localStorage` and turns it off on that device; `?busMarker=1` turns it on again. Off: no route load, no GPS request, no layer, no DOM.
 
 ## Not measured
 

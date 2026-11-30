@@ -131,6 +131,7 @@ Proposed defaults, change any:
 - **Decided by the owner (2026-11-30):** buses only, Metro later. Shown while waiting, hidden once on the bus.
 - **Decided by the owner (2026-11-30, prototype):** disc and approach line combined, deep wine approach, countdown-limited pace, disc beside the stop sign. The 20 s fade is part of the approved prototype; check it again in the field test.
 - **Decided by the owner (2026-11-30, after the build):** the camera includes the bus on Walk and Board; the stretch keeps its full length; a timetable-only bus disappears 20 s past due.
+- **Decided by the owner (2026-11-30):** the marker is on by default, before the full-weekday recording. `?busMarker=0` turns it off on a device.
 - The GPS is trusted to 90 s (the first text said 60 s).
 - **A GPS bus already moving beats "has not left its first stop"**, if it is the only fitting bus of that departure. The prototype hid a line 16 bus that GPS placed 812 m along. Not prototyped: prove it on the recording first.
 - No estimated dot beyond 15 min.

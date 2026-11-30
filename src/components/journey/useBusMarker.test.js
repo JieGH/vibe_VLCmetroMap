@@ -136,7 +136,7 @@ describe('Preview', () => {
 
 describe('the local switch', () => {
   it('off: no route load, no GPS, no DOM, no layers, no timers', async () => {
-    localStorage.clear();
+    localStorage.setItem('xarxa_bus_marker', '0');
     resetBusMarkerSwitch();
     const { map, d } = setup(preview());
     await flush(120000);

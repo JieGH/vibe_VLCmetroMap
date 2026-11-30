@@ -132,7 +132,7 @@ const createRunner = ({ map, input, deps, camera }) => {
 
 /**
  * The bus marker of the Journey Overlay (#192): draws the one bus the user will board next, from the live rows of the Journey,
- * the city's GPS and the timetable. Off unless the local switch is on (busMarkerSwitch). Nothing runs while no bus is wanted.
+ * the city's GPS and the timetable. On unless the local switch is off (busMarkerSwitch). Nothing runs while no bus is wanted.
  * One run per followed bus (target id): a hand-over to the next departure starts afresh, its GPS answer comes from busGps' cache.
  * @param {{current: object|null}} mapRef
  * @param {{journey, view, step, position, sheetSize, bus: {planned, nowMs, toWall, choiceKey}}|null} overlay
