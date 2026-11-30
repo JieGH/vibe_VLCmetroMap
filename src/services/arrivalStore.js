@@ -89,7 +89,7 @@ const MIN_REFRESH_COOLDOWN_MS = 30000; // 30 seconds cooldown between manual ref
 // the local server's global upstream cap and shared cache, so it can go wider;
 // native calls FGV directly with no shared bound, so it stays courteous at 4.
 const MAX_CONCURRENT_REQUESTS = Capacitor.isNativePlatform() ? 4 : 8;
-const DWELL_GRACE_PERIOD_MS = 20000; // 20 seconds dwell before train rolls off
+export const DWELL_GRACE_PERIOD_MS = 20000; // 20 seconds dwell before train rolls off
 
 // Live predictions for one Station, from the endpoint FGV's own app uses.
 // Undocumented: it can move without notice. See ADR-0005.
@@ -476,7 +476,7 @@ class ArrivalStore {
     }
 
     // 5. Rate-limit backoff check
-    if (this.rateLimitedUntil > now && !forceRefresh) {
+    if (this.rateLimitedUntil > now) {
       if (entry) {
         const projected = this.projectArrivals(entry, now);
         return Object.assign(projected, {
@@ -488,8 +488,8 @@ class ArrivalStore {
     }
 
     // 6. Refused-network backoff: while FGV refuses this network, one probe per
-    // backoff step (30 s up to 5 min). A manual refresh always gets through.
-    if (!this.refusal.tryAcquire({ force: forceRefresh })) {
+    // backoff step (30 s up to 5 min). forceRefresh skips the cache only, never this backoff.
+    if (!this.refusal.tryAcquire()) {
       const message = ARRIVAL_ERRORS.networkRefused;
       if (entry) {
         const projected = this.projectArrivals(entry, now);

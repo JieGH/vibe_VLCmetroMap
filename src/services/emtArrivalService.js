@@ -2,6 +2,7 @@
 // ADR-0011 & Issue #87: On-demand stop arrival predictions with 20s TTL caching & deduplication.
 
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
+import { DWELL_GRACE_PERIOD_MS } from './arrivalStore';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 
 export const EMT_CACHE_TTL_MS = 20000;
@@ -62,11 +63,28 @@ function noteFailure(verdict, code) {
 }
 
 /**
- * Helper to retrieve fallback arrivals from cache or an empty array.
+ * Counts the time passed since the fetch: recomputes dueSeconds, minutes and isDue from each row's absolute
+ * targetTimestamp and drops rows already past due by the dwell grace trains get (same rule as arrivalStore.projectArrivals).
+ * Idempotent, so a cache hit, a fallback or a UI tick can all use it. Rows without a targetTimestamp pass through.
+ */
+export function projectEmtArrivals(arrivals, nowMs = Date.now()) {
+  if (!Array.isArray(arrivals)) return arrivals;
+  return arrivals
+    .filter((a) => a.targetTimestamp === undefined || nowMs - a.targetTimestamp <= DWELL_GRACE_PERIOD_MS)
+    .map((a) => {
+      if (a.targetTimestamp === undefined) return a;
+      const dueSeconds = Math.max(0, Math.round((a.targetTimestamp - nowMs) / 1000));
+      return { ...a, dueSeconds, minutes: Math.round(dueSeconds / 60), isDue: dueSeconds <= 60 };
+    })
+    .sort((a, b) => (a.dueSeconds ?? 0) - (b.dueSeconds ?? 0));
+}
+
+/**
+ * Helper to retrieve fallback arrivals from cache or an empty array, counted to the present.
  */
 function getFallbackArrivals(code) {
   if (emtCache.has(code)) {
-    return emtCache.get(code).arrivals;
+    return projectEmtArrivals(emtCache.get(code).arrivals);
   }
   return [];
 }
@@ -154,12 +172,16 @@ export function parseEmtArrivalXml(xmlString, now = new Date()) {
 
     const wheelchair = adaptado === '1' || /^(true|si)$/i.test(adaptado);
     const timing = calculateDueSeconds(minutos, horaLlegada, now);
+    // No readable time: not an arrival, dropping it beats showing "arriving".
+    if (timing.dueSeconds === null) continue;
 
     arrivals.push({
       line,
       destination,
-      dueSeconds: timing.dueSeconds !== null ? timing.dueSeconds : 0,
-      minutes: timing.minutes !== null ? timing.minutes : 0,
+      dueSeconds: timing.dueSeconds,
+      // Absolute, so every later read can count the time passed since this response.
+      targetTimestamp: now.getTime() + timing.dueSeconds * 1000,
+      minutes: timing.minutes,
       isDue: timing.isDue,
       isLive: true,
       wheelchair,
@@ -189,7 +211,7 @@ export function getEmtCachedArrivals(stopCode) {
   if (!code || !emtCache.has(code)) return null;
   const entry = emtCache.get(code);
   if (Date.now() - entry.timestamp < EMT_CACHE_TTL_MS) {
-    return entry.arrivals;
+    return projectEmtArrivals(entry.arrivals);
   }
   return null;
 }
@@ -206,7 +228,7 @@ export function isEmtInFlight(stopCode) {
  *
  * @param {string|number} stopCode - EMT stop number (e.g. 2261, "P-2261")
  * @param {Object} [options]
- * @param {boolean} [options.forceRefresh=false] - Bypass cache read
+ * @param {boolean} [options.forceRefresh=false] - Skip the cache read only; the refusal backoff still applies
  * @param {number} [options.timeoutMs=EMT_TIMEOUT_MS] - Network timeout
  * @param {Function} [options.fetchFn] - Custom fetch implementation
  * @param {Date} [options.now] - Base reference date for clock parsing
@@ -220,14 +242,13 @@ export async function fetchStopArrivals(stopCode, options = {}) {
     forceRefresh = false,
     timeoutMs = EMT_TIMEOUT_MS,
     fetchFn = (typeof globalThis !== 'undefined' && globalThis.fetch) ? globalThis.fetch : fetch,
-    now = new Date(),
   } = options;
 
   // 1. Check in-memory cache
   if (!forceRefresh && emtCache.has(code)) {
     const entry = emtCache.get(code);
     if (Date.now() - entry.timestamp < EMT_CACHE_TTL_MS) {
-      return entry.arrivals;
+      return projectEmtArrivals(entry.arrivals);
     }
   }
 
@@ -237,7 +258,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
   }
 
   // 3. While EMT refuses this network, probe on the backoff, not on every tap
-  if (!emtRefusal.tryAcquire({ force: forceRefresh })) {
+  if (!emtRefusal.tryAcquire()) {
     return getFallbackArrivals(code);
   }
 
@@ -282,7 +303,8 @@ export async function fetchStopArrivals(stopCode, options = {}) {
       emtRefusal.recordSuccess();
       lastFailure.delete(code);
       recordApiSuccess('bus');
-      const arrivals = parseEmtArrivalXml(xmlText, now);
+      // The response time is the base of every countdown, unless a caller injects one.
+      const arrivals = parseEmtArrivalXml(xmlText, options.now ?? new Date());
       emtCache.set(code, {
         arrivals,
         timestamp: Date.now(),

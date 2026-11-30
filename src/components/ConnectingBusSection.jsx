@@ -12,6 +12,7 @@ import {
   getEmtCachedArrivals,
   isEmtInFlight,
   normalizeStopCode,
+  projectEmtArrivals,
 } from '../services/emtArrivalService';
 import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
@@ -51,6 +52,13 @@ export const ConnectingBusSection = ({
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
   const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(stopCodes));
+
+  // Counts bus times down between fetches, with no extra request; the interval stops on unmount.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Re-seed cached arrivals when feeder stops change
   if (activeCodesKey !== stopCodesKey) {
@@ -198,14 +206,15 @@ export const ConnectingBusSection = ({
               color: 'var(--text-secondary)',
             }}
           >
-            {feeders.length} {feeders.length === 1 ? 'stop' : 'stops'}
+            {feeders.length === 1 ? t('bus.oneStop') : t('journey.stops', { n: feeders.length })}
           </span>
         )}
       </div>
 
       {feeders.map((stop, sIdx) => {
         const cleanCode = normalizeStopCode(stop.stopCode || stop.code || stop.id);
-        const liveArrivals = cleanCode ? liveArrivalsMap[cleanCode] : null;
+        const stored = cleanCode ? liveArrivalsMap[cleanCode] : null;
+        const liveArrivals = stored ? projectEmtArrivals(stored, now) : stored;
 
         // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
         // answered with nothing reads as "no data", not as loading.

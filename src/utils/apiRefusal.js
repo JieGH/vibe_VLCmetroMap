@@ -105,10 +105,10 @@ export function createRefusalTracker({ now = () => Date.now() } = {}) {
       return !refused || now() >= nextAttemptAt;
     },
 
-    /** Asks leave to send a request: while refused, one probe per backoff step; a forced one always goes. */
-    tryAcquire({ force = false } = {}) {
+    /** Asks leave to send a request: while refused, one probe per backoff step. */
+    tryAcquire() {
       if (!refused) return true;
-      if (!force && now() < nextAttemptAt) return false;
+      if (now() < nextAttemptAt) return false;
       probing = true;
       nextAttemptAt = now() + delayMs();
       return true;

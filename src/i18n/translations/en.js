@@ -422,6 +422,7 @@ export default {
     close: 'Got it',
   },
   bus: {
+    oneStop: '1 stop',
     heading: 'Bus',
     noStops: 'No EMT bus stops found within walking distance.',
     openStop: 'Open this street bus stop',

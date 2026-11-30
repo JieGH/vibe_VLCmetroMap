@@ -26,9 +26,8 @@ export const fetchLegArrivals = async (leg, toMin) => {
     const trains = await arrivalStore.getStationArrivals({ name: leg.from.name });
     rows = trains.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   } else {
-    const at = Date.now();
     const buses = await fetchStopArrivals(leg.from.id);
-    rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: at + a.dueSeconds * 1000 }));
+    rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   }
   return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign }));
 };

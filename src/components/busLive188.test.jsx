@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+// #188 L3 L4 M6: bus times count down between fetches, badges follow the fetch, stop count is translated.
+import React from 'react';
+import { render, cleanup, act } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import BusStopBoard from './BusStopBoard';
+import ConnectingBusSection from './ConnectingBusSection';
+import { clearEmtCache, fetchStopArrivals } from '../services/emtArrivalService';
+
+const xml = (m) => `<estimacion><bus><linea>6</linea><destino>Torrefiel</destino><minutos>${m} min.</minutos></bus></estimacion>`;
+const okFetch = (m) => vi.fn(async () => ({ ok: true, status: 200, text: async () => xml(m) }));
+const downFetch = () => vi.fn(async () => { throw new Error('offline'); });
+const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+beforeEach(() => { clearEmtCache(); vi.useFakeTimers({ now: new Date(2026, 5, 15, 12, 0, 0) }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); clearEmtCache(); });
+
+describe('ConnectingBusSection (#188 L3, M6)', () => {
+  const feeders = [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'] }];
+
+  it('counts the cached bus time down and expires it with no extra request', async () => {
+    const fetchFn = okFetch(5);
+    await fetchStopArrivals('2261', { fetchFn });
+    const { container } = render(<ConnectingBusSection feeders={feeders} active={false} />);
+    expect(container.textContent).toContain('5');
+    await act(async () => { await vi.advanceTimersByTimeAsync(130_000); });
+    expect(container.textContent).toContain('3');
+    expect(container.textContent).not.toMatch(/Torrefiel[^]*5\s*min/);
+    await act(async () => { await vi.advanceTimersByTimeAsync(400_000); });
+    expect(container.textContent).not.toContain('Torrefiel');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops ticking on unmount', async () => {
+    const { unmount } = render(<ConnectingBusSection feeders={feeders} active={false} />);
+    const before = vi.getTimerCount();
+    unmount();
+    expect(vi.getTimerCount()).toBeLessThan(before);
+  });
+
+  it('translates the stop count', () => {
+    const { container } = render(<ConnectingBusSection feeders={feeders} active={false} />);
+    expect(container.textContent).toContain('1 stop');
+    cleanup();
+    const two = [...feeders, { stopCode: '2262', stopName: 'B', walkMin: 3, lines: ['6'] }];
+    expect(render(<ConnectingBusSection feeders={two} active={false} />).container.textContent).toContain('2 stops');
+  });
+});
+
+describe('BusStopBoard (#188 L3, L4)', () => {
+  const stop = { stopCode: '2261', stopName: 'Xàtiva', lines: ['6'], coordinates: [-0.37, 39.47] };
+  const board = () => <BusStopBoard stop={stop} theme="dark" onClose={() => {}} />;
+
+  it('shows Live and confirmed only after a successful fetch', async () => {
+    vi.stubGlobal('fetch', okFetch(5));
+    const { container } = render(board());
+    await flush();
+    expect(container.querySelector('.station-status-badge')).not.toBeNull();
+    expect(container.querySelector('.station-confirmed-badge')).not.toBeNull();
+  });
+
+  it('hides both badges when the fetch for this stop failed, and expires rows that no poll renews', async () => {
+    vi.stubGlobal('fetch', okFetch(1));
+    const { container } = render(board());
+    await flush();
+    expect(container.textContent).toContain('Torrefiel');
+    vi.stubGlobal('fetch', downFetch());
+    await act(async () => { await vi.advanceTimersByTimeAsync(90_000); });
+    expect(container.querySelector('.station-status-badge')).toBeNull();
+    expect(container.querySelector('.station-confirmed-badge')).toBeNull();
+    expect(container.querySelector('.station-arrivals-table')).toBeNull();
+  });
+});

@@ -22,6 +22,7 @@ import {
   getEmtCachedArrivals,
   getEmtLastFailure,
   normalizeStopCode,
+  projectEmtArrivals,
   EMT_CACHE_TTL_MS,
 } from '../services/emtArrivalService';
 
@@ -194,7 +195,8 @@ export const BusStopBoard = ({
     : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
       ? stop.lines
       : null;
-  const arrivals = (liveArrivals !== null) ? liveArrivals : (handedIn || []);
+  // Counted to the clock tick, so rows expire even when every poll fails.
+  const arrivals = (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
   const isLoading = liveArrivals === null && handedIn === null && !hasAttemptedFetch;
 
   const view = viewState.id === cleanCode ? viewState.view : 'now';
@@ -208,6 +210,7 @@ export const BusStopBoard = ({
   const viewPill = <ViewPill view={view} onChange={changeView} t={t} />;
   // Nothing while the first fetch for this stop is still loading.
   const settled = liveResult.id === cleanCode;
+  const heard = settled && !liveResult.failed; // Live and confirmed only for a fetch of THIS stop that succeeded
   const liveFailure = settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
   const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
 
@@ -352,6 +355,8 @@ export const BusStopBoard = ({
                 </span>
               ))}
 
+              {heard && (
+              <>
               {/* Live status badge */}
               <span
                 className="station-status-badge"
@@ -382,6 +387,8 @@ export const BusStopBoard = ({
               >
                 <CheckCircle2 size={12} />
               </span>
+              </>
+              )}
             </div>
           </div>
         </div>

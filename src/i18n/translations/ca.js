@@ -418,6 +418,7 @@ export default {
     close: 'D’acord',
   },
   bus: {
+    oneStop: '1 parada',
     heading: 'Autobús',
     noStops: 'No hi ha parades d\'autobús de l\'EMT a poca distància a peu.',
     openStop: 'Obri esta parada d\'autobús',

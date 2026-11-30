@@ -181,11 +181,10 @@ describe('createRefusalTracker', () => {
       expect(sent).toBeLessThanOrEqual(5);
     });
 
-    it('a forced refresh goes through at once and the success clears the backoff', () => {
+    it('a success clears the backoff', () => {
       const s = setup();
       refuse(s);
       expect(s.tracker.tryAcquire()).toBe(false);
-      expect(s.tracker.tryAcquire({ force: true })).toBe(true);
       s.tracker.recordSuccess();
       expect(s.tracker.tryAcquire()).toBe(true);
       expect(s.tracker.tryAcquire()).toBe(true);

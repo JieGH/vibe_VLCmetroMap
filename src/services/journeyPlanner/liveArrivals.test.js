@@ -46,14 +46,13 @@ describe('fetchLegArrivals', () => {
     expect(out.map((d) => [d.line, d.atMin])).toEqual([['5', 6], ['5', 7], ['3', 8], ['7', 9]]);
   });
 
-  it('Bus: one SAE call for the stop; due seconds become a clock minute', async () => {
+  it('Bus: one SAE call for the stop; the absolute target becomes a clock minute (a stale row is not re-anchored to now)', async () => {
     const leg = { mode: 'bus', lines: ['32'], headsign: 'Plaça de l\'Ajuntament', from: { id: '1503', name: 'x' }, departures: [dep('32', 'Plaça de l\'Ajuntament')] };
-    fetchStopArrivals.mockResolvedValue([{ line: '32', destination: "Plaça de l'Ajuntament", dueSeconds: 300 }, { line: '81', destination: 'x', dueSeconds: 60 }]);
-    const before = Date.now();
+    fetchStopArrivals.mockResolvedValue([{ line: '32', destination: "Plaça de l'Ajuntament", dueSeconds: 300, targetTimestamp: 5 * 60000 }, { line: '81', destination: 'x', dueSeconds: 60, targetTimestamp: 60000 }]);
     const out = await fetchLegArrivals(leg, toMin);
     expect(fetchStopArrivals).toHaveBeenCalledWith('1503');
     expect(out.map((d) => [d.line, d.headsign])).toEqual([['32', "Plaça de l'Ajuntament"], ['81', 'x']]);
-    expect(out[0].atMin * 60000).toBeGreaterThanOrEqual(before + 300000);
+    expect(out.map((d) => d.atMin)).toEqual([5, 1]);
   });
 
   it('makes no request for a Metro stop that has no live id', async () => {

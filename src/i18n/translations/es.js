@@ -418,6 +418,7 @@ export default {
     close: 'Entendido',
   },
   bus: {
+    oneStop: '1 parada',
     heading: 'Autobús',
     noStops: 'No hay paradas de autobús de la EMT a poca distancia a pie.',
     openStop: 'Abrir esta parada de autobús',

@@ -44,10 +44,13 @@ describe('countdown parsing variations (#90)', () => {
     expect(res[0].dueSeconds).toBe(180);
   });
 
-  it('flags a bus with unparseable timing as due 0 rather than throwing', () => {
-    const res = parseEmtArrivalXml(wrap(busXml('9', '???')), at(12, 0));
-    expect(res).toHaveLength(1);
-    expect(res[0]).toMatchObject({ dueSeconds: 0, minutes: 0, isDue: false });
+  it('drops a bus with no readable time instead of showing it as arriving (#188 L5)', () => {
+    expect(parseEmtArrivalXml(wrap(busXml('9', '???')), at(12, 0))).toEqual([]);
+  });
+
+  it('keeps every valid form, including a real 0 min', () => {
+    const res = parseEmtArrivalXml(wrap(busXml('1', 'Pròxim'), busXml('2', '0 min.'), busXml('3', '5'), busXml('4', '', '12:09'), busXml('5', '???')), at(12, 0));
+    expect(res.map((a) => [a.line, a.dueSeconds]).sort()).toEqual([['1', 30], ['2', 0], ['3', 300], ['4', 540]]);
   });
 
   it('accepts "Próximo" and "Proxima" spellings', () => {

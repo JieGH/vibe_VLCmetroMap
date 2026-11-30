@@ -87,6 +87,7 @@ describe('train API refusal (#123)', () => {
     await arrivalStore.getStationArrivals(A);
     await arrivalStore.getStationArrivals(B);
     vi.stubGlobal('fetch', good());
+    await vi.advanceTimersByTimeAsync(BACKOFF_FIRST_MS);
     await arrivalStore.getStationArrivals(C, { forceRefresh: true });
     expect(arrivalStore.isApiRefused()).toBe(false);
   });
@@ -111,13 +112,14 @@ describe('train API refusal (#123)', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  it('lets a manual refresh through at once', async () => {
+  it('forceRefresh skips the cache but not the refusal backoff', async () => {
     const fetch = blocked();
     vi.stubGlobal('fetch', fetch);
     await arrivalStore.getStationArrivals(A);
     await arrivalStore.getStationArrivals(B);
-    await arrivalStore.getStationArrivals(C, { forceRefresh: true });
-    expect(fetch).toHaveBeenCalledTimes(3);
+    const r = await arrivalStore.getStationArrivals(C, { forceRefresh: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(r.fetchError).toMatch(/refused/i);
   });
 
   it('skips the background sweep while backing off', async () => {

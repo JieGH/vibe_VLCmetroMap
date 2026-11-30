@@ -12,8 +12,10 @@ import {
   EMT_TIMEOUT_MS,
   EMT_SAE_BASE_URL,
   emtRefusal,
+  projectEmtArrivals,
 } from './emtArrivalService';
 import { getApiDiagnostics } from '../utils/diagnostics';
+import { BACKOFF_FIRST_MS } from '../utils/apiRefusal';
 
 describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
   beforeEach(() => {
@@ -162,6 +164,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       expect(arrivals).toHaveLength(3);
 
       expect(arrivals[0]).toEqual({
+        targetTimestamp: expect.any(Number),
         line: '6',
         destination: 'Torrefiel',
         dueSeconds: 30,
@@ -172,6 +175,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       });
 
       expect(arrivals[1]).toEqual({
+        targetTimestamp: expect.any(Number),
         line: '8',
         destination: 'Pta.de la Mar',
         dueSeconds: 300,
@@ -182,6 +186,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       });
 
       expect(arrivals[2]).toEqual({
+        targetTimestamp: expect.any(Number),
         line: '19',
         destination: 'Est.del Nord',
         dueSeconds: 480,
@@ -449,8 +454,19 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       await fetchStopArrivals('3', { fetchFn });
       expect(fetchFn).toHaveBeenCalledTimes(2);
 
+      // forceRefresh skips the cache only: the backoff still holds until its first probe is due
       const ok = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => xmlOk });
       await fetchStopArrivals('3', { fetchFn: ok, forceRefresh: true });
+      expect(ok).not.toHaveBeenCalled();
+      expect(emtRefusal.isRefused()).toBe(true);
+
+      vi.useFakeTimers({ now: Date.now() + BACKOFF_FIRST_MS + 1000 });
+      try {
+        await fetchStopArrivals('3', { fetchFn: ok, forceRefresh: true });
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(ok).toHaveBeenCalledTimes(1);
       expect(emtRefusal.isRefused()).toBe(false);
     });
 
@@ -472,5 +488,50 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       await fetchStopArrivals('2261', { fetchFn: ok, forceRefresh: true });
       expect(getEmtLastFailure('2261')).toBeNull();
     });
+  });
+});
+
+describe('rows count the time passed (#188 L1)', () => {
+  const xml = (...mins) => `<estimacion>${mins.map(([l, m]) => `<bus><linea>${l}</linea><destino>D</destino><minutos>${m}</minutos></bus>`).join('')}</estimacion>`;
+  const reply = (body) => vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => body });
+  const down = () => vi.fn().mockRejectedValue(new Error('offline'));
+
+  beforeEach(() => { clearEmtCache(); vi.useFakeTimers({ now: new Date(2026, 5, 15, 12, 0, 0) }); });
+  afterEach(() => { vi.useRealTimers(); clearEmtCache(); });
+
+  it('a fallback after EMT fails drops a row whose bus is long gone', async () => {
+    await fetchStopArrivals('1', { fetchFn: reply(xml(['6', '3 min.'])) });
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 40, 0));
+    const rows = await fetchStopArrivals('1', { fetchFn: down(), forceRefresh: true });
+    expect(rows).toEqual([]);
+  });
+
+  it('a fallback counts down the rows that are still due', async () => {
+    await fetchStopArrivals('1', { fetchFn: reply(xml(['6', '5 min.'], ['9', '1 min.'])) });
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 1, 30));
+    const rows = await fetchStopArrivals('1', { fetchFn: down(), forceRefresh: true });
+    expect(rows.map((r) => [r.line, r.dueSeconds, r.minutes])).toEqual([['6', 210, 4]]);
+  });
+
+  it('a cache hit and getEmtCachedArrivals count the time passed too', async () => {
+    await fetchStopArrivals('1', { fetchFn: reply(xml(['6', '5 min.'])) });
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 10));
+    expect((await fetchStopArrivals('1', { fetchFn: down() }))[0].dueSeconds).toBe(290);
+    expect(getEmtCachedArrivals('1')[0]).toMatchObject({ dueSeconds: 290, minutes: 5 });
+  });
+
+  it('keeps the 20 s TTL on fetch time, and rows carry an absolute targetTimestamp', async () => {
+    const fetchFn = reply(xml(['6', '5 min.']));
+    const [row] = await fetchStopArrivals('1', { fetchFn });
+    expect(row.targetTimestamp).toBe(Date.now() + 300_000);
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 21));
+    await fetchStopArrivals('1', { fetchFn });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('projects with the same dwell rule as trains: due for 20 s, then gone', () => {
+    const now = Date.now();
+    const rows = [{ line: '6', targetTimestamp: now - 19_000, dueSeconds: 30 }, { line: '7', targetTimestamp: now - 21_000, dueSeconds: 30 }];
+    expect(projectEmtArrivals(rows, now).map((r) => [r.line, r.dueSeconds, r.isDue])).toEqual([['6', 0, true]]);
   });
 });
