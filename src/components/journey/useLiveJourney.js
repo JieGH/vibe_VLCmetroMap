@@ -125,5 +125,6 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
   const chooseDeparture = (journeyId, d) => setChoice({ journeyId, departMin: d.atMin, line: d.line, headsign: d.headsign });
 
-  return { journeys, progress, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
+  const choiceKey = choice ? `${choice.journeyId}|${choice.departMin}|${choice.line}|${choice.headsign}` : null; // the bus marker's: another choice, another bus
+  return { journeys, progress, chooseDeparture, choiceKey, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
 }

@@ -70,7 +70,7 @@ export const trackFor = (scn, journey, stopCoords) => {
 /**
  * Scripted live Arrivals for the first boarding stop of `journey`: its departures, each `late` minutes late.
  * `late` follows the scenario's slips by minutes since the plan time. Matches the signature of fetchLegArrivals' DEV hook.
- * @returns {(leg: object, toMin: (ms: number) => number) => {atMin: number, line: string, headsign: string}[]}
+ * @returns {(leg: object, toMin: (ms: number) => number) => {atMin: number, line: string, headsign: string, seenMs: number}[]}
  */
 export const liveFor = (scn, journey, planMin) => {
   const ride = firstRide(journey);
@@ -78,6 +78,6 @@ export const liveFor = (scn, journey, planMin) => {
     if (!scn.slips || leg.mode !== ride.mode || leg.from.id !== ride.from.id) return [];
     const since = toMin(Date.now()) - planMin;
     const late = scn.slips.filter(([after]) => since >= after).at(-1)?.[1] ?? 0;
-    return ride.departures.map((d) => ({ atMin: d.atMin + late, line: d.line, headsign: d.headsign }));
+    return ride.departures.map((d) => ({ atMin: d.atMin + late, line: d.line, headsign: d.headsign, seenMs: Date.now() })); // seenMs: the bus marker reads the age of a live row
   };
 };

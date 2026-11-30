@@ -35,6 +35,7 @@ export function useRouteReveal({ mapRef, journey, view, placesKey, routes, shape
     revealedKey: null, // the key whose reveal ran or was cut short by On trip: back to detail does not replay
     fitOwned: false, // the flow made the first detail fit
     busy: false, // the reveal is still running
+    whenIdle: null, // called when it ends: the bus marker draws then (useBusMarker)
     heldRoute: false, // a route resolved while it ran
     flowJourney: null, // the journey object the flow was opened or last updated with
   });
@@ -68,7 +69,7 @@ export function useRouteReveal({ mapRef, journey, view, placesKey, routes, shape
       return rv.current.flow;
     } catch { return null; }
   };
-  const stopFlow = () => { rv.current.flow?.close(); rv.current.cam.stop?.(); rv.current.waits.forEach((stop) => stop()); rv.current.busy = false; };
+  const stopFlow = () => { rv.current.flow?.close(); rv.current.cam.stop?.(); rv.current.waits.forEach((stop) => stop()); rv.current.busy = false; rv.current.whenIdle?.(); };
 
   // A late route refits only if it runs off screen.
   const refit = () => {
@@ -97,6 +98,7 @@ export function useRouteReveal({ mapRef, journey, view, placesKey, routes, shape
       rv.current.busy = false;
       if (!rv.current.drawn && builtRef.current) { rv.current.mode = 'direct'; drawLayers(rv.current, map, builtRef.current); } // the flow never drew: today's drawing
       if (rv.current.heldRoute && !follow.isPaused()) refit(); // not after a drag: it would jump back
+      rv.current.whenIdle?.(); // the bus marker draws now
     });
     return () => { live = false; stopFlow(); };
   }, [mapRef, active, view, journey?.id, placesKey]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey

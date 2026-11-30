@@ -12,6 +12,7 @@ import { createLiveFixChannel } from '../../services/liveTracking';
 import { planJourney } from '../../services/journeyPlanner';
 import { firstRide } from '../../services/journeyPlanner/journeyShape';
 import { legStopXY, buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
+import { busMarkerTarget } from '../../services/journeyPlanner/busMarkerTarget';
 import { placeByName } from '../../dev/gpsSim/scenarios';
 import { moveBy } from '../../dev/gpsSim/track';
 import popular from '../../data/popular_places.json';
@@ -33,7 +34,7 @@ const lerp = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 
 /** The 71 as SAE shows it: the bus that leaves at `leaves`, then the one at 10:21 and 10:31. Under 1 min it reads "Pròxim", 30 s. */
 const sae = (leaves) => (now) => [leaves, 621, 631].filter((m) => m > now)
-  .map((m) => ({ atMin: m - now < 1 ? now + 0.5 : now + Math.floor(m - now), line: '71', headsign: 'Universitats' }));
+  .map((m) => ({ atMin: m - now < 1 ? now + 0.5 : now + Math.floor(m - now), line: '71', headsign: 'Universitats', seenMs: Date.now() }));
 
 // What the map draws for the first walk, through the real route hook and memoised as useJourneyMapOverlay does.
 function Trip({ channel, seen, destination }) {
@@ -56,8 +57,8 @@ function Trip({ channel, seen, destination }) {
  * Plans at 10:02, presses GO and plays `posAt(min, ride)` with a fix every 5 s, up to and including each minute asked for.
  * posAt null: no fix (the phone still ticks); `{ p, accuracy }`: a fix of that accuracy.
  */
-const start = async ({ posAt, origin = ORIGIN, dest = UPV, pick = (j) => firstRide(j)?.from.id === '2280', ride: want = { departMin: PLANNED, lines: ['71'] } }) => {
-  const at = new Date(2026, 10, 30, 10, 2);
+const start = async ({ seconds = 0, posAt, origin = ORIGIN, dest = UPV, pick = (j) => firstRide(j)?.from.id === '2280', ride: want = { departMin: PLANNED, lines: ['71'] } }) => {
+  const at = new Date(2026, 10, 30, 10, 2, seconds);
   const seen = (overlay, routes) => { seen.overlay = overlay; seen.routes = routes; };
   seen.origin = { kind: 'user', name: 'Me', coordinates: origin };
   const plan = await planJourney(seen.origin, dest, at);
@@ -114,6 +115,30 @@ describe('On trip against the user location (field report 2026-11-30)', () => {
     await t.to(612);
     expect(t.step()).toBe('ride1');
   }, 20000); // the first plan loads the network
+
+  it('the bus marker follows the 71 at Board with its live row, and is gone on the Ride step (#192)', async () => {
+    sim.live = sae(PLANNED);
+    const t = await start({ posAt: rider(PLANNED) });
+    const target = () => { const o = t.seen.overlay; return busMarkerTarget({ live: o.journey, planned: o.bus.planned, view: o.view, step: o.step, nowMs: o.bus.nowMs, toWall: o.bus.toWall, choiceKey: o.bus.choiceKey }); };
+    await t.to(609);
+    expect(t.step()).toBe('board1');
+    const board = target();
+    expect(board).toMatchObject({ legIndex: 1, line: '71', headsign: 'Universitats', stopId: '2280' });
+    expect(board.row.targetMs).toBeGreaterThan(Date.now());
+    expect(board.scheduledMs).not.toBeNull(); // the planned Journey still has the timetable departure
+    await t.to(612);
+    expect(t.step()).toBe('ride1');
+    expect(target()).toBeNull();
+  }, 20000);
+
+  it('the timetable minute is put on the wall clock exactly, whatever the seconds the plan was made at (#192)', async () => {
+    sim.live = sae(PLANNED);
+    const t = await start({ posAt: rider(PLANNED), seconds: 41 });
+    const o = t.seen.overlay;
+    const target = busMarkerTarget({ live: o.journey, planned: o.bus.planned, view: o.view, step: o.step, nowMs: o.bus.nowMs, toWall: o.bus.toWall, choiceKey: o.bus.choiceKey });
+    expect(o.bus.toWall(PLANNED)).toBe(new Date(2026, 10, 30, 10, 10, 0).getTime());
+    expect(target.scheduledMs).toBe(new Date(2026, 10, 30, 10, 10, 0).getTime());
+  }, 20000);
 
   it('A: the bus leaves 1.5 min early with the user on it: Ride, not Walk', async () => {
     const t = await start({ posAt: rider(608.5) });

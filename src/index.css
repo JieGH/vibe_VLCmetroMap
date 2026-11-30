@@ -2270,3 +2270,24 @@ a:focus-visible,
   border: 2px solid #2563eb;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
+/* Bus marker (#192): the bus the Journey waits for. Click-through; positions are set by transform from busMarkerLayer. */
+.bus-marker { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.bus-marker-leader { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.bus-marker-leader line { stroke: #D62828; stroke-width: 2; }
+.bus-marker-leader circle { fill: #D62828; stroke: #fff; stroke-width: 1.5; }
+.bus-marker-disc {
+  position: absolute; left: 0; top: 0; width: 1.625rem; height: 1.625rem; margin: -.8125rem 0 0 -.8125rem; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font: 900 .6875rem/1 var(--font-ui); color: #fff; background: #D62828; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+.bus-marker-disc[hidden], .bus-marker-label[hidden] { display: none; }
+.bus-marker-disc.ring::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 2px dashed #D62828; }
+.bus-marker-disc.faded { opacity: .55; }
+.bus-marker-disc.hollow { background: #fff; color: #D62828; border: 2.5px dashed #D62828; box-shadow: none; }
+.bus-marker-label {
+  position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 10px; white-space: nowrap;
+  font: 700 .6875rem/1.25 var(--font-ui); color: var(--text-primary); background: var(--bg-panel-solid); border: 1.5px solid #D62828; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+.bus-marker-label.is-dim { border-style: dashed; }
+/* A dot held by "never backwards" for 20 s: the disc and its leader fade, the label stays full. */
+.bus-marker.is-held .bus-marker-disc, .bus-marker.is-held .bus-marker-leader { opacity: .4; }

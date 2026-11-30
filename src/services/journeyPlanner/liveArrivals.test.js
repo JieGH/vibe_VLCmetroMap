@@ -55,6 +55,15 @@ describe('fetchLegArrivals', () => {
     expect(out.map((d) => d.atMin)).toEqual([5, 1]);
   });
 
+  it('Bus: carries the response time of each row as seenMs, and only when the row has one', async () => {
+    const leg = { mode: 'bus', lines: ['32'], headsign: 'x', from: { id: '1503', name: 'x' }, departures: [dep('32', 'x')] };
+    fetchStopArrivals.mockResolvedValue([{ line: '32', destination: 'x', targetTimestamp: 5 * 60000, seenAt: 2 * 60000 }, { line: '32', destination: 'x', targetTimestamp: 9 * 60000 }]);
+    const out = await fetchLegArrivals(leg, toMin);
+    expect(out[0]).toMatchObject({ seenMs: 120000, targetMs: 5 * 60000 }); // the absolute target too: no round trip through minutes
+    expect('seenMs' in out[1]).toBe(false);
+    expect(out[1].targetMs).toBe(9 * 60000);
+  });
+
   it('makes no request for a Metro stop that has no live id', async () => {
     const leg = { mode: 'metro', lines: ['5'], headsign: 'x', from: { id: '1', name: 'Nowhere' }, departures: [] };
     expect(await fetchLegArrivals(leg, toMin)).toEqual([]);

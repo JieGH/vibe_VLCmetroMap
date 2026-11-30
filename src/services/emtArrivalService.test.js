@@ -165,6 +165,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
 
       expect(arrivals[0]).toEqual({
         targetTimestamp: expect.any(Number),
+        seenAt: expect.any(Number),
         line: '6',
         destination: 'Torrefiel',
         dueSeconds: 30,
@@ -176,6 +177,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
 
       expect(arrivals[1]).toEqual({
         targetTimestamp: expect.any(Number),
+        seenAt: expect.any(Number),
         line: '8',
         destination: 'Pta.de la Mar',
         dueSeconds: 300,
@@ -187,6 +189,7 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
 
       expect(arrivals[2]).toEqual({
         targetTimestamp: expect.any(Number),
+        seenAt: expect.any(Number),
         line: '19',
         destination: 'Est.del Nord',
         dueSeconds: 480,
@@ -195,6 +198,13 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
         isLive: true,
         wheelchair: false,
       });
+    });
+
+    it('stamps each row with the time of its response, the clock of targetTimestamp', () => {
+      const now = new Date('2026-11-30T14:34:31Z');
+      const [row] = parseEmtArrivalXml('<estimacion><bus><linea>16</linea><destino>Vinalesa</destino><minutos>3 min.</minutos><horaLlegada></horaLlegada></bus></estimacion>', now);
+      expect(row.seenAt).toBe(now.getTime());
+      expect(row.targetTimestamp).toBe(now.getTime() + 180000);
     });
 
     it('sorts arrivals in ascending order of arrival time', () => {
@@ -406,6 +416,15 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       });
 
       expect(fallback).toEqual(initial);
+    });
+
+    it('a fallback row keeps the response time of the answer it came from, not the time of the failure', async () => {
+      const xml = '<estimacion><bus><linea>16</linea><destino>Vinalesa</destino><minutos>3 min.</minutos><horaLlegada></horaLlegada></bus></estimacion>';
+      const ok = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => xml });
+      const [first] = await fetchStopArrivals('2261', { fetchFn: ok });
+      const down = vi.fn().mockRejectedValue(new Error('offline'));
+      const [again] = await fetchStopArrivals('2261', { fetchFn: down, forceRefresh: true });
+      expect(again.seenAt).toBe(first.seenAt);
     });
 
     it('returns empty array when network fails with no prior cache without throwing', async () => {

@@ -1,6 +1,6 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
@@ -189,9 +189,20 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const step = progress?.steps[progress.current];
   const stepLeg = step?.legIndex;
   const stepKind = step?.kind;
+  // What the bus marker needs (#192): the Journey as planned, before the live merge, the clock, and the user's choice of departure.
+  // Timetable minutes are put on the wall clock from the minute the plan was made in: plannedAtMin is floored, plannedAtWallMs is not.
+  const plannedOf = selected && plan?.journeys.find((j) => j.id === selected.id);
+  const plannedAtMin = plan?.plannedAtMin;
+  const { wallMs, choiceKey } = live;
+  const bus = useMemo(
+    () => (plannedOf && plannedAtWallMs != null
+      ? { planned: plannedOf, nowMs: wallMs, choiceKey, toWall: (min) => Math.floor(plannedAtWallMs / 60000) * 60000 + (min - plannedAtMin) * 60000 }
+      : null),
+    [plannedOf, plannedAtWallMs, plannedAtMin, wallMs, choiceKey],
+  );
   useEffect(() => {
-    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null, onTrip: tripId === selected.id } : null);
-  }, [onOverlayChange, selected, view, tripId, stepLeg, stepKind, live.position]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
+    onOverlayChange?.(selected ? { journey: selected, view, step: step ? { legIndex: stepLeg, kind: stepKind } : null, position: live.position ?? null, onTrip: tripId === selected.id, bus } : null);
+  }, [onOverlayChange, selected, view, tripId, stepLeg, stepKind, live.position, bus]); // eslint-disable-line react-hooks/exhaustive-deps -- step is rebuilt from its two fields
   useEffect(() => () => onOverlayChange?.(null), [onOverlayChange]);
   // Adjust state while rendering when the sheet's pill bumps goSignal (no effect, no extra commit).
   const [seenGo, setSeenGo] = useState(goSignal);

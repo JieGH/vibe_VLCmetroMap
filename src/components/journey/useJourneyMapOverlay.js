@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../../utils/journeyFollow';
 import { useJourneyRoutes } from './useJourneyRoutes';
+import { useBusMarker } from './useBusMarker';
 import { useRouteReveal, legShapeKey, drawLayers, redrawLayers } from './useRouteReveal';
 import { createJourneyMarkers, syncLiveFix, fitJourneyFrame, removeJourneyOverlay } from '../../utils/journeyMapLayers';
 
@@ -63,6 +64,9 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
     map.on('moveend', place);
     return () => { map.off('style.load', redraw); map.off('zoomend', place); map.off('moveend', place); markers.remove(); };
   }, [mapRef, built, sheetSize]); // eslint-disable-line react-hooks/exhaustive-deps -- legIndex, kind and view rebuild `built`
+
+  // The bus the Journey waits for (#192). Its own layers sit under the Journey's, so it runs after them; during the reveal only the reveal draws.
+  useBusMarker(mapRef, overlay, rv);
 
   const fix = useRef(null);
   useEffect(() => {

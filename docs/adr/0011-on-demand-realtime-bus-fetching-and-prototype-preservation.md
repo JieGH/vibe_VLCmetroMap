@@ -4,7 +4,7 @@ Date: 2026-10-26
 
 ## Status
 
-Accepted.
+Accepted. Amended by [ADR-0017](0017-bus-marker-uses-gps-and-a-timetable-walk.md) for the Journey Overlay.
 
 ## Context
 

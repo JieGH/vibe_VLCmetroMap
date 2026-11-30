@@ -223,8 +223,12 @@ Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded s
 _Avoid_: Place, target
 
 **Journey Overlay**:
-The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, a step-framed camera and, when the bus marker is on, the one bus being waited for, with unrelated network layers hidden. It shows no live Vehicles of its Lines: they are hidden. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
 _Avoid_: Navigation map, route preview, GO map
+
+**Bus marker**:
+The one bus the Journey Overlay shows while the user previews, walks to or waits for a bus Ride Leg: a numbered disc with one label ("source · minutes") and an approach line to the boarding stop. Placed by the best source there is (GPS, arrival, last arrival, timetable) and says which; gone once the user is on the bus. A position, not a Vehicle: it follows the chosen departure and never moves backwards. See ADR-0017.
+_Avoid_: Live bus, tracker
 
 **Route reveal**:
 A 400 ms comet that runs from the Origin to the Destination over the Journey Overlay when a Journey first opens in the detail view, after a 200 ms camera zoom, then hands over to the real layers. It plays once per Origin, Destination and Journey id, and not in On trip or with reduced motion. If it fails, the Journey Overlay draws as before.

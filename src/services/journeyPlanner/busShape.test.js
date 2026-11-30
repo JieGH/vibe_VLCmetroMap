@@ -31,6 +31,19 @@ describe('sliceBusShape', () => {
   });
 });
 
+describe('a street the line takes twice', () => {
+  // east along the street, a hop of 11 m north, then back west along it
+  const loop = [[0, 39.45], [0.004, 39.45], [0.004, 39.4501], [0, 39.4501]];
+
+  it('keeps the stops in order when the middle one is nearer the way back', () => {
+    const out = sliceBusShape([loop], [[0.001, 39.45], [0.002, 39.45009], [0.003, 39.45]]);
+    expect(out).not.toBeNull();
+    expect(out[0][0]).toBeCloseTo(0.001, 6);
+    expect(out.at(-1)[0]).toBeCloseTo(0.003, 6);
+    expect(out).toHaveLength(2);
+  });
+});
+
 describe('real data', () => {
   it('slices line 4 between consecutive real stops', async () => {
     const shapes = await loadBusShapes('4');

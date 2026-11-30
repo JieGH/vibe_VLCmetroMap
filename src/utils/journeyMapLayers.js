@@ -67,7 +67,7 @@ const rectAt = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y
 const sizeOf = (el, w = 0, h = 0) => ({ w: el.offsetWidth || w, h: el.offsetHeight || h });
 
 /** What the labels must keep clear of, relative to the map: the fixed UI, the sheet and the blue dot. */
-const fixedObstacles = (map, sheetSize) => {
+export const fixedObstacles = (map, sheetSize) => {
   const box = map.getContainer().getBoundingClientRect();
   const rel = (r, pad = 0) => ({ l: r.left - box.left - pad, r: r.right - box.left + pad, t: r.top - box.top - pad, b: r.bottom - box.top + pad });
   const out = [...document.querySelectorAll(FIXED_UI)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => rel(r));

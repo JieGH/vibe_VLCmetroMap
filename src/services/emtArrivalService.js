@@ -181,6 +181,8 @@ export function parseEmtArrivalXml(xmlString, now = new Date()) {
       dueSeconds: timing.dueSeconds,
       // Absolute, so every later read can count the time passed since this response.
       targetTimestamp: now.getTime() + timing.dueSeconds * 1000,
+      // When this answer was read. A cached or fallback row keeps it, so the age of a live row is never "fetched now" (#192).
+      seenAt: now.getTime(),
       minutes: timing.minutes,
       isDue: timing.isDue,
       isLive: true,

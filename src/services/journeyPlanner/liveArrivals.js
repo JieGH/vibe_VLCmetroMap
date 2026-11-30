@@ -27,7 +27,7 @@ export const fetchLegArrivals = async (leg, toMin) => {
     rows = trains.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   } else {
     const buses = await fetchStopArrivals(leg.from.id);
-    rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
+    rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp, seenMs: a.seenAt }));
   }
-  return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign }));
+  return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign, targetMs: r.wallMs, ...(r.seenMs != null && { seenMs: r.seenMs }) }));
 };

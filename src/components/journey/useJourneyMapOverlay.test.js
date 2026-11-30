@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { renderHook, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
 import { fitJourneyFrame, createJourneyMarkers, setJourneyData, setNetworkHidden } from '../../utils/journeyMapLayers';
 import { createRouteReveal } from '../../utils/routeReveal/routeReveal';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
+import { loadBusRoute } from '../../services/journeyPlanner/busRoute';
+import { clearBusGps } from '../../services/busGps';
+import { resetBusMarkerSwitch } from '../../utils/busMarkerSwitch';
+import line16 from '../../data/stop-timetables/L16.json';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../utils/journeyMapLayers', () => ({
   setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyMarkers: vi.fn(() => ({ place: vi.fn(), remove: vi.fn() })),
-  JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+  fixedObstacles: vi.fn(() => []), JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 const h = vi.hoisted(() => ({ routes: new Map(), shapes: null }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({
@@ -60,6 +64,19 @@ describe('On trip follow', () => {
     expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
     rerender({ o: trip(2), tick: 1 });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(3); // following again
+  });
+
+  it('the bus field of the overlay changes every tick without rebuilding the layers or refitting the camera (#192)', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const at = (nowMin) => ({ ...trip(0), bus: { planned: journey, nowMin, toWall: (m) => m * 60000 } });
+    const { rerender } = renderHook(({ o }) => useJourneyMapOverlay(mapRef, o, 0), { initialProps: { o: at(600) } });
+    const builds = buildJourneyOverlay.mock.calls.length;
+    const fits = fitJourneyFrame.mock.calls.length;
+    rerender({ o: { ...at(600.2), journey: { ...journey } } });
+    rerender({ o: { ...at(600.4), journey: { ...journey } } });
+    expect(buildJourneyOverlay.mock.calls.length).toBe(builds);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits);
   });
 
   it('recenter frames the current position, and a live fix alone neither rebuilds nor refits', () => {
@@ -362,5 +379,76 @@ describe('route reveal', () => {
     await flush(2000);
     expect(layerTags()).toEqual(['detail']);
     buildJourneyOverlay.mockImplementation(real);
+  });
+});
+
+// ---- the bus marker through the real reveal and overlay hooks (#192) ----
+describe('the bus marker and the route reveal', () => {
+  const flush = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+  let finishReveal;
+  const pattern = line16.patterns[1];
+  const ids = pattern.s.split(' ');
+  const place = (id) => ({ id, coordinates: [-0.37, 39.47] });
+  const busMap = () => {
+    const map = makeMap();
+    const sources = new Map();
+    const layers = [{ id: 'journey-casing' }];
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    return Object.assign(map, {
+      sources, container,
+      getContainer: () => container,
+      getSource: (id) => sources.get(id),
+      addSource: (id, def) => { sources.set(id, { data: def.data, setData(d) { this.data = d; } }); },
+      getLayer: (id) => layers.find((l) => l.id === id),
+      addLayer: (layer, before) => { layers.splice(before ? layers.findIndex((l) => l.id === before) : layers.length, 0, layer); },
+      removeLayer: (id) => { layers.splice(layers.findIndex((l) => l.id === id), 1); },
+      removeSource: (id) => sources.delete(id),
+      project: ([lng, lat]) => ({ x: (lng + 0.4) * 20000, y: (39.5 - lat) * 40000 }),
+    });
+  };
+  const drawn = (map) => (map.sources.get('bus-marker-src')?.data.features.length ?? 0) > 0;
+
+  beforeAll(async () => { await loadBusRoute({ stopIds: ids.slice(10, 12) }, { line: '16', headsign: 'Vinalesa', atMin: null }); }); // the route chunks, loaded while time is real
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    localStorage.setItem('xarxa_bus_marker', '1'); resetBusMarkerSwitch(); clearBusGps();
+    [fitJourneyFrame, setJourneyData, setNetworkHidden, createJourneyMarkers].forEach((f) => f.mockClear());
+    createJourneyMarkers.mockImplementation(() => ({ place: vi.fn(), remove: vi.fn() }));
+    h.routes = new Map(); h.shapes = null; jobs.current = [];
+    fitJourneyFrame.mockImplementation((m) => { m.moving = false; });
+    delete globalThis.matchMedia;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({});
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, headers: new Headers(), text: async () => '{"type":"FeatureCollection","features":[]}' })));
+    createRouteReveal.mockImplementation((_m, o) => ({
+      preview: vi.fn(), cancel: vi.fn(), destroy: vi.fn(), crossfade: vi.fn(async (_old, commit) => { commit(); }),
+      start: vi.fn(() => new Promise((res) => { finishReveal = () => { o.onHandover(); res('done'); }; })),
+    }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); resetBusMarkerSwitch(); });
+
+  const overlay = () => {
+    const base = Date.now();
+    const leg = {
+      type: 'ride', mode: 'bus', lines: ['16'], headsign: 'Vinalesa', stopIds: ids.slice(10, 12), from: place('324'), to: place('250'),
+      departMin: 608, departLine: '16', departHeadsign: 'Vinalesa', departures: [{ atMin: 608, line: '16', headsign: 'Vinalesa', live: true, seenMs: base, targetMs: base + 480000 }],
+    };
+    const j = { id: 'jb', legs: [{ type: 'walk', from: place('o'), to: place('324'), minutes: 3 }, leg] };
+    return { journey: j, view: 'detail', step: null, position: null, bus: { planned: j, nowMs: base, toWall: (m) => base + (m - 600) * 60000, choiceKey: null } };
+  };
+
+  it('draws nothing while the reveal runs, and the moment it ends, not a tick later', async () => {
+    const map = busMap();
+    const ref = { current: map };
+    const { rerender } = renderHook(({ ov }) => useJourneyMapOverlay(ref, ov), { initialProps: { ov: overlay() } });
+    await flush(210);
+    expect(createRouteReveal).toHaveBeenCalled();
+    await flush(5000); // the route is loaded, the GPS answered, the clock ticked: still the reveal's picture only
+    expect(drawn(map)).toBe(false);
+    rerender({ ov: { ...overlay(), journey: { ...overlay().journey } } });
+    expect(drawn(map)).toBe(false);
+    act(() => { finishReveal(); });
+    await flush(1); // the handover and the promise behind it, no timer
+    expect(drawn(map)).toBe(true);
   });
 });
