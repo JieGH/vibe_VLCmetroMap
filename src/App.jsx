@@ -869,10 +869,10 @@ function App() {
           onClick={() => setIsSearchOpen((prev) => !prev)}
           className={`pressable search-toggle-btn glass-panel ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
-          aria-label={t('searchBar.ariaLabel')}
           aria-expanded={isSearchOpen}
         >
-          <Search size={22} />
+          <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
         </button>
         <button
           type="button"

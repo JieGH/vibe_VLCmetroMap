@@ -10,6 +10,6 @@ export const journeySheetHeight = (size) => (size === 'min' ? JOURNEY_SHEET_MIN 
  */
 export const sheetPx = (size, viewportHeight) => {
   if (size === 'min') return viewportHeight * SHEET_MIN_FRACTION;
-  if (size === 'large') return Math.min(viewportHeight * 0.82, viewportHeight - 84);
+  if (size === 'large') return Math.min(viewportHeight * 0.82, viewportHeight - 106);
   return Math.min(viewportHeight * 0.5, 400) + 60;
 };

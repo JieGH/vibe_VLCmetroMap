@@ -52,9 +52,9 @@ const useIsLandscape = () => {
 };
 
 // Portrait expanded sheet: bottom edge is 12px + bottom inset, so its top edge
-// is 100dvh - 12 - bottom - height. Subtracting both insets plus 84px keeps that
-// top at (top inset + 72px), just below the top bar row (12px offset, ~52px
-// tall, 8px gap), including Dynamic Island devices.
+// is 100dvh - 12 - bottom - height. Subtracting both insets plus 106px keeps that
+// top at (top inset + 94px), just below the top bar row (22px offset, up to 12px
+// more under an inset, 52px tall, 8px gap), including Dynamic Island devices.
 // Collapsed split-view sheet sits 8px lower than the default 12px gap.
 // #107: the collapsed multimodal body uses one height on every tab so switching never resizes the sheet.
 export const MULTIMODAL_BODY_HEIGHT = 'min(50dvh, 400px)';
@@ -74,7 +74,7 @@ export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, met
 export const SPLIT_SHEET_BOTTOM = 'calc(4px + env(safe-area-inset-bottom, 0px))';
 export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px)';
 export const EXPANDED_SHEET_HEIGHT =
-  'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 84px))';
+  'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px))';
 
 const PILL_BUTTON_PADDING = '7px 0';
 
@@ -488,14 +488,14 @@ const StationPanel = ({
         borderRadius: 16,
         ...(landscape
           // top clears the search bar's own row (its container sits at
-          // top:20, height ~52px) — starting level with it let the panel's
+          // top:30, height 52px) — starting level with it let the panel's
           // z-index paint over the theme and dashboard-mode buttons, making
           // them unclickable while a station was focused.
           ? {
-              top: 84,
+              top: 'calc(84px + env(safe-area-inset-top, 0px))',
               right: 16,
-              maxHeight: isExpanded ? 'calc(100dvh - 40px)' : 'calc(100dvh - 100px)',
-              height: isExpanded ? 'calc(100dvh - 100px)' : 'auto',
+              maxHeight: 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))',
+              height: isExpanded ? 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))' : 'auto',
               width: isExpanded
                 ? 'min(820px, 68vw)'
                 : (isMultimodal && activeTab === 'split') ? 'min(680px, 55vw)' : 'min(380px, 34vw)',

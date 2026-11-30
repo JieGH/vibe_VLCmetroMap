@@ -15,6 +15,6 @@ describe('sheetPx', () => {
     expect(sheetPx('medium', 800)).toBe(400 + 60);
     expect(sheetPx('medium', 600)).toBe(300 + 60);
     expect(sheetPx('large', 800)).toBe(656);
-    expect(sheetPx('large', 300)).toBe(216);
+    expect(sheetPx('large', 300)).toBe(194);
   });
 });

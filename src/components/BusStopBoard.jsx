@@ -230,10 +230,10 @@ export const BusStopBoard = ({
         borderRadius: 16,
         ...(landscape
           ? {
-              top: 84,
+              top: 'calc(84px + env(safe-area-inset-top, 0px))',
               right: 16,
-              maxHeight: isExpanded ? 'calc(100dvh - 40px)' : 'calc(100dvh - 100px)',
-              height: isExpanded ? 'calc(100dvh - 100px)' : 'auto',
+              maxHeight: 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))',
+              height: isExpanded ? 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))' : 'auto',
               width: isExpanded ? 'min(820px, 68vw)' : 'min(380px, 34vw)',
               transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }

@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { sheetPx } from './journeySheet';
 
 /**
  * Coalesces high-frequency updates (e.g. 120Hz/240Hz touch events)
@@ -406,7 +407,7 @@ export const useDragToDismiss = ({
       // Expanding upward: height increases from startHeight towards maxH
       const upwardDist = Math.abs(offset);
       const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const maxH = Math.min(viewportH * 0.82, viewportH - 84);
+      const maxH = sheetPx('large', viewportH);
       newHeight = Math.min(maxH, startHeightRef.current + upwardDist);
       draggingUp = true;
     } else if (canReduce && offset > 0) {

@@ -108,7 +108,7 @@ export default {
   },
   searchBar: {
     addresses: 'Addresses',
-    placeholder: 'Search for a station or line...',
+    placeholder: 'Where are you going?',
     ariaLabel: 'Search stations and lines',
     clearTitle: 'Clear search',
     closeTitle: 'Close search',

@@ -38,7 +38,7 @@ describe('top navigation bar (#93)', () => {
   it('the magnifier toggles the search overlay and exposes aria state', () => {
     expect(topBar).toMatch(/setIsSearchOpen\(\(prev\) => !prev\)/);
     expect(topBar).toContain('aria-expanded={isSearchOpen}');
-    expect(topBar).toContain('aria-label={t(\'searchBar.ariaLabel\')}');
+    expect(topBar).toContain("{t('searchBar.placeholder')}"); // the visible text is the button's name
     expect(app).toMatch(/\{isSearchOpen && \(/);
   });
 

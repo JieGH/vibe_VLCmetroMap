@@ -104,7 +104,7 @@ export default {
   },
   searchBar: {
     addresses: 'Adreces',
-    placeholder: 'Busca una estació o línia...',
+    placeholder: 'On vas?',
     ariaLabel: 'Busca estacions i línies',
     clearTitle: 'Esborra la cerca',
     closeTitle: 'Tanca la cerca',
