@@ -27,6 +27,10 @@ The dot never moves backwards for one departure and never passes the boarding st
 - With no match the bus is followed on its last row, in every view, until it is over or the Journey moves on to a departure more than 3 min later.
 - Over: at Board the following departure of the Line takes over; elsewhere the Journey's own choice, if it is another departure; else nothing, and the ended bus cannot come back. A later departure can still take over.
 
+**The stretch** (an arrival over 5 min away) is drawn whole, `[search - error, search + error]` clipped to the route, on every tick. Only its tail is kept from moving back: it never goes below the furthest start drawn for this departure (a disc's place or an earlier tail), also across a result with no position. A new departure resets it. When that floor passes the stretch's end, the line runs from the floor to the stop with no band.
+
+**Camera.** On the trip's Walk and Board steps every fit also frames the approach of the drawn dot (a disc, not a stretch), so a curve stays on screen. One extra fit is made when the dot first appears for a (journey, step, bus), unless the frame is already inside the padded area above the sheet, the user is panning (then it only counts as done and the locate button frames the bus), or the Route reveal runs. Later ticks, source changes and GPS jumps never move the camera, nor does the dot going away. Preview and Ride keep their frames. With the switch off the frames and fits are unchanged.
+
 **Requests.** One GPS request per line every 30 s at most (2 a minute, failures counted), only while a bus is wanted and the page is visible; none otherwise. Straight from the device to the city server. The EMT arrivals the marker uses are the ones the Journey already asks for (ADR-0011's budget is unchanged). GPS has its own refusal tracker and never feeds the arrival status or the "trouble" notices.
 
 **Switch.** `localStorage` `xarxa_bus_marker` = `1`, set by opening the app with `?busMarker=1` and cleared with `?busMarker=0`. Off: no route load, no GPS request, no layer, no DOM.

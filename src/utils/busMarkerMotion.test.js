@@ -57,19 +57,43 @@ describe('forward-only glide', () => {
 });
 
 describe('the stretch', () => {
-  const far = (stretch, along = 1500) => est({ kind: 'stretch', along, stretch });
+  const far = (stretch, along = 1500, over = {}) => est({ kind: 'stretch', along, stretch, ...over });
 
-  it('keeps its tail from ever moving back', () => {
-    let r = at(newMotion(), far([624, 2376]), 0);
-    expect(r.view.stretch).toEqual([624, 2376]);
-    r = at(r.mem, far([500, 2300]), 1000);
-    expect(r.view.stretch[0]).toBe(624);
-    r = at(r.mem, far([900, 2700], 1800), 2000);
-    expect(r.view.stretch[0]).toBeGreaterThanOrEqual(624);
+  it('is the estimate\'s stretch, clipped to the route', () => {
+    expect(at(newMotion(), far([624, 2376]), 0).view.stretch).toEqual([624, 2376]);
+    expect(at(newMotion(), far([3000, 5000], 3500), 0).view.stretch[1]).toBe(4000);
   });
 
-  it('is cut at the boarding stop', () => {
-    expect(at(newMotion(), far([3000, 5000], 3500), 0).view.stretch[1]).toBe(4000);
+  it('its tail never goes below the furthest start drawn for this departure', () => {
+    let r = at(newMotion(), far([624, 2376]), 0);
+    r = at(r.mem, far([500, 2300]), 1000);
+    expect(r.view.stretch).toEqual([624, 2300]);
+    r = at(r.mem, far([900, 2700], 1800), 2000);
+    expect(r.view.stretch[0]).toBe(900);
+    r = at(r.mem, far([700, 2600]), 3000);
+    expect(r.view.stretch[0]).toBe(900);
+  });
+
+  it('a stretch after a disc does not start behind the disc', () => {
+    let r = at(newMotion(), est({ along: 2400 }), 0);
+    r = at(r.mem, far([800, 2500], 2400), 1000);
+    expect(r.view.stretch[0]).toBe(2400);
+  });
+
+  it('keeps that floor through a result with no position, but not for another departure', () => {
+    let r = at(newMotion(), est({ along: 2400 }), 0);
+    r = at(r.mem, est({ along: null }), 1000);
+    expect(r.view.along).toBeNull();
+    r = at(r.mem, far([800, 2500], 2400), 2000);
+    expect(r.view.stretch[0]).toBe(2400);
+    r = at(r.mem, far([800, 2500], 2400, { depId: 'd2' }), 3000);
+    expect(r.view.stretch[0]).toBe(800);
+  });
+
+  it('is never crossed: when the floor passes its end it runs from the floor and is zero-length', () => {
+    let r = at(newMotion(), est({ along: 3000 }), 0);
+    r = at(r.mem, far([600, 2000], 1300), 1000);
+    expect(r.view.stretch).toEqual([3000, 3000]);
   });
 });
 

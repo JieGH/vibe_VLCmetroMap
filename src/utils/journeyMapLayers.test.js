@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   JOURNEY_SOURCE, ACTIVE_CLASS, ensureJourneyLayers, setJourneyData, setNetworkHidden,
-  createJourneyMarkers, syncLiveFix, journeyPadding, frameInView, fitJourneyFrame, removeJourneyOverlay,
+  createJourneyMarkers, syncLiveFix, journeyPadding, frameInView, frameInPaddedView, fitJourneyFrame, removeJourneyOverlay,
 } from './journeyMapLayers';
 
 const markers = [];
@@ -321,6 +321,28 @@ describe('journeyMapLayers', () => {
     expect(map.getSource(JOURNEY_SOURCE)).toBeUndefined();
     expect(map.getLayer('journey-line')).toBeUndefined();
     expect(map.classes.has(ACTIVE_CLASS)).toBe(false);
+  });
+});
+
+describe('frameInPaddedView', () => {
+  // the map is the window: 400 x 800, a screen point is its own coordinate
+  const map = { project: ([x, y]) => ({ x, y }), getContainer: () => ({ clientWidth: 400, clientHeight: 800 }) };
+  beforeEach(() => { vi.stubGlobal('innerWidth', 400); vi.stubGlobal('innerHeight', 800); });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is true when every point is clear of the search bar, the sides and the sheet', () => {
+    expect(frameInPaddedView(map, [[200, 200], [150, 250]], { sheetSize: 'medium' })).toBe(true);
+  });
+
+  it('is false for a point that is on the map but under the sheet or the search bar, which getBounds would call in view', () => {
+    expect(frameInPaddedView(map, [[200, 200], [200, 790]], { sheetSize: 'medium' })).toBe(false);
+    expect(frameInPaddedView(map, [[200, 200], [200, 40]], { sheetSize: 'medium' })).toBe(false);
+    expect(frameInPaddedView(map, [[200, 200], [20, 300]], { sheetSize: 'medium' })).toBe(false);
+  });
+
+  it('is false with nothing to judge', () => {
+    expect(frameInPaddedView(map, [], {})).toBe(false);
+    expect(frameInPaddedView({}, [[1, 1]], {})).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
-import { fitJourneyFrame, createJourneyMarkers, setJourneyData, setNetworkHidden } from '../../utils/journeyMapLayers';
+import { fitJourneyFrame, createJourneyMarkers, setJourneyData, setNetworkHidden, frameInPaddedView } from '../../utils/journeyMapLayers';
 import { createRouteReveal } from '../../utils/routeReveal/routeReveal';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { loadBusRoute } from '../../services/journeyPlanner/busRoute';
@@ -13,9 +13,15 @@ import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourney
 
 vi.mock('../../utils/journeyMapLayers', () => ({
   setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyMarkers: vi.fn(() => ({ place: vi.fn(), remove: vi.fn() })),
-  fixedObstacles: vi.fn(() => []), JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+  fixedObstacles: vi.fn(() => []), frameInPaddedView: vi.fn(() => false), JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 const h = vi.hoisted(() => ({ routes: new Map(), shapes: null }));
+// The bus marker's route: the real one, loaded once while time is real, so fake timers see it at once (a dynamic import is real I/O).
+const bus = vi.hoisted(() => ({ route: null }));
+vi.mock('../../services/journeyPlanner/busRoute', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, loadBusRoute: async (...a) => bus.route ?? real.loadBusRoute(...a) };
+});
 vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({
   buildJourneyOverlay: vi.fn(({ journey: j, view }, shapes) => ({
     tag: view, frame: [[0, 0]], stops: [], badges: [], names: [], dest: { coord: [0, 0], name: 'D' }, dots: [],
@@ -409,7 +415,7 @@ describe('the bus marker and the route reveal', () => {
   };
   const drawn = (map) => (map.sources.get('bus-marker-src')?.data.features.length ?? 0) > 0;
 
-  beforeAll(async () => { await loadBusRoute({ stopIds: ids.slice(10, 12) }, { line: '16', headsign: 'Vinalesa', atMin: null }); }); // the route chunks, loaded while time is real
+  beforeAll(async () => { bus.route = await loadBusRoute({ stopIds: ids.slice(10, 12) }, { line: '16', headsign: 'Vinalesa', atMin: null }); }); // loaded while time is real
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     localStorage.setItem('xarxa_bus_marker', '1'); resetBusMarkerSwitch(); clearBusGps();
@@ -450,5 +456,179 @@ describe('the bus marker and the route reveal', () => {
     act(() => { finishReveal(); });
     await flush(1); // the handover and the promise behind it, no timer
     expect(drawn(map)).toBe(true);
+  });
+});
+
+// ---- the camera on trip Walk and Board takes the bus in (#192) ----
+describe('the camera and the bus marker', () => {
+  const flush = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const pattern = line16.patterns[1];
+  const ids = pattern.s.split(' ');
+  const place = (id) => ({ id, coordinates: [-0.37, 39.47] });
+  const busMap = () => {
+    const map = makeMap();
+    const sources = new Map();
+    const layers = [{ id: 'journey-casing' }];
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    return Object.assign(map, {
+      sources, container, getContainer: () => container, getSource: (id) => sources.get(id),
+      addSource: (id, def) => { sources.set(id, { data: def.data, setData(d) { this.data = d; } }); },
+      getLayer: (id) => layers.find((l) => l.id === id),
+      addLayer: (layer, before) => { layers.splice(before ? layers.findIndex((l) => l.id === before) : layers.length, 0, layer); },
+      removeLayer: (id) => { layers.splice(layers.findIndex((l) => l.id === id), 1); }, removeSource: (id) => sources.delete(id),
+      project: ([lng, lat]) => ({ x: (lng + 0.4) * 20000, y: (39.5 - lat) * 40000 }),
+    });
+  };
+  beforeAll(async () => { bus.route = await loadBusRoute({ stopIds: ids.slice(10, 12) }, { line: '16', headsign: 'Vinalesa', atMin: null }); });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    localStorage.setItem('xarxa_bus_marker', '1'); resetBusMarkerSwitch(); clearBusGps();
+    [fitJourneyFrame, setJourneyData, setNetworkHidden, createJourneyMarkers, frameInPaddedView].forEach((f) => f.mockClear());
+    frameInPaddedView.mockReturnValue(false);
+    createJourneyMarkers.mockImplementation(() => ({ place: vi.fn(), remove: vi.fn() }));
+    h.routes = new Map(); h.shapes = null; jobs.current = [];
+    delete globalThis.matchMedia;
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, headers: new Headers(), text: async () => '{"type":"FeatureCollection","features":[]}' })));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); resetBusMarkerSwitch(); });
+
+  // a bus 4 min out (a dot, no GPS needed), or 12 min out (a stretch)
+  const overlay = (kind = 'walk', { min = 4, extra = {}, base = Date.now() } = {}) => {
+    const leg = {
+      type: 'ride', mode: 'bus', lines: ['16'], headsign: 'Vinalesa', stopIds: ids.slice(10, 12), from: place('324'), to: place('250'),
+      departMin: 600 + min, departLine: '16', departHeadsign: 'Vinalesa',
+      departures: [{ atMin: 600 + min, line: '16', headsign: 'Vinalesa', live: true, seenMs: base, targetMs: base + min * 60000 }],
+    };
+    const j = { id: 'jb', legs: [{ type: 'walk', from: place('o'), to: place('324'), minutes: 3 }, leg] };
+    return { journey: j, view: 'trip', step: kind === 'ride' ? { legIndex: 1, kind } : { legIndex: kind === 'walk' ? 0 : 1, kind }, position: null, bus: { planned: j, nowMs: base, toWall: (m) => base + (m - 600) * 60000, choiceKey: null }, ...extra };
+  };
+  const mount = (o, tick = 0) => {
+    const map = busMap();
+    const ref = { current: map };
+    const r = renderHook(({ ov, t }) => useJourneyMapOverlay(ref, ov, t), { initialProps: { ov: o, t: tick } });
+    return { map, ...r };
+  };
+  const hand = (map) => { map.handlers.movestart.forEach((f) => f({ originalEvent: {} })); map.handlers.moveend.forEach((f) => f({})); };
+  const lastFrame = () => fitJourneyFrame.mock.calls.at(-1)[1];
+
+  it('one extra fit when the dot first appears on Walk, with the approach in the frame', async () => {
+    mount(overlay('walk'));
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    expect(lastFrame()).toEqual([[0, 0]]); // the step's own frame, the bus not there yet
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    expect(lastFrame().length).toBeGreaterThan(5); // the approach: a curve is in the frame, point by point
+    expect(fitJourneyFrame).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ view: 'trip' }));
+  });
+
+  it('never again on later ticks, GPS answers, or when the dot goes and comes back', async () => {
+    const { map, rerender } = mount(overlay('walk'));
+    await flush(1500);
+    const fits = fitJourneyFrame.mock.calls.length;
+    await flush(120000); // GPS polls, source changes
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits);
+    rerender({ ov: overlay('walk', { min: 12 }), t: 0 }); // a stretch: the dot goes away
+    await flush(1500);
+    rerender({ ov: overlay('walk', { min: 4 }), t: 0 });
+    await flush(1500);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits);
+    void map;
+  });
+
+  it('every Walk and Board fit includes the dot: the step change, the recenter button', async () => {
+    const { map, rerender } = mount(overlay('walk'));
+    await flush(1500);
+    const fits = fitJourneyFrame.mock.calls.length;
+    rerender({ ov: overlay('board'), t: 0 });
+    await flush(10);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits + 1);
+    expect(lastFrame().length).toBeGreaterThan(5);
+    rerender({ ov: overlay('board'), t: 1 }); // locate
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits + 2);
+    expect(lastFrame().length).toBeGreaterThan(5);
+    void map;
+  });
+
+  it('is skipped when the whole frame is already in view above the sheet', async () => {
+    frameInPaddedView.mockReturnValue(true);
+    mount(overlay('walk'));
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    expect(frameInPaddedView).toHaveBeenCalled();
+  });
+
+  it('after a hand gesture: no fit, but it counts as done, and the locate button then includes the bus', async () => {
+    const map0 = busMap();
+    const ref = { current: map0 };
+    const { rerender } = renderHook(({ ov, t }) => useJourneyMapOverlay(ref, ov, t), { initialProps: { ov: overlay('walk'), t: 0 } });
+    act(() => hand(map0)); // the user is panning before the dot appears
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    rerender({ ov: overlay('walk'), t: 1 });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    expect(lastFrame().length).toBeGreaterThan(5);
+    await flush(60000);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2); // consumed: it does not fit when the gesture ends
+  });
+
+  it('a stretch is not a dot; nor is Preview, Ride, or a bus that is not wanted', async () => {
+    mount(overlay('walk', { min: 12 }));
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    fitJourneyFrame.mockClear();
+    mount({ ...overlay('walk'), view: 'detail', step: null });
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    fitJourneyFrame.mockClear();
+    mount(overlay('ride'));
+    await flush(1500);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+  });
+
+  it('a hand-over to the next bus fits once more, as a new bus', async () => {
+    const base = Date.now();
+    const { rerender } = mount(overlay('board', { base }));
+    await flush(1500);
+    const fits = fitJourneyFrame.mock.calls.length;
+    await flush(270000); // the first bus, due in 4 min, is 20 s past due
+    const late = overlay('board', { base });
+    const [first] = late.journey.legs[1].departures;
+    late.journey.legs[1].departures = [{ atMin: 608.5, line: '16', headsign: 'Vinalesa', live: true, seenMs: Date.now(), targetMs: Date.now() + 4 * 60000 }]; // the ended row left the list
+    late.journey.legs[1].departMin = first.atMin; // the lock still holds the ended departure
+    late.bus.nowMs = Date.now();
+    rerender({ ov: late, t: 0 });
+    await flush(1500);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits + 1);
+  });
+
+  it('a second trip on the same Journey frames the bus again', async () => {
+    // a fresh answer for the same bus, `min` minutes away: up to 5 is a dot, more is a stretch
+    const answer = (min, extra) => {
+      const o = overlay('walk', { min, extra });
+      o.journey.legs[1].departures[0].seenMs = Date.now();
+      return o;
+    };
+    const { rerender } = mount(answer(4));
+    await flush(1500);
+    rerender({ ov: answer(6.5, { view: 'detail', step: null }), t: 0 }); // trip ended, the bus is late
+    await flush(1500);
+    rerender({ ov: answer(6.5), t: 0 }); // Go again: a stretch
+    await flush(1500);
+    const fits = fitJourneyFrame.mock.calls.length;
+    rerender({ ov: answer(4.5), t: 0 });
+    await flush(1500);
+    expect(fitJourneyFrame.mock.calls.length).toBe(fits + 1);
+  });
+
+  it('switch off: the frames and the number of fits are today\'s', async () => {
+    localStorage.clear(); resetBusMarkerSwitch();
+    const { rerender } = mount(overlay('walk'));
+    await flush(60000);
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    expect(lastFrame()).toEqual([[0, 0]]);
+    rerender({ ov: overlay('board'), t: 0 });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    expect(lastFrame()).toEqual([[0, 0]]);
   });
 });

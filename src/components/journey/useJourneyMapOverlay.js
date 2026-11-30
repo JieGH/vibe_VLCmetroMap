@@ -4,7 +4,7 @@ import { createJourneyFollow, shouldFitJourney, FOLLOW_START_EVENTS } from '../.
 import { useJourneyRoutes } from './useJourneyRoutes';
 import { useBusMarker } from './useBusMarker';
 import { useRouteReveal, legShapeKey, drawLayers, redrawLayers } from './useRouteReveal';
-import { createJourneyMarkers, syncLiveFix, fitJourneyFrame, removeJourneyOverlay } from '../../utils/journeyMapLayers';
+import { createJourneyMarkers, syncLiveFix, fitJourneyFrame, frameInPaddedView, removeJourneyOverlay } from '../../utils/journeyMapLayers';
 
 /**
  * Draws the Journey Overlay on the map for `overlay` ({journey, view, step, position} from JourneyUI) and
@@ -40,10 +40,15 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   // The frame for a fit: built from the position at that moment, not the one memoised at the last step change.
   const latest = useRef({});
   latest.current = { journey, view, legIndex, kind, position, routes, sheetSize };
+  // On trip Walk and Board the frame takes the bus in too: the approach of the dot the marker draws (#192).
+  const camera = useRef({ approach: null, targetId: null, onDot: null });
+  const consumed = useRef(new Set()); // (journey, step, bus) whose first dot has been framed or skipped
+  const stepKey = (targetId) => `${latest.current.journey?.id}|${latest.current.legIndex}|${latest.current.kind}|${targetId}`;
+  const withBus = (frame, l) => (l.view === 'trip' && (l.kind === 'walk' || l.kind === 'board') && camera.current.approach ? [...frame, ...camera.current.approach] : frame);
   const frameNow = () => {
     const l = latest.current;
     if (!l.journey) return builtRef.current?.frame;
-    return buildJourneyOverlay({ journey: l.journey, view: l.view, step: l.legIndex === undefined ? null : { legIndex: l.legIndex, kind: l.kind }, position: l.position }, l.routes).frame;
+    return withBus(buildJourneyOverlay({ journey: l.journey, view: l.view, step: l.legIndex === undefined ? null : { legIndex: l.legIndex, kind: l.kind }, position: l.position }, l.routes).frame, l);
   };
 
   const active = Boolean(journey);
@@ -66,7 +71,18 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   }, [mapRef, built, sheetSize]); // eslint-disable-line react-hooks/exhaustive-deps -- legIndex, kind and view rebuild `built`
 
   // The bus the Journey waits for (#192). Its own layers sit under the Journey's, so it runs after them; during the reveal only the reveal draws.
-  useBusMarker(mapRef, overlay, rv);
+  useBusMarker(mapRef, overlay, rv, undefined, camera);
+  // The dot first appears: one more fit, unless the frame is already clear of the sheet, the user is panning (then it is only
+  // counted, and the locate button frames the bus), or the reveal runs. Later ticks, sources and GPS jumps never get here.
+  camera.current.onDot = (targetId) => {
+    const map = mapRef.current;
+    const l = latest.current;
+    if (!map || l.view !== 'trip' || (l.kind !== 'walk' && l.kind !== 'board') || rv.current.busy || consumed.current.has(stepKey(targetId))) return;
+    consumed.current.add(stepKey(targetId));
+    if (follow.isPaused()) return;
+    const frame = frameNow();
+    if (!frameInPaddedView(map, frame, { sheetSize: l.sheetSize })) fitJourneyFrame(map, frame, { view: 'trip', sheetSize: l.sheetSize });
+  };
 
   const fix = useRef(null);
   useEffect(() => {
@@ -103,12 +119,16 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
     const recenter = lastTick.current !== recenterTick;
     lastTick.current = recenterTick;
     if (recenter || seen.current.view !== view || seen.current.id !== journey?.id) follow.resume();
+    if (seen.current.view !== view) consumed.current.clear(); // a new trip frames its bus again
     seen.current = { view, id: journey?.id };
     // The reveal made the first detail fit (200 ms); every later fit, a sheet resize or recenter during it too, is ours.
     const owned = rv.current.fitOwned && view === 'detail';
     rv.current.fitOwned = false;
     // One fit per view or step, padded for the sheet's target height, so the camera moves once.
-    if (!owned && shouldFitJourney({ view, paused: follow.isPaused() })) fitJourneyFrame(map, frameNow(), { view, sheetSize });
+    if (!owned && shouldFitJourney({ view, paused: follow.isPaused() })) {
+      fitJourneyFrame(map, frameNow(), { view, sheetSize });
+      if (camera.current.approach && view === 'trip') consumed.current.add(stepKey(camera.current.targetId)); // this fit took the bus in
+    }
     return undefined;
   }, [mapRef, active, journey?.id, placesKey, view, legIndex, kind, sheetSize, recenterTick, follow]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
 

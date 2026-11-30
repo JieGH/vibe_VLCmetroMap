@@ -53,10 +53,10 @@ export const estimateBus = ({ route, departure, rows = [], fixes = [], nowMs, pr
   const furthest = memory?.maxAlong ?? null;
   const ownGps = memory && memory.gpsRef != null && nowMs - memory.gpsAtMs <= GPS_KEEP_MS ? memory : null;
 
-  // Every result goes through here: never past the stop, never backwards.
+  // Every result goes through here: never past the stop, the dot never backwards. The stretch is whole: its tail is kept from going back by the motion.
   const result = (r = {}) => {
     const along = r.along == null ? null : Math.max(Math.min(r.along, board), Math.min(furthest ?? 0, board));
-    const stretch = r.stretch && along != null ? [Math.max(0, r.stretch[0], furthest ?? 0), Math.min(board, Math.max(along, r.stretch[1]))] : null;
+    const stretch = r.stretch && along != null ? [Math.max(0, r.stretch[0]), Math.min(board, r.stretch[1])] : null;
     const source = along == null ? 'none' : r.source;
     return {
       depId: departure.id, source, kind: along == null ? 'none' : r.kind, along, stretch,

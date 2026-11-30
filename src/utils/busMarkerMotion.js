@@ -1,6 +1,6 @@
 // The motion of the bus marker (#192), pure: what is drawn this frame from what the estimator says now. No clock, no DOM.
 //   - the disc glides forward to the estimate and never backwards; a new departure starts where its estimate is;
-//   - the stretch's tail never moves back; a dot held by "never backwards" fades after 20 s and returns when it moves;
+//   - the stretch is the estimate's, whole, but its tail never goes below the furthest start drawn; a dot held by "never backwards" fades after 20 s and returns when it moves;
 //   - beside the stop sign the disc steps aside and keeps its side until it is clear.
 export const HELD_FADE_MS = 20000;
 const CATCH_UP_MS = 2000; // a longer gap (a hidden page) is not animated
@@ -19,7 +19,8 @@ export const frameDtMs = (elapsedMs, wasMoving) => {
   return wasMoving || elapsedMs > CATCH_UP_MS ? elapsedMs : Math.min(elapsedMs, FRAME_MS);
 };
 
-export const newMotion = () => ({ id: null, disp: null, tail: null, heldSince: null });
+// floor: the furthest start drawn for this departure (a dot's place, a stretch's tail); it survives a result with no position.
+export const newMotion = () => ({ id: null, disp: null, floor: 0, heldSince: null });
 
 /**
  * @param {ReturnType<typeof newMotion>} mem
@@ -28,24 +29,22 @@ export const newMotion = () => ({ id: null, disp: null, tail: null, heldSince: n
  * @returns {{mem, view: {along: number|null, stretch: [number, number]|null, faded: boolean, moving: boolean}}}
  */
 export const stepMotion = (mem, est, { nowMs, dtMs, boardAlong, reduced }) => {
-  if (est.along == null) return { mem: newMotion(), view: { along: null, stretch: null, faded: false, moving: false } };
   const m = mem.id === est.depId ? mem : newMotion();
+  if (est.along == null) return { mem: { ...m, id: est.depId, disp: null, heldSince: null }, view: { along: null, stretch: null, faded: false, moving: false } };
   let disp = m.disp;
   if (disp == null || reduced || dtMs > CATCH_UP_MS) disp = Math.max(disp ?? est.along, est.along);
   else if (est.along > disp) disp = Math.min(est.along, disp + (Math.max(MIN_SPEED_MPS, (est.along - disp) / 2) * dtMs) / 1000);
   const along = Math.min(disp, boardAlong);
   const heldSince = est.held ? m.heldSince ?? nowMs : null;
   let stretch = null;
-  let tail = m.tail;
+  let floor = m.floor;
   if (est.kind === 'stretch' && est.stretch) {
-    const shift = along - est.along; // the stretch rides with the glide
-    const b = Math.min(boardAlong, est.stretch[1] + shift);
-    const a = Math.min(b, Math.max(0, est.stretch[0] + shift, m.tail ?? 0));
-    stretch = [a, b];
-    tail = a;
-  }
+    const a = Math.min(boardAlong, Math.max(est.stretch[0], floor));
+    stretch = [a, Math.max(a, Math.min(boardAlong, est.stretch[1]))]; // floor past the end: from the floor to the stop, no stretch
+    floor = a;
+  } else floor = Math.max(floor, along);
   return {
-    mem: { id: est.depId, disp, tail, heldSince },
+    mem: { id: est.depId, disp, floor, heldSince },
     view: { along, stretch, faded: heldSince != null && nowMs - heldSince > HELD_FADE_MS, moving: disp < est.along - 0.5 },
   };
 };

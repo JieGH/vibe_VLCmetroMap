@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { estimateBus } from './busPosition';
 import { busMarkerTarget } from './busMarkerTarget';
+import { stepMotion, newMotion } from '../../utils/busMarkerMotion';
 import { loadBusRoute, fixesOnRoute } from './busRoute';
 import { sameTerminus } from './terminusName';
 import { matchesDirection } from '../busGps';
@@ -123,6 +124,16 @@ const directionTable = () => {
   return dir;
 };
 
+// What is drawn: each run's results through the motion, as the hook does (a frame per step).
+const drawn = (run) => {
+  let mem = newMotion();
+  return run.results.map(({ nowMs, result }, i) => {
+    const step = stepMotion(mem, result, { nowMs, dtMs: STEP_MS, boardAlong: run.route.boardAlong, reduced: false });
+    mem = step.mem;
+    return { view: step.view, before: run.results[i - 1]?.result.maxAlong ?? 0, result };
+  });
+};
+
 let runs;
 let allCases;
 beforeAll(async () => { allCases = await cases(); runs = replay(allCases); });
@@ -190,6 +201,19 @@ describe('replay of the recording of 2026-11-30', () => {
     const ids = followIds(runs.length ? allCases : []);
     expect(ids.steps).toBeGreaterThan(1000);
     expect(ids.violations).toEqual([]);
+  });
+
+  it('the drawn stretch never has its tail go back, is never crossed, and never passes the stop', () => {
+    for (const run of runs) {
+      let tail = -1;
+      for (const { view } of drawn(run)) {
+        if (!view.stretch) continue;
+        expect(view.stretch[0]).toBeGreaterThanOrEqual(tail - 1e-6);
+        expect(view.stretch[0]).toBeLessThanOrEqual(view.stretch[1] + 1e-6);
+        expect(view.stretch[1]).toBeLessThanOrEqual(run.route.boardAlong + 1e-6);
+        tail = view.stretch[0];
+      }
+    }
   });
 
   it('follows its own bus: a GPS dot is always built on a fix that is there or was', () => {
@@ -275,6 +299,14 @@ describe.runIf(process.env.REPLAY_REPORT)('report', () => {
     }
     const dir = directionTable();
     const ids = followIds(allCases);
-    console.info(JSON.stringify({ identity: { steps: ids.steps, idChanges: ids.changes, violations: ids.violations, tombstones: ids.tombstones }, departures: runs.length, steps: all.length, bySource, nearStopOver30s: nearStop, gpsToGpsPairs: pairs, forwardJumpsOver300: jumps, toGpsJumpsOver300: toGps, dotsWithin300OfLaterFix: share, directions: { lines: dir.lines, exactlyOne: dir.one, none: dir.none, both: dir.both } }, null, 1));
+    const median = (v) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+    const lengths = runs.flatMap((r) => drawn(r)).filter((d) => d.view.stretch);
+    const stretchM = {
+      steps: lengths.length,
+      medianAfter: Math.round(median(lengths.map((d) => d.view.stretch[1] - d.view.stretch[0]))),
+      // the old rule: the start pushed up to the furthest dot of the step before
+      medianBefore: Math.round(median(lengths.map((d) => Math.max(0, d.view.stretch[1] - Math.max(d.result.stretch[0], d.before))))),
+    };
+    console.info(JSON.stringify({ stretchM,  identity: { steps: ids.steps, idChanges: ids.changes, violations: ids.violations, tombstones: ids.tombstones }, departures: runs.length, steps: all.length, bySource, nearStopOver30s: nearStop, gpsToGpsPairs: pairs, forwardJumpsOver300: jumps, toGpsJumpsOver300: toGps, dotsWithin300OfLaterFix: share, directions: { lines: dir.lines, exactlyOne: dir.one, none: dir.none, both: dir.both } }, null, 1));
   });
 });

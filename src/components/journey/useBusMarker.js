@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import { busMarkerTarget } from '../../services/journeyPlanner/busMarkerTarget';
-import { loadBusRoute, fixesOnRoute } from '../../services/journeyPlanner/busRoute';
+import { loadBusRoute, fixesOnRoute, slice } from '../../services/journeyPlanner/busRoute';
 import { estimateBus } from '../../services/journeyPlanner/busPosition';
 import { getLineGps } from '../../services/busGps';
 import { createBusMarkerLayer } from '../../utils/busMarkerLayer';
@@ -19,7 +19,7 @@ const hidden = () => typeof document !== 'undefined' && document.hidden;
 
 // Everything the marker does for one followed bus (one target id). Made when it starts, gone when `stop` runs: after that no
 // answer that is still on its way draws or starts anything. `input.current` is what the hook last rendered.
-const createRunner = ({ map, input, deps }) => {
+const createRunner = ({ map, input, deps, camera }) => {
   const layer = createBusMarkerLayer(map, { isDark });
   const rows = []; // the live rows of this bus, oldest first
   let alive = true;
@@ -29,6 +29,7 @@ const createRunner = ({ map, input, deps }) => {
   let est = null;
   let motion = newMotion();
   let moving = false;
+  let hadDot = false;
   let lastAt = null;
   let gpsTimer = null;
   let retryTimer = null;
@@ -65,6 +66,12 @@ const createRunner = ({ map, input, deps }) => {
         route, est, view: dot ? step.view : { along: null }, line: target.line, position, sheetSize,
         label: dot ? busMarkerLabel(est, t) : '', aria: dot ? busMarkerAria(t, target, est) : '',
       });
+      // The camera: a drawn dot (not a stretch) has an approach to frame, and tells when it first appears.
+      const dotDrawn = dot && est.kind !== 'stretch';
+      camera.current.approach = dotDrawn ? slice(route, step.view.along, route.boardAlong) : null;
+      camera.current.targetId = target.id;
+      if (dotDrawn && !hadDot) camera.current.onDot?.(target.id);
+      hadDot = dotDrawn;
     }
     schedule();
   };
@@ -117,6 +124,7 @@ const createRunner = ({ map, input, deps }) => {
       document.removeEventListener('visibilitychange', onVisibility);
       map.off('style.load', onStyle);
       if (reveal?.current.whenIdle === tick) reveal.current.whenIdle = null;
+      camera.current.approach = null; camera.current.targetId = null;
       layer.remove();
     },
   };
@@ -130,8 +138,9 @@ const createRunner = ({ map, input, deps }) => {
  * @param {{journey, view, step, position, sheetSize, bus: {planned, nowMs, toWall, choiceKey}}|null} overlay
  * @param {{current: {busy: boolean, whenIdle: Function|null}}} [reveal] the Route reveal's state: while it is busy only it draws, and it calls `whenIdle` at its end
  * @param {object} [deps] test seams
+ * @param {{current: {approach: number[][]|null, targetId: string|null, onDot: Function|null}}} [camera] what the camera reads: the approach of the drawn dot, and `onDot(targetId)` when a dot first appears
  */
-export function useBusMarker(mapRef, overlay, reveal, deps = { getLineGps, loadBusRoute }) {
+export function useBusMarker(mapRef, overlay, reveal, deps = { getLineGps, loadBusRoute }, camera = { current: {} }) {
   const { t } = useTranslation();
   const on = busMarkerOn();
   const prev = useRef(null); // the last target, a tombstone too: the history that tells the same bus from the next one
@@ -149,7 +158,7 @@ export function useBusMarker(mapRef, overlay, reveal, deps = { getLineGps, loadB
   // Starts the run as soon as the map exists (MapView builds it later than the first render); every commit asks, one run per bus.
   useLayoutEffect(() => {
     const map = mapRef.current;
-    if (on && id && map && runner.current?.id !== id) runner.current = { id, run: createRunner({ map, input, deps }) };
+    if (on && id && map && runner.current?.id !== id) runner.current = { id, run: createRunner({ map, input, deps, camera }) };
   });
   useLayoutEffect(() => () => { runner.current?.run.stop(); runner.current = null; }, [on, id]);
   useEffect(() => { runner.current?.run.refresh(); }, [shown?.row?.seenMs, bus?.nowMs, overlay?.position, overlay?.sheetSize]);

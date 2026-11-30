@@ -188,11 +188,27 @@ export const frameInView = (map, frame) => {
   return Boolean(b && frame?.every((p) => b.contains(p)));
 };
 
+// The padding a fit keeps: clear of the search bar, the sheet (at its target height) and the sides.
+const paddingNow = (sheetSize) => {
+  const side = document.querySelector('aside[data-landscape="true"]');
+  return journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, window.innerHeight) });
+};
+
+/** True when every frame point is inside the area a fit would leave free (not under the search bar, the sheet or the edge). */
+export const frameInPaddedView = (map, frame, { sheetSize = 'medium' } = {}) => {
+  const c = map.getContainer?.();
+  if (!c || !map.project || !frame?.length) return false;
+  const pad = paddingNow(sheetSize);
+  return frame.every((p) => {
+    const { x, y } = map.project(p);
+    return x >= pad.left && x <= c.clientWidth - pad.right && y >= pad.top && y <= c.clientHeight - pad.bottom;
+  });
+};
+
 /** Frames points above (or beside) the sheet. Called on view or step change only, never on a live tick. */
 export const fitJourneyFrame = (map, frame, { view, sheetSize = 'medium', duration = CAMERA_EASE_MS } = {}) => {
   if (!frame?.length) return;
-  const side = document.querySelector('aside[data-landscape="true"]');
-  const padding = journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, window.innerHeight) });
+  const padding = paddingNow(sheetSize);
   const bounds = frame.reduce((b, p) => b.extend(p), new LngLatBounds(frame[0], frame[0]));
   map.fitBounds(bounds, fitBoundsOptions(padding, { maxZoom: view === 'trip' ? 17 : 16, duration, essential: true }));
 };

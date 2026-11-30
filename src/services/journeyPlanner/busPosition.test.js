@@ -19,6 +19,18 @@ describe('Arrival', () => {
     expect(r.stretch[1]).toBeCloseTo(2376, 0);
   });
 
+  it('keeps the full stretch, clipped to the route, whatever was drawn before', () => {
+    const prev = run({ now: 30, fixes: [fix(2400, 30)], rows: [row(25, 600)] }); // a GPS dot at 2400
+    const r = run({ now: 40, rows: [row(35, 600)], prev });
+    expect(r.kind).toBe('stretch');
+    expect(r.along).toBeGreaterThanOrEqual(2400); // the dot stays held
+    expect(r.stretch[0]).toBeCloseTo(790, -1); // 1667 - 876, not pushed up to the dot
+    const near = run({ now: 340, rows: [row(335, 600)], prev: null });
+    expect(near.stretch === null || near.stretch[1] <= 4000).toBe(true);
+    const edge = run({ now: 0, rows: [row(0, 880)] }); // 14.7 min out: the band starts before the first stop
+    expect(edge.stretch[0]).toBe(0);
+  });
+
   it('is one dot at 5 min or less', () => {
     const r = run({ now: 330, rows: [row(320, 600)] });
     expect(r).toMatchObject({ source: 'arrival', kind: 'dashed', uncertaintyM: 491, rowAgeMs: 10000 });
@@ -153,7 +165,7 @@ describe('never backwards, never past the stop', () => {
     expect(r.source).toBe('arrival');
     expect(r.along).toBeGreaterThanOrEqual(prev.along);
     expect(r.held).toBe(true);
-    expect(r.stretch[0]).toBeGreaterThanOrEqual(prev.along);
+    expect(r.stretch[0]).toBeCloseTo(791, 0); // the full stretch every tick: only the motion keeps a tail from going back
   });
 
   it('survives a long run with GPS jumping back 300 m, gaps in the feed and a late row', () => {
