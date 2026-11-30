@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { clamp, ease, easeOut, easeInv, dotReach, metres, cleanCoords, cumulative, segIndex, pointAt, sliceAt, nearestAlong } from './revealMath.js';
+import { clamp, ease, easeInv, dotReach, metres, cleanCoords, cumulative, segIndex, pointAt, sliceAt, nearestAlong } from './revealMath.js';
 
 const line = [[0, 0], [0.001, 0], [0.001, 0.001]];
 describe('revealMath', () => {
   it('ease is monotone, hits 0 and 1, and easeInv inverts it', () => {
     let prev = -1;
     for (let i = 0; i <= 100; i++) { const v = ease(i / 100); expect(v).toBeGreaterThanOrEqual(prev); prev = v; expect(easeInv(v)).toBeCloseTo(i / 100, 6); }
-    expect([ease(0), ease(1), ease(-1), ease(2), easeOut(0), easeOut(1)]).toEqual([0, 1, 0, 1, 0, 1]);
+    expect([ease(0), ease(1), ease(-1), ease(2)]).toEqual([0, 1, 0, 1]);
   });
   it('dotReach: a dot at fraction f of the line is reached when ease(u) = f', () => {
     expect(dotReach(0, 100)).toBe(0); expect(dotReach(100, 100)).toBe(1); expect(dotReach(50, 100)).toBeCloseTo(0.5, 6);

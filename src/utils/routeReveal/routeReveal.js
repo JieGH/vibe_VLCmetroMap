@@ -12,7 +12,7 @@
 // never a frame without a route. handoverMaxMs is only a safety net for a map that never reports (cold swiftshader load measured
 // 2.4 s for the page's own wait; 2500 ms is just above that). onHandover() must put the real layers on the map and may return a promise (resolve once they are rendered). The canvas
 // exists only while animating, sits just above the map's GL canvas (below markers), has DPR capped at 2, pointer-events none, aria-hidden.
-import { clamp, ease, easeOut, dotReach, cleanCoords, cumulative, segIndex, pointAt, nearestAlong, metres } from './revealMath.js';
+import { clamp, ease, dotReach, cleanCoords, cumulative, segIndex, pointAt, nearestAlong, metres } from './revealMath.js';
 
 const TAIL_PX = 110;
 const DASH = { shift: 0.3 }; // phase of the walk dashes in line widths (tuned against MapLibre, see NOTES)
@@ -160,16 +160,14 @@ export function createRouteReveal(map, opts = {}) {
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round';
   };
-  const drawDot = (d, tms, simple) => {
+  const drawDot = (d, reached) => {
     const p = map.project(d.coord); const x = p.x; const y = p.y;
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
     const c = d.colorRgb; ctx.globalCompositeOperation = 'source-over';
-    if (tms === null) { setA(isDark() ? 0.5 : 0.6); ctx.fillStyle = rgb(c); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); return; }
-    const PT = 280; const sc = simple || tms >= PT ? 1 : 1 + 0.5 * Math.sin(Math.PI * (tms / PT)) * (1 - 0.35 * (tms / PT));
+    if (!reached) { setA(isDark() ? 0.5 : 0.6); ctx.fillStyle = rgb(c); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); return; }
     setA(1);
-    if (d.ring) { const rad = 6.5 * sc; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = d.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, rad + 1.5, 0, Math.PI * 2); ctx.stroke(); }
-    else { ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(x, y, 3.5 * sc, 0, Math.PI * 2); ctx.fill(); }
-    if (!simple && tms < 380) { const t = tms / 380; ctx.globalCompositeOperation = glowMode(); setA((1 - t) * 0.7); ctx.lineWidth = 1.6; ctx.strokeStyle = isDark() ? rgb(mix(c, WHITE, 0.55)) : d.color; ctx.beginPath(); ctx.arc(x, y, (d.ring ? 10 : 5.5) + 10 * easeOut(t), 0, Math.PI * 2); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+    if (d.ring) { const rad = 6.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = d.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, rad + 1.5, 0, Math.PI * 2); ctx.stroke(); }
+    else { ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); }
   };
 
   // One frame for the run in its current state. `now` is performance.now(); a final / crossfade run always draws the finished picture.
@@ -177,13 +175,13 @@ export function createRouteReveal(map, opts = {}) {
     if (!ctx) return;
     const t0 = performance.now();
     clear(); project(r);
-    if (r.phase === 'preview') r.dots.forEach((d) => drawDot(d, null));
+    if (r.phase === 'preview') r.dots.forEach((d) => drawDot(d, false));
     else {
       const u = r.final ? 1 : clamp((now - r.t0) / r.total); const h = ease(u) * r.L; const simple = r.contrast;
       if (!simple) halo(r, 0, h);
       core(r, 0, h);
       if (!simple && r.phase === 'running') { tail(r, h); headGlow(r, h); }
-      for (const ring of [false, true]) r.dots.forEach((d) => { if (d.ring === ring) { const rc = dotReach(d.d, r.L); drawDot(d, u >= rc ? (u - rc) * r.total : null, simple); } });
+      for (const ring of [false, true]) r.dots.forEach((d) => { if (d.ring === ring) drawDot(d, u >= dotReach(d.d, r.L)); });
     }
     ctx.globalAlpha = 1;
     stats.frames++; if (stats.drawMs.length < 2000) stats.drawMs.push(performance.now() - t0);

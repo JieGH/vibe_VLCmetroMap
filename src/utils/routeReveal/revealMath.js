@@ -1,7 +1,6 @@
 // Pure maths for the route reveal. No DOM, no map. Coordinates are [x, y] pairs; "cum" is cumulative distance.
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ease = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - ((-2 * x + 2) ** 3) / 2; };
-export const easeOut = (t) => 1 - (1 - clamp(t)) ** 3;
 /** Inverse of ease: the progress at which the eased head has covered fraction y of the line. */
 export const easeInv = (y) => { const v = clamp(y); return v < 0.5 ? Math.cbrt(v / 4) : 1 - Math.cbrt((1 - v) * 2) / 2; };
 /** Progress (0..1) at which the head reaches distance d on a line of length L. A dot is "reached" from here on. */

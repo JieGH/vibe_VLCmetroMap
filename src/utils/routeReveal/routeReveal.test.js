@@ -50,6 +50,12 @@ describe('routeReveal', () => {
     expect(canvases()).toBe(0); expect(handovers).toBe(1); expect(map.listeners()).toBe(0); expect(vi.getTimerCount()).toBe(0);
     const frames = r.stats.frames; await flush(2000); expect(r.stats.frames).toBe(frames);
   });
+  it('a stop the head reaches has a fixed size: no expanding ring, no pop', async () => {
+    const radii = new Set(); ctx.arc = (x, y, rad) => { if (x === 200 && y === 350) radii.add(rad); };
+    const r = mk(); r.start({ lines: LINES, dots: [DOTS[1]] });
+    await flush(700);
+    expect([...radii].sort()).toEqual([2.2, 3.5]); // dim before, full after
+  });
   it('9 canvas is aria-hidden, pointer-events none, sized to the container with DPR capped at 2', () => {
     const r = mk(); r.start({ lines: LINES, dots: DOTS }); const cv = document.querySelector('canvas[data-route-reveal]');
     expect(cv.getAttribute('aria-hidden')).toBe('true'); expect(cv.style.pointerEvents).toBe('none');
