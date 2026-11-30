@@ -81,6 +81,16 @@ describe('createAutoLocator', () => {
     expect(onFix.mock.calls.at(-1)[0].nearestStation.properties.name).toBe('Benimaclet');
   });
 
+  it('tells onFix which run a fix belongs to, so a resume is not taken for a refinement (#189 N5)', async () => {
+    const locator = make(fakeProvider());
+    locator.setReady();
+    locator.start();
+    await settle();
+    const first = onFix.mock.calls.at(-1)[1];
+    expect(typeof first).toBe('number');
+    expect(onFix.mock.calls.every((c) => c[1] === first)).toBe(true);
+  });
+
   it('web first visit: asks once, sets the flag, then locates', async () => {
     const provider = fakeProvider({ permission: 'prompt' });
     const locator = make(provider);

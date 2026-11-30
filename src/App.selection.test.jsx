@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+// App-level selection rules (#189): one sheet at a time, the trip is never ended unasked, Back = the X.
+// MapView, the sheets and the heavy services are stubs; App's own state and wiring are the real thing.
+import React from 'react';
+import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null }));
+
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+vi.mock('@capacitor/app', () => ({
+  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn() },
+}));
+vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
+vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
+vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
+vi.mock('./components/StationPanel', () => ({
+  default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; },
+}));
+vi.mock('./components/BusStopBoard', () => ({
+  default: (p) => { h.board = p; return <div data-testid="stop-sheet"><button onClick={p.onClose}>x-stop</button></div>; },
+}));
+vi.mock('./components/BusLineInspector', () => ({ default: (p) => <button data-testid="line-sheet" onClick={p.onClose}>x-line</button> }));
+vi.mock('./components/Sidebar', () => ({
+  default: (p) => (
+    <div data-testid="sidebar" data-open={String(p.isOpen)}>
+      <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
+      <button onClick={p.onOpenDashboard}>open-dashboard</button>
+    </div>
+  ),
+}));
+vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
+vi.mock('./components/SearchBar', () => ({ default: () => null }));
+vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
+vi.mock('./components/MovedNotice', () => ({ default: () => null }));
+vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
+vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
+vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }; } }));
+vi.mock('./services/liveTracking', () => ({
+  createLiveTracker: () => ({ start() {}, stop() {}, setForeground() {} }),
+  createLiveFixChannel: () => ({ publish() {}, subscribe: () => () => {} }),
+}));
+vi.mock('./services/userLocation', () => ({
+  locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }),
+  findNearestStation: () => null,
+  NEAREST_STATION_RANGE_M: 450,
+}));
+vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false } }));
+vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [] } }));
+vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
+vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
+vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
+vi.mock('./utils/telemetry', () => ({
+  setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {},
+}));
+vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnceForNewBuild: () => false, setupChunkErrorRecovery() {} }));
+
+import App from './App';
+
+const STATION = { properties: { name: 'Benimaclet', lines: [] }, geometry: { type: 'Point', coordinates: [-0.36, 39.48] } };
+const STOP = { id: '1', name: 'Stop', coordinates: [-0.37, 39.47] };
+const fix = (n = 1) => ({ status: 'located', coordinates: [-0.36 + n * 1e-5, 39.48], accuracy: 10, nearestStation: STATION, distance: 100 });
+const act0 = (fn) => act(async () => { await fn(); });
+const sheets = () => ({
+  station: Boolean(screen.queryByTestId('station-sheet')),
+  stop: Boolean(screen.queryByTestId('stop-sheet')),
+  line: Boolean(screen.queryByTestId('line-sheet')),
+});
+const startTrip = () => act0(() => h.sheet.onJourneyOverlayChange({ onTrip: true, view: 'trip' }));
+const back = () => act0(() => h.back());
+
+beforeEach(() => {
+  Object.keys(h).forEach((k) => { h[k] = null; });
+  window.history.replaceState({}, '', '/');
+});
+afterEach(cleanup);
+
+const renderApp = async () => { await act0(async () => { render(<App />); }); await act0(async () => {}); };
+
+describe('auto-locate (N1)', () => {
+  it('opens the hub on an empty map', async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(), 1));
+    expect(sheets()).toEqual({ station: true, stop: false, line: false });
+  });
+  it('does nothing over a bus stop, so no second sheet', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.auto.onFix(fix(), 1));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+  });
+  it('does nothing during a bus-stop trip and leaves the trip guard on', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onJourneyOverlayChange({ onTrip: true, view: 'trip' }));
+    await act0(() => h.auto.onFix(fix(), 2));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+  });
+  it('refines the hub it opened, and does not reopen it once closed', async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(1), 1));
+    const first = h.sheet.station;
+    await act0(() => h.auto.onFix(fix(2), 1));
+    expect(h.sheet.station).not.toBe(first);
+    expect(sheets().station).toBe(true);
+    fireEvent.click(screen.getByText('x-station'));
+    await act0(() => h.auto.onFix(fix(3), 1));
+    expect(sheets().station).toBe(false);
+  });
+});
+
+describe('Android Back is the X (N2, N8)', () => {
+  it('Back on a GPS hub removes the pin and sheet like its X', async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(), 1));
+    expect(screen.getByTestId('map').dataset.pin).toBe('yes');
+    await back();
+    expect(sheets().station).toBe(false);
+    expect(screen.getByTestId('map').dataset.pin).toBe('no');
+  });
+  it('Back on a stop opened from the hub returns to the hub', async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(), 1));
+    await act0(() => h.sheet.onSelectFeederStop(STOP));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+    await back();
+    expect(sheets()).toEqual({ station: true, stop: false, line: false });
+  });
+  it('Back closes the line inspector instead of exiting', async () => {
+    const { App: CapApp } = await import('@capacitor/app');
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('1'));
+    expect(sheets().line).toBe(true);
+    await back(); // the stop board is drawn on top of the inspector
+    expect(sheets()).toEqual({ station: false, stop: false, line: true });
+    await back();
+    expect(sheets().line).toBe(false);
+    expect(CapApp.exitApp).not.toHaveBeenCalled();
+  });
+});
+
+describe('locate press (N3, N4, N5)', () => {
+  it('opens the hub and closes the bus stop', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    expect(sheets()).toEqual({ station: true, stop: false, line: false });
+  });
+  it('refines the hub it opened (the final fix replaces the interim hub)', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    const interim = h.sheet.station;
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(h.sheet.station).not.toBe(interim);
+    expect(h.sheet.station.geometry.coordinates).toEqual(fix(2).coordinates);
+  });
+  it('a stop picked after the press is never replaced by a later fix', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+  });
+  it('a stop picked before the first fix is not replaced by it either', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+  });
+  it('a hub closed during refinement stays closed', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    fireEvent.click(screen.getByText('x-station'));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets().station).toBe(false);
+  });
+  it('a late fix does not touch the selection on a trip', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    const hub = h.sheet.station;
+    await startTrip();
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(h.sheet.station).toBe(hub);
+  });
+});
+
+describe('trip guard on the sidebar and the dashboard (N6)', () => {
+  const onTripHub = async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(), 1));
+    await startTrip();
+  };
+  it('opening the sidebar on a trip asks first; Keep leaves everything', async () => {
+    await onTripHub();
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+    expect(sheets().station).toBe(true);
+    fireEvent.click(screen.getByText(/keep/i));
+    expect(sheets().station).toBe(true);
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+  });
+  it('End opens the sidebar and drops the sheet', async () => {
+    await onTripHub();
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    fireEvent.click(screen.getByText(/end/i, { selector: 'button' }));
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+    expect(sheets().station).toBe(false);
+  });
+  it('closing the sidebar never asks', async () => {
+    await renderApp();
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+  });
+  it('entering the dashboard on a trip asks first', async () => {
+    await onTripHub();
+    fireEvent.click(screen.getByText('open-dashboard'));
+    expect(screen.queryByTestId('dashboard')).toBeNull();
+    fireEvent.click(screen.getByText(/keep/i));
+    expect(sheets().station).toBe(true);
+    fireEvent.click(screen.getByText('open-dashboard'));
+    fireEvent.click(screen.getByText(/end/i, { selector: 'button' }));
+    expect(screen.getByTestId('dashboard')).toBeTruthy();
+  });
+  it('opening the dashboard off a trip goes straight in', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('open-dashboard'));
+    expect(screen.getByTestId('dashboard')).toBeTruthy();
+  });
+});
+
+describe('popstate (N7)', () => {
+  it('a popstate event does not throw', async () => {
+    await renderApp();
+    const errors = [];
+    const onError = (e) => errors.push(e.error);
+    window.addEventListener('error', onError);
+    await act0(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+  });
+});

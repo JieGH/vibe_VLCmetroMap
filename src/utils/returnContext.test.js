@@ -1,6 +1,6 @@
 import { buildCentrePing } from './centrePin';
 import { describe, it, expect } from 'vitest';
-import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, isGpsHub, shouldRefreshGpsHub, stationPanelKey } from './returnContext';
+import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, isGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './returnContext';
 
 const ping = { isPin: true, properties: { name: 'Map Ping' } };
 const gps = { properties: { name: "Where you're at" } };
@@ -113,5 +113,43 @@ describe('geolocation sheet identity', () => {
   it('still resets the sheet when selecting a different real station', () => {
     expect(stationPanelKey(metro)).not.toBe(stationPanelKey({ properties: { name: 'Colón' } }));
     expect(stationPanelKey(metro)).not.toBe(stationPanelKey(buildGpsHub({ coordinates: [-0.377, 39.47] })));
+  });
+});
+
+describe('mayApplyLocateHub (#189 N4, N5)', () => {
+  const hub = buildGpsHub({ coordinates: [0, 0], nearestStation: null });
+  const base = { onTrip: false, picked: false, ownHub: null, selectedStation: null };
+  it('opens the hub over whatever was showing before the press', () => {
+    expect(mayApplyLocateHub({ ...base, selectedStation: { properties: { name: 'Benimaclet' } } })).toBe(true);
+  });
+  it('never after a pick since the press, nor on a trip', () => {
+    expect(mayApplyLocateHub({ ...base, picked: true })).toBe(false);
+    expect(mayApplyLocateHub({ ...base, onTrip: true })).toBe(false);
+    expect(mayApplyLocateHub({ ...base, ownHub: hub, selectedStation: hub, onTrip: true })).toBe(false);
+  });
+  it('refines only the hub it opened itself', () => {
+    expect(mayApplyLocateHub({ ...base, ownHub: hub, selectedStation: hub })).toBe(true);
+    expect(mayApplyLocateHub({ ...base, ownHub: hub, selectedStation: { properties: { name: 'X' } } })).toBe(false);
+  });
+  it('does not reopen a hub the viewer closed', () => {
+    expect(mayApplyLocateHub({ ...base, ownHub: hub, selectedStation: null })).toBe(false);
+  });
+});
+
+describe('autoLocateMayAct (#189 N1, N5)', () => {
+  const hub = buildGpsHub({ coordinates: [0, 0], nearestStation: null });
+  const base = { busStopOpen: false, lineOpen: false, journeyOpen: false, onTrip: false, selectedStation: null, ownHub: null };
+  it('acts on an empty map and refines its own hub', () => {
+    expect(autoLocateMayAct(base)).toBe(true);
+    expect(autoLocateMayAct({ ...base, ownHub: hub, selectedStation: hub })).toBe(true);
+  });
+  it('stands down for a bus stop, the line inspector, a journey screen or a trip', () => {
+    for (const k of ['busStopOpen', 'lineOpen', 'journeyOpen', 'onTrip']) {
+      expect(autoLocateMayAct({ ...base, [k]: true })).toBe(false);
+    }
+  });
+  it('never replaces a Station the viewer chose, nor reopens a closed hub', () => {
+    expect(autoLocateMayAct({ ...base, selectedStation: { properties: { name: 'X' } } })).toBe(false);
+    expect(autoLocateMayAct({ ...base, ownHub: hub })).toBe(false);
   });
 });

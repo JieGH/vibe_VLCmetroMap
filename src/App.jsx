@@ -47,7 +47,7 @@ import { useNetworkNotice } from './services/useNetworkNotice';
 import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble } from './utils/telemetry';
 import { watchApiTrouble } from './services/apiTroubleWatch';
 import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
-import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey } from './utils/returnContext';
+import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
 import { guardTrip } from './utils/tripGuard';
@@ -81,6 +81,8 @@ function App() {
   const [rationale, setRationale] = useState(null);
   const [mode, setMode] = useState(readMode);
   const [activeBusLine, setActiveBusLine] = useState(null);
+  const activeBusLineRef = useRef(null);
+  activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(null);
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
@@ -135,6 +137,11 @@ function App() {
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
   const onTrip = Boolean(journeyOverlay?.onTrip);
+  // Read by locate callbacks that outlive the render that made them.
+  const onTripRef = useRef(false);
+  onTripRef.current = onTrip;
+  const journeyOpenRef = useRef(false);
+  journeyOpenRef.current = journeyOpen;
   const centreMode = Boolean(centre);
   const centreModeRef = useRef(false);
   centreModeRef.current = centreMode;
@@ -145,9 +152,16 @@ function App() {
   const [sheetBox, setSheetBox] = useState(null);
   const bottomStackRef = useRef(null);
   const autoLocatorRef = useRef(null);
-  // The Station auto-locate itself selected, so its own refinement may replace
-  // it while a Station the viewer chose may not.
-  const autoSelectedRef = useRef(null);
+  // The hub object a locate (auto or press) opened itself, so its own refinement may update it while
+  // anything the viewer picked, or a hub they closed, may not (#189 N5).
+  const ownHubRef = useRef(null);
+  const ownGenRef = useRef(0);
+  // Counts every pick of a stop, station or line; a locate that sees it move since it began stands down.
+  const pickSeqRef = useRef(0);
+  const registerPick = () => {
+    autoLocatorRef.current?.interrupt();
+    pickSeqRef.current += 1;
+  };
 
   // Live train counts for the sidebar stats panel. Recomputed on every
   // arrivalStore notification so the numbers stay in sync with the map.
@@ -194,15 +208,8 @@ function App() {
     return () => { clearTimeout(timer); stopApiWatch(); };
   }, []);
 
-  useEffect(() => {
-    const onPopState = () => {
-      setVariant(readVariant());
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
   const handleSelectBusLine = (busLine) => {
+    registerPick();
     setActiveBusLine(busLine);
     setSelectedStation(null);
   };
@@ -223,6 +230,7 @@ function App() {
   }, [selectedStation, selectedBusStop, activeBusLine]);
 
   const openBusStop = (busStop, ctx) => {
+    if (busStop) registerPick();
     setReturnCtx(ctx || null);
     setSelectedBusStop(busStop);
     if (busStop) {
@@ -295,7 +303,8 @@ function App() {
 
   // Station click — opens the multimodal hub card with walking metrics
   const handleSelectStation = (station, options = {}, ctx = null) => {
-    autoLocatorRef.current?.interrupt();
+    // The centre pin republishing itself is not a pick.
+    if (!options.centrePin) registerPick();
     setReturnCtx(ctx);
     setSelectedStation(station);
     if (!station) {
@@ -339,20 +348,21 @@ function App() {
     );
 
   // Toggle sidebar menu. Opening the menu exits active station focus
-  // so the menu has clear visibility without panel collision.
-  const handleToggleSidebar = () => {
-    setIsSidebarOpen((prev) => {
-      const next = !prev;
-      if (next && selectedStationRef.current) {
-        setSelectedStation(null);
-        // The pin belongs to the sheet it opened: hiding the sheet removes it too.
-        if (userLocationRef.current?.isMapClick) {
-          setUserLocation(null);
-          userLocationRef.current = null;
-        }
+  // so the menu has clear visibility without panel collision. On a trip, opening asks first.
+  const openSidebar = () => {
+    if (selectedStationRef.current) {
+      setSelectedStation(null);
+      // The pin belongs to the sheet it opened: hiding the sheet removes it too.
+      if (userLocationRef.current?.isMapClick) {
+        setUserLocation(null);
+        userLocationRef.current = null;
       }
-      return next;
-    });
+    }
+    setIsSidebarOpen(true);
+  };
+  const handleToggleSidebar = () => {
+    if (isSidebarOpen) setIsSidebarOpen(false);
+    else guarded('ui', openSidebar)();
   };
 
   // Turns a locate() result into the sentence shown in the notice — built
@@ -418,7 +428,13 @@ function App() {
         : fix.nearestStation;
 
       if (targetStation) {
+        // The hub is the one sheet: a bus stop, its return context and the line inspector make way.
+        setSelectedBusStop(null);
+        setReturnCtx(null);
+        setActiveBusLine(null);
         setSelectedStation(targetStation);
+        selectedStationRef.current = targetStation;
+        ownHubRef.current = targetStation;
       }
       const stName = fix.nearestStation?.properties?.name || fix.nearestStation?.name;
       if (stName) {
@@ -444,9 +460,17 @@ function App() {
 
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
+    const pressSeq = pickSeqRef.current;
+    ownHubRef.current = null;
+    // A late fix opens or refreshes only the hub this press opened, and never over a later pick or a trip.
+    const mayApplyHub = () => mayApplyLocateHub({
+      onTrip: onTripRef.current,
+      picked: pickSeqRef.current !== pressSeq,
+      ownHub: ownHubRef.current,
+      selectedStation: selectedStationRef.current,
+    });
 
     setLocateState('locating');
-    let initialNearestStation = null;
 
     // Always re-acquire rather than re-centring on the fix already held: a dot
     // that is twenty minutes old under a button that looks like it just worked
@@ -456,10 +480,10 @@ function App() {
       beforePrompt: android ? beforePrompt : undefined,
       onProgressiveFix: (interim) => {
         if (interim.status === 'located') {
-          initialNearestStation = interim.nearestStation;
           setLocateState('idle');
-          applyUserLocation(interim, true);
-          enterCentreMode(interim);
+          const open = mayApplyHub();
+          applyUserLocation(interim, open);
+          if (open) enterCentreMode(interim);
         }
       },
     });
@@ -473,14 +497,9 @@ function App() {
     );
 
     if (result.status === 'located') {
-      // Only set the Station if the viewer hasn't selected a different one
-      // in the meantime while high-accuracy refinement completed.
-      const canUpdateStation =
-        !selectedStationRef.current ||
-        (initialNearestStation && selectedStationRef.current === initialNearestStation);
-
-      applyUserLocation(result, canUpdateStation);
-      enterCentreMode(result);
+      const open = mayApplyHub();
+      applyUserLocation(result, open);
+      if (open) enterCentreMode(result);
     } else {
       setUserLocation(null);
       setLocateNotice({
@@ -511,10 +530,20 @@ function App() {
     const locator = createAutoLocator({
       isNative: Capacitor.isNativePlatform(),
       beforePrompt: android ? beforePrompt : undefined,
-      onFix: (fix) => {
-        const current = selectedStationRef.current;
-        if (current && current !== autoSelectedRef.current) return;
-        autoSelectedRef.current = fix.nearestStation;
+      onFix: (fix, gen) => {
+        // A new run (resume) keeps its predecessor's hub only while that hub is still showing.
+        if (gen !== ownGenRef.current) {
+          ownGenRef.current = gen;
+          if (selectedStationRef.current !== ownHubRef.current) ownHubRef.current = null;
+        }
+        if (!autoLocateMayAct({
+          busStopOpen: Boolean(selectedBusStopRef.current),
+          lineOpen: Boolean(activeBusLineRef.current),
+          journeyOpen: journeyOpenRef.current,
+          onTrip: onTripRef.current,
+          selectedStation: selectedStationRef.current,
+          ownHub: ownHubRef.current,
+        })) return;
         applyUserLocation(fix, true);
         // The launch fix behaves like a locate press: the first drag turns the hub into the centre pin.
         if (fix.status === 'located' && fix.coordinates) enterCentreMode(fix);
@@ -569,7 +598,11 @@ function App() {
         // Refresh the GPS hub (geometry, nearest station) in place; fetchedAt is untouched so the camera is not
         // re-framed. Only when the hub itself is showing; a stop opened from it is refreshed on return.
         if (shouldRefreshGpsHub({ selectedStation: selectedStationRef.current, selectedBusStop: selectedBusStopRef.current, centreMode: centreModeRef.current })) {
-          setSelectedStation(buildGpsHub(next));
+          const hub = buildGpsHub(next);
+          // Keep the locate's claim on the hub it opened across the rebuild.
+          if (selectedStationRef.current === ownHubRef.current) ownHubRef.current = hub;
+          selectedStationRef.current = hub;
+          setSelectedStation(hub);
         }
       },
       onError: (status) => {
@@ -708,13 +741,30 @@ function App() {
     dashboardMode: mode === 'dashboard',
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
+    busLineOpen: Boolean(activeBusLine),
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
   };
-  const runBackClose = (action) => {
-    if (action === 'close-bus-stop') { setSelectedBusStop(null); restoreReturnContext(); }
-    else if (!restoreReturnContext()) setSelectedStation(null);
+  // One close function per sheet: its X and Android Back both call it (#189 N2).
+  const closeBusStop = () => {
+    setSelectedBusStop(null);
+    if (restoreReturnContext()) return;
+    if (userLocationRef.current?.isMapClick) {
+      setUserLocation(null);
+      userLocationRef.current = null;
+    }
   };
+  const closeStation = () => {
+    if (returnCtxRef.current && !isHubStation(selectedStation) && restoreReturnContext()) return;
+    setReturnCtx(null);
+    setSelectedStation(null);
+    if (userLocationRef.current?.isMapClick || selectedStation?.isPin || selectedStation?.properties?.name === "Where you're at") {
+      setUserLocation(null);
+      userLocationRef.current = null;
+    }
+  };
+  const closeBusLine = () => setActiveBusLine(null);
+  const runBackClose = (action) => (action === 'close-bus-stop' ? closeBusStop() : closeStation());
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
   const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
   const guarded = (source, fn) => (...args) =>
@@ -724,6 +774,8 @@ function App() {
     options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
   const runBackCloseRef = useRef(runBackClose);
   runBackCloseRef.current = runBackClose;
+  const closeBusLineRef = useRef(closeBusLine);
+  closeBusLineRef.current = closeBusLine;
   useEffect(() => {
     if (!android) return undefined;
     let handle = null;
@@ -749,6 +801,7 @@ function App() {
         case 'close-bus-stop': case 'close-station':
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
+        case 'close-bus-line': closeBusLineRef.current(); break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();
       }
@@ -846,7 +899,7 @@ function App() {
         onOpenAbout={() => setIsAboutOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
-        onOpenDashboard={() => selectMode('dashboard')}
+        onOpenDashboard={guarded('ui', () => selectMode('dashboard'))}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
         fontSize={fontSize}
         onSelectFontSize={handleSelectFontSize}
@@ -1002,15 +1055,7 @@ function App() {
           key={stationPanelKey(selectedStation)}
           station={selectedStation}
           theme={theme}
-          onClose={() => {
-            if (returnCtxRef.current && !isHubStation(selectedStation) && restoreReturnContext()) return;
-            setReturnCtx(null);
-            setSelectedStation(null);
-            if (userLocationRef.current?.isMapClick || selectedStation?.isPin || selectedStation?.properties?.name === "Where you're at") {
-              setUserLocation(null);
-              userLocationRef.current = null;
-            }
-          }}
+          onClose={closeStation}
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           userLocation={userLocation}
@@ -1031,7 +1076,7 @@ function App() {
       {activeBusLine && (
         <BusLineInspector
           line={activeBusLine}
-          onClose={() => setActiveBusLine(null)}
+          onClose={closeBusLine}
           onSelectStop={handleSelectBusStop}
         />
       )}
@@ -1041,14 +1086,7 @@ function App() {
         <BusStopBoard
           stop={selectedBusStop}
           theme={theme}
-          onClose={() => {
-            setSelectedBusStop(null);
-            if (restoreReturnContext()) return;
-            if (userLocationRef.current?.isMapClick) {
-              setUserLocation(null);
-              userLocationRef.current = null;
-            }
-          }}
+          onClose={closeBusStop}
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}

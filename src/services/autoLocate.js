@@ -14,7 +14,7 @@ export const RESUME_AFTER_HIDDEN_MS = 5 * 60 * 1000;
 
 /**
  * @param {object} options
- * @param {(fix: object) => void} options.onFix Called with a usable fix: located, with a Nearest Station. Never for a refusal, a timeout or a rough or distant fix, which at launch do nothing.
+ * @param {(fix: object, run: number) => void} options.onFix `run` identifies the locate run, so a resume is told from a refinement. Called with a usable fix: located, with a Nearest Station. Never for a refusal, a timeout or a rough or distant fix, which at launch do nothing.
  * @param {() => Promise<boolean>} [options.beforePrompt] Android's rationale dialog, awaited before the system prompt.
  * @param {boolean} options.isNative Resume handling is native only; a browser tab is never "returned to".
  * @param {object} [options.provider]
@@ -48,7 +48,7 @@ export const createAutoLocator = ({
     if (!ready || !pending) return;
     const { fix, gen } = pending;
     pending = null;
-    if (gen === generation) onFix(fix);
+    if (gen === generation) onFix(fix, gen);
   };
 
   const accept = (fix, gen) => {

@@ -13,6 +13,8 @@ export const BACK_PRIORITY = [
   ['searchFocused', 'close-search'],
   ['sidebarOpen', 'close-sidebar'],
   ['busStopOpen', 'close-bus-stop'],
+  // The inspector card is drawn after the station sheet and before the stop board.
+  ['busLineOpen', 'close-bus-line'],
   ['stationOpen', 'close-station'],
   ['lineFilterActive', 'clear-filter'],
 ];

@@ -22,6 +22,12 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ stationOpen: true })).toBe('close-station');
     expect(resolveBackAction({ busStopOpen: true, stationOpen: true })).toBe('close-bus-stop');
     expect(resolveBackAction({ lineFilterActive: true })).toBe('clear-filter');
+    expect(resolveBackAction({ busLineOpen: true })).toBe('close-bus-line');
+  });
+  it('the line inspector closes under the stop board and over the station sheet (#189 N8)', () => {
+    expect(resolveBackAction({ busLineOpen: true, busStopOpen: true })).toBe('close-bus-stop');
+    expect(resolveBackAction({ busLineOpen: true, stationOpen: true })).toBe('close-bus-line');
+    expect(resolveBackAction({ busLineOpen: true, lineFilterActive: true })).toBe('close-bus-line');
   });
   it('picks the top-most layer when several are open', () => {
     const all = {
