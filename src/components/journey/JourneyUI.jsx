@@ -1,6 +1,6 @@
 // The journey planner body that replaces a sheet body (#172, design spec #175 sections 1-3).
 // Look and behaviour follow the approved prototype; no map drawing in v1.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
@@ -12,7 +12,6 @@ import { quiet, card, rowStyle } from './journeyStyles';
 import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, Badges, Mins, DepartureLine } from './journeyParts';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
-import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
 import PlanningTrain from './PlanningTrain';
 import { reportRoute } from '../../utils/telemetry';
@@ -186,7 +185,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     if (tripId === selectedId) setTripId(successor.id);
   }
   const view = !selected ? null : showTrip ? 'trip' : 'detail';
-  const progress = useMemo(() => (view === 'trip' ? tripProgress(selected, { nowMin, position: live.position }) : null), [view, selected, nowMin, live.position]);
+  const progress = view === 'trip' ? live.progress : null;
   const step = progress?.steps[progress.current];
   const stepLeg = step?.legIndex;
   const stepKind = step?.kind;
@@ -238,6 +237,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     body = (
       <OnTrip
         journey={selected}
+        progress={progress}
         nowMin={nowMin}
         position={live.position}
         fixAtMs={live.fixAtMs}

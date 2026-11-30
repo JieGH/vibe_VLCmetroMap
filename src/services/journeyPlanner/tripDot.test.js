@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tripDot, timetableIndex } from './tripDot';
+import { tripDot, timetableIndex, offsetAt, lineIndex, isGoodFix } from './tripDot';
 
 const XY = [[0, 0], [0.01, 0], [0.02, 0]]; // about 1.1 km apart on the equator
 const leg = { mode: 'metro', stopIds: ['a', 'b', 'c'], stopNames: ['A', 'B', 'C'], departMin: 100, arriveMin: 104, stopOffsets: [0, 2, 4], from: { coordinates: XY[0] }, to: { coordinates: XY[2] } };
@@ -12,6 +12,7 @@ describe('tripDot', () => {
     expect(timetableIndex(leg, 90)).toBe(0);
     expect(timetableIndex(leg, 200)).toBe(2);
   });
+  it('shows no dot at a boarding stop without coordinates', () => expect(dot({ kind: 'board' }, { ...leg, from: { coordinates: null } })).toBeNull());
   it('sits on a stop, steady', () => expect(dot({})).toEqual({ index: 1, weak: false }));
   it('sits half way between two stops', () => expect(dot({ position: [0.005, 0] }).index).toBeCloseTo(0.5, 2));
   it('is weak and on the timetable when the fix is old, inaccurate or missing', () => {
@@ -38,5 +39,28 @@ describe('tripDot', () => {
     expect(dot({ kind: 'board', position: [0.001, 0], accuracy: 200 })).toEqual({ index: 0, weak: true });
     expect(dot({ kind: 'board', position: [0.005, 0] })).toBeNull();
     expect(dot({ kind: 'board', position: null })).toBeNull();
+  });
+});
+
+describe('shared with the trip steps', () => {
+  it('offsetAt is the inverse of timetableIndex, and clamps', () => {
+    expect(offsetAt(leg, 0.5)).toBe(1);
+    expect(offsetAt(leg, 1.5)).toBe(3);
+    expect(offsetAt(leg, -1)).toBe(0);
+    expect(offsetAt(leg, 9)).toBe(4);
+    expect(offsetAt({ ...leg, stopOffsets: undefined }, 1)).toBe(2); // evenly spaced
+  });
+  it('isGoodFix: real, fresh (25 s) and accurate (65 m); no accuracy is fine', () => {
+    expect(isGoodFix({ fixAtMs: 99000, accuracy: 10 }, 100000)).toBe(true);
+    expect(isGoodFix({ fixAtMs: 99000 }, 100000)).toBe(true);
+    expect(isGoodFix({ fixAtMs: 74000, accuracy: 10 }, 100000)).toBe(false);
+    expect(isGoodFix({ fixAtMs: 99000, accuracy: 66 }, 100000)).toBe(false);
+    expect(isGoodFix({ fixAtMs: null, accuracy: 10 }, 100000)).toBe(false);
+  });
+  it('lineIndex: off the line is null; `within` limits the segments to those near the anchor', () => {
+    expect(lineIndex(XY, [0.01, 0.01], 'metro', 0)).toBeNull(); // 1.1 km off
+    expect(lineIndex(XY, [0.015, 0.0005], 'metro', 0)).toBeCloseTo(1.5, 2); // 55 m beside the second segment
+    expect(lineIndex(XY, [0.015, 0.0005], 'metro', 0, 2)).toBeCloseTo(1.5, 2);
+    expect(lineIndex(XY, [0.015, 0.0005], 'metro', 0, 0.2)).toBeNull(); // nothing that close to the anchor
   });
 });

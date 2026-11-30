@@ -21,7 +21,7 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
   const legIndex = overlay?.step?.legIndex;
   const kind = overlay?.step?.kind;
   const sheetSize = overlay?.sheetSize ?? 'medium';
-  const { routes, shapeJobs } = useJourneyRoutes(journey, position);
+  const { routes, shapeJobs } = useJourneyRoutes(journey, position, view === 'trip' ? { legIndex, kind } : null); // arrived: a trip with no step left
   // The Destination plus the Origin as first seen for this Journey id: a re-plan from a moved fix changes the first Leg's start, not this.
   const destinationKey = journey?.legs.at(-1).to.coordinates.join();
   const originKey = useMemo(() => journey?.legs[0].from.coordinates.join(), [destinationKey, journey?.id]); // eslint-disable-line react-hooks/exhaustive-deps

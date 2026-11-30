@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getDistance } from '../../utils/geoUtils';
 import { firstRide } from '../../services/journeyPlanner/journeyShape';
 import { liveJourneys, arrivalsKey } from '../../services/journeyPlanner/liveJourney';
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
-import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
+import { INITIAL_TRIP, advanceTrip, tripOf, tripView } from '../../services/journeyPlanner/tripProgress';
 
 const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
@@ -25,10 +24,11 @@ const targetsOf = (plan, selectedId) => {
 
 /**
  * The live layer of the journey UI. Open only while the journey UI is mounted: closing it stops every refresh.
- * - "now" in the plan's service-day minutes (30 s tick, and on every fix);
+ * - "now" in the plan's service-day minutes (10 s tick, and on every fix);
  * - the position and measured walking pace from the live fix channel (every fix, not the 45 m anchor);
  * - live arrivals through the existing services, merged into each Journey by liveJourney;
- * - the departure the user is waiting at, locked once they are within NEAR_STOP_M of the boarding stop on a trip.
+ * - the trip's progress (tripProgress): where the user is, from the fixes and the clock; one state per trip, advanced on every fix and tick;
+ * - the departure the user is waiting at, locked while the trip is on that Leg's Board step.
  * @param {object} p
  * @param {object|null} p.plan
  * @param {number|null} p.plannedAtWallMs
@@ -44,7 +44,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [fixAccuracy, setFixAccuracy] = useState(null);
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
-  const [lock, setLock] = useState(null);
+  const [trip, setTrip] = useState(null); // { tripId, s }: the trip state of tripProgress
   const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
   const fixes = useRef([]);
   const fetchedAt = useRef({});
@@ -102,24 +102,28 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   }, [targets, plan, plannedAtWallMs]);
 
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
-  const locked = lock?.tripId === tripId ? lock : undefined;
+  const tripState = trip?.tripId === tripId ? trip.s : INITIAL_TRIP;
+  const locked = tripState.held ?? undefined; // the departure waited for at the Board step
   const journeys = useMemo(
-    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, locked: j.id === tripId ? locked : undefined, chosen: choice?.journeyId === j.id ? choice : undefined, originAgeMin })) : []),
-    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, locked, choice],
+    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, locked: j.id === tripId ? locked : undefined, chosen: choice?.journeyId === j.id ? choice : undefined, originAgeMin, trip: j.id === tripId ? tripOf(tripState, j) : undefined })) : []),
+    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, locked, choice, tripState],
   );
+  const tripJourney = tripId ? journeys.find((j) => j.id === tripId) : undefined;
+
+  // Advance the trip on every fix and tick; the reducer returns the same state when nothing changed, so this settles.
+  useEffect(() => {
+    const fix = { position: here, accuracy: fixAccuracy, fixAtMs };
+    setTrip((prev) => {
+      if (!tripJourney) return prev ? null : prev; // no trip: forget its state
+      const base = prev?.tripId === tripId ? prev.s : INITIAL_TRIP;
+      const s = advanceTrip(base, tripJourney, { nowMin, wallMs: wall, fix });
+      return prev?.tripId === tripId && s === base ? prev : { tripId, s };
+    });
+  }, [tripId, tripJourney, nowMin, wall, here, fixAccuracy, fixAtMs]);
+  const progress = useMemo(() => (tripJourney ? tripView(tripState, tripJourney) : null), [tripState, tripJourney]);
 
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
   const chooseDeparture = (journeyId, d) => setChoice({ journeyId, departMin: d.atMin, line: d.line, headsign: d.headsign });
 
-  // The held departure belongs to one trip: ending it releases the hold.
-  useEffect(() => { if (!tripId) setLock(null); }, [tripId]);
-
-  // On a trip, at the boarding stop: hold the departure being waited for. A Live Journey cannot tell the user boarded.
-  useEffect(() => {
-    if (!tripId || lock?.tripId === tripId || !here) return;
-    const ride = firstRide(journeys.find((j) => j.id === tripId) ?? { legs: [] });
-    if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin, line: ride.departLine, headsign: ride.departHeadsign });
-  }, [tripId, lock, here, journeys]);
-
-  return { journeys, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
+  return { journeys, progress, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
 }

@@ -1,11 +1,10 @@
 // The On trip view (#173, design spec #175 section 4): the opened Journey as steps with the current one marked.
-// Progress comes from position and the clock, never from detecting that the user boarded (CONTEXT.md).
+// `progress` (useLiveJourney) infers boarding and alighting from the User Location and falls back to the clock (CONTEXT.md).
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
-import { tripProgress } from '../../services/journeyPlanner/tripProgress';
-import { tripDot } from '../../services/journeyPlanner/tripDot';
+import { tripDot, isGoodFix } from '../../services/journeyPlanner/tripDot';
 import { legStopXY } from '../../services/journeyPlanner/journeyOverlay';
 import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
@@ -83,6 +82,7 @@ function StopList({ leg, gps }) {
 /**
  * @param {object} props
  * @param {object} props.journey A live Journey (liveJourney output).
+ * @param {{steps: object[], current: number, arrived: boolean}} props.progress tripView of the trip state
  * @param {number} props.nowMin
  * @param {[number, number]|null} props.position
  * @param {number} props.paceMps
@@ -90,10 +90,9 @@ function StopList({ leg, gps }) {
  * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
  * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
  */
-export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
+export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  const progress = useMemo(() => tripProgress(journey, { nowMin, position }), [journey, nowMin, position]);
   const { arrived } = progress;
   const lastStep = progress.steps.length - 1;
   const left = Math.max(0, Math.ceil(journey.arriveMin - nowMin));
@@ -140,7 +139,9 @@ export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixA
             </div>
           );
           if (step.kind === 'walk') {
-            const rest = status === 'current' && position ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin, leg) : leg;
+            // After Leg 0 only a good fix counts the metres down: an old one can be from before the ride.
+            const here = status === 'current' && position && leg.to.coordinates && (step.legIndex === 0 || isGoodFix({ fixAtMs, accuracy: fixAccuracy }, wallMs));
+            const rest = here ? walkTo(position, leg.to.coordinates, paceMps, leg.platformMin, leg) : leg;
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>

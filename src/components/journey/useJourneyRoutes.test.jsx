@@ -51,6 +51,18 @@ describe('useJourneyRoutes', () => {
     expect(result.current.routes.has(0)).toBe(false);
   });
 
+  it('does not re-route the first walk once the trip is past it', async () => {
+    const far = [-0.35, 39.47];
+    const { result, rerender, unmount } = renderHook(({ s }) => useJourneyRoutes(journey, far, s), { initialProps: { s: { legIndex: 1, kind: 'ride' } } });
+    await waitFor(() => expect(result.current.routes.get(0)).toBe(street));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(resolveLegShape).not.toHaveBeenCalledWith(walk, { from: far });
+    resolveLegShape.mockResolvedValueOnce([far, walk.to.coordinates]); // a route from the fix ends the off-route state
+    rerender({ s: { legIndex: 0, kind: 'walk' } }); // on the walk itself it still does
+    await waitFor(() => expect(resolveLegShape).toHaveBeenCalledWith(walk, { from: far }));
+    unmount();
+  });
+
   it('re-routes the first walk only when the fix leaves the route, not on every fix', async () => {
     const { result, rerender } = renderHook(({ p }) => useJourneyRoutes(journey, p), { initialProps: { p: null } });
     await waitFor(() => expect(result.current.routes.get(0)).toBe(street));

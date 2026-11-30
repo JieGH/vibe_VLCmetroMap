@@ -21,7 +21,7 @@ vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({
 // The routes hook: its shape promises come from the test (one per Leg), its state map from h.routes.
 const jobs = { current: [] };
 vi.mock('./useJourneyRoutes', () => ({
-  useJourneyRoutes: (j) => { if (j && jobs.current.journey !== j) { jobs.current = h.shapes ? h.shapes(j) : j.legs.map(() => Promise.resolve(null)); jobs.current.journey = j; } return { routes: h.routes, shapeJobs: jobs }; },
+  useJourneyRoutes: (j, _, step) => { h.step = step; if (j && jobs.current.journey !== j) { jobs.current = h.shapes ? h.shapes(j) : j.legs.map(() => Promise.resolve(null)); jobs.current.journey = j; } return { routes: h.routes, shapeJobs: jobs }; },
 }));
 vi.mock('../../utils/routeReveal/routeReveal', () => ({ createRouteReveal: vi.fn() }));
 
@@ -99,6 +99,14 @@ describe('On trip follow', () => {
     expect(createJourneyMarkers.mock.results[1].value.remove).toHaveBeenCalled();
     expect(map.handlers.zoomend).toEqual([]);
     expect(map.handlers.moveend.some((f) => f.name === 'place')).toBe(false);
+  });
+
+  it('tells the routes hook that the trip is past its walks once arrived, unlike on the detail', () => {
+    const { rerender } = renderHook(({ o }) => useJourneyMapOverlay({ current: makeMap() }, o), { initialProps: { o: { ...trip(0), view: 'detail', step: null } } });
+    expect(h.step).toBeNull();
+    rerender({ o: { ...trip(0), step: null } });
+    expect(h.step).not.toBeNull();
+    expect(h.step.legIndex).not.toBe(0);
   });
 
   it('programmatic camera moves do not pause', () => {

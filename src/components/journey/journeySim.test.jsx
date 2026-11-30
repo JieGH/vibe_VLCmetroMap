@@ -132,7 +132,7 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     const r = await run(SCN['bus-happy']);
     const ride = firstRide(r.journey);
     expect(ride.lines).toContain('32');
-    expect(at(r, ride.departMin - r.P).status).toEqual(['done', 'done', 'current', 'next']);
+    expect(at(r, ride.departMin - r.P + 1).status).toEqual(['done', 'done', 'current', 'next']); // a bus is boarded once the fixes show it moving, up to 1 min after the minute
     expect(Math.max(...lastRows(r))).toBeGreaterThan(5);
     const walking = r.trace.find((s) => s.status[3] === 'current');
     expect(walking.min).toBeGreaterThanOrEqual(ride.arriveMin - r.P - 1);
@@ -168,7 +168,7 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     const [first, chosen] = ride.departures.map((d) => d.atMin);
     expect(r.detailText).toMatch(new RegExp(`Leave within\\s*${chosen - first + (r.journey.leaveMin - r.P)} min`));
     expect(cur(at(r, first - r.P))).toBe(1); // the first departure passes, the user keeps waiting for the chosen one
-    expect(cur(at(r, chosen - r.P))).toBe(2);
+    expect(cur(at(r, chosen - r.P + 1))).toBe(2); // a bus: boarded once the fixes show it moving
     everyTrip(r);
   });
 

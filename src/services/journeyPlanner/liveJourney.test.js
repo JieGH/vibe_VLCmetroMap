@@ -110,12 +110,83 @@ describe('liveJourney: catch and miss', () => {
     expect(states.join().replace(/(true,)+(false,?)+$/, '')).toBe(''); // true... then false..., no flip back
   });
 
-  it('a locked departure stays planned wherever the position is (no boarding detection)', () => {
+  it('a locked departure stays planned wherever the position is (liveJourney does not detect boarding)', () => {
     const far = at(5000);
     const free = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: far } });
     const locked = liveJourney(metro, { nowMin: AT + 12, origin: { coordinates: far }, locked: { departMin: AT + 11, line: '7', headsign: 'Torrent Avinguda' } });
     expect(firstRide(free).departMin).not.toBe(AT + 11);
     expect(firstRide(locked).departMin).toBe(AT + 11);
+  });
+});
+
+describe('liveJourney: a walk that is nearly over', () => {
+  const bus = SAMPLE_JOURNEY_PLAN.journeys[1]; // bus 32 leaves AT+7, the next AT+20
+  const stop = firstRide(bus).from.coordinates;
+  const near = (m) => ({ coordinates: [stop[0], stop[1] + m / M_PER_DEG_LAT] });
+  it('12 m from the stop, 12 s before the bus leaves: catchable, though the walk shows 1 min', () => {
+    const j = liveJourney(bus, { nowMin: AT + 6.8, origin: near(12) });
+    expect(firstRide(j).departMin).toBe(AT + 7);
+    expect(j.legs[0].minutes).toBe(1);
+  });
+  it('250 m from the stop (200 s) the same bus is missed', () => {
+    expect(firstRide(liveJourney(bus, { nowMin: AT + 6.8, origin: near(250) })).departMin).toBe(AT + 20);
+  });
+  it('the exact walk, not the rounded one, decides: 150 m (about 156 s) with 3 min left is catchable', () => {
+    expect(firstRide(liveJourney(bus, { nowMin: AT + 4.3, origin: near(150) })).departMin).toBe(AT + 7);
+  });
+});
+
+describe('liveJourney: on a trip', () => {
+  const bus = SAMPLE_JOURNEY_PLAN.journeys[1]; // walk to AT+? , bus 32 AT+7 to AT+23, walk 7 min: arrives AT+30
+  const [walk0, ride, walk2] = bus.legs;
+  const far = { coordinates: [walk2.to.coordinates[0], walk2.to.coordinates[1] + 2000 / M_PER_DEG_LAT] }; // somewhere the walk 0 would be re-timed to
+  const live = (trip, o = {}) => liveJourney(bus, { nowMin: AT + 12, origin: far, trip, ...o });
+
+  it('Legs before the current step stay as planned: the first walk is not re-timed from a fix far away', () => {
+    expect(live({ legIndex: 1, kind: 'ride', departMin: AT + 7 }).legs[0]).toBe(walk0);
+  });
+  it('the Leg being ridden runs on the effective departure and the Legs after it follow', () => {
+    const j = live({ legIndex: 1, kind: 'ride', departMin: AT + 5 });
+    expect(j.legs[1]).toMatchObject({ departMin: AT + 5, arriveMin: AT + 21 });
+    expect(j.legs[1].missedMin).toBeUndefined();
+    expect(j.legs[2].minutes).toBe(7);
+    expect(j.arriveMin).toBe(AT + 28);
+  });
+  it('the ridden Leg keeps the "Missed" note it boarded with', () => {
+    expect(live({ legIndex: 1, kind: 'ride', departMin: AT + 5, missed: { 1: AT + 1 } }).legs[1].missedMin).toBe(AT + 1);
+    expect(live({ legIndex: 2, kind: 'walk', missed: { 1: AT + 1 } }).legs[1].missedMin).toBe(AT + 1);
+  });
+  it('a current walk after the ride is re-timed from the fix, and the arrival follows: 0 m from the Destination is now', () => {
+    const j = live({ legIndex: 2, kind: 'walk', fix: { p: walk2.to.coordinates, min: AT + 12 } });
+    expect(j.legs[2].metres).toBe(0);
+    expect(j.arriveMin).toBe(AT + 12);
+    expect(j.legs[1]).toBe(ride); // done: as planned
+  });
+  it('at a Board the user is at the stop since `since`: the departure is the first from then, not from the walk', () => {
+    const at = { coordinates: ride.from.coordinates };
+    expect(firstRide(live({ legIndex: 1, kind: 'board', since: AT + 6 }, { nowMin: AT + 6.5, origin: at })).departMin).toBe(AT + 7);
+    expect(firstRide(live({ legIndex: 1, kind: 'board', since: AT + 7.5 }, { nowMin: AT + 10, origin: at })).departMin).toBe(AT + 20); // got there after the AT+7 left
+  });
+
+  describe('with a Transfer', () => {
+    // The same bus again: ride 2 leaves at AT+25 and ends at AT+41; the final walk follows.
+    const ride2 = { ...ride, from: ride.to, to: ride.from, stopIds: [...ride.stopIds].reverse(), stopNames: [...ride.stopNames].reverse(), departMin: AT + 25, arriveMin: AT + 41, departures: [{ atMin: AT + 25, live: false, line: '32', headsign: ride.headsign }, { atMin: AT + 35, live: false, line: '32', headsign: ride.headsign }] };
+    const transfer = { ...bus, legs: [walk0, ride, ride2, walk2] };
+    const at = (trip, locked, nowMin = AT + 26) => liveJourney(transfer, { nowMin, origin: { coordinates: ride2.from.coordinates }, trip, locked });
+    it('the lock holds the departure of the Leg being boarded: a second Board too, not only the first ride', () => {
+      const trip = { legIndex: 2, kind: 'board', since: AT + 24 };
+      expect(at(trip, undefined).legs[2].departMin).toBe(AT + 25);
+      expect(at(trip, { legIndex: 2, departMin: AT + 35, line: '32', headsign: ride.headsign }).legs[2].departMin).toBe(AT + 35);
+    });
+    it('a lock of another Leg does not apply', () => {
+      const trip = { legIndex: 2, kind: 'board', since: AT + 24 };
+      expect(at(trip, { legIndex: 1, departMin: AT + 35, line: '32', headsign: ride.headsign }).legs[2].departMin).toBe(AT + 25);
+    });
+    it('while the first ride is ridden the second still plans on the arrival of the first', () => {
+      const j = liveJourney(transfer, { nowMin: AT + 10, trip: { legIndex: 1, kind: 'ride', departMin: AT + 14 } });
+      expect(j.legs[1].arriveMin).toBe(AT + 30);
+      expect(j.legs[2].departMin).toBe(AT + 35); // the AT+25 is missed by a late first ride
+    });
   });
 });
 

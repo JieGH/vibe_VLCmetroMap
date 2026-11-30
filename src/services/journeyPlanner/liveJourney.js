@@ -1,7 +1,8 @@
 // The Live Journey (#173): a planned Journey merged with live Arrivals, the user's position and walking pace.
 // Pure: the caller supplies the clock, the position and the arrivals. Never mutates its input.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
-import { walkTo } from './walkPace';
+import { walkTo, NEAR_STOP_M } from './walkPace';
+import { getDistance } from '../../utils/geoUtils';
 import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture } from './journeyShape';
 import { sameTerminus } from './terminusName';
@@ -10,7 +11,7 @@ import { sameTerminus } from './terminusName';
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 
 // A locked departure follows its live update only when the live list has one this close to it.
-const LOCK_MATCH_MIN = 3;
+export const LOCK_MATCH_MIN = 3;
 
 // A timetable row this close after live coverage is the same vehicle: live drifts off the timetable, buses more than trains.
 const MERGE_MARGIN_MIN = { metro: 2, bus: 3 };
@@ -67,7 +68,7 @@ const matching = (list, id) => list.filter((d) => d.line === id.line && (id.head
  * - The first walk is recomputed from `origin` at `paceMps`.
  * - The first Ride Leg plans on the first Catchable Departure (reachable with the remaining walk, platform time
  *   included); earlier ones are flagged `missed`. `locked` keeps a departure the user is already waiting
- *   at, whatever the position says (a Live Journey does not detect boarding).
+ *   at, whatever the position says (liveJourney does not detect boarding: the trip state, tripProgress, tells it which Leg is boarded).
  * - Later Legs shift: each plans on the first departure after the previous Leg's end plus the walk, or the platform time, between.
  * @param {import('./journeyShape').Journey} journey
  * @param {object} ctx
@@ -75,39 +76,63 @@ const matching = (list, id) => list.filter((d) => d.line === id.line && (id.head
  * @param {{coordinates: [number, number]}} [ctx.origin] Where the user is now.
  * @param {number} [ctx.paceMps]
  * @param {Record<string, {atMin: number, line?: string, headsign?: string}[]>} [ctx.arrivals] By arrivalsKey: every live row of the stop.
- * @param {{departMin: number, line?: string, headsign?: string}} [ctx.locked] The locked departure: matched first by Line and terminus within LOCK_MATCH_MIN.
+ * @param {{legIndex?: number, departMin: number, line?: string, headsign?: string}} [ctx.locked] The locked departure (of Leg `legIndex`; none given: whichever Leg is boarded): matched first by Line and terminus within LOCK_MATCH_MIN.
  * @param {{departMin: number, line?: string, headsign?: string}} [ctx.chosen] The departure the user picked for the first Ride Leg: used when
  *   catchable and within LOCK_MATCH_MIN of a listed row of that Line and terminus, else the first catchable. Earlier departures are not flagged missed because of it.
  * @param {number} [ctx.originAgeMin] Minutes since the `origin` fix (0 = fresh). The first walk is shortened by this age, as
  *   the user is assumed to keep walking at pace during a GPS gap: `minutes = platformMin + max(0, walkMinutes - originAgeMin)`.
  * @param {number} [ctx.plannedAtMin] Only to rank: the first walk ends when the plan said, so a departure is missed once it has left, not by position.
+ * @param {{legIndex: number, kind: 'walk'|'board'|'ride', departMin?: number|null, since?: number|null, missed?: Record<number, number>, fix?: {p: [number, number], min: number}}} [ctx.trip] The trip's current step (tripOf). Legs before it stay as planned; a current Walk after Leg 0 is
+ *   re-timed from `fix`, the last good fix (its place and service-day minute), and without one runs on its planned minutes from `since`; at a Board the user is already at the stop since `since` (`locked` for that Leg holds its departure); the Leg being ridden runs on the effective
+ *   departure `departMin` and keeps the "missed" note it boarded with (`missed`, by Leg), and the Legs after it follow. Without `trip` the first walk and the first Ride Leg are the live ones.
  * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
-export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, locked, chosen, originAgeMin = 0, plannedAtMin } = {}) => {
+export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, locked, chosen, originAgeMin = 0, plannedAtMin, trip } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
   let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
   const legs = journey.legs.map((leg, i) => {
+    const current = trip && i === trip.legIndex;
+    if (trip && i < trip.legIndex) { // already done: as planned
+      if (leg.type === 'ride') firstRide = false;
+      clock = leg.type === 'ride' ? leg.arriveMin : clock + leg.minutes;
+      return trip.missed?.[i] == null ? leg : { ...leg, missedMin: trip.missed[i] };
+    }
+    if (current) clock = trip.kind === 'board' ? trip.since ?? nowMin : nowMin; // at a Board: from when the user got to the stop
     if (leg.type === 'walk') {
       let w = leg;
-      if (i === 0 && origin) {
-        w = { ...leg, ...walkTo(origin.coordinates, leg.to.coordinates, paceMps, leg.platformMin, leg) };
+      // After Leg 0 a current walk runs from its last good fix, at the time of that fix; with none, as planned from when the step began. The clock can then end it.
+      const last = i > 0 && current ? trip.fix : null;
+      if (i > 0 && current) clock = last ? last.min : trip.since ?? nowMin;
+      const here = leg.to.coordinates && (i === 0 ? origin?.coordinates : last?.p); // a stop can have no coordinates
+      if (here) {
+        w = { ...leg, ...walkTo(here, leg.to.coordinates, paceMps, leg.platformMin, leg) };
         // An old fix: the user kept walking since.
-        if (originAgeMin > 0) {
+        if (i === 0 && originAgeMin > 0) {
           const plat = leg.platformMin ?? 0;
           w = { ...w, minutes: plat + Math.max(0, w.minutes - plat - originAgeMin), exactMin: plat + Math.max(0, w.exactMin - plat - originAgeMin) };
         }
       }
-      clock = i === 0 && plannedAtMin != null ? Math.max(clock, plannedAtMin + w.minutes) : clock + w.minutes;
+      // Catchability uses the exact walk, and at the stop only the platform time: the shown minutes round up and would miss a bus that is just arriving.
+      const atStop = here && getDistance(here, leg.to.coordinates) <= NEAR_STOP_M;
+      const walkMin = atStop ? w.platformMin : w.exactMin ?? w.minutes;
+      clock = i === 0 && plannedAtMin != null ? Math.max(clock, plannedAtMin + walkMin) : clock + walkMin;
       return w;
     }
-    if (journey.legs[i - 1]?.type === 'ride') clock += sameStopMin(leg);
+    const before = journey.legs[i - 1];
+    if (before?.type === 'ride') clock += sameStopMin(leg);
+    else if (current && trip.kind === 'board') clock += before?.platformMin ?? 0; // to the platform
     const departures = mergeDepartures(leg, rowsOf(leg, arrivals[arrivalsKey(leg)]));
     let departMin;
     let picked = false; // the departure is the user's own choice
     let missedBefore; // departures before this are missed
     let departure; // the departure object the Leg plans on
-    if (firstRide && locked?.departMin != null) {
+    if (current && trip.kind === 'ride') { // being ridden: on the effective departure, whatever the list says
+      departure = nearestWithinLock(departures, trip.departMin ?? leg.departMin);
+      departMin = trip.departMin ?? leg.departMin;
+      missedBefore = departMin;
+      picked = true; // not missed: the user is on it
+    } else if ((trip ? current && trip.kind === 'board' : firstRide) && locked?.departMin != null && (locked.legIndex ?? i) === i) {
       departure = nearestWithinLock(matching(departures, locked), locked.departMin) ?? nearestWithinLock(departures, locked.departMin);
       departMin = departure ? departure.atMin : locked.departMin;
       missedBefore = departMin;
@@ -133,6 +158,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     // missedMin: the promised time, only when its departure really left; a slipped or chosen-later train is not missed.
     const left = departures.some((d) => d.atMin < clock && d.atMin >= leg.departMin - LOCK_MATCH_MIN && d.atMin !== departMin); // not the one the user waits for
     if (!picked && left && leg.departMin < clock && leg.departMin < departMin) next.missedMin = leg.departMin;
+    if (current && trip.kind === 'ride' && trip.missed?.[i] != null) next.missedMin = trip.missed[i]; // the note of the boarding stays
     const planned = plannedDeparture(next);
     if (planned?.line) next.headsign = planned.headsign ?? leg.headsign;
     clock = next.arriveMin;
@@ -159,5 +185,5 @@ export const byScore = (journeys, ranks = journeys) => journeys.map((j, i) => ({
  */
 export const liveJourneys = ({ journeys, plannedAtMin }, ctxOf) => byScore(
   journeys.map((j) => liveJourney(j, ctxOf(j))),
-  journeys.map((j) => liveJourney(j, { ...ctxOf(j), origin: undefined, plannedAtMin })),
+  journeys.map((j) => liveJourney(j, { ...ctxOf(j), origin: undefined, plannedAtMin, trip: undefined })),
 );

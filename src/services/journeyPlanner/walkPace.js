@@ -7,6 +7,8 @@ export const DETOUR = 1.3;
 export const MIN_PACE_MPS = 0.8;
 export const MAX_PACE_MPS = 2.0;
 export const STEADY_WALK_MS = 30000;
+/** Within this of a boarding stop (or the Destination) counts as there. */
+export const NEAR_STOP_M = 40;
 // Between two fixes, slower or faster than this is standing still or a GPS jump, not walking.
 const STEP_MIN_MPS = 0.5;
 const STEP_MAX_MPS = 3;

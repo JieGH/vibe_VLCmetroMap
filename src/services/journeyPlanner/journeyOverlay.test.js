@@ -43,6 +43,24 @@ describe('lines', () => {
   });
 });
 
+describe('lines on a trip', () => {
+  const dashed = (o) => build(busJ, { view: 'trip', ...o }).lines.filter((l) => l.dash).length;
+  it('a Walk Leg already walked is not drawn: both walks on the first step, the last one from the ride on', () => {
+    expect(dashed({ step: { legIndex: 0, kind: 'walk' } })).toBe(2);
+    expect(dashed({ step: { legIndex: 1, kind: 'board' } })).toBe(1);
+    expect(dashed({ step: { legIndex: 1, kind: 'ride' } })).toBe(1);
+    expect(dashed({ step: { legIndex: 2, kind: 'walk' } })).toBe(1);
+  });
+  it('arrived (no step): no walk is drawn, the rides stay and the frame still spans the Journey', () => {
+    const o = build(busJ, { view: 'trip', step: null });
+    expect(o.lines).toHaveLength(1);
+    expect(o.frame).toEqual(build(busJ).frame);
+  });
+  it('the detail view draws every Leg whatever the step', () => {
+    expect(build(busJ, { step: { legIndex: 2, kind: 'walk' } }).lines).toHaveLength(3);
+  });
+});
+
 describe('dots', () => {
   it('rings board and alight, small dots between, Destination ring in its colour', () => {
     const { dots } = build(metroJ);

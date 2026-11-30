@@ -325,6 +325,12 @@ describe('direct scan', () => {
     expect(rows(p)).toEqual([['501', '511', 561]]);
   });
 
+  it('offers no Journey that changes at a stop without coordinates (the map and the trip cannot place it)', () => {
+    const line = (name, s, at0) => ({ line: name, patterns: [{ h: name, s, o: '0 10' }], starts: { S: { 0: [at0] } } });
+    const p = plan(buildNetwork({ bus: { calendar, places, lines: [line('A', '500 999', 550), line('B', '999 511', 565)] } }), O, P, at(8, 55));
+    expect(p.journeys.flatMap((j) => j.legs).filter((l) => !l.from.coordinates || !l.to.coordinates)).toEqual([]);
+  });
+
   it('never rides a loop back to its boarding stop', () => {
     const near = plan(buildNetwork({ bus: { calendar, places, lines: [{ line: 'C', patterns: [{ h: 'C', s: '500 511 500', o: '0 10 20' }], starts: { S: { 0: [550] } } }] } }), O, { ...P, coordinates: [-0.37, 39.4505] }, at(8, 55));
     expect(near.journeys.flatMap((j) => j.legs).filter((l) => l.type === 'ride' && l.from.id === l.to.id)).toEqual([]);

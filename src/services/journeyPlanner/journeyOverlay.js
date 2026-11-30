@@ -64,9 +64,12 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
   const { legs } = journey;
   const out = { lines: [], dots: [], stops: [], badges: [], names: [], dest: null, frame: [] };
   const destPlace = legs[legs.length - 1].to;
+  const done = new Set(); // On trip: a Walk Leg already walked is not drawn (no step: arrived)
   legs.forEach((leg, i) => {
     if (leg.type === 'walk') {
-      out.lines.push({ coords: shapes.get(i) ?? [leg.from.coordinates, leg.to.coordinates], color: WALK_COLOR, dash: true });
+      const line = { coords: shapes.get(i) ?? [leg.from.coordinates, leg.to.coordinates], color: WALK_COLOR, dash: true };
+      out.lines.push(line);
+      if (view === 'trip' && (!step || i < step.legIndex)) done.add(line);
       return;
     }
     const color = legColor(leg);
@@ -90,6 +93,7 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
   else if (step.kind === 'walk') out.frame = [position ?? leg.from.coordinates, leg.to.coordinates];
   else if (step.kind === 'board') out.frame = [position ?? leg.from.coordinates, leg.from.coordinates];
   else out.frame = legCoords(leg);
+  out.lines = out.lines.filter((l) => !done.has(l)); // after the frame: it still spans the whole Journey when arrived
   return out;
 };
 

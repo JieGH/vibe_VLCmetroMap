@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+// Replay of the field report of 2026-11-30: bus 71 from Barques to UPV. Real planner and On trip UI, scripted bus, GPS and SAE.
+import React, { useCallback, useMemo, useState } from 'react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import JourneyUI from './JourneyUI';
+import GetMeHereButton from './GetMeHereButton';
+import { useJourneySheet } from './useJourneySheet';
+import { useJourneyRoutes, distanceToPolylineM } from './useJourneyRoutes';
+import { legShapeKey } from './useRouteReveal';
+import { createLiveFixChannel } from '../../services/liveTracking';
+import { planJourney } from '../../services/journeyPlanner';
+import { firstRide } from '../../services/journeyPlanner/journeyShape';
+import { legStopXY, buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
+import { placeByName } from '../../dev/gpsSim/scenarios';
+import { moveBy } from '../../dev/gpsSim/track';
+import popular from '../../data/popular_places.json';
+
+const sim = vi.hoisted(() => ({ live: () => [] }));
+vi.mock('../../services/journeyPlanner/liveArrivals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchLegArrivals: vi.fn(async (leg, toMin) => (leg.mode === 'bus' && leg.from.id === '2280' ? sim.live(toMin(Date.now())) : [])),
+}));
+
+afterEach(() => { cleanup(); vi.useRealTimers(); sim.live = () => []; });
+
+const STOP = placeByName({ kind: 'busStop', name: "Barques - Plaça de l'Ajuntament" });
+const UPV = { kind: 'landmark', id: 'upv', name: 'UPV', coordinates: popular.places[0].coordinates };
+const ORIGIN = moveBy(STOP.coordinates, 60, 60);
+const PLANNED = 610; // 10:10, service-day minutes
+const AT_STOP = moveBy(STOP.coordinates, 12, 0);
+const lerp = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+
+/** The 71 as SAE shows it: the bus that leaves at `leaves`, then the one at 10:21 and 10:31. Under 1 min it reads "Pròxim", 30 s. */
+const sae = (leaves) => (now) => [leaves, 621, 631].filter((m) => m > now)
+  .map((m) => ({ atMin: m - now < 1 ? now + 0.5 : now + Math.floor(m - now), line: '71', headsign: 'Universitats' }));
+
+// What the map draws for the first walk, through the real route hook and memoised as useJourneyMapOverlay does.
+function Trip({ channel, seen, destination }) {
+  const sheet = useJourneySheet({ landscape: false });
+  const [overlay, setOverlay] = useState(null);
+  const onOverlay = useCallback((o) => { sheet.onOverlay(o); setOverlay(o); }, [sheet.onOverlay]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = overlay && JSON.stringify([overlay.journey.id, overlay.journey.legs.map(legShapeKey)]);
+  const journey = useMemo(() => overlay?.journey ?? null, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { routes } = useJourneyRoutes(journey, overlay?.position ?? null, overlay?.step ?? null);
+  seen(overlay, routes);
+  return (
+    <>
+      <GetMeHereButton mode={sheet.mode} onClick={sheet.go} />
+      <JourneyUI origin={seen.origin} destination={destination} onBack={() => {}} fixChannel={channel} onOverlayChange={onOverlay} goSignal={sheet.goSignal} />
+    </>
+  );
+}
+
+/**
+ * Plans at 10:02, presses GO and plays `posAt(min, ride)` with a fix every 5 s, up to and including each minute asked for.
+ * posAt null: no fix (the phone still ticks); `{ p, accuracy }`: a fix of that accuracy.
+ */
+const start = async ({ posAt, origin = ORIGIN, dest = UPV, pick = (j) => firstRide(j)?.from.id === '2280', ride: want = { departMin: PLANNED, lines: ['71'] } }) => {
+  const at = new Date(2026, 10, 30, 10, 2);
+  const seen = (overlay, routes) => { seen.overlay = overlay; seen.routes = routes; };
+  seen.origin = { kind: 'user', name: 'Me', coordinates: origin };
+  const plan = await planJourney(seen.origin, dest, at);
+  const journey = plan.journeys.find(pick);
+  const ride = firstRide(journey);
+  expect(ride).toMatchObject(want); // the fixture timetable still has the reported trip
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  vi.setSystemTime(at);
+  const channel = createLiveFixChannel();
+  channel.publish({ coordinates: origin, accuracy: 5, updatedAt: Date.now() });
+  render(<Trip channel={channel} seen={seen} destination={dest} />);
+  for (let i = 0; i < 20 && !screen.queryAllByTestId('journey-row').length; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+  // Live times reorder the list: open rows until the one meant is open.
+  for (let i = 0; i < plan.journeys.length && seen.overlay?.journey.id !== journey.id; i += 1) {
+    if (seen.overlay) fireEvent.click(screen.getByLabelText('All journeys'));
+    fireEvent.click(screen.getAllByTestId('journey-row')[i]);
+  }
+  expect(seen.overlay.journey.id).toBe(journey.id);
+  fireEvent.click(screen.getByTestId('get-me-here'));
+  let min = 602;
+  const steps = [];
+  const to = async (until) => {
+    while (min < until - 1e-6) {
+      min += 5 / 60;
+      await act(async () => { 
+        await vi.advanceTimersByTimeAsync(5000);
+        const fix = posAt(min, ride);
+        if (fix) channel.publish({ coordinates: fix.p ?? fix, accuracy: fix.accuracy ?? 5, updatedAt: Date.now() });
+      });
+      steps.push(step());
+    }
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); }); // the walk router is async
+  };
+  const step = () => (/journey\.arrived|Arrived/.test(screen.getByTestId('journey-trip-header').textContent) ? 'arrived'
+    : seen.overlay.step ? `${seen.overlay.step.kind}${seen.overlay.step.legIndex}` : 'none');
+  return { to, step, steps, seen, ride, journey, arrive: () => Math.round(seen.overlay.journey.arriveMin), text: (i) => screen.getAllByTestId('trip-step')[i].textContent };
+};
+
+/** Walk to the stop, wait, ride the 71 stop by stop from `leaves` for `rideMin`, then walk to UPV. */
+const rider = (leaves, { rideMin = 14, stopAt = AT_STOP } = {}) => (min, ride) => {
+  if (min < 604) return ORIGIN;
+  if (min < leaves) return lerp(ORIGIN, stopAt, Math.min(1, (min - 604) / 2));
+  const xy = legStopXY(ride);
+  const f = ((min - leaves) / rideMin) * (xy.length - 1);
+  if (f < xy.length - 1) return lerp(xy[Math.floor(f)], xy[Math.floor(f) + 1], f % 1);
+  return lerp(ride.to.coordinates, UPV.coordinates, Math.min(1, (min - leaves - rideMin) / 5));
+};
+
+describe('On trip against the user location (field report 2026-11-30)', () => {
+  it('control: a bus on the planned minute is followed', async () => {
+    const t = await start({ posAt: rider(PLANNED) });
+    await t.to(609);
+    expect(t.step()).toBe('board1');
+    await t.to(612);
+    expect(t.step()).toBe('ride1');
+  }, 20000); // the first plan loads the network
+
+  it('A: the bus leaves 1.5 min early with the user on it: Ride, not Walk', async () => {
+    const t = await start({ posAt: rider(608.5) });
+    await t.to(609.9);
+    expect(t.step()).toBe('ride1');
+  });
+
+  it('A: the step never goes from Board back to Walk', async () => {
+    const t = await start({ posAt: rider(608.5) });
+    await t.to(609.9);
+    expect(t.steps.slice(t.steps.indexOf('board1'))).not.toContain('walk0');
+  });
+
+  describe('B: reaching the stop while the bus shows "Pròxim"', () => {
+    const posAt = (min, ride) => (min < 609.5 ? ORIGIN : rider(610)(min, ride)); // steps up to the stop 30 s before it leaves
+    it('holds the bus at the stop, not the one at 10:21', async () => {
+      sim.live = sae(610);
+      const t = await start({ posAt });
+      await t.to(609.75);
+      expect(t.step()).toBe('board1');
+      expect(Math.round(t.seen.overlay.journey.legs[1].departMin)).toBe(PLANNED);
+    });
+    it('no "Missed the 10:10" while riding it', async () => {
+      sim.live = sae(610);
+      const t = await start({ posAt });
+      await t.to(616);
+      expect(t.text(1)).not.toMatch(/Missed/);
+    });
+    it('6 min into the ride (IMG_4813): Ride, not "walk back to Barques"', async () => {
+      sim.live = sae(610);
+      const t = await start({ posAt });
+      await t.to(616);
+      expect(t.step()).toBe('ride1');
+    });
+  });
+
+  it('C: no fix within 40 m of the stop: riding the 71 is still a Ride', async () => {
+    sim.live = sae(610);
+    const t = await start({ posAt: rider(610, { stopAt: moveBy(STOP.coordinates, 45, 45) }) });
+    await t.to(616);
+    expect(t.step()).toBe('ride1');
+  });
+
+  it('D: on the Ride step (IMG_4815) the map draws no walk line that reaches the bus', async () => {
+    const t = await start({ posAt: rider(PLANNED) });
+    await t.to(617);
+    expect(t.step()).toBe('ride1');
+    const { journey, view, step } = t.seen.overlay;
+    const bus = rider(PLANNED)(617, t.ride);
+    const { lines } = buildJourneyOverlay({ journey, view, step, position: bus }, t.seen.routes); // what the map draws
+    expect(lines.some((l) => !l.dash)).toBe(true);
+    lines.filter((l) => l.dash).forEach((l) => expect(distanceToPolylineM(l.coords, bus)).toBeGreaterThan(500));
+  });
+
+  it('E: off the bus 4 min early and walking (IMG_4816): the final walk is current', async () => {
+    const t = await start({ posAt: rider(PLANNED, { rideMin: 10 }) });
+    await t.to(622.5); // half way along the final walk
+    expect(t.step()).toBe('walk2');
+  });
+
+  it('E: the final walk shows the metres left', async () => {
+    const t = await start({ posAt: rider(PLANNED, { rideMin: 10 }) });
+    await t.to(622.5);
+    expect(t.text(3)).not.toMatch(/500 m/);
+  });
+
+  it('E: standing at the Destination before the timetable says so is an arrival', async () => {
+    const t = await start({ posAt: rider(PLANNED, { rideMin: 7 }) });
+    await t.to(623);
+    expect(t.step()).toBe('arrived');
+  });
+
+  it('F: the bus is 5 min late with no live row: the user at the stop is still on Board', async () => {
+    const t = await start({ posAt: rider(615) });
+    await t.to(613);
+    expect(t.step()).toBe('board1');
+  });
+
+  it('the phone sleeps from before the stop until mid-ride: Ride, and the bus ridden is not "Missed"', async () => {
+    sim.live = sae(610);
+    const awake = rider(PLANNED, { stopAt: moveBy(STOP.coordinates, 45, 45) });
+    const t = await start({ posAt: (min, ride) => awake(min > 608 && min < 615 ? 608 : min, ride) });
+    await t.to(619);
+    expect(t.step()).toBe('ride1');
+    expect(t.text(1)).not.toMatch(/Missed/);
+  });
+});
+
+describe('a walk after a Ride with no good fix runs on the clock (#186)', () => {
+  const PIN = { kind: 'pin', name: 'Pin', coordinates: moveBy(placeByName({ kind: 'station', name: 'Colón' }).coordinates, 250, -150) };
+  it('Metro: the last fix is from before boarding: the arrival does not jump, and the trip arrives', async () => {
+    const AYORA = placeByName({ kind: 'station', name: 'Ayora' }).coordinates;
+    const metro = { origin: AYORA, dest: PIN, pick: (j) => firstRide(j)?.mode === 'metro' && j.transfers === 0, ride: { mode: 'metro' } };
+    let board = Infinity;
+    const t = await start({ ...metro, posAt: (min) => (min < board ? AYORA : null) });
+    board = t.ride.departMin - 0.5;
+    const end = t.journey.arriveMin;
+    const walk = t.journey.legs.at(-1);
+    expect(walk.type).toBe('walk');
+    await t.to(t.ride.arriveMin + 0.5);
+    expect(t.step()).toBe(`walk${t.journey.legs.length - 1}`);
+    expect(Math.abs(t.arrive() - end)).toBeLessThanOrEqual(1);
+    expect(screen.getAllByTestId('trip-step').at(-1).textContent).toContain(`${walk.metres} m`); // the planned walk, not the metres from Ayora
+    await t.to(end + 1.5);
+    expect(t.step()).toBe('arrived');
+  });
+  it('bus: no GPS for its last 2 min and the walk: arrives on the planned minute', async () => {
+    const t = await start({ posAt: (min, ride) => (min < 622 ? rider(PLANNED)(min, ride) : null) });
+    const end = Math.round(t.journey.arriveMin);
+    await t.to(t.ride.arriveMin + 1);
+    expect(t.step()).toBe('walk2');
+    expect(Math.abs(t.arrive() - end)).toBeLessThanOrEqual(1);
+    await t.to(end + 1.5);
+    expect(t.step()).toBe('arrived');
+  });
+  it('GPS lost half way along the final walk: the arrival holds still and the walk ends', async () => {
+    const t = await start({ posAt: (min, ride) => (min < 626 ? rider(PLANNED)(min, ride) : null) });
+    await t.to(627);
+    expect(t.step()).toBe('walk2');
+    const arrive = t.arrive();
+    await t.to(arrive - 0.5);
+    expect(t.step()).toBe('walk2');
+    expect(t.arrive()).toBe(arrive);
+    await t.to(arrive + 1);
+    expect(t.step()).toBe('arrived');
+  });
+  it('weak fixes on the final walk, then good ones after the clock moved on: the steps never go back', async () => {
+    const posAt = (min, ride) => (min > 618 && min < 627 ? { p: rider(PLANNED)(min, ride), accuracy: 120 } : rider(PLANNED)(min, ride));
+    const t = await start({ posAt });
+    await t.to(632);
+    const order = ['walk0', 'board1', 'ride1', 'walk2', 'arrived'].filter((s) => t.steps.includes(s));
+    expect(t.steps.filter((s, i) => s !== t.steps[i - 1])).toEqual(order);
+    expect(t.step()).toBe('arrived');
+  });
+});

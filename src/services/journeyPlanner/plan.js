@@ -387,7 +387,8 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
     return rank < MAX_ACCESS_STOPS || fresh.length > 0;
   });
   const hits = [...seeds.flatMap((seed) => raptor(net, day, seed, egressByStop)), ...directScan(day, accessAt, egressByStop, pace)];
-  const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: moveTransfers(net, day, walkStraightTo(day, hit.label, accessAt), pace) }, plannedAt, pace));
+  const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: moveTransfers(net, day, walkStraightTo(day, hit.label, accessAt), pace) }, plannedAt, pace))
+    .filter((j) => j.legs.every((l) => l.from.coordinates && l.to.coordinates)); // a timetable stop with no place (2313) cannot be drawn or followed
   return choose(candidates, walkArriveMin);
 };
 

@@ -207,7 +207,7 @@ Leaving one Ride Leg and boarding the next, possibly across modes (Metro to bus)
 _Avoid_: Change, connection, interchange
 
 **Live Journey**:
-A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation: it does not detect that the user has boarded.
+A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation, but on a trip it infers boarding and alighting from the User Location (a good fix moving along the Ride Leg's Line, or at its get-off stop) and falls back to the timetable when there is no good fix.
 _Avoid_: Trip mode, GO mode, navigation
 
 **Catchable Departure**:
@@ -223,7 +223,7 @@ Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded s
 _Avoid_: Place, target
 
 **Journey Overlay**:
-The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. Never implies turn-by-turn guidance or boarding detection.
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
 _Avoid_: Navigation map, route preview, GO map
 
 **Route reveal**:

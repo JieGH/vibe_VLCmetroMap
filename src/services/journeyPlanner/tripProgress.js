@@ -1,49 +1,162 @@
-// Where the user is along a Journey on the On trip view (#173, #175 section 4). Pure.
-// A Live Journey does not detect that the user has boarded (CONTEXT.md): progress comes from position and the clock.
+// Where the user is along a Journey on the On trip view (#173, #175 section 4, #186). Pure.
+// A Live Journey on a trip infers boarding and alighting from the User Location (CONTEXT.md) and falls back to the clock when there is no good fix.
 import { getDistance } from '../../utils/geoUtils';
+import { NEAR_STOP_M } from './walkPace';
+import { LOCK_MATCH_MIN } from './liveJourney';
+import { NEAR_BOARD_M, offsetAt, timetableIndex, lineIndex, isGoodFix } from './tripDot';
+import { legStopXY } from './journeyOverlay';
 
-/** Within this of a boarding stop (or the Destination) counts as there. */
-export const NEAR_STOP_M = 40;
+const FIX_KEEP_MS = 180000; // fix history kept
+const LOOK_BACK_MS = 120000; // boarding motion looks this far back
+const MOTION = { minGapMs: 20000, gainM: 150, mps: 3, straight: 0.6, supportM: 100, supporters: 3 };
+const SEEN_M = 60; // further than this from the get-off stop, once seen, can be leaving it
+const STAY_MS = 45000; // staying at the get-off stop this long is alighting
+const LATE_MIN = 15; // a Ride lasts at most this long past boarding plus its ride time, whatever the fixes say
+const HOLD_MIN = 10; // a bus is waited for at most this long past its departure; after a Ride, motion must start at the stop for this long (a phone that slept)
+const MATCH_STOPS = 2; // a fix matches the line within this many stops of the previous one
+const DEP_STEP_MIN = 0.5; // a new effective departure replaces the current one only when it differs by more than this
 
-/** Index into leg.stopNames of the stop the vehicle is at, from the timetable offsets and the clock. */
-export const currentStopIndex = (leg, nowMin) => {
-  const last = leg.stopIds.length - 1;
-  const offsets = leg.stopOffsets ?? leg.stopIds.map((_, i) => (i * (leg.arriveMin - leg.departMin)) / Math.max(1, last)); // fallback: evenly spaced
-  let at = 0;
-  offsets.forEach((o, i) => { if (leg.departMin + o <= nowMin) at = i; });
-  return at;
+// cur: current step; fixes: good fixes since the last Ride ended, oldest first ({p, at: wall ms, min: service-day minute}); far: furthest index reached on the Ride; dep: effective departure of the Ride; since: when the step began; held: the departure waited for at the Board step; seen: when the get-off stop was first seen; missed: the "Missed" notes of boarded Legs.
+export const INITIAL_TRIP = { cur: 0, fixes: [], far: -1, dep: null, seen: null, since: null, held: null, missed: {} };
+
+/** The steps: a Walk Leg is one step; a Ride Leg is Board then Ride. */
+export const stepsOf = (journey) => journey.legs.flatMap((leg, legIndex) => (leg.type === 'walk' ? [{ kind: 'walk', legIndex }] : [{ kind: 'board', legIndex }, { kind: 'ride', legIndex }]));
+
+/** What liveJourney needs of the trip state: the current step, the effective departure of the leg being ridden and the last good fix (since the last Ride ended). */
+export const tripOf = (state, journey) => {
+  const step = stepsOf(journey)[state.cur];
+  return { legIndex: step?.legIndex ?? journey.legs.length, kind: step?.kind, departMin: state.dep, since: state.since, missed: state.missed, fix: state.fixes.at(-1) };
+};
+
+/** The steps with their status, from the state. */
+export const tripView = (state, journey) => {
+  const steps = stepsOf(journey);
+  return { steps: steps.map((s, i) => ({ ...s, status: i < state.cur ? 'done' : i === state.cur ? 'current' : 'next' })), current: state.cur, arrived: state.cur >= steps.length };
+};
+
+// Metres along the line (through the stops that have coordinates) at a fractional stop index.
+const metresAt = (xy) => {
+  const known = xy.map((c, i) => (c ? { i, c } : null)).filter(Boolean);
+  const cum = known.reduce((a, p, n) => [...a, n ? a[n - 1] + getDistance(known[n - 1].c, p.c) : 0], []);
+  return (idx) => {
+    const n = Math.min(known.length - 2, Math.max(0, known.findLastIndex((p) => p.i <= idx)));
+    return cum[n] + ((idx - known[n].i) / (known[n + 1].i - known[n].i)) * (cum[n + 1] - cum[n]);
+  };
 };
 
 /**
- * Steps: a Walk Leg is one step; a Ride Leg is Board then Ride. The current step is the first not done:
- * - Walk: done within NEAR_STOP_M of the next boarding stop (or the Destination), or once the next departure has passed.
- * - Board: done once the planned departure time has passed.
- * - Ride: done once the alight time has passed.
- * @param {import('./journeyShape').Journey} journey a live Journey
- * @param {{nowMin: number, position?: [number, number]|null}} ctx
- * @returns {{steps: {kind: 'walk'|'board'|'ride', legIndex: number, status: 'done'|'current'|'next'}[], current: number, arrived: boolean, stopIndex: number}}
+ * Boarding motion: the user's recent good fixes run along the Ride Leg from its boarding stop like a vehicle: some window
+ * of on-line fixes gained 150 m or more along the line at 3 m/s or more, the gain is at least 0.6 of the straight distance
+ * moved (not a walker beside the line, not somebody going the other way) and 3 fixes back it (not one GPS spike).
+ * Fixes are matched to the segment nearest the previous one, so a line that overlaps itself does not jump.
+ * `fromStop`: the user must have been within NEAR_BOARD_M of the boarding stop (fixes are kept from the end of the last Ride, at most 3 min).
+ * @returns {number|null} the latest fractional stop index of the run when moving, else null
  */
-export const tripProgress = (journey, { nowMin, position }) => {
-  const near = (place) => Boolean(position && getDistance(position, place.coordinates) <= NEAR_STOP_M);
-  const steps = [];
-  journey.legs.forEach((leg, legIndex) => {
-    if (leg.type === 'walk') steps.push({ kind: 'walk', legIndex });
-    else steps.push({ kind: 'board', legIndex }, { kind: 'ride', legIndex });
+const boardingMotion = (leg, fixes, fromStop) => {
+  const xy = legStopXY(leg);
+  if (fromStop && xy[0] && !fixes.some((f) => getDistance(f.p, xy[0]) <= NEAR_BOARD_M)) return null;
+  const metres = metresAt(xy);
+  let prev = null;
+  const on = fixes.map((f) => {
+    const idx = lineIndex(xy, f.p, leg.mode, prev ?? 0, prev == null ? Infinity : MATCH_STOPS);
+    if (idx != null) prev = idx;
+    return { ...f, idx, m: idx == null ? 0 : metres(idx) };
   });
-  const done = ({ kind, legIndex }) => {
-    const leg = journey.legs[legIndex];
-    if (kind === 'board') return nowMin >= leg.departMin;
-    if (kind === 'ride') return nowMin >= leg.arriveMin;
-    const next = journey.legs[legIndex + 1];
-    return next ? near(next.from) || nowMin >= next.departMin : near(leg.to) || nowMin >= journey.arriveMin;
+  const run = [];
+  for (let i = on.length - 1; i >= 0 && on[i].idx != null && on.at(-1).at - on[i].at <= LOOK_BACK_MS; i -= 1) run.unshift(on[i]);
+  const moving = run.some((a, i) => {
+    const later = run.slice(i + 1);
+    const gain = (b) => b.m - a.m;
+    return later.some((b) => b.at - a.at >= MOTION.minGapMs && gain(b) >= MOTION.gainM && gain(b) / ((b.at - a.at) / 1000) >= MOTION.mps && gain(b) >= MOTION.straight * getDistance(a.p, b.p))
+      && later.filter((b) => gain(b) >= MOTION.supportM).length >= MOTION.supporters;
+  });
+  return moving ? run.at(-1).idx : null;
+};
+
+/**
+ * One reducer for the trip. Steps never go back on their own; every transition that can fire does, until none does.
+ * - Walk to a boarding stop: done within NEAR_STOP_M of it (any fix); or no good fix and the next departure has passed;
+ *   or boarding motion on that Ride (then straight to Ride). With a good fix elsewhere the clock does not complete it.
+ * - Final walk: done within NEAR_STOP_M of the Destination; or no good fix and the arrival time has passed.
+ * - Board: done on boarding motion or when the departure has passed, except a bus whose good fix is still at the stop (and not nearer the get-off stop): that waits, at most 10 min.
+ * - Ride: done once the get-off stop was seen (on the last stretch: a good fix within 40 m) and the user leaves it, or stays 45 s, or the arrival
+ *   time has passed (a late vehicle moves it, see below), at most 15 min after boarding plus the ride time.
+ * - Riding: a good on-line fix gives an effective departure (now minus the timetable offset), adopted when it moves by more than 0.5 min.
+ * @param {typeof INITIAL_TRIP} state
+ * @param {object} journey a live Journey
+ * @param {{nowMin: number, wallMs: number, fix?: {position: [number, number]|null, accuracy?: number|null, fixAtMs?: number|null}|null}} ctx
+ * @returns {typeof INITIAL_TRIP} `state` itself when nothing changed
+ */
+export const advanceTrip = (state, journey, { nowMin, wallMs, fix = null }) => {
+  const steps = stepsOf(journey);
+  const pos = fix?.position ?? null;
+  const good = Boolean(pos && isGoodFix(fix, wallMs));
+  let s = state;
+  if (good && s.fixes.at(-1)?.at !== fix.fixAtMs) s = { ...s, fixes: [...s.fixes, { p: pos, at: fix.fixAtMs, min: nowMin }].filter((f) => fix.fixAtMs - f.at <= FIX_KEEP_MS) };
+  const near = (place, m = NEAR_STOP_M) => Boolean(pos && place.coordinates) && getDistance(pos, place.coordinates) <= m;
+  // Onto the Ride step `to`: its effective departure from where the run of fixes has the user on the line, else the planned one.
+  const board = (to, leg, idx) => {
+    const dep = idx == null ? leg.departMin : nowMin - offsetAt(leg, idx);
+    // The fixes can show that the user is on the very departure the list called missed.
+    const missed = leg.missedMin != null && dep - leg.missedMin > LOCK_MATCH_MIN ? { ...s.missed, [journey.legs.indexOf(leg)]: leg.missedMin } : s.missed;
+    return { ...s, cur: to, far: -1, seen: null, since: nowMin, dep, missed };
   };
-  const first = steps.findIndex((s) => !done(s));
-  const current = first === -1 ? steps.length : first;
-  const rideLeg = steps[current]?.kind === 'ride' ? journey.legs[steps[current].legIndex] : null;
-  return {
-    steps: steps.map((s, i) => ({ ...s, status: i < current ? 'done' : i === current ? 'current' : 'next' })),
-    current,
-    arrived: current === steps.length,
-    stopIndex: rideLeg ? currentStopIndex(rideLeg, nowMin) : -1,
+  const once = () => {
+    const step = steps[s.cur];
+    if (!step) return s;
+    const leg = journey.legs[step.legIndex];
+    const next = journey.legs[step.legIndex + 1];
+    // After a Ride the vehicle can still be moving (a clock that let the user off early): that is not boarding the next one.
+    const fromStop = journey.legs.slice(0, step.legIndex).some((l) => l.type === 'ride') && nowMin - (s.since ?? nowMin) < HOLD_MIN;
+    const go = () => ({ ...s, cur: s.cur + 1, far: -1, dep: null, seen: null, since: nowMin });
+    if (step.kind === 'walk') {
+      if (!next) return near(leg.to) || (!good && nowMin >= journey.arriveMin) ? go() : s;
+      const idx = boardingMotion(next, s.fixes, fromStop);
+      if (idx != null) return board(s.cur + 2, next, idx);
+      return near(next.from) || (!good && nowMin >= next.departMin) ? go() : s;
+    }
+    if (step.kind === 'board') {
+      // Hold the departure being waited for, so it does not slide to the next one on every tick.
+      if (s.held?.legIndex !== step.legIndex) return { ...s, held: { legIndex: step.legIndex, departMin: leg.departMin, line: leg.departLine, headsign: leg.departHeadsign } };
+      const idx = boardingMotion(leg, s.fixes, fromStop);
+      // A late bus: the user still at its stop (good fix) has not boarded. Metro keeps the clock: platforms have poor fixes.
+      const waiting = leg.mode === 'bus' && good && near(leg.from, NEAR_BOARD_M) && !(near(leg.to, NEAR_BOARD_M) && getDistance(pos, leg.to.coordinates) < getDistance(pos, leg.from.coordinates)) && nowMin < leg.departMin + HOLD_MIN;
+      return idx != null || (nowMin >= leg.departMin && !waiting) ? board(s.cur + 1, leg, idx) : s;
+    }
+    // Riding: a good on-line fix gives the effective departure and the furthest index reached.
+    const xy = legStopXY(leg);
+    const last = leg.stopIds.length - 1;
+    const dur = leg.arriveMin - leg.departMin;
+    const dep = s.dep ?? leg.departMin;
+    const at = (anchor, within) => lineIndex(xy, pos, leg.mode, anchor, within);
+    const idx = good ? (at(s.far >= 0 ? s.far : timetableIndex(leg, nowMin), MATCH_STOPS + 1) ?? at(timetableIndex(leg, nowMin))) : null;
+    const eff = idx == null ? null : nowMin - offsetAt(leg, idx);
+    let r = s;
+    if (idx != null) {
+      const moved = { ...s, far: Math.max(s.far, idx), dep: Math.abs(eff - dep) > DEP_STEP_MIN ? eff : dep };
+      if (moved.far !== s.far || moved.dep !== s.dep) r = moved;
+    }
+    // The get-off stop is seen at it (40 m: a red light 50 m short is not), only on the last stretch of the ride, for a route that
+    // passes the stop before it loops back. A fix past the end of the line is on its last stop, so the clock below ends the Ride.
+    const start = r.dep ?? dep;
+    if (r.seen == null && good && near(leg.to) && r.far >= last - 1) r = { ...r, seen: wallMs };
+    // Leaving it: further away than the fix before; coming to it is not.
+    const before = s.fixes.at(-2)?.p;
+    const left = good && !near(leg.to, SEEN_M) && before && leg.to.coordinates && getDistance(pos, leg.to.coordinates) > getDistance(before, leg.to.coordinates);
+    const alighted = r.seen != null && (left || wallMs - r.seen >= STAY_MS);
+    // Otherwise the clock: a good fix on the line moves the effective departure, so a late vehicle moves the arrival with it; just short
+    // of the stop (a red light) at once, not in half-minute steps. The cap counts from
+    // boarding, not from that departure, or a user standing still on the line would never be let go.
+    const short = eff != null && near(leg.to, SEEN_M) && !near(leg.to);
+    const capped = nowMin >= (r.since ?? start) + dur + LATE_MIN;
+    // The walk after the Ride counts only what comes from now on: this fix stays only when good, so it is not added again.
+    return alighted || capped || nowMin >= (short ? eff : start) + dur ? { ...go(), fixes: good ? s.fixes.slice(-1) : [] } : r;
   };
+  // Every transition that can fire does; the loop ends because the current step only moves forward.
+  for (let n = 0; n <= steps.length * 2; n += 1) {
+    const moved = once();
+    if (moved === s) break;
+    s = moved;
+  }
+  return s;
 };
