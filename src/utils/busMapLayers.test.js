@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createFeederStopMarker, createBusStopNodeMarker, createLiveBusMarker } from './busMapLayers';
+import { createFeederStopMarker, createBusStopNodeMarker, createLiveBusMarker, ensureBusLayers } from './busMapLayers';
 
 vi.mock('maplibre-gl', () => ({
   Marker: vi.fn(function ({ element }) {
@@ -119,5 +119,33 @@ describe('EMT stop marker line chips (#116)', () => {
     const badge = badgeFor({ stopCode: '2', coordinates: [-0.375, 39.469] });
     expect(badge.className).not.toContain('has-lines');
     expect(badge.innerHTML).not.toContain('emt-stop-lines');
+  });
+});
+
+describe('ensureBusLayers during a Journey (#190 M3)', () => {
+  const fakeMap = (journeyOn) => {
+    const sources = new Set();
+    const layers = [];
+    return {
+      layers,
+      isStyleLoaded: () => true,
+      getContainer: () => ({ classList: { contains: (c) => journeyOn && c === 'journey-overlay-on' } }),
+      getSource: (id) => (sources.has(id) ? {} : undefined),
+      addSource: (id) => sources.add(id),
+      addLayer: (l) => layers.push(l),
+    };
+  };
+
+  it('adds the layers hidden while a Journey hides the network, so the walk circle cannot return after a theme swap', () => {
+    const map = fakeMap(true);
+    ensureBusLayers(map, 'dark');
+    expect(map.layers.length).toBeGreaterThan(0);
+    for (const l of map.layers) expect(l.layout?.visibility).toBe('none');
+  });
+
+  it('adds them visible otherwise', () => {
+    const map = fakeMap(false);
+    ensureBusLayers(map, 'dark');
+    for (const l of map.layers) expect(l.layout?.visibility).not.toBe('none');
   });
 });

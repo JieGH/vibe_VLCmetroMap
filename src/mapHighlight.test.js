@@ -114,3 +114,23 @@ describe('chosen stop outline is anchored on the stop, no offset', () => {
     expect(rule).toMatch(/animation:\s*none/);
   });
 });
+
+describe('EMT marker effect (#190 M2)', () => {
+  const effect = mapView.slice(mapView.indexOf('const syncBus = () => {'), mapView.indexOf('const hasPin = Boolean('));
+  const deps = effect.match(/\n {2}\}, \[([^\]]*)\]\);/)?.[1] ?? '';
+
+  it('does not rebuild when the onSelectBusStop callback changes identity', () => {
+    expect(deps).not.toContain('onSelectBusStop');
+    expect(effect).toContain('onSelectBusStopRef.current(stop)');
+  });
+
+  it('depends on everything it draws with, and on the map being ready for the first draw', () => {
+    for (const d of ['selectedStation', 'theme', 'selectedBusStop', 'userLocation', 'language', 'readyMap']) expect(deps).toContain(d);
+    expect(mapView).toMatch(/setReadyMap\(map\)/);
+  });
+
+  it('redraws after a theme swap replaces the style', () => {
+    expect(effect).toContain("map.on('style.load', syncBus)");
+    expect(effect).toContain("map.off('style.load', syncBus)");
+  });
+});

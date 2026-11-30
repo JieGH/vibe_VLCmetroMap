@@ -26,6 +26,18 @@ const BOARD_STATIONS = [
   { apiId: 34, name: 'Torrent Avinguda', lines: ['1', '2'] },
 ];
 
+/**
+ * Fetches every Station the board shows, after the network sweep: the sweep covers only the Major Stations
+ * (Torrent Avinguda is not one), and the store's cache and in-flight dedupe skip those just fetched (#190 M5).
+ * No forceRefresh, so the Rate Budget holds.
+ */
+export const syncBoardStations = async (store, stations, isCancelled = () => false) => {
+  for (const st of stations) {
+    if (isCancelled()) return;
+    try { await store.getStationArrivals({ apiId: st.apiId, name: st.name }); } catch { /* one Station failing must not stop the rest */ }
+  }
+};
+
 const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
   const { t, language } = useTranslation();
   // Undefined keeps the browser's own locale for English, unchanged from
@@ -38,10 +50,12 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    arrivalStore.bootNetwork();
-    const sync = setInterval(() => arrivalStore.syncNetwork(), NETWORK_SYNC_INTERVAL_MS);
+    let cancelled = false;
+    const sweep = (run) => run.call(arrivalStore).then(() => syncBoardStations(arrivalStore, BOARD_STATIONS, () => cancelled));
+    sweep(arrivalStore.bootNetwork);
+    const sync = setInterval(() => sweep(arrivalStore.syncNetwork), NETWORK_SYNC_INTERVAL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { clearInterval(sync); clearInterval(tick); };
+    return () => { cancelled = true; clearInterval(sync); clearInterval(tick); };
   }, []);
 
   useEffect(() => {

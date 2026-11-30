@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Map as MapLibreMap, Marker, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import { Protocol, PMTiles } from 'pmtiles';
 import { Capacitor } from '@capacitor/core';
@@ -48,6 +48,7 @@ import returnTrackData from '../data/return_tracks.json';
 import { emtStage, EMT_MARKER_MIN_ZOOM, thinStopsForZoom } from '../utils/emtDotMode';
 import { markerSyncPlan } from '../utils/markerSync';
 import { dimmedVehicleOpacity, vehicleShouldPulse, withMapLines, paintLineDim } from '../utils/lineDim';
+import { applyLineFilter as applyLineFilterToMap } from '../utils/lineFilter';
 import {
   ensureBusLayers,
   setBusRoutesData,
@@ -654,6 +655,7 @@ const MapView = ({
     [selectedStationProp]
   );
   const { language } = useTranslation();
+  const [readyMap, setReadyMap] = useState(null); // the map once its style first loads: draws that need it depend on this
   const containerRef    = useRef(null);
   const mapRef          = useRef(null);
   useJourneyMapOverlay(mapRef, journeyOverlay, journeyRecenter);
@@ -1098,70 +1100,7 @@ const MapView = ({
     animFrameRef.current = requestAnimationFrame(animate);
   };
 
-  const applyLineFilter = (map, filter) => {
-    const apply = () => {
-      try {
-        if (!map || !map.isStyleLoaded() || !map.style) return;
-        if (map.getLayer('metro-fill') && map.getLayer('metro-casing')) {
-          let expr = null;
-          if (Array.isArray(filter) && filter.length > 0) {
-            expr = ['any', ...filter.map(f => ['==', ['get', 'line'], f])];
-          } else if (filter && typeof filter === 'string') {
-            expr = ['==', ['get', 'line'], filter];
-          }
-          map.setFilter('metro-fill', expr);
-          map.setFilter('metro-casing', expr);
-
-          // Compute side-by-side offsets when multiple lines are visible.
-          // If no filter, reset offsets to 0.
-          const allLines = lineFeatures.map(l => String(l.properties.line));
-          const visible = Array.isArray(filter) && filter.length > 0 ? filter.map(String) : allLines;
-          const spacing = (lineRenderConfig && Number.isFinite(lineRenderConfig.offsetSpacing)) ? lineRenderConfig.offsetSpacing : 6; // pixels
-          const offsets = {};
-          // Group visible lines by an approximate geometry key so identical/shared
-          // geometries are not offset apart (they represent the same track).
-          const geomKey = (id) => {
-            const feat = lineFeatures.find(l => String(l.properties.line) === String(id));
-            if (!feat || !feat.geometry || !feat.geometry.coordinates) return id;
-            return feat.geometry.coordinates.map(c => `${c[0].toFixed(5)},${c[1].toFixed(5)}`).join('|');
-          };
-          const groups = {};
-          visible.forEach(id => {
-            const key = geomKey(id);
-            groups[key] = groups[key] || [];
-            groups[key].push(String(id));
-          });
-          // Standalone lines (like Line 4 running on its own dedicated tracks) MUST have offset 0
-          // to prevent twisting, miter spikes, or self-intersecting loops on corners.
-          // Only lines sharing the exact same track corridor receive a subtle side-by-side offset.
-          for (const feat of lineFeatures) {
-            offsets[String(feat.properties.line)] = 0;
-          }
-          for (const key of Object.keys(groups)) {
-            const group = groups[key];
-            if (group.length > 1) {
-              for (let i = 0; i < group.length; i++) {
-                const id = group[i];
-                offsets[id] = (i - (group.length - 1) / 2) * Math.min(spacing, 4);
-              }
-            }
-          }
-          // apply offsets to features
-          for (const feat of lineFeatures) {
-            const id = String(feat.properties.line);
-            feat.properties.offset = offsets[id] || 0;
-          }
-          // update source data so `line-offset` picks up new offsets
-          const src = map.getSource('metro-lines');
-          if (src && typeof src.setData === 'function') src.setData({ type: 'FeatureCollection', features: [...lineFeatures, ...returnLegFeatures] });
-        }
-      } catch (err) {
-        console.warn('applyLineFilter suppressed error during style transition:', err);
-      }
-    };
-    if (map.isStyleLoaded()) apply();
-    else map.once('styledata', apply);
-  };
+  const applyLineFilter = (map, filter) => applyLineFilterToMap(map, filter, { lineFeatures, returnLegFeatures, lineRenderConfig });
 
   // Dims Lines outside the selected Station's Station Chain — and, via
   // vehicleOpacity, the Vehicles running on them — rather than hiding them.
@@ -1304,6 +1243,7 @@ const MapView = ({
         // across instances, so letting a stale callback through would clear the
         // live map's markers and re-attach them to the removed one.
         if (mapRef.current !== map) return;
+        setReadyMap(map);
         if (onReadyRef.current) {
           const notifyReady = onReadyRef.current;
           onReadyRef.current = null; // first style.load only; theme swaps reload the style
@@ -1949,8 +1889,8 @@ const MapView = ({
           const stopCode = String(stop.stopCode || stop.code || '');
           const isSelected = Boolean(selectedCode && stopCode === selectedCode);
           const marker = createFeederStopMarker(map, stop, () => {
-            if (onSelectBusStop) onSelectBusStop(stop);
-          }, isSelected, languageRef.current);
+            if (onSelectBusStopRef.current) onSelectBusStopRef.current(stop);
+          }, isSelected, language);
           busMarkersRef.current.push(marker);
         });
       }
@@ -1971,13 +1911,20 @@ const MapView = ({
     syncBus();
 
     map.on('moveend', syncBus);
+    map.on('style.load', syncBus); // a theme swap drops the bus layers and the walk circle
+    map.on('webglcontextrestored', syncBus);
 
     return () => {
       map.off('moveend', syncBus);
+      map.off('style.load', syncBus);
+      map.off('webglcontextrestored', syncBus);
       map.off('idle', syncBus);
       clearBusMarkers();
     };
-  }, [selectedStation, theme, onSelectBusStop]);
+    // Everything syncBus draws from: the selection, pin and look, plus readyMap for the first draw on launch.
+    // The click handler reads onSelectBusStop through its ref, so a new callback identity must not rebuild.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap]);
 
   const hasPin = Boolean(
     userLocation?.isMapClick ||

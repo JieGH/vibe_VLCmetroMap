@@ -24,6 +24,9 @@ const WALK_RADIUS_LINE_LAYER = 'bus-walk-radius-line';
  */
 export const ensureBusLayers = (map, theme = 'dark') => {
   if (!map || !map.isStyleLoaded()) return;
+  // A Journey hides the network layers (journeyMapLayers.setNetworkHidden); layers added late must not reappear.
+  const hidden = Boolean(map.getContainer?.().classList.contains('journey-overlay-on'));
+  const addLayer = (layer) => map.addLayer(hidden ? { ...layer, layout: { ...layer.layout, visibility: 'none' } } : layer);
 
   // 1. Bus Route Ribbon Source & Layers
   if (!map.getSource(ROUTE_SOURCE_ID)) {
@@ -32,7 +35,7 @@ export const ensureBusLayers = (map, theme = 'dark') => {
       data: { type: 'FeatureCollection', features: [] }
     });
 
-    map.addLayer({
+    addLayer({
       id: ROUTE_CASING_LAYER,
       type: 'line',
       source: ROUTE_SOURCE_ID,
@@ -49,7 +52,7 @@ export const ensureBusLayers = (map, theme = 'dark') => {
       layout: { 'line-cap': 'round', 'line-join': 'round' }
     });
 
-    map.addLayer({
+    addLayer({
       id: ROUTE_FILL_LAYER,
       type: 'line',
       source: ROUTE_SOURCE_ID,
@@ -74,7 +77,7 @@ export const ensureBusLayers = (map, theme = 'dark') => {
       data: { type: 'FeatureCollection', features: [] }
     });
 
-    map.addLayer({
+    addLayer({
       id: WALK_LAYER,
       type: 'line',
       source: WALK_SOURCE_ID,
@@ -100,7 +103,7 @@ export const ensureBusLayers = (map, theme = 'dark') => {
       data: { type: 'FeatureCollection', features: [] }
     });
 
-    map.addLayer({
+    addLayer({
       id: WALK_RADIUS_FILL_LAYER,
       type: 'fill',
       source: WALK_RADIUS_SOURCE_ID,
@@ -110,7 +113,7 @@ export const ensureBusLayers = (map, theme = 'dark') => {
       }
     });
 
-    map.addLayer({
+    addLayer({
       id: WALK_RADIUS_LINE_LAYER,
       type: 'line',
       source: WALK_RADIUS_SOURCE_ID,

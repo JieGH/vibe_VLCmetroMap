@@ -590,7 +590,7 @@ const SearchBar = ({
                         {bus.name}
                       </div>
                       <div style={{ fontSize: '0.70rem', color: 'var(--text-secondary)' }}>
-                        {t('bus.headway', { value: bus.headway })} · {t('bus.activeBuses', { count: bus.activeVehicles })}
+                        {`EMT València · ${t('journey.stops', { n: bus.stops.length })}`}
                       </div>
                     </div>
                   </ResultOption>
