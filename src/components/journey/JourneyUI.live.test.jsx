@@ -107,6 +107,10 @@ describe('On trip follows the user', () => {
     vi.setSystemTime(Date.now() + 12 * 60000);
     await act(async () => { channel.publish({ coordinates: [-0.3437, 39.4776], accuracy: 5, updatedAt: Date.now() }); });
     expect(statuses()).toEqual(['done', 'done', 'current']);
+    // Passed steps keep their full colour; only the ring marks the current one.
+    const ui = screen.getByTestId('journey-on-trip');
+    expect([...ui.querySelectorAll('[data-testid="trip-step"] > div, [data-testid="stop-row"], [data-testid="get-off-here"]')].filter((el) => el.style.opacity)).toEqual([]);
+    expect([...ui.querySelectorAll('[data-testid="trip-step"] > div')].map((el) => el.style.borderColor)).toEqual(['var(--border-color)', 'var(--border-color)', 'var(--accent-ui)']);
   });
 });
 
