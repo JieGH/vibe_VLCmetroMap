@@ -226,6 +226,10 @@ _Avoid_: Place, target
 The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, live Vehicles on its Ride Leg Lines, and a step-framed camera, with unrelated network layers hidden. Never implies turn-by-turn guidance or boarding detection.
 _Avoid_: Navigation map, route preview, GO map
 
+**Route reveal**:
+A 400 ms comet that runs from the Origin to the Destination over the Journey Overlay when a Journey first opens in the detail view, after a 200 ms camera zoom, then hands over to the real layers. It plays once per Origin, Destination and Journey id, and not in On trip or with reduced motion. If it fails, the Journey Overlay draws as before.
+_Avoid_: Route animation, intro
+
 ### Workspace & Repository Heritage
 
 **Variant A Prototype**:

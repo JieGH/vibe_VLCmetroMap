@@ -308,6 +308,9 @@ describe('journeyMapLayers', () => {
     fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'trip' });
     const [, opts] = map.fitBounds.mock.calls[0];
     expect(opts).toMatchObject({ absolutePadding: true, maxZoom: 17, padding: { top: 96 } });
+    expect(opts.duration).toBe(400);
+    fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'detail', duration: 150 });
+    expect(map.fitBounds.mock.calls[1][1].duration).toBe(150);
   });
 
   it('removes layers and source and restores the network', () => {

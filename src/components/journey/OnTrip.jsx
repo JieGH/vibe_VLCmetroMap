@@ -18,7 +18,7 @@ import { lineColor } from '../../utils/lineColor';
 
 function StepCard({ status, children }) {
   return (
-    <div style={{ ...card, position: 'relative', opacity: status === 'done' ? 0.55 : 1, borderColor: status === 'current' ? 'var(--accent-ui)' : 'var(--border-color)' }}>
+    <div style={{ ...card, position: 'relative', borderColor: status === 'current' ? 'var(--accent-ui)' : 'var(--border-color)' }}>
       {status === 'done' && <CheckCircle2 size={14} style={{ position: 'absolute', top: 10, right: 10, color: 'var(--text-secondary)' }} />}
       {children}
     </div>
@@ -27,7 +27,7 @@ function StepCard({ status, children }) {
 
 // Stops on the ride as one plain list on a connector line (the ride's line colour for Metro): small dots for
 // intermediate stops, ring dots for board and final stop, the blue GPS dot (`gps`: fractional index + weak) floats on the line at the user's place.
-function StopList({ leg, at, gps }) {
+function StopList({ leg, gps }) {
   const { t } = useTranslation();
   const last = leg.stopNames.length - 1;
   const box = useRef(null);
@@ -57,7 +57,7 @@ function StopList({ leg, at, gps }) {
           let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
           if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
           return (
-            <div key={`${leg.stopIds[i]}-${i}`} ref={(el) => { rows.current[i] = el; }} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
+            <div key={`${leg.stopIds[i]}-${i}`} ref={(el) => { rows.current[i] = el; }} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0' }}>
               <span style={{ display: 'inline-flex', width: '.875rem', height: '.875rem', marginRight: -4, flexShrink: 0 }}>
                 {i === 0 && <EntrySign size={14} />}
                 {i === last && <ExitSign size={14} />}
@@ -70,12 +70,12 @@ function StopList({ leg, at, gps }) {
           );
         })}
         {gps && (
-          <div aria-hidden="true" data-testid="trip-gps-dot" data-weak={String(gps.weak)} className={`trip-gps-dot${gps.weak ? ' weak' : ''}`} style={{ transform: `translateY(${y - 7}px)` }}>
+          <div aria-hidden="true" data-testid="trip-gps-dot" data-stop={lo} data-weak={String(gps.weak)} className={`trip-gps-dot${gps.weak ? ' weak' : ''}`} style={{ transform: `translateY(${y - 7}px)` }}>
             <span />
           </div>
         )}
       </div>
-      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 'calc(.875rem + 30px)', opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
+      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 'calc(.875rem + 30px)' }}>{t('journey.getOffHere')}</div>
     </div>
   );
 }
@@ -188,7 +188,6 @@ export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixA
           const gps = status === 'current' || waiting
             ? tripDot(leg, { kind: waiting ? 'board' : 'ride', nowMin, wallMs, position, accuracy: fixAccuracy, fixAtMs, stopXY: legStopXY(leg) })
             : null;
-          const at = status === 'current' ? (gps ? Math.floor(gps.index) : progress.stopIndex) : status === 'done' ? leg.stopIds.length : -1;
           return (
             <div key={i} data-testid="trip-step" data-status={status}>
               <StepCard status={status}>
@@ -196,7 +195,7 @@ export default function OnTrip({ journey, nowMin, position, fixAtMs = null, fixA
                   <Badges leg={leg} />
                   <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" count={leg.stopIds.length - 1} param="stop" place={leg.to} /></span>
                 </div>
-                <StopList leg={leg} at={at} gps={gps} />
+                <StopList leg={leg} gps={gps} />
                 {tail}
               </StepCard>
             </div>

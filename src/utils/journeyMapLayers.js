@@ -189,12 +189,12 @@ export const frameInView = (map, frame) => {
 };
 
 /** Frames points above (or beside) the sheet. Called on view or step change only, never on a live tick. */
-export const fitJourneyFrame = (map, frame, { view, sheetSize = 'medium' } = {}) => {
+export const fitJourneyFrame = (map, frame, { view, sheetSize = 'medium', duration = CAMERA_EASE_MS } = {}) => {
   if (!frame?.length) return;
   const side = document.querySelector('aside[data-landscape="true"]');
   const padding = journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, window.innerHeight) });
   const bounds = frame.reduce((b, p) => b.extend(p), new LngLatBounds(frame[0], frame[0]));
-  map.fitBounds(bounds, fitBoundsOptions(padding, { maxZoom: view === 'trip' ? 17 : 16, duration: CAMERA_EASE_MS, essential: true }));
+  map.fitBounds(bounds, fitBoundsOptions(padding, { maxZoom: view === 'trip' ? 17 : 16, duration, essential: true }));
 };
 
 /** Removes everything the overlay added and restores the network. Safe mid style swap. */

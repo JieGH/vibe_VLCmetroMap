@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import gtfs from '../../data/gtfs_expanded.json';
-import { sliceMetroTrack, setLine4Osm } from './metroShape';
+import { sliceMetroTrack, setLine4Osm, loadLine4Osm } from './metroShape';
 
 // Ids are GTFS stop_id (gtfs_expanded.json), the Leg id space, not paradas_api.
 const xy = (ids) => ids.map((id) => gtfs.features.find((f) => f.geometry.type === 'Point' && String(f.properties.stop_id) === String(id)).geometry.coordinates);
@@ -38,5 +38,34 @@ describe('sliceMetroTrack', () => {
     expect(sliceMetroTrack('5', xy(['70', '66']))).toBeNull();
     expect(sliceMetroTrack('7', xy(['66', '70']))).toBeNull();
     expect(sliceMetroTrack('99', xy(AYORA_TO_COLON))).toBeNull();
+  });
+});
+
+describe('loadLine4Osm', () => {
+  const geo = { features: [{ geometry: { coordinates: [[0, 0], [1, 1]] } }] };
+  it('shares one fetch, skips it once loaded, and forgets a failed one so the next call retries', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ json: async () => geo });
+    vi.stubGlobal('fetch', fetchMock);
+    await loadLine4Osm(); // fails quietly
+    await Promise.all([loadLine4Osm(), loadLine4Osm()]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await loadLine4Osm();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    setLine4Osm(null);
+    vi.unstubAllGlobals();
+  });
+  it('gives up on a hung fetch after 8 s so a later Leg retries', async () => {
+    const ctrl = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(ctrl.signal);
+    const fetchMock = vi.fn()
+      .mockImplementationOnce((_u, { signal }) => new Promise((_res, rej) => signal.addEventListener('abort', () => rej(new Error('aborted')))))
+      .mockResolvedValue({ json: async () => geo });
+    vi.stubGlobal('fetch', fetchMock);
+    const hung = loadLine4Osm();
+    ctrl.abort(); await hung;
+    expect(timeout).toHaveBeenCalledWith(8000);
+    await loadLine4Osm();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    setLine4Osm(null); vi.unstubAllGlobals(); timeout.mockRestore();
   });
 });

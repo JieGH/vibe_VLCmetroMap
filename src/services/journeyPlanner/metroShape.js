@@ -9,7 +9,12 @@ const MAX_OFF_TRACK_M = 60;
 // L4's OSM alignment is fetched (209 KB, public/), as MapView does; until it lands L4 uses metro_lines.json.
 let line4Osm = null;
 export const setLine4Osm = (geojson) => { line4Osm = geojson?.features?.map((f) => f.geometry.coordinates) ?? null; };
-export const loadLine4Osm = () => fetch('/line4_osm.geojson').then((r) => r.json()).then(setLine4Osm, () => {});
+let line4Load = null; // one fetch at a time and none once loaded; a failed or hung (8 s) one is forgotten so the next Leg retries
+export const loadLine4Osm = () => {
+  if (line4Osm) return Promise.resolve();
+  line4Load ??= fetch('/line4_osm.geojson', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then(setLine4Osm).catch(() => {}).then(() => { line4Load = null; });
+  return line4Load;
+};
 
 const tracksOf = (line) => {
   const id = String(line);
