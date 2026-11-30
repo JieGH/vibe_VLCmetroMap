@@ -31,6 +31,20 @@ describe('ConnectingBusSection (#188 L3, M6)', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
+  it('rows that all expired show the line placeholders, not a claim of no buses', async () => {
+    await fetchStopArrivals('2261', { fetchFn: okFetch(1) });
+    const { container } = render(<ConnectingBusSection feeders={feeders} active={false} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(400_000); });
+    expect(container.querySelector('[data-testid="feeder-no-arrivals"]')).toBeNull();
+    expect(container.textContent).toContain('···');
+  });
+
+  it('a stop that answered with no rows keeps the no-buses text', async () => {
+    await fetchStopArrivals('2261', { fetchFn: vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })) });
+    const { container } = render(<ConnectingBusSection feeders={feeders} active={false} />);
+    expect(container.querySelector('[data-testid="feeder-no-arrivals"]')).not.toBeNull();
+  });
+
   it('stops ticking on unmount', async () => {
     const { unmount } = render(<ConnectingBusSection feeders={feeders} active={false} />);
     const before = vi.getTimerCount();

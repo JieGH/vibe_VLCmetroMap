@@ -51,9 +51,9 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
 
   useEffect(() => {
     let cancelled = false;
-    const sweep = (run) => run.call(arrivalStore).then(() => syncBoardStations(arrivalStore, BOARD_STATIONS, () => cancelled));
-    sweep(arrivalStore.bootNetwork);
-    const sync = setInterval(() => sweep(arrivalStore.syncNetwork), NETWORK_SYNC_INTERVAL_MS);
+    const sweep = (run) => run().then(() => syncBoardStations(arrivalStore, BOARD_STATIONS, () => cancelled));
+    sweep(() => arrivalStore.bootNetwork());
+    const sync = setInterval(() => sweep(() => arrivalStore.syncNetwork()), NETWORK_SYNC_INTERVAL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => { cancelled = true; clearInterval(sync); clearInterval(tick); };
   }, []);

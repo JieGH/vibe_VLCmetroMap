@@ -104,6 +104,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
               metadata,
             }),
           });
+          if (res.status === 429) { lastError = new Error('Rate limited'); break; } // The other endpoint shares the limit
           if (!res.ok) throw new Error(`Status ${res.status}`);
           const data = await res.json();
           if (data && data.success) {

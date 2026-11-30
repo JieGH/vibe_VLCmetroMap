@@ -259,6 +259,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
 
   // 3. While EMT refuses this network, probe on the backoff, not on every tap
   if (!emtRefusal.tryAcquire()) {
+    lastFailure.set(code, 'blocked'); // The board must not call stale rows live; not a new network failure
     return getFallbackArrivals(code);
   }
 

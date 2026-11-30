@@ -158,6 +158,10 @@ function App() {
   const ownGenRef = useRef(0);
   // Counts every pick of a stop, station or line; a locate that sees it move since it began stands down.
   const pickSeqRef = useRef(0);
+  const clearPin = () => {
+    setUserLocation(null);
+    userLocationRef.current = null;
+  };
   const registerPick = () => {
     autoLocatorRef.current?.interrupt();
     pickSeqRef.current += 1;
@@ -236,8 +240,7 @@ function App() {
     if (busStop) {
       setSelectedStation(null);
       if (!ctx && userLocationRef.current?.isMapClick) {
-        setUserLocation(null);
-        userLocationRef.current = null;
+        clearPin();
       }
     }
   };
@@ -305,12 +308,12 @@ function App() {
   const handleSelectStation = (station, options = {}, ctx = null) => {
     // The centre pin republishing itself is not a pick.
     if (!options.centrePin) registerPick();
+    else pickSeqRef.current += 1; // A drag is the viewer's hand: a locate in flight must not replace the pin
     setReturnCtx(ctx);
     setSelectedStation(station);
     if (!station) {
       if (userLocationRef.current?.isMapClick || userLocationRef.current?.status === 'located') {
-        setUserLocation(null);
-        userLocationRef.current = null;
+        clearPin();
       }
     } else {
       setSelectedBusStop(null);
@@ -324,8 +327,7 @@ function App() {
     } else if (station && !station.isPin && !station.properties?.isPin && station.properties?.name !== 'Map Ping' && station.properties?.name !== "Where you're at") {
       // User explicitly picked a Metro station: clear any previous pin / GPS ping
       if (userLocationRef.current?.isMapClick || userLocationRef.current?.status === 'located') {
-        setUserLocation(null);
-        userLocationRef.current = null;
+        clearPin();
       }
     }
 
@@ -354,8 +356,7 @@ function App() {
       setSelectedStation(null);
       // The pin belongs to the sheet it opened: hiding the sheet removes it too.
       if (userLocationRef.current?.isMapClick) {
-        setUserLocation(null);
-        userLocationRef.current = null;
+        clearPin();
       }
     }
     setIsSidebarOpen(true);
@@ -461,14 +462,28 @@ function App() {
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
     const pressSeq = pickSeqRef.current;
+    const journeyAtPress = journeyOpenRef.current;
+    let held = userLocationRef.current; // The dot this press may clear on failure; a pin placed since is not its to clear
     ownHubRef.current = null;
     // A late fix opens or refreshes only the hub this press opened, and never over a later pick or a trip.
     const mayApplyHub = () => mayApplyLocateHub({
       onTrip: onTripRef.current,
+      journeyOpen: journeyOpenRef.current,
       picked: pickSeqRef.current !== pressSeq,
       ownHub: ownHubRef.current,
       selectedStation: selectedStationRef.current,
     });
+
+    // No hub: a fix feeds only the dot and tracker, and only for a press made over a Journey that is still the same
+    // one, which must stay put. Any other lost place drops the fix: nothing the viewer owns changes.
+    const applyFix = (fix) => {
+      const open = mayApplyHub();
+      if (open || (journeyAtPress && journeyOpenRef.current && !onTripRef.current && pickSeqRef.current === pressSeq)) {
+        applyUserLocation(fix, open);
+        held = fix;
+        if (open) enterCentreMode(fix);
+      }
+    };
 
     setLocateState('locating');
 
@@ -481,9 +496,7 @@ function App() {
       onProgressiveFix: (interim) => {
         if (interim.status === 'located') {
           setLocateState('idle');
-          const open = mayApplyHub();
-          applyUserLocation(interim, open);
-          if (open) enterCentreMode(interim);
+          applyFix(interim);
         }
       },
     });
@@ -497,11 +510,9 @@ function App() {
     );
 
     if (result.status === 'located') {
-      const open = mayApplyHub();
-      applyUserLocation(result, open);
-      if (open) enterCentreMode(result);
+      applyFix(result);
     } else {
-      setUserLocation(null);
+      if (userLocationRef.current === held) clearPin();
       setLocateNotice({
         text: describeLocateResult(result),
         _ts: Date.now(),
@@ -527,6 +538,7 @@ function App() {
   const dashboardMode = mode === 'dashboard';
   useEffect(() => {
     if (dashboardMode) return undefined;
+    ownGenRef.current = 0; // A new locator counts generations from 1 again
     const locator = createAutoLocator({
       isNative: Capacitor.isNativePlatform(),
       beforePrompt: android ? beforePrompt : undefined,
@@ -750,8 +762,7 @@ function App() {
     setSelectedBusStop(null);
     if (restoreReturnContext()) return;
     if (userLocationRef.current?.isMapClick) {
-      setUserLocation(null);
-      userLocationRef.current = null;
+      clearPin();
     }
   };
   const closeStation = () => {
@@ -759,8 +770,7 @@ function App() {
     setReturnCtx(null);
     setSelectedStation(null);
     if (userLocationRef.current?.isMapClick || selectedStation?.isPin || selectedStation?.properties?.name === "Where you're at") {
-      setUserLocation(null);
-      userLocationRef.current = null;
+      clearPin();
     }
   };
   const closeBusLine = () => setActiveBusLine(null);
@@ -774,8 +784,6 @@ function App() {
     options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
   const runBackCloseRef = useRef(runBackClose);
   runBackCloseRef.current = runBackClose;
-  const closeBusLineRef = useRef(closeBusLine);
-  closeBusLineRef.current = closeBusLine;
   useEffect(() => {
     if (!android) return undefined;
     let handle = null;
@@ -801,7 +809,7 @@ function App() {
         case 'close-bus-stop': case 'close-station':
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
-        case 'close-bus-line': closeBusLineRef.current(); break;
+        case 'close-bus-line': setActiveBusLine(null); break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();
       }
@@ -1116,7 +1124,7 @@ function App() {
       {pickAsk && (
         <EndTripDialog
           onKeep={() => setPickAsk(null)}
-          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); run(); }}
+          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); run(); }}
         />
       )}
       {backCloseAsk && (

@@ -479,6 +479,28 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
     });
   });
 
+  describe('a refused poll is a failure for that stop (#188 review)', () => {
+    const ok = { ok: true, status: 200, text: async () => '<estimacion><bus><linea>9</linea><destino>X</destino><minutos>3 min.</minutos></bus></estimacion>' };
+    const html403 = { ok: false, status: 403, text: async () => '<html>denied</html>' };
+
+    it('marks the stop failed without counting a new network failure', async () => {
+      await fetchStopArrivals('A', { fetchFn: vi.fn().mockResolvedValue(ok) });
+      expect(getEmtLastFailure('A')).toBeNull();
+      await fetchStopArrivals('1', { fetchFn: vi.fn().mockResolvedValue(html403) });
+      await fetchStopArrivals('2', { fetchFn: vi.fn().mockResolvedValue(html403) });
+      expect(emtRefusal.isRefused()).toBe(true);
+      const before = getApiDiagnostics().bus;
+      const fetchFn = vi.fn();
+      const rows = await fetchStopArrivals('A', { fetchFn, forceRefresh: true });
+      expect(fetchFn).not.toHaveBeenCalled();
+      expect(rows).toHaveLength(1);
+      expect(getEmtLastFailure('A')).toBe('blocked');
+      expect(getApiDiagnostics().bus).toEqual(before);
+      await fetchStopArrivals('never', { fetchFn });
+      expect(getEmtLastFailure('never')).toBe('blocked');
+    });
+  });
+
   describe('getEmtLastFailure (#166)', () => {
     it('is set when a fetch fails and cleared by the next success', async () => {
       const bad = vi.fn().mockRejectedValue(new Error('offline'));

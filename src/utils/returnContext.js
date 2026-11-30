@@ -82,12 +82,12 @@ export const stationPanelKey = (station) =>
     : station?.properties?.name || station?.properties?.apiId || 'station-panel';
 
 /**
- * May a locate press (or its refinement) open or refresh the hub? Never on a trip or after the viewer picked
+ * May a locate press (or its refinement) open or refresh the hub? Never on a trip, over a Journey screen, or after the viewer picked
  * something since the press. Once the press opened a hub it may only update that very object: not a pick,
  * not a pin the viewer dragged, not a hub they closed.
  */
-export const mayApplyLocateHub = ({ onTrip, picked, ownHub, selectedStation }) =>
-  !onTrip && !picked && (!ownHub || selectedStation === ownHub);
+export const mayApplyLocateHub = ({ onTrip, journeyOpen = false, picked, ownHub, selectedStation }) =>
+  !onTrip && !journeyOpen && !picked && (!ownHub || selectedStation === ownHub);
 
 /**
  * May the launch/resume auto-locate act? Never over a bus stop, line inspector, journey screen or trip, and

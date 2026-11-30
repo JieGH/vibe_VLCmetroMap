@@ -214,11 +214,14 @@ export const ConnectingBusSection = ({
       {feeders.map((stop, sIdx) => {
         const cleanCode = normalizeStopCode(stop.stopCode || stop.code || stop.id);
         const stored = cleanCode ? liveArrivalsMap[cleanCode] : null;
-        const liveArrivals = stored ? projectEmtArrivals(stored, now) : stored;
+        const projected = stored ? projectEmtArrivals(stored, now) : stored;
+        // Every row expired: the stop said nothing new, so show the placeholders, not "no buses".
+        const expired = Array.isArray(stored) && stored.length > 0 && projected.length === 0;
+        const liveArrivals = expired ? null : projected;
 
         // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
         // answered with nothing reads as "no data", not as loading.
-        const waiting = !liveArrivals && fetchCodes.includes(cleanCode);
+        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode);
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals

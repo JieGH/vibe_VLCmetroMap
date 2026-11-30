@@ -29,7 +29,7 @@ vi.mock('./components/Sidebar', () => ({
     </div>
   ),
 }));
-vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
+vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button data-testid="dashboard" onClick={p.onExit}>exit-dashboard</button> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
@@ -247,5 +247,94 @@ describe('popstate (N7)', () => {
     await act0(() => window.dispatchEvent(new PopStateEvent('popstate')));
     window.removeEventListener('error', onError);
     expect(errors).toEqual([]);
+  });
+});
+
+const PIN = { properties: { name: 'Map Ping', isPin: true, lines: [] }, isPin: true, geometry: { type: 'Point', coordinates: [-0.35, 39.47] } };
+const pinLoc = (extra = {}) => ({ status: 'located', isMapClick: true, coordinates: [-0.35, 39.47], fetchedAt: 1, ...extra });
+const pin = () => screen.getByTestId('map').dataset.pin;
+
+describe('locate press that lost its place (review 2)', () => {
+  it('a fix after a pick changes nothing the viewer owns: no dot', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+    expect(pin()).toBe('no');
+    expect(h.map.following).toBeFalsy();
+    expect(screen.queryByText('locate')).toBeTruthy();
+  });
+  it('a hub closed before the refinement gets no dot back', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    fireEvent.click(screen.getByText('x-station'));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(pin()).toBe('no');
+  });
+  it('a failure does not remove a pin placed after the press', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
+    await act0(() => h.locate.resolve({ status: 'timeout' }));
+    expect(pin()).toBe('yes');
+    expect(sheets().station).toBe(true);
+  });
+  it('a centre pin dragged after the press is not replaced by the fix', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc({ centrePin: true }), centrePin: true }));
+    const dragged = h.sheet.station;
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(h.sheet.station).toBe(dragged);
+    expect(h.map.userLocation.isMapClick).toBe(true);
+  });
+  it('a Journey open at the press keeps its sheet; one opened after the press ignores the fix', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onJourneyOpenChange(true));
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix(fix(1)));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+    cleanup();
+    await renderApp();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onJourneyOpenChange(true));
+    await act0(() => h.locate.resolve(fix(2)));
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
+    expect(pin()).toBe('no');
+  });
+});
+
+describe('launch fix claim across the dashboard (review 3)', () => {
+  it('launch fix, sidebar closes the hub, dashboard, exit, fix: the hub opens', async () => {
+    await renderApp();
+    await act0(() => h.auto.onFix(fix(1), 1));
+    expect(sheets().station).toBe(true);
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    expect(sheets().station).toBe(false);
+    fireEvent.click(screen.getByText('open-dashboard'));
+    fireEvent.click(screen.getByText('exit-dashboard'));
+    await act0(async () => {});
+    await act0(() => h.auto.onFix(fix(2), 1));
+    expect(sheets().station).toBe(true);
+  });
+});
+
+describe('End your trip? clears the pin (review 6)', () => {
+  it('ending a trip for the dashboard removes a map pin', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
+    await startTrip();
+    fireEvent.click(screen.getByText('open-dashboard'));
+    fireEvent.click(screen.getByText(/end/i, { selector: 'button' }));
+    fireEvent.click(screen.getByText('exit-dashboard'));
+    await act0(async () => {});
+    expect(pin()).toBe('no');
   });
 });
