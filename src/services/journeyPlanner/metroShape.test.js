@@ -54,4 +54,18 @@ describe('loadLine4Osm', () => {
     setLine4Osm(null);
     vi.unstubAllGlobals();
   });
+  it('gives up on a hung fetch after 8 s so a later Leg retries', async () => {
+    const ctrl = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(ctrl.signal);
+    const fetchMock = vi.fn()
+      .mockImplementationOnce((_u, { signal }) => new Promise((_res, rej) => signal.addEventListener('abort', () => rej(new Error('aborted')))))
+      .mockResolvedValue({ json: async () => geo });
+    vi.stubGlobal('fetch', fetchMock);
+    const hung = loadLine4Osm();
+    ctrl.abort(); await hung;
+    expect(timeout).toHaveBeenCalledWith(8000);
+    await loadLine4Osm();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    setLine4Osm(null); vi.unstubAllGlobals(); timeout.mockRestore();
+  });
 });

@@ -27,15 +27,14 @@ describe('useJourneyRoutes', () => {
 
   it('resolves shapes per Leg and omits Legs without one', async () => {
     const { result } = renderHook(() => useJourneyRoutes(journey, null));
-    await waitFor(() => expect(result.current.get(0)).toBe(street));
-    expect(result.current.has(1)).toBe(false);
+    await waitFor(() => expect(result.current.routes.get(0)).toBe(street));
+    expect(result.current.routes.has(1)).toBe(false);
   });
 
-  it('hands one settled promise per Leg to a second reader: coords, or null for a missing shape and a rejection', async () => {
+  it('hands one shapeJobs promise per Leg to a second reader: coords, or null for a missing shape and a rejection', async () => {
     resolveLegShape.mockImplementation(async (leg, ...rest) => { if (leg.type === 'walk') return street; if (rest.length) return null; throw new Error('boom'); });
-    const settled = { current: null };
-    renderHook(() => useJourneyRoutes(journey, null, settled));
-    const got = await Promise.all(settled.current);
+    const { result } = renderHook(() => useJourneyRoutes(journey, null));
+    const got = await Promise.all(result.current.shapeJobs.current);
     expect(got[0]).toBe(street);
     expect(got[1]).toBeNull();
     expect(resolveLegShape).toHaveBeenCalledTimes(journey.legs.length);
@@ -49,12 +48,12 @@ describe('useJourneyRoutes', () => {
     rerender({ j: other });
     release1();
     await new Promise((r) => setTimeout(r, 0));
-    expect(result.current.has(0)).toBe(false);
+    expect(result.current.routes.has(0)).toBe(false);
   });
 
   it('re-routes the first walk only when the fix leaves the route, not on every fix', async () => {
     const { result, rerender } = renderHook(({ p }) => useJourneyRoutes(journey, p), { initialProps: { p: null } });
-    await waitFor(() => expect(result.current.get(0)).toBe(street));
+    await waitFor(() => expect(result.current.routes.get(0)).toBe(street));
     const calls = resolveLegShape.mock.calls.length;
     rerender({ p: street[1] }); // on the route
     rerender({ p: [street[1][0] + 0.00005, street[1][1]] }); // ~4 m off
@@ -62,7 +61,7 @@ describe('useJourneyRoutes', () => {
     const fresh = [[-0.35, 39.47], walk.to.coordinates];
     resolveLegShape.mockResolvedValueOnce(fresh);
     rerender({ p: [-0.35, 39.47] }); // far away
-    await waitFor(() => expect(result.current.get(0)).toBe(fresh));
+    await waitFor(() => expect(result.current.routes.get(0)).toBe(fresh));
     expect(resolveLegShape).toHaveBeenLastCalledWith(walk, { from: [-0.35, 39.47] });
   });
 });

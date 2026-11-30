@@ -9,16 +9,17 @@ const EMPTY = new Map();
 export const distanceToPolylineM = (coords, point) => nearestPointOnPath(coords, point)?.distance ?? Infinity;
 
 /**
- * Street / track coords per Leg of a Journey, as a Map legIndex -> coords (a Leg with no shape is absent).
+ * `routes`: street / track coords per Leg of a Journey, as a Map legIndex -> coords (a Leg with no shape is absent).
  * The first Walk Leg is re-routed from the live fix only when the fix leaves the drawn route, never on every fix.
- * `settled` (a ref) receives one promise per Leg that resolves with its coords or null, so a second reader never fetches again.
+ * `shapeJobs` (a ref) holds one promise per Leg of the current journey that resolves with its coords or null, so a second reader never fetches again.
  */
-export function useJourneyRoutes(journey, position, settled = null) {
+export function useJourneyRoutes(journey, position) {
   // Keyed by journey so a new journey never shows the old one's routes while its own resolve.
   const [state, setState] = useState({ journey: null, map: new Map() });
   const routes = state.journey === journey ? state.map : EMPTY;
   const put = (j, i, coords) => setState((s) => ({ journey: j, map: new Map(s.journey === j ? s.map : []).set(i, coords) }));
   const rerouting = useRef(false);
+  const shapeJobs = useRef([]);
   const alive = useRef(0); // bumps on every journey change, so a stale result is dropped
 
   useEffect(() => {
@@ -28,9 +29,9 @@ export function useJourneyRoutes(journey, position, settled = null) {
       if (token === alive.current && coords) put(journey, i, coords);
       return coords;
     }));
-    if (settled) settled.current = jobs;
+    shapeJobs.current = jobs;
     return () => { alive.current += 1; };
-  }, [journey, settled]);
+  }, [journey]);
 
   const walkIndex = journey?.legs[0]?.type === 'walk' ? 0 : -1;
   useEffect(() => {
@@ -48,5 +49,5 @@ export function useJourneyRoutes(journey, position, settled = null) {
     });
   }, [journey, position, routes, walkIndex]);
 
-  return routes;
+  return { routes, shapeJobs };
 }

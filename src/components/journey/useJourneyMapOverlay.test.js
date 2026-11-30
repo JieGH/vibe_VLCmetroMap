@@ -19,8 +19,9 @@ vi.mock('../../services/journeyPlanner/journeyOverlay', () => ({
   })),
 }));
 // The routes hook: its shape promises come from the test (one per Leg), its state map from h.routes.
+const jobs = { current: [] };
 vi.mock('./useJourneyRoutes', () => ({
-  useJourneyRoutes: (j, _p, sink) => { if (sink && j && !sink.current) sink.current = h.shapes ? h.shapes(j) : j.legs.map(() => Promise.resolve(null)); return h.routes; },
+  useJourneyRoutes: (j) => { if (j && jobs.current.journey !== j) { jobs.current = h.shapes ? h.shapes(j) : j.legs.map(() => Promise.resolve(null)); jobs.current.journey = j; } return { routes: h.routes, shapeJobs: jobs }; },
 }));
 vi.mock('../../utils/routeReveal/routeReveal', () => ({ createRouteReveal: vi.fn() }));
 
@@ -31,6 +32,8 @@ const makeMap = () => {
   const handlers = {};
   return {
     handlers,
+    moving: false,
+    isMoving() { return this.moving; },
     on: (n, f) => { (handlers[n] ??= []).push(f); },
     off: (n, f) => { handlers[n] = (handlers[n] ?? []).filter((h) => h !== f); },
     once: (n, f) => { (handlers[n] ??= []).push(f); },
@@ -135,18 +138,19 @@ describe('route reveal', () => {
   let reveal; let handover; let finishReveal;
   const det = (extra = {}) => ({ journey, view: 'detail', step: null, position: null, ...extra });
   const flush = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
-  const play = async () => { await flush(160); finishReveal(); await flush(10); }; // zoom, shapes, reveal, handover
+  const play = async () => { await flush(210); finishReveal(); await flush(10); }; // zoom, shapes, reveal, handover
   const mount = (o = det(), map = mkMap()) => { const ref = { current: map }; const r = renderHook(({ ov }) => useJourneyMapOverlay(ref, ov), { initialProps: { ov: o } }); return { map, ...r }; };
   let camTimers = []; // the fake camera's own end-of-move timers, not the code's
-  afterEach(() => { fitJourneyFrame.mockReset(); });
+  afterEach(() => { fitJourneyFrame.mockReset(); vi.restoreAllMocks(); });
   const layerTags = () => setJourneyData.mock.calls.map((c) => c[1].tag);
   beforeEach(() => {
     vi.useFakeTimers();
     [fitJourneyFrame, setJourneyData, setNetworkHidden, createJourneyMarkers].forEach((f) => f.mockClear());
     createJourneyMarkers.mockImplementation(() => ({ place: vi.fn(), remove: vi.fn() }));
-    h.routes = new Map(); h.shapes = null; camTimers = [];
-    fitJourneyFrame.mockImplementation((m, _f, o = {}) => { camTimers.push(setTimeout(() => (m.handlers.moveend ?? []).forEach((f) => f({})), o.duration ?? 400)); });
+    h.routes = new Map(); h.shapes = null; jobs.current = []; camTimers = [];
+    fitJourneyFrame.mockImplementation((m, _f, o = {}) => { m.moving = true; camTimers.push(setTimeout(() => { m.moving = false; (m.handlers.moveend ?? []).forEach((f) => f({})); }, o.duration ?? 400)); });
     delete globalThis.matchMedia;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({}); // the fake reveal needs a 2D context to exist
     createRouteReveal.mockImplementation((_m, o) => {
       handover = o.onHandover;
       reveal = {
@@ -162,17 +166,17 @@ describe('route reveal', () => {
     mount();
     expect(setNetworkHidden).toHaveBeenCalledWith(expect.anything(), true);
     expect(setJourneyData).not.toHaveBeenCalled();
-    await flush(160);
+    await flush(210);
     expect(reveal.start).toHaveBeenCalledTimes(1);
     expect(setJourneyData).not.toHaveBeenCalled(); // the canvas shows the route, the layers wait for the handover
     finishReveal(); await flush(10);
     expect(layerTags()).toEqual(['detail']);
   });
 
-  it('the first detail fit is the flow\'s: 150 ms, once; the routes refit waits for the reveal', async () => {
+  it('the first detail fit is the reveal\'s: 200 ms, once; the routes refit waits for the reveal', async () => {
     const { map } = mount();
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
-    expect(fitJourneyFrame).toHaveBeenLastCalledWith(map, expect.anything(), expect.objectContaining({ view: 'detail', duration: 150 }));
+    expect(fitJourneyFrame).toHaveBeenLastCalledWith(map, expect.anything(), expect.objectContaining({ view: 'detail', duration: 200 }));
     h.routes = new Map([[0, [[0, 0], [1, 1]]]]);
     const frameInView = (await import('../../utils/journeyMapLayers')).frameInView; frameInView.mockReturnValue(false);
     await flush(10);
@@ -182,7 +186,7 @@ describe('route reveal', () => {
 
   it('a sheet resize and a late shape mid-reveal neither restart nor redraw it; markers follow; the resize still refits', async () => {
     const { rerender } = mount();
-    await flush(160);
+    await flush(210);
     h.routes = new Map([[1, [[0, 0], [0.5, 1], [1, 0]]]]);
     rerender({ ov: det({ sheetSize: 'large' }) });
     await flush(20);
@@ -204,7 +208,7 @@ describe('route reveal', () => {
     expect(reveal.start).toHaveBeenCalledTimes(1);
     const far = { ...journey, legs: journey.legs.map((l, i, a) => (i === a.length - 1 ? { ...l, to: { ...l.to, coordinates: [9, 9] } } : l)) };
     rerender({ ov: det({ journey: far }) });
-    await flush(160);
+    await flush(210);
     expect(reveal.start).toHaveBeenCalledTimes(2);
   });
 
@@ -232,7 +236,7 @@ describe('route reveal', () => {
   it('shapes that never come do not delay the reveal beyond the zoom; shapes resolved by the routes hook are used (one fetch)', async () => {
     h.shapes = (j) => j.legs.map((_, i) => Promise.resolve(i === 0 ? [[0, 0], [0.5, 1], [1, 0]] : null));
     mount();
-    await flush(155);
+    await flush(205);
     expect(reveal.start).toHaveBeenCalledTimes(1);
     const lines = reveal.start.mock.calls[0][0].lines;
     expect(lines[0].coords).toHaveLength(3);
@@ -241,7 +245,7 @@ describe('route reveal', () => {
 
   it('style.load during the reveal draws nothing; after the handover it restores what the flow drew', async () => {
     const { map } = mount();
-    await flush(160);
+    await flush(210);
     act(() => map.handlers['style.load'].forEach((f) => f()));
     expect(setJourneyData).not.toHaveBeenCalled();
     expect(setNetworkHidden).toHaveBeenLastCalledWith(map, true);
@@ -253,7 +257,7 @@ describe('route reveal', () => {
 
   it('detail to On trip during the reveal ends it, draws the trip layers, and a late handover cannot overwrite them; back to detail does not replay', async () => {
     const { rerender } = mount();
-    await flush(160);
+    await flush(210);
     rerender({ ov: trip(0) });
     await flush(10);
     expect(layerTags()).toEqual(['trip']);
@@ -268,10 +272,10 @@ describe('route reveal', () => {
 
   it('switching to another option cancels the running reveal and plays the new one', async () => {
     const { rerender } = mount();
-    await flush(160);
+    await flush(210);
     const other = { ...journey, id: 'other' };
     rerender({ ov: det({ journey: other }) });
-    await flush(160);
+    await flush(210);
     expect(reveal.start).toHaveBeenCalledTimes(2);
   });
 
@@ -313,11 +317,11 @@ describe('route reveal', () => {
     expect(createRouteReveal).not.toHaveBeenCalled();
     ref.current = mkMap();
     rerender({ ov: det({ journey: { ...journey, id: 'x' } }) });
-    await flush(160);
+    await flush(210);
     expect(createRouteReveal.mock.calls[0][0]).toBe(ref.current);
     const second = mkMap(); ref.current = second;
     rerender({ ov: det({ journey: { ...journey, id: 'y' } }) });
-    await flush(160);
+    await flush(210);
     expect(createRouteReveal.mock.calls.at(-1)[0]).toBe(second);
     expect(reveal.start).toHaveBeenCalled();
   });

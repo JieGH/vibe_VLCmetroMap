@@ -2,8 +2,8 @@
 // open(journey): dim dots + camera fit while shapes load; wait at most shapeWaitMs after the fit; reveal what resolved
 // (straight stop-to-stop for legs still missing); a leg that resolves later cross-fades into place.
 // A journey id plays once: open() with the same id (back from On trip), update() (live tick, walk re-route) never replay.
-// Identity is tripKey + journey id (walk-only journeys all have id 'w', so the caller passes the trip, e.g. origin>destination). close() forgets it, so re-opening replays. No app imports: the app passes its own planner / layer / camera functions.
-export function createRevealFlow({ map, makeReveal, resolveShape, build, putLayers, fitCamera, zoomMs = 150, shapeWaitMs = 600, idOf = (j) => j.id }) {
+// Identity is tripKey + journey id (walk-only journeys all have id 'w', so the caller passes the Origin and Destination, e.g. origin>destination). close() forgets it, so re-opening replays. No app imports: the app passes its own planner / layer / camera functions.
+export function createRevealFlow({ map, makeReveal, resolveShape, build, putLayers, fitCamera, zoomMs = 200, shapeWaitMs = 600, idOf = (j) => j.id, legKeyOf = () => '' }) {
   let cur = null;
   const reveal = makeReveal(() => (cur && cur.phase === 'reveal' ? show(cur, cur.animated) : undefined));
 
@@ -22,12 +22,14 @@ export function createRevealFlow({ map, makeReveal, resolveShape, build, putLaye
         const oldLines = legs.map((i) => (sameCount ? old[i] : null)).filter(Boolean);
         await reveal.crossfade(oldLines, () => show(c, next));
       }
-    } finally { c.fading = false; }
-    if (alive(c) && c.dirty) { c.dirty = false; show(c, build(c.journey, c.shapes)); } // a live tick arrived during the fade
+    } catch { reveal.cancel(); } // the layers keep the picture they show
+    c.fading = false;
+    try { if (alive(c) && c.dirty) { c.dirty = false; show(c, build(c.journey, c.shapes)); } } catch { /* same */ } // a live tick arrived during the fade
   };
 
   const sameLine = (a, b) => a?.length === b.length && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1]);
-  const land = (c, i, coords) => { // a shape from resolveShape or setShape; an identical one is not news
+  const land = (c, i, coords, legKey) => { // a shape from resolveShape or setShape; an identical one is not news
+    if (legKey !== undefined && legKey !== legKeyOf(c.journey.legs[i])) return; // it belongs to a superseded Leg (another Line)
     if (!alive(c) || !Array.isArray(coords) || coords.length < 2 || sameLine(c.shapes.get(i), coords)) return;
     c.shapes.set(i, coords);
     if (c.phase === 'live') { c.late.add(i); fadeLate(c); } else if (c.phase === 'reveal') c.late.add(i); // lands after the animated picture is fixed
@@ -38,7 +40,7 @@ export function createRevealFlow({ map, makeReveal, resolveShape, build, putLaye
     reveal.preview({ dots: straight.dots });
     const onMove = (e) => { if (e?.originalEvent) c.skip = true; };
     map.on('movestart', onMove); c.offs.push(() => map.off('movestart', onMove));
-    const fetches = c.journey.legs.map((leg, i) => Promise.resolve().then(() => resolveShape(leg, i)).then((coords) => land(c, i, coords), () => {}));
+    const fetches = c.journey.legs.map((leg, i) => { const k = legKeyOf(leg); return Promise.resolve().then(() => resolveShape(leg, i)).then((coords) => land(c, i, coords, k), () => {}); });
     try { await fitCamera(straight.frame, c.skip ? 0 : (typeof zoomMs === 'function' ? zoomMs() : zoomMs)); } catch { /* camera failed: reveal anyway */ }
     if (!alive(c)) return;
     c.phase = 'shapes';
@@ -66,10 +68,11 @@ export function createRevealFlow({ map, makeReveal, resolveShape, build, putLaye
       this.close();
       const c = { id, key: tripKey, journey, shapes: new Map(), late: new Set(), phase: 'zoom', timers: [], offs: [], skip: false, shown: null, animated: null, fading: false, dirty: false };
       cur = c;
-      return sequence(c).catch(() => {}).finally(() => { if (cur !== c) dispose(c); });
+      return sequence(c).catch(() => { if (cur === c) reveal.cancel(); }).finally(() => { if (cur !== c) dispose(c); });
     },
     update(journey) {
       if (!cur || `${cur.key}|${idOf(journey)}` !== cur.id) return;
+      cur.journey.legs.forEach((leg, i) => { if (!journey.legs[i] || legKeyOf(leg) !== legKeyOf(journey.legs[i])) cur.shapes.delete(i); }); // a changed Line draws straight until its own shape lands
       cur.journey = journey;
       if (cur.phase === 'live' && !cur.fading) show(cur, build(journey, cur.shapes)); else cur.dirty = true; // applied when the reveal / fade ends
     },

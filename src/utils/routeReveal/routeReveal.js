@@ -1,7 +1,7 @@
 // Route reveal "Comet" (variant A): a bright head draws the planned route over the map, then the real layers take over.
 // Self-contained: the only imports are the pure geometry helpers. Could be lifted into the app unchanged.
 //
-//   const reveal = createRouteReveal(map, { durationMs: 300 /* or () => ms */, onHandover, isDark });
+//   const reveal = createRouteReveal(map, { durationMs: 400 /* or () => ms */, onHandover, isDark });
 //   reveal.preview({ dots })            // optional: dim stop dots while the camera moves / shapes load
 //   reveal.start({ lines, dots })       // -> Promise<'done' | 'cancelled'>; lines [{coords, color, dash}], dots [{coord, color, ring}]
 //   reveal.crossfade(oldLines, commit)  // a late leg: canvas shows the old lines, commit() swaps the layers, canvas fades 150 ms
@@ -29,7 +29,7 @@ const mq = (q) => { try { return Boolean(globalThis.matchMedia?.(q).matches); } 
 
 export function createRouteReveal(map, opts = {}) {
   const { onHandover, isDark = () => false, fadeMs = 150, handoverMaxMs = 2500 } = opts;
-  const durationMs = () => (typeof opts.durationMs === 'function' ? opts.durationMs() : (opts.durationMs ?? 300)); // a function lets a slider change it per reveal
+  const durationMs = () => (typeof opts.durationMs === 'function' ? opts.durationMs() : (opts.durationMs ?? 400)); // a function lets a slider change it per reveal
   const reduced = opts.reducedMotion ?? (() => mq('(prefers-reduced-motion: reduce)'));
   const contrast = opts.highContrast ?? (() => mq('(prefers-contrast: more)'));
   const stats = { frames: 0, drawMs: [] };
@@ -224,7 +224,7 @@ export function createRouteReveal(map, opts = {}) {
     let waited = Promise.resolve();
     try { waited = Promise.resolve(onHandover?.()); } catch { /* handover failed: still end cleanly */ }
     let t = 0;
-    Promise.race([waited.catch(() => {}), new Promise((res) => { t = setTimeout(res, handoverMaxMs); })]).then(() => { clearTimeout(t); fadeOut(r, myTok, instant); });
+    Promise.race([waited.catch(() => {}), new Promise((res) => { t = setTimeout(res, handoverMaxMs); timers.push(t); })]).then(() => { clearTimeout(t); fadeOut(r, myTok, instant); });
     if (instant) { const keep = r; later(() => { if (run === keep) teardown(false, 'done'); }, 170); } // hidden tab: nothing is visible, drop the canvas
   }
 
@@ -264,7 +264,7 @@ export function createRouteReveal(map, opts = {}) {
       const myTok = tok; safeDraw(r);
       return new Promise((res) => {
         r.resolve = res; let t = 0;
-        Promise.race([apply(), new Promise((x) => { t = setTimeout(x, handoverMaxMs); })]).then(() => { clearTimeout(t); fadeOut(r, myTok, false); });
+        Promise.race([apply(), new Promise((x) => { t = setTimeout(x, handoverMaxMs); timers.push(t); })]).then(() => { clearTimeout(t); fadeOut(r, myTok, false); });
       });
     },
     cancel() { if (!destroyed) teardown(false); },
