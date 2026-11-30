@@ -103,7 +103,7 @@ export const resolveLegShape = async (leg, { from } = {}) => {
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
   if (leg.mode !== 'bus') {
-    try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ }
+    if (lines.includes('4')) { try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ } } // only L4 uses the OSM track
     return metroShape(lines, legCoords(leg));
   }
   for (const line of lines) {

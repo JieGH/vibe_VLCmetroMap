@@ -31,6 +31,16 @@ describe('useJourneyRoutes', () => {
     expect(result.current.has(1)).toBe(false);
   });
 
+  it('hands one settled promise per Leg to a second reader: coords, or null for a missing shape and a rejection', async () => {
+    resolveLegShape.mockImplementation(async (leg, ...rest) => { if (leg.type === 'walk') return street; if (rest.length) return null; throw new Error('boom'); });
+    const settled = { current: null };
+    renderHook(() => useJourneyRoutes(journey, null, settled));
+    const got = await Promise.all(settled.current);
+    expect(got[0]).toBe(street);
+    expect(got[1]).toBeNull();
+    expect(resolveLegShape).toHaveBeenCalledTimes(journey.legs.length);
+  });
+
   it('drops results of a previous journey', async () => {
     let release;
     resolveLegShape.mockImplementation((leg) => (leg.type === 'walk' ? new Promise((r) => { release = () => r(street); }) : Promise.resolve(null)));

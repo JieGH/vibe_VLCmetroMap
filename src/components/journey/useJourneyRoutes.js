@@ -11,8 +11,9 @@ export const distanceToPolylineM = (coords, point) => nearestPointOnPath(coords,
 /**
  * Street / track coords per Leg of a Journey, as a Map legIndex -> coords (a Leg with no shape is absent).
  * The first Walk Leg is re-routed from the live fix only when the fix leaves the drawn route, never on every fix.
+ * `settled` (a ref) receives one promise per Leg that resolves with its coords or null, so a second reader never fetches again.
  */
-export function useJourneyRoutes(journey, position) {
+export function useJourneyRoutes(journey, position, settled = null) {
   // Keyed by journey so a new journey never shows the old one's routes while its own resolve.
   const [state, setState] = useState({ journey: null, map: new Map() });
   const routes = state.journey === journey ? state.map : EMPTY;
@@ -23,13 +24,13 @@ export function useJourneyRoutes(journey, position) {
   useEffect(() => {
     const token = ++alive.current;
     rerouting.current = false;
-    journey?.legs.forEach((leg, i) => {
-      resolveLegShape(leg).then((coords) => {
-        if (token === alive.current && coords) put(journey, i, coords);
-      });
-    });
+    const jobs = (journey?.legs ?? []).map((leg, i) => resolveLegShape(leg).catch(() => null).then((coords) => {
+      if (token === alive.current && coords) put(journey, i, coords);
+      return coords;
+    }));
+    if (settled) settled.current = jobs;
     return () => { alive.current += 1; };
-  }, [journey]);
+  }, [journey, settled]);
 
   const walkIndex = journey?.legs[0]?.type === 'walk' ? 0 : -1;
   useEffect(() => {

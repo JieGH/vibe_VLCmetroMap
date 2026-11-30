@@ -165,11 +165,18 @@ describe('resolveLegShape', () => {
     await resolveLegShape(walk);
     expect(routeWalk).toHaveBeenLastCalledWith(walk.from.coordinates, walk.to.coordinates);
   });
-  it('slices the Metro track on the planned Line after loading L4 OSM', async () => {
+  it('slices the Metro track on the planned Line, without the L4 OSM download when no Line is L4', async () => {
+    loadLine4Osm.mockClear();
     sliceMetroTrack.mockReturnValue([[1, 1]]);
     expect(await resolveLegShape(metroJ.legs[1])).toEqual([[1, 1]]);
-    expect(loadLine4Osm).toHaveBeenCalled();
+    expect(loadLine4Osm).not.toHaveBeenCalled();
     expect(sliceMetroTrack).toHaveBeenCalledWith('7', legCoords(metroJ.legs[1]));
+  });
+  it('loads the L4 OSM track before slicing a leg that lists Line 4', async () => {
+    loadLine4Osm.mockClear();
+    sliceMetroTrack.mockReturnValue([[1, 1]]);
+    await resolveLegShape({ ...metroJ.legs[1], lines: ['4'], departures: [] });
+    expect(loadLine4Osm).toHaveBeenCalledTimes(1);
   });
   it('tries the leg other Metro Lines when the planned one does not fit', async () => {
     const leg = { ...metroJ.legs[1], lines: ['7', '5'] };
