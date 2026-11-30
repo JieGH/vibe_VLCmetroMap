@@ -42,9 +42,8 @@ const POPULAR_PLACES = [
   // [OSM name, display name]
   ['Campus de Vera de la Universitat Politècnica de València', 'Universitat Politècnica de València (UPV)'],
   ["Jardins d'Aiora", "Jardins d'Aiora (Ayora)"],
-  // A Metro station (not in the OSM places): copied as is; the search panel opens the station itself.
-  { name: 'Ayora (Metro)', station: 'Ayora', coordinates: [-0.34297, 39.46643] },
-  'Ciutat de les Arts i les Ciències', ['Jardí Botànic de la Universitat de València', 'Jardí Botànic (Jardín Botánico)'], 'Mercat Central', 'Catedral de València',
+  ['Jardí Botànic de la Universitat de València', 'Jardí Botànic (Jardín Botánico)'],
+  'Ciutat de les Arts i les Ciències', 'Mercat Central', 'Catedral de València',
   'Ajuntament de València', 'Estadi de Mestalla', 'Roig Arena', 'Bioparc València', 'Estació del Nord', 'Platja de la Malva-rosa'];
 // Streets are read from the cached OSM ways of the walking graph (data/walk_graph_raw, `npm run build:walk-graph`),
 // not fetched. `name` matches the cleaned OSM name; only ways with a vertex within `radius` m of the anchor

@@ -6,7 +6,7 @@ import region from './map_region.json';
 import gtfs from './gtfs_expanded.json';
 import emt from './emt_stops.json';
 import { getDistance } from '../utils/geoUtils';
-import { COMMON_STOPS, COMMON_STOP_NAMES, resolveCommonStops } from '../utils/commonStops';
+import { COMMON_STOPS, COMMON_STOP_NAMES } from '../utils/commonStops';
 
 const [w, s, e, n] = region.bbox;
 const inRegion = ([lng, lat]) => lng >= w && lng <= e && lat >= s && lat <= n;
@@ -25,10 +25,9 @@ describe('popular suggestions', () => {
     expect(COMMON_STOPS.map((f) => f.properties.name)).toEqual(COMMON_STOP_NAMES);
   });
 
-  it('has thirteen places and five streets with coordinates inside the network region', () => {
-    expect(popular.places).toHaveLength(13);
-    expect(popular.places.slice(0, 3).map((x) => x.name)).toEqual(['Universitat Politècnica de València (UPV)', "Jardins d'Aiora (Ayora)", 'Ayora (Metro)']);
-    expect(resolveCommonStops(popular.places.flatMap((x) => (x.station ? [x.station] : [])))).toHaveLength(1);
+  it('has twelve places and five streets with coordinates inside the network region', () => {
+    expect(popular.places).toHaveLength(12);
+    expect(popular.places.slice(0, 3).map((x) => x.name)).toEqual(['Universitat Politècnica de València (UPV)', "Jardins d'Aiora (Ayora)", 'Jardí Botànic (Jardín Botánico)']);
     expect(popular.streets).toHaveLength(5);
     expect([...popular.places, ...popular.streets].every((p) => p.name && inRegion(p.coordinates))).toBe(true);
   });

@@ -15,11 +15,10 @@
       ]
     },
     {
-      "name": "Ayora (Metro)",
-      "station": "Ayora",
+      "name": "Jardí Botànic (Jardín Botánico)",
       "coordinates": [
-        -0.34297,
-        39.46643
+        -0.38685,
+        39.47688
       ]
     },
     {
@@ -27,13 +26,6 @@
       "coordinates": [
         -0.35162,
         39.45565
-      ]
-    },
-    {
-      "name": "Jardí Botànic (Jardín Botánico)",
-      "coordinates": [
-        -0.38685,
-        39.47688
       ]
     },
     {
