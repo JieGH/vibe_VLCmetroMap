@@ -47,6 +47,8 @@ describe('popular suggestions', () => {
   });
 
   it('puts the places in the city', () => {
+    expect(popular.places.map((x) => x.name)).not.toContain('Oceanogràfic de València'); // replaced by the Botanical Garden
+    expect(getDistance(at(popular.places, 'Jardí Botànic (Jardín Botánico)'), stop('Ferran el Catòlic (imparell) - Jardí Botànic'))).toBeLessThan(300);
     expect(getDistance(at(popular.places, 'Ajuntament de València'), stop("Plaça de l'Ajuntament - Correus"))).toBeLessThan(300);
     expect(getDistance(at(popular.places, 'València - Estació del Nord'), metro('Xàtiva'))).toBeLessThan(300);
     expect(getDistance(at(popular.places, 'Universitat Politècnica de València (UPV)'), metro('Universitat Politècnica'))).toBeLessThan(900);
