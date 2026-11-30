@@ -102,7 +102,7 @@ describe('metro-proxy with METRO_SOURCE=fgv', () => {
     vi.stubGlobal('fetch', fetch);
 
     expect((await handler(request())).status).toBe(502);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2); // a fast failure gets one second attempt, never a third
   });
 
   it('sends a second attempt when the first has not answered after 1200 ms, and the first answer wins', async () => {

@@ -1,6 +1,8 @@
 // Netlify & Cloudflare Workers serverless function for receiving normal user access telemetry
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
-import { escapeHtml, extractClientInfo } from './feedback.js';
+import { escapeHtml, escapeClip, extractClientInfo, isEventRateLimited } from './feedback.js';
+
+export { isEventRateLimited };
 
 export const BOT_UA_REGEX = /(bot|spider|crawl|slurp|mediapartners|googlebot|bingbot|yandex|duckduckbot|baiduspider|sogou|exabot|facebot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|headlesschrome|phantomjs|selenium|puppeteer|playwright|cypress|python|curl|wget|httpclient|postman|go-http|java|zgrab|censys|shodan|nmap)/i;
 
@@ -152,21 +154,21 @@ export function formatIncidentTelegramMessage({ clientInfo, data, timestamp }) {
 
   const lines = [
     `🚨 <b>MAJOR INCIDENT REPORT - Xarxa Web</b>\n`,
-    `⚠️ <b>Error:</b> <code>${escapeHtml(data?.error || 'Unknown runtime error')}</code>`,
+    `⚠️ <b>Error:</b> <code>${escapeClip(data?.error || 'Unknown runtime error', 300)}</code>`,
   ];
 
   if (data?.source) {
-    lines.push(`📍 <b>Source:</b> <code>${escapeHtml(data.source)}</code>`);
+    lines.push(`📍 <b>Source:</b> <code>${escapeClip(data.source, 100)}</code>`);
   }
   if (data?.url) {
-    lines.push(`🔗 <b>URL:</b> <code>${escapeHtml(data.url)}</code>`);
+    lines.push(`🔗 <b>URL:</b> <code>${escapeClip(data.url, 200)}</code>`);
   }
   lines.push(`👤 <b>Client:</b> ${ipStr}`);
   if (data?.userAgent) {
-    lines.push(`📱 <b>User-Agent:</b> <code>${escapeHtml(data.userAgent.slice(0, 150))}</code>`);
+    lines.push(`📱 <b>User-Agent:</b> <code>${escapeClip(data.userAgent, 150)}</code>`);
   }
   if (data?.stack) {
-    lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeHtml(data.stack.slice(0, 800))}</pre>`);
+    lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeClip(data.stack, 1500)}</pre>`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -221,24 +223,6 @@ export function formatApiTroubleTelegramMessage({ clientInfo, data, timestamp })
   if (data?.platform) lines.push(`📱 <b>Platform:</b> ${escapeHtml(String(data.platform).slice(0, 40))}`);
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
   return lines.join('\n');
-}
-
-// map_pin and route: 20 of each per IP per 10 minutes (per server instance).
-const EVENT_LIMIT = 20;
-const EVENT_WINDOW_MS = 10 * 60 * 1000;
-const recentEvents = new Map();
-
-export function isEventRateLimited(key, now = Date.now()) {
-  if (recentEvents.size > 500) {
-    for (const [k, v] of recentEvents.entries()) if (now - v.since > EVENT_WINDOW_MS) recentEvents.delete(k);
-  }
-  const seen = recentEvents.get(key);
-  if (!seen || now - seen.since > EVENT_WINDOW_MS) {
-    recentEvents.set(key, { since: now, count: 1 });
-    return false;
-  }
-  seen.count += 1;
-  return seen.count > EVENT_LIMIT;
 }
 
 /** [lng, lat], finite numbers in range. */
@@ -370,6 +354,14 @@ export default async (req, env) => {
     const timestamp = new Date().toISOString();
 
     if (data?.type === 'incident') {
+      // shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
+      // Per IP (a missing IP shares one bucket), then a cap over all IPs; a limited IP does not use up the global cap.
+      if (isEventRateLimited(`incident:${clientInfo.ip}`, Date.now(), 10) || isEventRateLimited('incident:*', Date.now(), 30)) {
+        return new Response(JSON.stringify({ ok: true, throttled: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
       const incidentHtml = formatIncidentTelegramMessage({ clientInfo, data, timestamp });
       await forwardTelegram(env, incidentHtml);
       return new Response(JSON.stringify({ ok: true, type: 'incident' }), {

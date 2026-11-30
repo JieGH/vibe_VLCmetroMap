@@ -72,8 +72,8 @@ describe('APP_LEGAL_INFO metadata', () => {
     'discloses what is sent in %s',
     (_lang, info) => {
       const text = info.privacy.points.join(' ');
-      expect(info.privacy.points).toHaveLength(3);
-      for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes']) expect(text).toMatch(new RegExp(fact));
+      expect(info.privacy.points).toHaveLength(4);
+      for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes', 'CartoCiudad']) expect(text).toMatch(new RegExp(fact));
     },
   );
 });

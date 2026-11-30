@@ -65,16 +65,38 @@ async function viaRelay(stationId) {
   return reply(JSON.stringify(regroupByLine(await upstream.json())), 200);
 }
 
-// Runs `start()`, and a second copy of it if the first has not settled after `hedgeMs`. The first fulfilled answer
-// wins; it rejects only when every attempt has.
-function hedged(start, hedgeMs) {
+// FGV only: runs `attempt(signal)` and, if it has not answered after `hedgeMs` or fails sooner, one more. Both share one
+// deadline, the first answer wins and the loser is aborted. Any HTTP answer counts (as in server/prevision.js); only a
+// network failure or the deadline is an error.
+function hedged(attempt, hedgeMs, deadlineMs) {
   return new Promise((resolve, reject) => {
-    let pending = 1;
-    let settled = false;
-    const onOk = (value) => { if (!settled) { settled = true; clearTimeout(timer); resolve(value); } };
-    const onFail = (err) => { pending -= 1; if (pending === 0 && !settled) { clearTimeout(timer); reject(err); } };
-    const timer = setTimeout(() => { if (!settled) { pending += 1; start().then(onOk, onFail); } }, hedgeMs);
-    start().then(onOk, onFail);
+    const controllers = [];
+    let started = 0;
+    let failed = 0;
+    let done = false;
+    let hedgeTimer;
+    let deadlineTimer;
+    const finish = (settle, value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedgeTimer);
+      clearTimeout(deadlineTimer);
+      controllers.forEach((c) => c.abort());
+      settle(value);
+    };
+    const start = () => {
+      const controller = new AbortController();
+      controllers.push(controller);
+      started += 1;
+      attempt(controller.signal).then((value) => finish(resolve, value), (err) => {
+        if (done) return;
+        failed += 1;
+        if (started === 1) { clearTimeout(hedgeTimer); start(); } else if (failed === started) finish(reject, err);
+      });
+    };
+    hedgeTimer = setTimeout(() => { if (started === 1) start(); }, hedgeMs);
+    deadlineTimer = setTimeout(() => finish(reject, new Error('FGV deadline')), deadlineMs);
+    start();
   });
 }
 
@@ -93,15 +115,20 @@ export default async (req) => {
 
   if (mode !== 'relay' && Date.now() >= fgvBlockedUntil) {
     try {
-      const callFgv = (deadlineMs) => fetch(`${FGV_BASE}/horarios-prevision-3/${stationId}`, {
+      const callFgv = (signal) => fetch(`${FGV_BASE}/horarios-prevision-3/${stationId}`, {
         method: req.method,
         headers: { 'Accept': req.headers.get('accept') || 'application/json' },
-        signal: AbortSignal.timeout(deadlineMs),
+        signal,
       });
+      // The body is read inside the attempt so a stalled body also falls under the deadline.
+      const readFgv = async (signal) => {
+        const res = await callFgv(signal);
+        return { status: res.status, type: res.headers.get('content-type'), body: await res.text() };
+      };
       const upstream = mode === 'fgv'
-        ? await hedged(() => callFgv(FGV_ONLY_DEADLINE_MS), FGV_ONLY_HEDGE_MS)
-        : await callFgv(FGV_TIMEOUT_MS);
-      return reply(await upstream.text(), upstream.status, upstream.headers.get('content-type'));
+        ? await hedged(readFgv, FGV_ONLY_HEDGE_MS, FGV_ONLY_DEADLINE_MS)
+        : await readFgv(AbortSignal.timeout(FGV_TIMEOUT_MS));
+      return reply(upstream.body, upstream.status, upstream.type);
     } catch {
       if (mode === 'fgv') return reply(JSON.stringify({ error: 'FGV unreachable' }), 502);
       fgvBlockedUntil = Date.now() + FGV_RETRY_AFTER_MS;

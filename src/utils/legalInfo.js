@@ -46,6 +46,7 @@ export const APP_LEGAL_INFO = {
     points: [
       'The app sends usage events to the developer through Telegram: visits and stations opened (including the nearest one when you locate yourself), with your IP address, approximate location and device details. It also sends error reports.',
       'It also sends the exact coordinates of pins you drop on the map, and the stops and lines of routes you open or start. If a route starts or ends at your own location, that point is rounded to about 100 m.',
+      'When you type in a search field, the text you type is sent from your device to the CartoCiudad geocoder (cartociudad.es) to find addresses. Its server can see your IP address.',
       'No accounts, ads or cookies.',
     ],
   },
@@ -96,6 +97,7 @@ export const APP_LEGAL_INFO_ES = {
     points: [
       'La app envía al desarrollador, a través de Telegram, eventos de uso: visitas y estaciones abiertas (incluida la más cercana cuando te localizas), con tu dirección IP, ubicación aproximada y datos del dispositivo. También envía informes de errores.',
       'También envía las coordenadas exactas de los marcadores que pones en el mapa, y las paradas y líneas de las rutas que abres o inicias. Si una ruta empieza o termina en tu ubicación, ese punto se redondea a unos 100 m.',
+      'Cuando escribes en un buscador, el texto que escribes se envía desde tu dispositivo al geocodificador de CartoCiudad (cartociudad.es) para encontrar direcciones. Su servidor puede ver tu dirección IP.',
       'Sin cuentas, anuncios ni cookies.',
     ],
   },
@@ -145,6 +147,7 @@ export const APP_LEGAL_INFO_CA = {
     points: [
       'L\'app envia al desenvolupador, a través de Telegram, esdeveniments d\'ús: visites i estacions obertes (inclosa la més pròxima quan et localitzes), amb la teua adreça IP, ubicació aproximada i dades del dispositiu. També envia informes d\'errors.',
       'També envia les coordenades exactes dels marcadors que poses en el mapa, i les parades i línies de les rutes que obris o inicies. Si una ruta comença o acaba en la teua ubicació, eixe punt s\'arredonix a uns 100 m.',
+      'Quan escrius en un cercador, el text que escrius s\'envia des del teu dispositiu al geocodificador de CartoCiudad (cartociudad.es) per a trobar adreces. El seu servidor pot veure la teua adreça IP.',
       'Sense comptes, anuncis ni galetes.',
     ],
   },

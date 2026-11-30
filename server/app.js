@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { createPrevisionClient } from './prevision.js';
+import telemetry from '../netlify/functions/telemetry.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -217,139 +218,31 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
     });
   }
 
-  const recentVisits = new Map();
-  const recentStationVisits = new Map();
-  const DEDUPE_WINDOW_MS = 60 * 60 * 1000;
-  const STATION_DEDUPE_MS = 10 * 60 * 1000;
-  const BOT_UA_REGEX = /(bot|spider|crawl|slurp|mediapartners|googlebot|bingbot|yandex|duckduckbot|baiduspider|sogou|exabot|facebot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|headlesschrome|phantomjs|selenium|puppeteer|playwright|cypress|python|curl|wget|httpclient|postman|go-http|java|zgrab|censys|shodan|nmap)/i;
-
-  function handleTelemetry(req, res) {
-    if (req.method !== 'POST') {
-      res.setHeader('Allow', 'POST');
-      return sendText(res, 405, '{"error":"method not allowed"}');
-    }
-
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > 50000) req.destroy();
-    });
-
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(raw);
-        const userAgent = payload?.userAgent || req.headers['user-agent'] || '';
-
-        // Bot filter
-        if (BOT_UA_REGEX.test(userAgent)) {
-          return sendText(res, 200, '{"ok":true,"filtered":"bot"}');
-        }
-
-        const clientIp = getClientIp(req);
-
-        // Developer / author filter (IP & fingerprint)
-        const screen = String(payload?.screen || '');
-        const tz = String(payload?.timezone || '');
-        const lang = String(payload?.language || payload?.languages || '');
-        const isDev = payload?.isDev ||
-          clientIp === '79.117.186.128' ||
-          clientIp.startsWith('79.117.186.') ||
-          (screen.includes('440x956') && tz === 'Europe/Madrid' && lang.includes('en-GB'));
-
-        if (isDev) {
-          return sendText(res, 200, '{"ok":true,"filtered":"dev"}');
-        }
-        const now = Date.now();
-        const esc = (s) => (s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '');
-        const timestamp = new Date().toISOString();
-
-        if (payload?.type === 'station_access') {
-          const stationKey = `${clientIp}:${payload?.station}`;
-          const lastSt = recentStationVisits.get(stationKey);
-          if (lastSt && now - lastSt < STATION_DEDUPE_MS) {
-            return sendText(res, 200, '{"ok":true,"throttled":true}');
-          }
-          recentStationVisits.set(stationKey, now);
-
-          if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-            const token = process.env.TELEGRAM_BOT_TOKEN;
-            const chatId = process.env.TELEGRAM_CHAT_ID || '5007040501';
-
-            if (token && chatId) {
-              const text = [
-                `🚉 <b>Station Accessed by User</b>\n`,
-                `📍 <b>Station:</b> <b>${esc(payload.station)}</b>`,
-                payload.lines && Array.isArray(payload.lines) && payload.lines.length > 0 ? `🚇 <b>Lines:</b> ${esc(payload.lines.join(', '))}` : '',
-                payload.zone ? `🏷 <b>Zone:</b> ${esc(payload.zone)}` : '',
-                `👤 <b>User IP:</b> <code>${esc(clientIp)}</code>`,
-                payload.platform ? `📱 <b>Platform:</b> ${esc(payload.platform)}` : '',
-                `⏱ <b>Time:</b> <code>${esc(timestamp)}</code>`,
-              ].filter(Boolean).join('\n');
-
-              globalThis.fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
-              }).catch(() => {});
-            }
-          }
-          return sendText(res, 200, '{"ok":true}');
-        }
-
-        const lastSeen = recentVisits.get(clientIp);
-
-        if (payload?.type !== 'incident' && lastSeen && now - lastSeen < DEDUPE_WINDOW_MS) {
-          return sendText(res, 200, '{"ok":true,"throttled":true}');
-        }
-        if (payload?.type !== 'incident') {
-          recentVisits.set(clientIp, now);
-        }
-
-        if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-          const token = process.env.TELEGRAM_BOT_TOKEN;
-          const chatId = process.env.TELEGRAM_CHAT_ID || '5007040501';
-
-          if (token && chatId) {
-            let text = '';
-            if (payload?.type === 'incident') {
-              text = [
-                `🚨 <b>MAJOR INCIDENT REPORT - Xarxa Web</b>\n`,
-                `⚠️ <b>Error:</b> <code>${esc(payload.error)}</code>`,
-                `📍 <b>Source:</b> <code>${esc(payload.source)}</code>`,
-                `🔗 <b>URL:</b> <code>${esc(payload.url)}</code>`,
-                `👤 <b>Client IP:</b> <code>${esc(clientIp)}</code>`,
-                `📱 <b>User-Agent:</b> <code>${esc((payload.userAgent || '').slice(0, 150))}</code>`,
-                payload.stack ? `\n📄 <b>Stack Trace:</b>\n<pre>${esc(payload.stack.slice(0, 800))}</pre>` : '',
-                `⏱ <b>Time:</b> <code>${esc(timestamp)}</code>`,
-              ].filter(Boolean).join('\n');
-            } else {
-              text = [
-                `👤 <b>Normal User Visit Detected</b>\n`,
-                `📍 <b>Location & IP:</b> <code>${esc(clientIp)}</code>`,
-                payload.station ? `🚉 <b>Station Accessed:</b> <b>${esc(payload.station)}</b>` : `🚉 <b>Station Accessed:</b> <i>(Browsing Map)</i>`,
-                payload.platform ? `📱 <b>Platform:</b> ${esc(payload.platform)}` : '',
-                payload.screen ? `🖥 <b>Screen:</b> <code>${esc(payload.screen)}</code>` : '',
-                payload.languages || payload.language ? `🗣 <b>Language:</b> <code>${esc(payload.languages || payload.language)}</code>` : '',
-                payload.timezone ? `🕒 <b>Timezone:</b> <code>${esc(payload.timezone)}</code>` : '',
-                payload.referrer && payload.referrer !== 'Direct' ? `🔗 <b>Referrer:</b> ${esc(payload.referrer)}` : '',
-                payload.path ? `🧭 <b>Path / Mode:</b> <code>${esc(payload.path)}</code>` : '',
-                `⏱ <b>Time:</b> <code>${esc(timestamp)}</code>`,
-              ].filter(Boolean).join('\n');
-            }
-
-            globalThis.fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
-            }).catch(() => {});
-          }
-        }
-
-        return sendText(res, 200, '{"ok":true}');
-      } catch {
-        return sendText(res, 400, '{"error":"invalid json"}');
+  // The shared handler (netlify/functions/telemetry.js) does the bot and dev filters, limits and Telegram. The client
+  // address is the socket's: forwarding headers are spoofable on a LAN, and behind a proxy every client shares one address.
+  async function handleTelemetry(req, res) {
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 50000) return void req.destroy();
+        chunks.push(chunk);
       }
-    });
+      const out = await telemetry(new Request('http://localhost/api/telemetry', {
+        method: req.method,
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': req.headers['user-agent'] || '',
+          'x-real-ip': String(req.socket?.remoteAddress || '').replace(/^::ffff:/, ''),
+        },
+        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks),
+      }), process.env);
+      if (out.headers.get('allow')) res.setHeader('Allow', out.headers.get('allow'));
+      return sendText(res, out.status, await out.text());
+    } catch {
+      return sendText(res, 400, '{"error":"bad request"}');
+    }
   }
 
   function serveAsset(req, res, asset, acceptEncoding) {

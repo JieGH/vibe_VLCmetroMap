@@ -2,7 +2,7 @@
 
 _Play requires a privacy policy link to complete the Data safety form, even for apps that collect nothing, and it must be on the store listing and reachable in the app (https://support.google.com/googleplay/android-developer/answer/10787469). Publish this text at a stable public URL (for example the project's GitHub Pages site or a page in this repository) and enter that URL in Play Console. Replace the contact line if the contact address changes._
 
-**Effective date:** 29 November 2026
+**Effective date:** 30 November 2026
 
 Xarxa ("the app") is a free, independent map of the Metrovalencia metro and tram network. This policy explains what the app does with information. In short: it has no accounts, ads or cookies, but it does send usage events and error reports to the developer.
 
@@ -28,6 +28,10 @@ If you use the locate button, the app asks Android for your location. The app us
 To show live departures the Android apps contact the information service that FGV's own app uses (Ferrocarrils de la Generalitat Valenciana, `www.fgv.es`) directly over an encrypted (HTTPS) connection. These requests name a station; they do not include your location, an account, an advertising identifier or any other identifier of you or your device. As with any internet connection, FGV's servers can see your device's IP address when you connect. FGV's own privacy policy applies to its service.
 
 To show live city-bus arrivals the app contacts the public information service of EMT València (`geoportal.emtvalencia.es`) over an encrypted (HTTPS) connection. These requests name a bus stop number, and only when you open a stop, a pin or your own location; they do not include your location, an account, an advertising identifier or any other identifier of you or your device. As with any internet connection, EMT's servers can see your device's IP address when you connect. EMT València's own privacy policy applies to its service.
+
+## Address search
+
+When you type in the search bar or in the destination field of the journey planner, the text you type is sent from your device, directly and over an encrypted (HTTPS) connection, to the CartoCiudad geocoder (`www.cartociudad.es`) after a short pause in typing, once you have typed at least three characters. The request carries only that text and a filter for the city and province of València. It does not include your location. As with any internet connection, CartoCiudad's server can see your device's IP address when you connect. The text is not sent to Xarxa's server.
 
 ## Information stored on your phone
 

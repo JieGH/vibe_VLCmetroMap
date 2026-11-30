@@ -7,6 +7,35 @@ export function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+/** HTML-escapes `str`, stopping before the escaped text exceeds `max` characters (Telegram rejects over 4096). */
+export function escapeClip(str, max) {
+  let out = '';
+  for (const ch of String(str ?? '')) {
+    const e = escapeHtml(ch);
+    if (out.length + e.length > max) break;
+    out += e;
+  }
+  return out;
+}
+
+// shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
+// Per-key counts per 10 minutes for events that reach the owner's Telegram (pins, routes, incidents, feedback).
+// The Map is kept in least-recently-used order and capped, so spoofed IPs cannot grow it without bound.
+const EVENT_LIMIT = 20;
+const EVENT_WINDOW_MS = 10 * 60 * 1000;
+const MAX_TRACKED_KEYS = 2000;
+const recentEvents = new Map();
+
+export function isEventRateLimited(key, now = Date.now(), limit = EVENT_LIMIT) {
+  const seen = recentEvents.get(key);
+  recentEvents.delete(key);
+  const entry = !seen || now - seen.since > EVENT_WINDOW_MS ? { since: now, count: 0 } : seen;
+  entry.count += 1;
+  recentEvents.set(key, entry);
+  if (recentEvents.size > MAX_TRACKED_KEYS) recentEvents.delete(recentEvents.keys().next().value);
+  return entry.count > limit;
+}
+
 export function extractClientInfo(req) {
   const getHeader = (name) => {
     try {
@@ -40,7 +69,7 @@ export function extractClientInfo(req) {
     req?.cf?.region ||
     null;
 
-  return { ip, country, city, region };
+  return { ip: String(ip).slice(0, 64), country, city, region };
 }
 
 export function formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, timestamp }) {
@@ -49,37 +78,37 @@ export function formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, t
   const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
 
   const versionStr = metadata?.appVersion
-    ? `v${escapeHtml(metadata.appVersion)}${metadata?.gitSha ? ` (${escapeHtml(metadata.gitSha)})` : ''}`
+    ? `v${escapeClip(metadata.appVersion, 40)}${metadata?.gitSha ? ` (${escapeClip(metadata.gitSha, 40)})` : ''}`
     : '';
 
   const lines = [
     `📬 <b>New Feedback on Xarxa</b>\n`,
     `💬 <b>Message:</b>`,
-    `${escapeHtml(cleanMsg)}\n`,
+    `${escapeClip(cleanMsg, 2400)}\n`,
     `👤 <b>User & Device Info:</b>`,
     `• <b>IP:</b> ${ipStr}`,
   ];
 
   if (metadata?.platform) {
-    lines.push(`• <b>Platform:</b> ${escapeHtml(metadata.platform)}`);
+    lines.push(`• <b>Platform:</b> ${escapeClip(metadata.platform, 100)}`);
   }
   if (metadata?.device && metadata.device !== 'Unknown') {
-    lines.push(`• <b>Device:</b> ${escapeHtml(metadata.device)}`);
+    lines.push(`• <b>Device:</b> ${escapeClip(metadata.device, 100)}`);
   }
   if (metadata?.screen) {
-    lines.push(`• <b>Screen:</b> <code>${escapeHtml(metadata.screen)}</code>`);
+    lines.push(`• <b>Screen:</b> <code>${escapeClip(metadata.screen, 100)}</code>`);
   }
   if (metadata?.timezone) {
-    lines.push(`• <b>Timezone:</b> <code>${escapeHtml(metadata.timezone)}</code>`);
+    lines.push(`• <b>Timezone:</b> <code>${escapeClip(metadata.timezone, 100)}</code>`);
   }
   if (metadata?.language) {
-    lines.push(`• <b>Language:</b> <code>${escapeHtml(metadata.language)}</code>`);
+    lines.push(`• <b>Language:</b> <code>${escapeClip(metadata.language, 100)}</code>`);
   }
   if (versionStr) {
     lines.push(`• <b>Version:</b> <code>${versionStr}</code>`);
   }
   if (email) {
-    lines.push(`• <b>Contact:</b> <code>${escapeHtml(email)}</code>`);
+    lines.push(`• <b>Contact:</b> <code>${escapeClip(email, 200)}</code>`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -135,8 +164,15 @@ export default async (req, env) => {
     }
 
     const cleanMsg = data.message.trim().slice(0, 1000);
-    const timestamp = new Date().toISOString();
     const clientInfo = extractClientInfo(req);
+    // A missing IP ('Unknown') shares one bucket, so it cannot dodge the limit; the global cap covers spoofed IPs.
+    if (isEventRateLimited(`feedback:${clientInfo.ip}`, Date.now(), 5) || isEventRateLimited('feedback:*', Date.now(), 30)) {
+      return new Response(JSON.stringify({ error: 'too many requests' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '600' },
+      });
+    }
+    const timestamp = new Date().toISOString();
     const geoParts = [clientInfo.city, clientInfo.region, clientInfo.country].filter(Boolean);
 
     console.log('\n================== [FEEDBACK RECEIVED] ==================');

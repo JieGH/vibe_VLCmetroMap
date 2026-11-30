@@ -377,3 +377,30 @@ describe('feedback API', () => {
     expect(res.status).toBe(405);
   });
 });
+
+describe('telemetry API', () => {
+  const post = (body, headers = {}) => fetch(`${base}/api/telemetry`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+
+  it('uses the shared handler: a bot is filtered, not a 400', async () => {
+    const res = await post({ userAgent: 'curl/8.0' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, filtered: 'bot' });
+  });
+
+  it('ignores a spoofed forwarding header: the socket address (loopback, the developer) decides', async () => {
+    const res = await post({ type: 'station_access', station: 'Xàtiva', userAgent: 'Mozilla/5.0' }, { 'x-forwarded-for': '198.51.100.7', 'cf-connecting-ip': '198.51.100.7' });
+    expect(await res.json()).toEqual({ ok: true, filtered: 'dev' });
+  });
+
+  it('answers 400 for invalid JSON and 405 for other methods', async () => {
+    const bad = await fetch(`${base}/api/telemetry`, { method: 'POST', body: 'not json' });
+    expect(bad.status).toBe(400);
+    const get = await fetch(`${base}/api/telemetry`);
+    expect(get.status).toBe(405);
+    expect(get.headers.get('allow')).toBe('POST');
+  });
+});
