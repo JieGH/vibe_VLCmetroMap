@@ -33,7 +33,7 @@ function StopList({ leg, at, gps }) {
   const box = useRef(null);
   const rows = useRef([]);
   const [centres, setCentres] = useState([]);
-  // Row centres are measured (rows differ in height); re-measured on every render and when the list resizes (font scale).
+  // Row heights differ, so centres are measured on every render and on resize (font scale).
   const measure = () => {
     const c = rows.current.map((r) => (r ? r.offsetTop + r.offsetHeight / 2 : 0));
     setCentres((prev) => (prev.length === c.length && prev.every((v, i) => v === c[i]) ? prev : c));
@@ -51,14 +51,14 @@ function StopList({ leg, at, gps }) {
   return (
     <div data-testid="stop-list">
       <div ref={box} style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ position: 'absolute', left: 26, top: 8, bottom: 8, width: 2, background: color }} />
+        <div style={{ position: 'absolute', left: 'calc(.875rem + 12px)', top: 8, bottom: 8, width: 2, background: color }} />
         {leg.stopNames.map((name, i) => {
           const end = i === 0 || i === last;
           let dot = <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />;
           if (end) dot = <span style={{ width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box', border: `3px solid ${color}`, background: CARD_BG }} />;
           return (
             <div key={`${leg.stopIds[i]}-${i}`} ref={(el) => { rows.current[i] = el; }} data-testid="stop-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '3px 0', opacity: i < at ? 0.5 : 1 }}>
-              <span style={{ display: 'inline-flex', width: 14, height: 14, marginRight: -4, flexShrink: 0 }}>
+              <span style={{ display: 'inline-flex', width: '.875rem', height: '.875rem', marginRight: -4, flexShrink: 0 }}>
                 {i === 0 && <EntrySign size={14} />}
                 {i === last && <ExitSign size={14} />}
               </span>
@@ -75,7 +75,7 @@ function StopList({ leg, at, gps }) {
           </div>
         )}
       </div>
-      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 44, opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
+      <div data-testid="get-off-here" style={{ ...quiet, color: 'var(--exit-sign)', paddingLeft: 'calc(.875rem + 30px)', opacity: at > last ? 0.5 : 1 }}>{t('journey.getOffHere')}</div>
     </div>
   );
 }

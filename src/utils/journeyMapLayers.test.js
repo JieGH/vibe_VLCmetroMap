@@ -114,13 +114,13 @@ describe('journeyMapLayers', () => {
       return { ov, map };
     };
 
-    it('creates a disc per stop group with 18 px signs, a badge row with the lines, a name and the Destination pill', () => {
+    it('creates a disc per stop group with signs sized in rem, a badge row with the lines, a name and the Destination pill', () => {
       mount();
       const discs = by('journey-disc');
       expect(discs).toHaveLength(2);
       expect(discs[0].opts.element.innerHTML).toMatch(/entry-sign/);
       expect(discs[1].opts.element.innerHTML).toMatch(/exit-sign/);
-      expect(discs[0].opts.element.innerHTML).toContain('width="18"');
+      expect(discs[0].opts.element.innerHTML).toContain('width:1.125rem');
       expect(by('journey-badges')[0].opts.element.innerHTML).toBe('badges:32,40');
       expect(by('journey-name')[0].opts.element.innerHTML).toBe('Pau &lt;b&gt;'); // escaped
       expect(by('journey-dest')[0].opts.element.innerHTML).toBe('Colón');
@@ -158,6 +158,16 @@ describe('journeyMapLayers', () => {
       expect(by('journey-badges')[0].opts.element.style.visibility).toBe('');
       map.project.mockImplementation(([x]) => ({ x: 100 + x * 60, y: 400 }));
       ov.place({ view: 'detail' });
+      expect(by('journey-badges')[0].opts.element.style.visibility).toBe('hidden');
+    });
+
+    it('keeps a badge on a 90 px leg at scale 1 and hides it at scale 1.5 (70 px grows with the Font size)', () => {
+      const short = { ...built, badges: [{ ...built.badges[0], path: [[0, 0], [0.45, 0]] }] }; // 90 px on screen
+      mount(short);
+      expect(by('journey-badges')[0].opts.element.style.visibility).toBe('');
+      markers.length = 0;
+      document.documentElement = { style: { getPropertyValue: () => '1.5' } };
+      mount(short);
       expect(by('journey-badges')[0].opts.element.style.visibility).toBe('hidden');
     });
 
@@ -269,6 +279,11 @@ describe('journeyMapLayers', () => {
   it('pads portrait by the sheet height + 68, landscape by the sheet width on the right', () => {
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 } })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
     expect(journeyPadding({ landscape: true, width: 1200, height: 700, sheetRect: { left: 800 } })).toEqual({ top: 96, left: 92, right: 400 + 92, bottom: 68 });
+    // The side padding follows the Font size scale, clamped so a 320 px phone keeps 120 px of map.
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 138, right: 138 });
+    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 100, right: 100 });
+    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1 })).toMatchObject({ left: 92, right: 92 });
+    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 0.9 })).toMatchObject({ left: 83 });
     // The sheet's target height wins over its live rect, which is still animating from the list height.
     expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetHeight: 360 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
   });

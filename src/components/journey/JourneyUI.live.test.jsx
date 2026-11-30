@@ -27,7 +27,7 @@ const ride = (mode, id, name, depart, k) => ({
   stopIds: [id, `${id}z`], stopNames: [name, `${name} z`], departMin: depart, arriveMin: depart + 5,
   departures: [{ atMin: depart, live: false, line: mode === 'metro' ? '5' : '32', headsign: 'X' }],
 });
-const walk = (to) => ({ type: 'walk', from: ORIGIN, to, metres: 100, minutes: 1, platformMin: 0 });
+const walk = (to) => ({ type: 'walk', from: ORIGIN, to, metres: 100, plannedMetres: 100, minutes: 1, platformMin: 0 });
 const journey = (id, legs) => ({ id, legs, leaveMin: AT, arriveMin: AT + 40, totalMin: 40, transfers: legs.filter((l) => l.type === 'ride').length - 1, walkMetres: 100 });
 const first = (mode, id, name, k) => { const r = ride(mode, id, name, AT + 10, k); return [walk(r.from), r]; };
 const PLAN = {
@@ -53,12 +53,12 @@ describe('live request budget (#173)', () => {
     expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toEqual(['Ayora', 'Xàtiva']);
     expect(fetchStopArrivals.mock.calls.map((c) => c[0])).toEqual(['1503']);
 
-    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, arrives last so ranked last
+    fireEvent.click(screen.getAllByTestId('journey-row')[4]); // j3: two Transfers, ranked last
     await waitFor(() => expect(calls()).toBe(5));
     expect(fetchStopArrivals.mock.calls.map((c) => c[0]).sort()).toEqual(['1503', '2001', '2002']);
 
     fireEvent.click(screen.getByLabelText('All journeys'));
-    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by arrival): not in the plan's top 3, no Transfers
+    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by score): not in the plan's top 3, no Transfers
     await act(async () => {});
     expect(calls()).toBe(5);
   });
@@ -142,6 +142,51 @@ describe('stale plans re-plan once a minute', () => {
   });
 });
 
+describe('a re-plan that lacks the opened Journey (#184)', () => {
+  const other = (id, line, stop) => { // the same Line from another stop
+    const j = journey(id, first('bus', stop, `Stop ${stop}`, 1));
+    return { ...j, legs: j.legs.map((l) => (l.type === 'ride' ? { ...l, lines: [line] } : l)) };
+  };
+  const old = other('w|bus:32:1503>1503z', '32', '1503');
+  const moved = other('w|bus:32:1504>1503z', '32', '1504');
+  const alien = other('w|bus:4:1503>1503z', '4', '1503');
+  const replanTo = async (next, { go, to = DEST } = {}) => {
+    const spy = vi.spyOn(planHook, 'useJourneyPlan');
+    const show = (journeys) => spy.mockReturnValue({ plan: { ...PLAN, journeys }, plannedAtWallMs: Date.now(), loading: false, error: null });
+    show([old]);
+    const ui = (destination) => <JourneyUI origin={ORIGIN} destination={destination} onBack={() => {}} fixChannel={null} />;
+    const { rerender } = render(ui(DEST));
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    if (go) fireEvent.click(screen.getByTestId('get-me-here'));
+    show(next);
+    rerender(ui(to));
+    await act(async () => {});
+  };
+
+  it('keeps the detail open on the option with the same Lines', async () => {
+    await replanTo([alien, moved]);
+    expect(screen.queryAllByTestId('journey-row')).toHaveLength(0);
+    expect(screen.getAllByTestId('journey-step')).toHaveLength(2);
+    expect(screen.getByTestId('journey-ui').textContent).toContain('Stop 1504');
+  });
+
+  it('shows the list when no option has the same Lines', async () => {
+    await replanTo([alien]);
+    expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
+  });
+
+  it('shows the list for another Destination, even with the same Lines', async () => {
+    await replanTo([moved], { to: { ...DEST, id: '71', coordinates: [-0.38, 39.47] } });
+    expect(screen.getAllByTestId('journey-row')).toHaveLength(1);
+  });
+
+  it('a trip that just started goes on', async () => {
+    await replanTo([alien, moved], { go: true });
+    expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    expect(screen.queryByTestId('journey-end')).toBeTruthy();
+  });
+});
+
 describe('the held departure and the pace end with the trip / the opened Journey', () => {
   it('ending a trip releases the held departure: a second trip re-times from the position', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -196,7 +241,7 @@ describe('the held departure and the pace end with the trip / the opened Journey
 });
 
 describe('standing still (heartbeats)', () => {
-  const far = journey('far', first('metro', '70', 'Colón', 5));
+  const far = journey('far', first('metro', '70', 'Colón', 5).map((l) => ({ ...l, plannedMetres: undefined }))); // no planned detour: the remaining walk is the real ~450 m
   const farPlan = { ...PLAN, journeys: [far] };
   const setup = () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });

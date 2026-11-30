@@ -179,7 +179,7 @@ Terms are in `CONTEXT.md` (Journey, Journey Option, Leg, Transfer, Live Journey,
 
 **Results**
 - **Walking distance:** a Destination within the walk radius, or one that walking reaches fastest, gets one walking Journey only.
-- **The list:** a Pareto set (arrival, Transfers), up to 5 options, sorted by arrival. Ties go to fewer Transfers, then less walking.
+- **The list:** ~~a Pareto set (arrival, Transfers), up to 5 options, sorted by arrival~~. Replaced by #184: sorted by a score of arrival, Transfers, waiting, walking and tight Transfers; up to 5 rides, plus walking.
 - **The map:** draws the highlighted Journey Option and fits it to the screen.
 - **No service now:** say so, then show the first Journey of the next Service Day, plus walking if it's under 45 min.
 

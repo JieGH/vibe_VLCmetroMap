@@ -23,8 +23,8 @@ export const WalkChip = ({ minutes }) => {
 
 // The filled tile that opens a Walk step: the walking figure, or the transfer sign between two rides.
 export const WalkTile = ({ transfer = false }) => (
-  <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
-    {transfer ? <TransferSign size={16} /> : <WalkMark size={17} />}
+  <span aria-hidden="true" data-testid="walk-tile" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.375rem', height: '1.375rem', borderRadius: 6, background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)', color: 'var(--text-primary)', flexShrink: 0 }}>
+    {transfer ? <TransferSign size={16} /> : <WalkMark style={{ height: '1.0625rem', width: 'auto' }} />}
   </span>
 );
 

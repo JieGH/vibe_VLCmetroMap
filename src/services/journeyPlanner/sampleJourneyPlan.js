@@ -38,6 +38,8 @@ export const SAMPLE_JOURNEY_PLAN = {
           stopIds: ['122', '121', '120', '69', '70'],
           stopNames: ['Ayora', 'Amistat', 'Aragó', 'Alameda', 'Colón'],
           departMin: AT + 11,
+          departLine: '7',
+          departHeadsign: 'Torrent Avinguda',
           arriveMin: AT + 18,
           departures: [
             { atMin: AT + 1, live: true, line: '5', headsign: 'Aeroport' }, // missed: not catchable from here
@@ -72,11 +74,13 @@ export const SAMPLE_JOURNEY_PLAN = {
             'Misser Mascó - Monforte', 'Tetuan (interior)', 'Carrer de la Pau',
           ],
           departMin: AT + 7,
+          departLine: '32',
+          departHeadsign: "Plaça de l'Ajuntament",
           arriveMin: AT + 23,
           departures: [
-            { atMin: AT + 7, live: true },
-            { atMin: AT + 20, live: true },
-            { atMin: AT + 33, live: false },
+            { atMin: AT + 7, live: true, line: '32', headsign: "Plaça de l'Ajuntament" },
+            { atMin: AT + 20, live: true, line: '32', headsign: "Plaça de l'Ajuntament" },
+            { atMin: AT + 33, live: false, line: '32', headsign: "Plaça de l'Ajuntament" },
           ],
         },
         { type: 'walk', from: CARRER_PAU, to: COLON, metres: 455, minutes: 7, platformMin: 0 },

@@ -156,7 +156,7 @@ export default {
     noService: 'Sin servicio ahora',
     noJourney: 'No se ha encontrado ningún trayecto',
     planning: 'Planificando tu trayecto…',
-    waitingForLocation: 'Esperando tu ubicación…',
+    waitingForLocation: 'Buscando tu ubicación…',
     error: 'No se pudo planificar este trayecto.',
     yourLocation: 'Tu ubicación',
     onTrip: 'En trayecto',

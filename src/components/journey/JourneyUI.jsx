@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
+import { sameTerminus } from '../../services/journeyPlanner/terminusName';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
@@ -13,6 +14,7 @@ import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import { tripProgress } from '../../services/journeyPlanner/tripProgress';
 import ToField from './ToField';
+import PlanningTrain from './PlanningTrain';
 import { reportRoute } from '../../utils/telemetry';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
@@ -57,6 +59,9 @@ function LeaveArrive({ journey, nowMin }) {
   );
 }
 
+// The modes and Lines of a Journey id, in order: 'w|metro:5,7:122>70|w' is 'metro:5,7'.
+const linesOf = (id) => id.split('|').filter((leg) => leg !== 'w').map((leg) => leg.split(':').slice(0, 2).join(':')).join('|');
+
 function Row({ journey, nowMin, onClick }) {
   return (
     <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -69,10 +74,20 @@ function Row({ journey, nowMin, onClick }) {
   );
 }
 
+// The distinct destinations of a leg's departures, the planned one first: 'A / B', at most 2, then '…'.
+const destinationsOf = (leg) => {
+  const names = [];
+  for (const h of [plannedDeparture(leg)?.headsign ?? leg.headsign, ...leg.departures.map((d) => d.headsign)]) {
+    if (h && !names.some((n) => sameTerminus(n, h))) names.push(h);
+  }
+  return names.slice(0, 2).join(' / ') + (names.length > 2 ? ' …' : '');
+};
+
 function RideDepartures({ leg, nowMin, theme, onChoose }) {
   // Up to 4 departures in time order; the planned one is highlighted. Before the planned one = missed (faded).
   const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
-  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d.atMin === leg.departMin ? 'next' : 'later');
+  // Selected by object, never by minute: two Lines can leave in the same minute.
+  const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d === planned ? 'next' : 'later');
   // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
   const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
   const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
@@ -80,12 +95,12 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {shown.map((d) => {
         const state = stateOf(d);
-        const selected = d.atMin === leg.departMin;
+        const selected = d === planned;
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
         const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
-        const key = `${d.atMin}-${d.line ?? ''}`;
+        const key = `${d.atMin}-${d.line ?? ''}-${d.headsign ?? ''}`;
         return onChoose && state !== 'missed' ? (
-          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d.atMin)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
+          <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
         ) : (
           <div key={key} data-testid="ride-departure" style={style}>{content}</div>
         );
@@ -125,7 +140,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
               <>
                 <div style={rowStyle}>
                   <Badges leg={leg} />
-                  <span style={{ flex: 1, minWidth: 0 }}>{leg.headsign}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{destinationsOf(leg)}</span>
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
                 <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
@@ -154,6 +169,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
   const [tripId, setTripId] = useState(null);
+  const [openedTo, setOpenedTo] = useState(null); // coordinates of the Destination of the opened Journey
   // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
   const [picked, setPicked] = useState(null);
   const sheetKey = `${sheetDestination.kind}|${sheetDestination.id ?? ''}|${sheetDestination.coordinates?.join(',')}`;
@@ -163,6 +179,12 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
+  // A re-plan can move a stop, which changes the id: stay on the option with the same Lines (adjusted while rendering, like goSignal below).
+  const successor = selectedId && !selected && openedTo === destination.coordinates?.join() ? live.journeys.find((j) => linesOf(j.id) === linesOf(selectedId)) : null;
+  if (successor) {
+    setSelectedId(successor.id);
+    if (tripId === selectedId) setTripId(successor.id);
+  }
   const view = !selected ? null : showTrip ? 'trip' : 'detail';
   const progress = useMemo(() => (view === 'trip' ? tripProgress(selected, { nowMin, position: live.position }) : null), [view, selected, nowMin, live.position]);
   const step = progress?.steps[progress.current];
@@ -180,16 +202,15 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   }
   useEffect(() => {
     if (tripId && selected) reportRoute({ journey: selected, origin: pinned ?? origin, destination, stage: 'started' });
-  }, [tripId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update
+  }, [Boolean(tripId)]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update or re-plan
   const open = (journey) => {
-    setPinned(origin); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
+    setPinned(origin); setOpenedTo(destination.coordinates?.join()); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
     reportRoute({ journey, origin, destination, stage: 'opened' });
   };
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
 
-  // A Journey with no catchable departure left is stale: re-plan once from the current fix, at most once a minute.
-  // Not on a trip, where a new plan would pull the opened Journey out from under the user.
+  // A stale Journey re-plans from the current fix, at most once a minute; never on a trip, where it would swap the opened Journey.
   const lastReplan = useRef(-Infinity);
   const { stale, position } = live;
   useEffect(() => {
@@ -207,7 +228,12 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         {onRetry && <button type="button" onClick={onRetry} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t('journey.retry')}</button>}
       </div>
     );
-  } else if (loading || !plan) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t(origin ? 'journey.planning' : 'journey.waitingForLocation')}</div>;
+  } else if (loading || !plan) body = (
+    <div role="status" style={{ padding: '0 12px', fontSize: '.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+      {t(origin ? 'journey.planning' : 'journey.waitingForLocation')}
+      <PlanningTrain />
+    </div>
+  );
   else if (selected && showTrip) {
     body = (
       <OnTrip
@@ -231,7 +257,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         nowMin={nowMin}
         theme={theme}
         onBack={close}
-        onChoose={(departMin) => live.chooseDeparture(selected.id, departMin)}
+        onChoose={(d) => live.chooseDeparture(selected.id, d)}
       />
     );
   } else {

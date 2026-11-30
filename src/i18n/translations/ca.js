@@ -156,7 +156,7 @@ export default {
     noService: 'Sense servei ara',
     noJourney: 'No s’ha trobat cap trajecte',
     planning: 'Planificant el trajecte…',
-    waitingForLocation: 'Esperant la teua ubicació…',
+    waitingForLocation: 'Buscant la teua ubicació…',
     error: 'No s’ha pogut planificar este trajecte.',
     yourLocation: 'La teua ubicació',
     onTrip: 'En trajecte',

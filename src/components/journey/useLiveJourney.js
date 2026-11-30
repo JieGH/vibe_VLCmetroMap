@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDistance } from '../../utils/geoUtils';
 import { firstRide } from '../../services/journeyPlanner/journeyShape';
-import { liveJourney, arrivalsKey, byArrival } from '../../services/journeyPlanner/liveJourney';
+import { liveJourneys, arrivalsKey } from '../../services/journeyPlanner/liveJourney';
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { NEAR_STOP_M } from '../../services/journeyPlanner/tripProgress';
 
 const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
-// The EMT cache lifetime; Metro answers from the Arrival Memory (60 s) on its own. The services decide whether a
-// call is a network request; this only paces how often the open journey UI asks.
+// The EMT cache lifetime; the services decide what hits the network, this only paces the asks.
 export const REFRESH_MS = 20000;
 const LIST_LIVE_COUNT = 3; // live for the first boarding stop of the top 3 Journeys
 
@@ -46,7 +45,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [lock, setLock] = useState(null);
-  const [choice, setChoice] = useState(null); // { journeyId, departMin }: the departure picked on the first Ride Leg
+  const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
   const fixes = useRef([]);
   const fetchedAt = useRef({});
   const alive = useRef(true);
@@ -60,10 +59,10 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   // Pace is kept per opened Journey, in memory only.
   useEffect(() => {
     fixes.current = [];
-    setPace(measuredPace([])); // pace belongs to one opened Journey
+    setPace(measuredPace([]));
     const take = (fix) => {
       if (!fix?.coordinates) return;
-      // A heartbeat (same coordinates reference) refreshes the fix age only: it would break the steady run of the pace.
+      // A heartbeat (same coordinates) only refreshes the fix age: it would break the pace.
       if (fix.coordinates !== fixes.current.at(-1)?.coordinates) {
         fixes.current = [...fixes.current.slice(-30), { coordinates: fix.coordinates, at: fix.updatedAt ?? Date.now() }];
         setPace(measuredPace(fixes.current));
@@ -79,8 +78,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
 
   const base = plan ? plan.plannedAtMin : 0;
   const nowMin = plan ? base + Math.max(0, wall - (plannedAtWallMs ?? wall)) / 60000 : 0;
-  // Capped: a short GPS gap is bridged at walking pace, but a phone that stops reporting while the user stands still
-  // (no movement, no new fix) must not count as minutes walked.
+  // Capped: a short GPS gap counts as walking, but a phone that stops reporting while the user stands still must not.
   const originAgeMin = position && fixAtMs != null ? Math.min(MAX_FIX_AGE_BRIDGE_MIN, Math.max(0, wall - fixAtMs) / 60000) : 0;
   const here = position ?? origin?.coordinates ?? null;
 
@@ -104,14 +102,14 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   }, [targets, plan, plannedAtWallMs]);
 
   const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
-  const lockedMin = lock && lock.tripId === tripId ? lock.departMin : undefined;
+  const locked = lock?.tripId === tripId ? lock : undefined;
   const journeys = useMemo(
-    () => (plan ? byArrival(plan.journeys.map((j) => liveJourney(j, { nowMin, origin: originNow, paceMps, arrivals, lockedDepartMin: j.id === tripId ? lockedMin : undefined, chosenDepartMin: choice?.journeyId === j.id ? choice.departMin : undefined, originAgeMin }))) : []),
-    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, lockedMin, choice],
+    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, locked: j.id === tripId ? locked : undefined, chosen: choice?.journeyId === j.id ? choice : undefined, originAgeMin })) : []),
+    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, locked, choice],
   );
 
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
-  const chooseDeparture = (journeyId, departMin) => setChoice({ journeyId, departMin });
+  const chooseDeparture = (journeyId, d) => setChoice({ journeyId, departMin: d.atMin, line: d.line, headsign: d.headsign });
 
   // The held departure belongs to one trip: ending it releases the hold.
   useEffect(() => { if (!tripId) setLock(null); }, [tripId]);
@@ -120,7 +118,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   useEffect(() => {
     if (!tripId || lock?.tripId === tripId || !here) return;
     const ride = firstRide(journeys.find((j) => j.id === tripId) ?? { legs: [] });
-    if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin });
+    if (ride && getDistance(here, ride.from.coordinates) <= NEAR_STOP_M) setLock({ tripId, departMin: ride.departMin, line: ride.departLine, headsign: ride.departHeadsign });
   }, [tripId, lock, here, journeys]);
 
   return { journeys, chooseDeparture, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };

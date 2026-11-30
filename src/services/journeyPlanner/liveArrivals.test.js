@@ -32,18 +32,18 @@ describe('fetchLegArrivals', () => {
   const toMin = (ms) => ms / 60000;
   const dep = (line, headsign) => ({ atMin: 0, live: false, line, headsign });
 
-  it('Metro: asks the Arrival Memory once, keeps the Leg\'s Lines and direction, converts to service-day minutes', async () => {
+  it('Metro: asks the Arrival Memory once, answers for every Line and direction of the stop, converts to service-day minutes', async () => {
     const leg = { mode: 'metro', lines: ['5', '7'], headsign: 'Aeroport', from: { id: '122', name: 'Ayora' }, departures: [dep('5', 'Aeroport'), dep('7', 'Torrent Avinguda')] };
     arrivalStore.getStationArrivals.mockResolvedValue([
       { line: '5', destination: 'Aeroport', targetTimestamp: 6 * 60000 },
-      { line: '5', destination: 'Marítim-Serrería', targetTimestamp: 7 * 60000 }, // other direction
-      { line: '3', destination: 'Aeroport', targetTimestamp: 8 * 60000 }, // not the Leg's Line
-      { line: '7', destination: 'Torrent Av.', targetTimestamp: 9 * 60000 }, // spelled shorter live
+      { line: '5', destination: 'Marítim-Serrería', targetTimestamp: 7 * 60000 },
+      { line: '3', destination: 'Aeroport', targetTimestamp: 8 * 60000 },
+      { line: '7', destination: 'Torrent Av.', targetTimestamp: 9 * 60000 },
     ]);
     const out = await fetchLegArrivals(leg, toMin);
     expect(arrivalStore.getStationArrivals).toHaveBeenCalledTimes(1);
     expect(arrivalStore.getStationArrivals).toHaveBeenCalledWith({ name: 'Ayora' });
-    expect(out.map((d) => [d.line, d.atMin])).toEqual([['5', 6], ['7', 9]]);
+    expect(out.map((d) => [d.line, d.atMin])).toEqual([['5', 6], ['5', 7], ['3', 8], ['7', 9]]);
   });
 
   it('Bus: one SAE call for the stop; due seconds become a clock minute', async () => {
@@ -52,7 +52,7 @@ describe('fetchLegArrivals', () => {
     const before = Date.now();
     const out = await fetchLegArrivals(leg, toMin);
     expect(fetchStopArrivals).toHaveBeenCalledWith('1503');
-    expect(out).toHaveLength(1);
+    expect(out.map((d) => [d.line, d.headsign])).toEqual([['32', "Plaça de l'Ajuntament"], ['81', 'x']]);
     expect(out[0].atMin * 60000).toBeGreaterThanOrEqual(before + 300000);
   });
 
