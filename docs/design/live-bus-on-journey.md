@@ -49,7 +49,7 @@ What this says:
 2. **For the dot on the map, GPS is better by far** where it exists.
 3. **The live arrival improves as the bus comes near**, which is when the user looks at it.
 4. **The live arrival identifies the bus; GPS places it.** Neither feed names a vehicle, so the arrival says where to look. Within 800 m it found a GPS bus for 112 of 116 rows at 3 to 5 min, of which 13 were ambiguous. At 6 to 10 min: 128 of 170, 18 ambiguous.
-5. **Arrivals place the bus too far back** (median 212 m at 3 to 5 min). Scaling the minutes by 0.8 cut the error (261 to 171 m, 540 to 299 m), but it was fitted on the same 8 minutes. Do not ship a factor before the full-day recording.
+5. **The timetable walk puts the bus too far back: buses drive slower than the timetable** (measured 2026-12-01, `docs/research/bus-calibration/`). Without GPS the bus is drawn at the stop minus seconds left times max(3.3 m/s, 0.75 of the route's average timetable speed). Fast suburban lines (23, 25) need their own speed. The walk still finds the GPS bus (800 m). The arrival rows of the table above are the walk's errors, not those of the place now drawn.
 
 Limits of the test: one afternoon, lines with GPS only. Rows are matched to the nearest GPS bus, which flatters long waits. Matching by order, where the counts agree, gives 158, 259 and 607 m for the first three rows, and 1,114 m at 11 to 15 min.
 
@@ -64,8 +64,8 @@ Averaging a 77 m source with a 700 m source makes it worse. Use the best source 
    - While the countdown is over 30 s, the moved-on position stops 15 m short of the stop, unless the raw fix is there.
    - Trust the fix until it is 90 s old. The feed lags about 30 s and is asked every 30 s, so a 60 s limit flickers between GPS and Arrival.
    - Keep that bus while it fits (hysteresis). A pick over 250 m behind the dot is another bus or a jump back: hold the dot and drop to Arrival.
-3. **Arrival:** no fitting GPS bus: draw the search position.
-4. **Last arrival:** feed or network down: keep counting the last Target Arrival Timestamp, at most 10 min.
+3. **Arrival:** no fitting GPS bus: draw the bus at the stop minus seconds left times max(3.3 m/s, 0.75 of the route's average timetable speed), not at the search position. Errors: 186, 249, 366 and 504 m at 2, 5, 10 and 15 min.
+4. **Last arrival:** feed or network down: keep counting the last Target Arrival Timestamp, at most 10 min. Same place as Arrival at the same seconds left.
 5. **Timetable:** nothing live: the Scheduled Departure. Never moves the countdown.
 6. **Nothing:** the bus has not left its first stop (by the clock, unless GPS proves otherwise, see Decisions), or its position is too uncertain. Show no dot, only the time.
 

@@ -13,10 +13,10 @@ const run = ({ now, rows = [row(0, 600)], fixes = [], prev = null, scheduled = 1
 describe('Arrival', () => {
   it('places the bus where the countdown says, as a stretch over 5 min', () => {
     const r = run({ now: 0 });
-    expect(r).toMatchObject({ source: 'arrival', kind: 'stretch', uncertaintyM: 876, minutes: 10, stopsAway: 3, ended: false, held: false });
-    expect(r.along).toBeCloseTo(1500, 0);
-    expect(r.stretch[0]).toBeCloseTo(624, 0);
-    expect(r.stretch[1]).toBeCloseTo(2376, 0);
+    expect(r).toMatchObject({ source: 'arrival', kind: 'stretch', uncertaintyM: 366, minutes: 10, stopsAway: 3, ended: false, held: false });
+    expect(r.along).toBeCloseTo(2020, 0);
+    expect(r.stretch[0]).toBeCloseTo(1654, 0);
+    expect(r.stretch[1]).toBeCloseTo(2386, 0);
   });
 
   it('keeps the full stretch, clipped to the route, whatever was drawn before', () => {
@@ -24,21 +24,22 @@ describe('Arrival', () => {
     const r = run({ now: 40, rows: [row(35, 600)], prev });
     expect(r.kind).toBe('stretch');
     expect(r.along).toBeGreaterThanOrEqual(2400); // the dot stays held
-    expect(r.stretch[0]).toBeCloseTo(790, -1); // 1667 - 876, not pushed up to the dot
+    expect(r.stretch[0]).toBeCloseTo(1786, -1); // 2152 - 366, not pushed up to the dot
     const near = run({ now: 340, rows: [row(335, 600)], prev: null });
     expect(near.stretch === null || near.stretch[1] <= 4000).toBe(true);
-    const edge = run({ now: 0, rows: [row(0, 880)] }); // 14.7 min out: the band starts before the first stop
+    const shortRoute = { anchors: [[0, 0], [5000, 20]], boardAlong: 1500, stops: [{ along: 1500 }] }; // the bus is 314 m from the start with a 366 m band
+    const edge = estimateBus({ route: shortRoute, departure: { id: 'e', scheduledMs: null }, rows: [row(0, 359)], fixes: [], nowMs: 0 });
     expect(edge.stretch[0]).toBe(0);
   });
 
   it('is one dot at 5 min or less', () => {
     const r = run({ now: 330, rows: [row(320, 600)] });
-    expect(r).toMatchObject({ source: 'arrival', kind: 'dashed', uncertaintyM: 491, rowAgeMs: 10000 });
+    expect(r).toMatchObject({ source: 'arrival', kind: 'dashed', uncertaintyM: 249, rowAgeMs: 10000 });
   });
 
   it('draws no dot beyond 15 min', () => {
     expect(run({ now: 0, rows: [row(0, 1300)] })).toMatchObject({ source: 'none', kind: 'none', along: null, minutes: expect.closeTo(21.67, 1) });
-    expect(run({ now: 0, rows: [row(0, 900)] }).along).toBeCloseTo(250, 0); // 15 min exactly still draws: 1 min along
+    expect(run({ now: 0, rows: [row(0, 900)] }).along).toBeCloseTo(1030, 0); // 15 min exactly still draws
   });
 
   it('draws no dot while the bus has not left its first stop', () => {
@@ -69,6 +70,76 @@ describe('Arrival', () => {
   it('ends 20 s after the row is due', () => {
     expect(run({ now: 620.5 })).toMatchObject({ source: 'none', ended: true });
     expect(run({ now: 620 }).ended).toBe(false);
+  });
+});
+
+// Without GPS the bus is drawn nearer the stop than the timetable walk puts it: it drives at 3.3 m/s or 0.75 of the timetable speed, whichever is more.
+describe('Arrival place without GPS', () => {
+  it('puts the bus 3.3 m before the stop for each second left: 10 min left is 2020 m', () => {
+    expect(run({ now: 0 }).along).toBeCloseTo(2020, 0);
+    expect(run({ now: 0, rows: [row(0, 300)] }).along).toBeCloseTo(3010, 0);
+    expect(run({ now: 0, rows: [row(0, 0)] }).along).toBeCloseTo(4000, 0);
+  });
+
+  it('uses 0.75 of the route\'s own timetable speed when that is more: a fast line', () => {
+    const fast = { anchors: [[0, 0], [10000, 20]], boardAlong: 8000, stops: [{ along: 8000 }] }; // 8.33 m/s
+    const r = estimateBus({ route: fast, departure: { id: 'f', scheduledMs: null }, rows: [row(0, 600)], fixes: [], nowMs: 0 });
+    expect(r.along).toBeCloseTo(4250, 0);
+  });
+});
+
+describe('Arrival place without GPS: edges and guards', () => {
+  const on = (r, rows, now = 0, prev = null) => estimateBus({ route: r, departure: { id: 'x', scheduledMs: null }, rows, fixes: [], nowMs: s(now), prev });
+
+  it('is the start of the route, not held, when the countdown is longer than the route', () => {
+    const short = { anchors: [[0, 0], [1000, 12]], boardAlong: 1000, stops: [{ along: 1000 }] };
+    expect(on(short, [row(0, 600)])).toMatchObject({ along: 0, held: false });
+  });
+
+  it('stays finite and on the route over a layover (two stops in one minute)', () => {
+    const layover = { anchors: [[0, 0], [10, 6], [5000, 20]], boardAlong: 4000, stops: [{ along: 4000 }] };
+    for (let left = 0; left <= 15 * 60; left += 15) {
+      const { along } = on(layover, [row(0, left)]);
+      expect(Number.isFinite(along)).toBe(true);
+      expect(along).toBeGreaterThanOrEqual(0);
+      expect(along).toBeLessThanOrEqual(4000);
+    }
+  });
+
+  it('gives the Last arrival the same place as the Arrival at the same seconds left', () => {
+    const last = run({ now: 100, rows: [row(0, 700)] }); // row 100 s old
+    expect(last.source).toBe('last');
+    expect(last.along).toBe(run({ now: 100, rows: [row(95, 700)] }).along);
+  });
+
+  it('counts down without going back or stepping over 60 m, across Arrival and Last arrival', () => {
+    let prev = null;
+    let was = null;
+    for (let now = 0; now <= 600; now += 5) {
+      prev = run({ now, rows: [row(0, 600)], prev });
+      if (prev.along == null) continue;
+      if (was != null) {
+        expect(prev.along).toBeGreaterThanOrEqual(was);
+        expect(prev.along - was).toBeLessThanOrEqual(60);
+      }
+      was = prev.along;
+    }
+  });
+
+  it('still picks a fix within 800 m of the timetable walk, though over 800 m from the drawn place', () => {
+    expect(run({ now: 0, fixes: [fix(750, 0)] }).source).toBe('gps'); // walk 1500 m, drawn 2020 m
+  });
+
+  it('still drops a fix within 800 m of the drawn place but over 800 m from the timetable walk', () => {
+    expect(run({ now: 0, fixes: [fix(2400, 0)] }).source).toBe('arrival');
+  });
+
+  it('keeps the timetable place on the timetable walk', () => {
+    expect(run({ now: 0, rows: [], scheduled: 600 }).along).toBeCloseTo(1500, 0);
+  });
+
+  it('still shows nothing before the first stop is left', () => {
+    expect(run({ now: 0, rows: [row(0, 1170)] }).source).toBe('none');
   });
 });
 
@@ -173,10 +244,10 @@ describe('GPS', () => {
 
 describe('never backwards, never past the stop', () => {
   it('holds the dot when a GPS pick is over 250 m behind it, and says so', () => {
-    const prev = run({ now: 30, fixes: [fix(1800, 30)], rows: [row(25, 600)] }); // follows a bus at 1800
-    const r = run({ now: 40, fixes: [fix(1000, 35)], rows: [row(35, 600)], prev });
+    const prev = run({ now: 30, fixes: [fix(2400, 30)], rows: [row(25, 600)] }); // follows a bus at 2400, past the drawn place
+    const r = run({ now: 40, fixes: [fix(1500, 35)], rows: [row(35, 600)], prev });
     expect(r.source).not.toBe('gps');
-    expect(r.along).toBeGreaterThanOrEqual(1800);
+    expect(r.along).toBeGreaterThanOrEqual(2400);
     expect(r.held).toBe(true);
   });
 
@@ -186,7 +257,7 @@ describe('never backwards, never past the stop', () => {
     expect(r.source).toBe('arrival');
     expect(r.along).toBeGreaterThanOrEqual(prev.along);
     expect(r.held).toBe(true);
-    expect(r.stretch[0]).toBeCloseTo(791, 0); // the full stretch every tick: only the motion keeps a tail from going back
+    expect(r.stretch[0]).toBeCloseTo(1786, 0); // the full stretch every tick: only the motion keeps a tail from going back
   });
 
   it('survives a long run with GPS jumping back 300 m, gaps in the feed and a late row', () => {
@@ -210,7 +281,7 @@ describe('never backwards, never past the stop', () => {
   });
 
   it('keeps its memory through a result with no dot, so a recovery does not jump back', () => {
-    const first = run({ now: 30, fixes: [fix(1800, 30)], rows: [row(25, 600)] });
+    const first = run({ now: 30, fixes: [fix(2400, 30)], rows: [row(25, 600)] });
     expect(first.source).toBe('gps');
     const blank = run({ now: 40, rows: [], scheduled: null, prev: first });
     expect(blank.along).toBeNull();
@@ -237,7 +308,7 @@ describe('never backwards, never past the stop', () => {
   it('ignores the memory of another departure', () => {
     const other = { ...run({ now: 30, fixes: [fix(3000, 30)], rows: [row(25, 600)] }), depId: 'other' };
     const r = run({ now: 40, rows: [row(35, 600)], prev: other });
-    expect(r.along).toBeCloseTo(1666.67, 0);
+    expect(r.along).toBeCloseTo(2152, 0);
     expect(r.held).toBe(false);
   });
 });

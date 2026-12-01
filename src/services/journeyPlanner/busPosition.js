@@ -23,7 +23,9 @@ const NO_DOT_MIN = 15;
 const DISC_MIN = 5; // an arrival closer than this is one dot, further it is a stretch
 const GPS_ERR_M = 130;
 const TIMETABLE_ERR_M = 1100;
-const ARRIVAL_ERR_M = [[2, 361], [5, 491], [10, 876], [15, 1093]]; // 80% error by minutes away
+const MIN_SPEED = 3.3; // m/s; measured 2026-12-01 (docs/research/bus-calibration): buses drive slower than the timetable
+const AVG_SHARE = 0.75; // of the route's average timetable speed: fast suburban lines (23, 25) need their own speed
+const ARRIVAL_ERR_M = [[2, 186], [5, 249], [10, 366], [15, 504]]; // 80% error by minutes away, evening recording of 2026-12-01
 
 const arrivalErrM = (min) => (ARRIVAL_ERR_M.find(([m]) => min <= m) ?? ARRIVAL_ERR_M.at(-1))[1];
 
@@ -43,6 +45,13 @@ const paceAt = (route, along) => {
   let i = 1;
   while (i < a.length - 1 && a[i][0] < along) i += 1;
   return Math.max(2, (a[i][0] - a[i - 1][0]) / (Math.max(0.5, a[i][1] - a[i - 1][1]) * 60));
+};
+
+// Timetable pace in m/s over the whole route.
+const averagePace = ({ anchors }) => {
+  const [m0, min0] = anchors[0];
+  const [m1, min1] = anchors.at(-1);
+  return min1 > min0 ? (m1 - m0) / (60 * (min1 - min0)) : 0;
 };
 
 const stopsBetween = (route, along) => route.stops.filter((s) => s.along > along + 1 && s.along <= route.boardAlong + 1).length;
@@ -91,7 +100,7 @@ export const estimateBus = ({ route, departure, rows = [], fixes = [], nowMs, pr
   // back over the limit (the feed said 11 min again) must not make the dot flicker (F4).
   const early = atBoard - left < firstMin - 0.01;
   if (early && !ownGps) return result({ minutes: countdownMin });
-  const search = alongAt(route, atBoard - left); // "Find": where the countdown says the bus is
+  const search = alongAt(route, atBoard - left); // "Find": where the timetable walk puts it, for the GPS pick only
 
   // A fix moved on at timetable pace, but no faster than the countdown allows: the metres left from the fix over the
   // seconds from the fix to the Target Arrival Timestamp. No time left: timetable pace.
@@ -126,8 +135,9 @@ export const estimateBus = ({ route, departure, rows = [], fixes = [], nowMs, pr
   const arrival = (source) => {
     if (left > NO_DOT_MIN) return result({ minutes: countdownMin, rowAgeMs });
     const uncertaintyM = arrivalErrM(left);
+    const place = Math.max(0, board - left * 60 * Math.max(MIN_SPEED, AVG_SHARE * averagePace(route))); // clamped here: result() would call a bus pushed on to the start held
     const kind = source === 'last' ? 'last' : left <= DISC_MIN ? 'dashed' : 'stretch';
-    return result({ source, kind, along: search, uncertaintyM, minutes: countdownMin, rowAgeMs, stretch: [search - uncertaintyM, search + uncertaintyM] });
+    return result({ source, kind, along: place, uncertaintyM, minutes: countdownMin, rowAgeMs, stretch: [place - uncertaintyM, place + uncertaintyM] });
   };
   if (live && rowAgeMs <= ROW_FRESH_MS) return arrival('arrival');
   if (live) return arrival('last');

@@ -12,9 +12,9 @@ The Journey Overlay draws one bus: the departure of the next bus Ride Leg, while
 
 **Ladder, not an average.** `estimateBus` takes the best source there is and says which one it is:
 
-1. **GPS** of the line, from the city layer 384 (`geoportal.valencia.es`), only with a live arrival row of the chosen departure at most 90 s old (the arrival names the bus, GPS places it; an older row is only a Last arrival). Moved on at most 60 s at the lower of timetable pace and the pace the countdown allows; trusted to 90 s; dropped when 800 m from the arrival's search position.
-2. **Arrival:** the live row's countdown, walked back along the line's pattern by its minute offsets (stops that share a minute are spread by distance). One dot up to 5 min away, a stretch beyond.
-3. **Last arrival:** the last row, counted on, up to 10 min.
+1. **GPS** of the line, from the city layer 384 (`geoportal.valencia.es`), only with a live arrival row of the chosen departure at most 90 s old (the arrival names the bus, GPS places it; an older row is only a Last arrival). Moved on at most 60 s at the lower of timetable pace and the pace the countdown allows; trusted to 90 s; dropped when 800 m from the search position (the timetable walk).
+2. **Arrival:** the live row's countdown, drawn at the stop minus seconds left times max(3.3 m/s, 0.75 of the route's average timetable speed) (buses drive slower than the timetable, 2026-12-01). The timetable walk (minute offsets, stops that share a minute spread by distance) still finds the GPS bus. One dot up to 5 min away, a stretch beyond.
+3. **Last arrival:** the last row, counted on, up to 10 min, at the same place as Arrival.
 4. **Timetable:** the Scheduled Departure. Never moves the countdown.
 5. **None:** not left its first stop, over 15 min, or the bus is over: its row, or with no row its timetable time, is 20 s past due (a default, to be judged in the field test).
 
@@ -36,14 +36,16 @@ The dot never moves backwards for one departure and never passes the boarding st
 
 **Camera.** On the trip's Walk and Board steps every fit also frames the approach of the drawn dot (a disc, not a stretch), so a curve stays on screen. One extra fit is made when the dot first appears for a (journey, step, bus), unless the frame is already inside the padded area above the sheet, the user is panning (then it only counts as done and the locate button frames the bus), or the Route reveal runs. Later ticks, source changes and GPS jumps never move the camera, nor does the dot going away. Preview and Ride keep their frames. With the switch off the frames and fits are unchanged.
 
+**First draw.** The marker draws nothing until the first GPS answer or its failure (at most 4.5 s): an estimate drawn first, ahead of the bus, would block its GPS for the rest of the wait.
+
 **Requests.** One GPS request per line every 30 s (2 a minute, failures counted; the cache is 1 s short of the timer so an early tick is not skipped), only while a bus is wanted and the page is visible; none otherwise. Straight from the device to the city server. The EMT arrivals the marker uses are the ones the Journey already asks for (ADR-0011's budget is unchanged). GPS has its own refusal tracker and never feeds the arrival status or the "trouble" notices.
 
 **Switch.** On by default. Opening the app with `?busMarker=0` stores `xarxa_bus_marker` = `0` in `localStorage` and turns it off on that device; `?busMarker=1` turns it on again. Off: no route load, no GPS request, no layer, no DOM.
 
 ## Not measured
 
-- Only one recorded afternoon (2026-11-30, 10 lines). The full-weekday recording is still to do; the pace rule (lower of timetable and countdown) and the 800 m and 90 s limits come from it.
-- No minutes factor (0.8) is applied; the recording does not support one yet.
+- The GPS rules rest on one recorded afternoon (2026-11-30, 10 lines). The full-weekday recording is still to do; the pace rule (lower of timetable and countdown) and the 800 m and 90 s limits come from it.
+- The speed of the Arrival place is fitted on one evening (2026-12-01) and checked on two small recordings of other hours (`docs/research/bus-calibration/`): no night, midday or weekend. A dot drawn too far on blocks a GPS fix over 250 m behind it: on the evening GPS was used 2% less, with fewer jumps over 300 m (200 to 144).
 - The city and EMT feed terms are unknown and undocumented. A ride on a real bus has not verified the marker.
 
 ## Consequences

@@ -115,6 +115,25 @@ describe('Preview', () => {
     expect(gpsCalls()).toBe(1);
   });
 
+  it('draws nothing before the first GPS answer: an estimate drawn first could be ahead of the bus and block its GPS', async () => {
+    let answer;
+    const { map } = setup(preview(), { ...deps(), getLineGps: () => new Promise((resolve) => { answer = resolve; }) });
+    await flush(2000);
+    expect(marker(map)).toBeNull();
+    answer([]);
+    await flush();
+    expect(label(map)).toContain('8 min');
+  });
+
+  it('draws the estimate when the GPS server never answers', async () => {
+    fetchFn = vi.fn(() => new Promise(() => {}));
+    const { map } = setup(preview());
+    await flush(4000);
+    expect(marker(map)).toBeNull();
+    await flush(1000); // the request timed out at 4.5 s
+    expect(label(map)).toContain('8 min');
+  });
+
   it('draws after the GPS answer only when the live row names the bus: no row, no GPS', async () => {
     const o = preview();
     o.journey.legs[1].departures[0].live = false;

@@ -26,6 +26,7 @@ const createRunner = ({ map, input, deps, camera }) => {
   let route = null;
   let loading = false;
   let fixes = [];
+  let gpsAnswered = false; // the first draw waits for it: an estimate ahead of the bus would block its GPS (estimateBus, never backwards)
   let est = null;
   let motion = newMotion();
   let moving = false;
@@ -50,7 +51,7 @@ const createRunner = ({ map, input, deps, camera }) => {
   const tick = () => {
     if (!alive || hidden()) return;
     const { target, position, sheetSize, reveal, t } = input.current;
-    if (!target || !route) { schedule(); return; }
+    if (!target || !route || !gpsAnswered) { schedule(); return; }
     const nowMs = Date.now();
     if (target.row && rows.at(-1)?.seenMs !== target.row.seenMs) rows.push(target.row);
     if (rows.length > MAX_ROWS) rows.shift();
@@ -81,8 +82,9 @@ const createRunner = ({ map, input, deps, camera }) => {
     deps.getLineGps(route.line).then((gps) => {
       if (!alive) return; // closed meanwhile
       fixes = fixesOnRoute(route, gps);
+      gpsAnswered = true;
       tick();
-    }, () => {});
+    }, () => { gpsAnswered = true; if (alive) tick(); });
   };
   const startGps = () => { if (gpsTimer == null) { pollGps(); gpsTimer = setInterval(pollGps, GPS_EVERY_MS); } };
   const stopGps = () => { clearInterval(gpsTimer); gpsTimer = null; };
