@@ -16,7 +16,7 @@ const LATE_MIN = 15; // a Ride lasts at most this long past boarding plus its ri
 const HOLD_MIN = 10; // a bus is waited for at most this long past its departure; after a Ride, motion must start at the stop for this long (a phone that slept)
 const MATCH_STOPS = 2; // a fix matches the line within this many stops of the previous one
 const DEP_STEP_MIN = 0.5; // a new effective departure replaces the current one only when it differs by more than this
-const ROUTE = { fixes: 3, spanMs: 8000, corridorM: 60, gainM: 150 }; // on-route boarding: last 3 fixes over 8 s, within 60 m of the line
+const ROUTE = { fixes: 3, spanMs: 8000, corridorM: 60, gainM: 150, fromIdx: 0.5 }; // on-route boarding: last 3 fixes over 8 s, within 60 m of the line, from halfway between its first two stops
 
 // cur: current step; fixes: good fixes since the last Ride ended, oldest first ({p, at: wall ms, min: service-day minute}); far: furthest index reached on the Ride; dep: effective departure of the Ride; since: when the step began; held: the departure waited for at the Board step; seen: when the get-off stop was first seen; missed: the "Missed" notes of boarded Legs.
 export const INITIAL_TRIP = { cur: 0, fixes: [], far: -1, dep: null, seen: null, since: null, held: null, missed: {} };
@@ -76,9 +76,9 @@ const boardingMotion = (leg, fixes, fromStop) => {
 };
 
 /**
- * On-route boarding: the user is on the Ride Leg's line at its second stop or further, whatever the timetable or the speed says
+ * On-route boarding: the user is on the Ride Leg's line halfway from its first stop to its second or further, whatever the timetable or the speed says
  * (a bus came early or untracked; assume they are on it). The last 3 good fixes, in distinct times spanning 8 s, the latest not stale,
- * must each be within 60 m of the line (the 250 m of a bus's dot is too loose), at stop 1 (within 40 m) or further along, and more than 60 m from the boarding stop.
+ * must each be within 60 m of the line (the 250 m of a bus's dot is too loose), at stop index 0.5 or further along, and more than 60 m from the boarding stop.
  * Fixes are matched to the candidate nearest the previous index, starting from the boarding stop, so a line that loops back or overlaps itself
  * near it does not put somebody standing there on the route.
  * `walking` (the Walk step): the fixes must also include one within 150 m of the boarding stop earlier than the run, and the user has gained
@@ -99,7 +99,7 @@ const onRoute = (leg, fixes, wallMs, walking, fromStop) => {
     return idx;
   });
   const first = fixes.length - ROUTE.fixes;
-  const past = (f, i) => idxs[first + i] != null && (idxs[first + i] >= 1 || (xy[1] && getDistance(f.p, xy[1]) <= NEAR_STOP_M)) && getDistance(f.p, xy[0]) > ROUTE.corridorM;
+  const past = (f, i) => idxs[first + i] != null && idxs[first + i] >= ROUTE.fromIdx && getDistance(f.p, xy[0]) > ROUTE.corridorM;
   if (!last.every(past)) return null;
   const at = idxs.at(-1);
   if (walking) {
@@ -115,7 +115,7 @@ const onRoute = (leg, fixes, wallMs, walking, fromStop) => {
  * - Walk to a boarding stop: done within NEAR_STOP_M of it (any fix); or no good fix and the next departure has passed;
  *   or boarding motion, or being on the route (onRoute, after leaving the stop's 150 m), on that Ride (then straight to Ride). With a good fix elsewhere the clock does not complete it.
  * - Final walk: done within NEAR_STOP_M of the Destination; or no good fix and the arrival time has passed.
- * - Board: done on boarding motion, on being on the route at its second stop or further (walker or standing, whatever the clock says) or when the departure has passed, except a bus whose good fix is still at the stop (and not nearer the get-off stop): that waits, at most 10 min.
+ * - Board: done on boarding motion, on being on the route halfway to its second stop or further (walker or standing, whatever the clock says) or when the departure has passed, except a bus whose good fix is still at the stop (and not nearer the get-off stop): that waits, at most 10 min.
  * - Ride: done once the get-off stop was seen (on the last stretch: a good fix within 40 m) and the user leaves it, or stays 45 s, or the arrival
  *   time has passed (a late vehicle moves it, see below), at most 15 min after boarding plus the ride time.
  * - Riding: a good on-line fix gives an effective departure (now minus the timetable offset), adopted when it moves by more than 0.5 min.

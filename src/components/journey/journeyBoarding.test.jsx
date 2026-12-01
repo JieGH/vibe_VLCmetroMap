@@ -132,7 +132,7 @@ describe('On trip against the user location (field report 2026-11-30)', () => {
     expect(target()).toBeNull();
   }, 20000);
 
-  it('on the line past the second stop with the bus not due: Ride, the bus marker gone, the dot on the stop list', async () => {
+  it('on the line past halfway to the second stop with the bus not due: Ride, the bus marker gone, the dot on the stop list', async () => {
     sim.live = sae(PLANNED);
     // Walks to the stop, then on along the line at 1.6 m/s from 10:05 (the second stop is 375 m on).
     const walkOn = (min, ride) => {
@@ -145,10 +145,10 @@ describe('On trip against the user location (field report 2026-11-30)', () => {
     };
     const t = await start({ posAt: walkOn });
     const target = () => { const o = t.seen.overlay; return busMarkerTarget({ live: o.journey, planned: o.bus.planned, view: o.view, step: o.step, nowMs: o.bus.nowMs, toWall: o.bus.toWall, choiceKey: o.bus.choiceKey }); };
-    await t.to(607.5); // 240 m along, the bus due at 10:10
+    await t.to(606.5); // 144 m along, short of halfway (188 m), the bus due at 10:10
     expect(t.step()).toBe('board1');
     expect(target()).not.toBeNull();
-    await t.to(609.5); // 430 m along, past the second stop, 30 s before the bus is due
+    await t.to(608); // 288 m along, past halfway but short of the second stop, 2 min before the bus is due
     expect(t.step()).toBe('ride1');
     expect(target()).toBeNull();
     expect(screen.getByTestId('trip-gps-dot').dataset.weak).toBe('false');

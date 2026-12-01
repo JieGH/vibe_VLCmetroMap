@@ -95,12 +95,12 @@ describe('advanceTrip: boarding by motion', () => {
     const r = play(every(0, 400, rides(330)));
     expect(r.cur).toEqual([...r.cur].sort((a, b) => a - b));
   });
-  // Overruled by on-route boarding: a walker on the line boards at the second stop (CUM[1] = 209 m), not before.
-  it('a walker beside the line (1.4 m/s) does not board before the second stop', () => {
-    expect(play(every(0, 115, (t) => north(atM(1.4 * t), 25))).s.cur).toBeLessThan(RIDE); // 161 m
+  // Overruled by on-route boarding: a walker on the line boards halfway to the second stop (CUM[1] / 2 = 105 m), not before.
+  it('a walker beside the line (1.4 m/s) does not board before halfway to the second stop', () => {
+    expect(play(every(0, 70, (t) => north(atM(1.4 * t), 25))).s.cur).toBeLessThan(RIDE); // 98 m
   });
-  it('a jogger on the line (2.5 m/s) does not board before the second stop', () => {
-    expect(play(every(0, 60, (t) => atM(2.5 * t))).s.cur).toBeLessThan(RIDE); // 150 m
+  it('a jogger on the line (2.5 m/s) does not board before halfway to the second stop', () => {
+    expect(play(every(0, 40, (t) => atM(2.5 * t))).s.cur).toBeLessThan(RIDE); // 100 m
   });
   it('somebody going the other way (8 m/s towards the stop) does not board', () => {
     expect(play(every(0, 100, (t) => atM(1200 - 8 * t))).s.cur).toBeLessThan(RIDE);
@@ -121,19 +121,19 @@ describe('advanceTrip: boarding by motion', () => {
   });
 });
 
-describe('advanceTrip: on-route boarding, at the second stop of the Ride or further', () => {
+describe('advanceTrip: on-route boarding, halfway to the second stop of the Ride or further', () => {
   const board = { ...INITIAL_TRIP, cur: 1, held: { legIndex: 1, departMin: AT + 7 } }; // waiting at the stop, the bus not due
   const firstRide = (r) => r.cur.indexOf(RIDE) * 5;
   const metersOff = (p) => Math.min(...projections(XY, p).map((c) => c.dist));
-  it('a walker (1.4 m/s) from the stop boards at the second stop, not before', () => {
+  it('a walker (1.4 m/s) from the stop boards halfway to the second stop, not before', () => {
     const r = play(every(0, 300, (t) => atM(Math.max(0, 1.4 * (t - 20)))), { state: board });
-    expect(firstRide(r)).toBeGreaterThanOrEqual(20 + (CUM[1] - NEAR_STOP_M) / 1.4); // not before 40 m short of stop 2
-    expect(firstRide(r)).toBeLessThanOrEqual(20 + CUM[1] / 1.4 + 20);
+    expect(firstRide(r)).toBeGreaterThanOrEqual(20 + CUM[1] / 2 / 1.4);
+    expect(firstRide(r)).toBeLessThanOrEqual(20 + CUM[1] / 2 / 1.4 + 20);
   });
   it('the same from the walk step (never inside the 40 m ring, so no Board step first)', () => {
     const r = play(every(0, 300, (t) => north(atM(1.4 * t), 100 * Math.max(0, 1 - t / 70))));
     expect(r.cur[0]).toBe(0);
-    expect(firstRide(r)).toBeGreaterThanOrEqual((CUM[1] - NEAR_STOP_M) / 1.4);
+    expect(firstRide(r)).toBeGreaterThanOrEqual(CUM[1] / 2 / 1.4);
     expect(firstRide(r)).toBeLessThanOrEqual(CUM[1] / 1.4 + 20);
   });
   it('standing at stop 3 from the Board step boards: no speed needed, and the Ride does not end at once', () => {
@@ -205,13 +205,13 @@ describe('advanceTrip: on-route boarding, at the second stop of the Ride or furt
     expect(at(5)).toBe(2);
     expect(at(90)).toBe(1);
   });
-  it('a 2-stop ride: at its get-off stop boards and alights, at stop 2 only; no crash', () => {
+  it('a 2-stop ride: at its get-off stop boards and alights, not before halfway; no crash', () => {
     const two = { ...ride, stopIds: ride.stopIds.slice(0, 2), stopNames: ride.stopNames.slice(0, 2), to: { ...ride.to, id: ride.stopIds[1], coordinates: XY[1] }, arriveMin: AT + 8.5 };
     const j = { ...bus, legs: [bus.legs[0], two, bus.legs[2]] };
     const r = play(every(0, 60, () => XY[1]), { journey: j, state: board });
     expect(r.cur.every((c) => c >= 1)).toBe(true);
     expect(r.cur).toEqual([...r.cur].sort((a, b) => a - b));
-    expect(play(every(0, 60, () => atM(CUM[1] / 2)), { journey: j, state: board }).s.cur).toBe(1);
+    expect(play(every(0, 60, () => atM(CUM[1] * 0.45)), { journey: j, state: board }).s.cur).toBe(1);
   });
   it('a second stop within 60 m of the boarding stop is not "further": the user at the stop does not board', () => {
     const P = north(XY[0], 50);
