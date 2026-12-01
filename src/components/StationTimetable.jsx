@@ -305,7 +305,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--accent-ui)' : undefined }}>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--last-departure)' : undefined }}>
             {formatMinutes(r.min)}
             {r.min >= 1440 && <sup style={{ fontSize: '.62em', marginLeft: 2, fontWeight: 700 }}>+1</sup>}{/* past midnight: next calendar day */}
           </span>

@@ -80,11 +80,11 @@ export const formatMinutes = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(m
 export const LINE_END_SLACK_MIN = 120;
 
 /**
- * The last `perGroup` departures of each line and direction, sorted by time. `deps` must be in time order.
+ * The last departure of each line and direction, sorted by time. `deps` must be in time order.
  * A line whose trips here stop long before the line itself stops (`lineLast`, e.g. L5's few
  * morning trips via Machado) is left out, unless every line would be.
  */
-export const lastDepartures = (deps, perGroup = 2) => {
+export const lastDepartures = (deps) => {
   const groups = new Map();
   deps.forEach((d) => {
     // Per line + direction (next stop), not per headsign: short-run headsigns (morning-only trips) would pull Last back to 05:00.
@@ -94,7 +94,7 @@ export const lastDepartures = (deps, perGroup = 2) => {
   const all = [...groups.values()];
   const ending = all.filter((g) => !(g.at(-1).start < g.at(-1).lineLast - LINE_END_SLACK_MIN));
   return (ending.length ? ending : all)
-    .flatMap((g) => g.slice(-perGroup).filter((d) => d.min >= g.at(-1).min - LINE_END_SLACK_MIN)) // a lone morning trip is no "last train"
+    .map((g) => g.at(-1))
     .sort((a, b) => a.min - b.min);
 };
 

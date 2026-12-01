@@ -42,6 +42,7 @@
   --accent-ui: #8fc9ee;
   --exit-sign: #3DBE5A;
   --entry-sign: #FFCC00;
+  --last-departure: #ff6369;
   --focus-ring: #8fc9ee;
   --border-color: rgba(255, 255, 255, 0.10);
   
@@ -102,6 +103,7 @@ html {
   --accent-ui: #185b87;
   --exit-sign: #12801F;
   --entry-sign: #B58900;
+  --last-departure: #C62828;
   --focus-ring: #185b87;
   --border-color: rgba(15, 23, 42, 0.12);
   --shadow-panel: 0 3px 12px rgba(15, 23, 42, 0.14);

@@ -109,9 +109,9 @@ describe('chipStart', () => {
   it('Leave now is today, now', () => {
     expect(chipStart('now', { deps, dayIndex: 2, now })).toEqual({ dayIndex: 0, min: 1090 });
   });
-  it('Last is flagged and starts at the earliest of the last-two set', () => {
+  it('Last is flagged and starts at the earliest last departure', () => {
     const r = chipStart('last', { deps: [{ min: 100, line: '3', headsign: 'X' }, { min: 200, line: '3', headsign: 'X' }, { min: 300, line: '3', headsign: 'X' }], dayIndex: 0, now });
-    expect(r).toEqual({ dayIndex: 0, min: 200, last: true });
+    expect(r).toEqual({ dayIndex: 0, min: 300, last: true });
   });
 });
 
@@ -123,21 +123,21 @@ describe('targetIndex', () => {
   it('is -1 (bottom) after the last row', () => {
     expect(targetIndex(rows, { dayIndex: 0, min: 500 })).toBe(-1);
   });
-  it('in Last mode is the earliest row of the last-two set', () => {
-    expect(targetIndex(rows, { dayIndex: 0, min: 300, last: true })).toBe(2);
+  it('in Last mode is the earliest last departure', () => {
+    expect(targetIndex(rows, { dayIndex: 0, min: 300, last: true })).toBe(3);
   });
 });
 
 describe('lastDepartures', () => {
   const mk = (line, headsign, mins) => mins.map((min) => ({ min, line, headsign }));
-  it('takes the last 2 of each line, sorted by time', () => {
+  it('takes only the last of each line, sorted by time', () => {
     const sort = (a) => a.sort((x, y) => x.min - y.min);
     const deps = sort([...mk('3', 'A', [100, 500, 900]), ...mk('3', 'B', [200, 600, 1000]), ...mk('5', 'A', [300, 700, 1100]), ...mk('5', 'B', [400, 800, 1200])]);
-    expect(lastDepartures(deps).map((d) => d.min)).toEqual([900, 1000, 1100, 1200]);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1000, 1200]);
   });
   it('ignores a short-run headsign that only runs early (Last never lands at 05:00)', () => {
     const deps = [...mk('3', 'Alboraia', [300, 310]), ...mk('3', 'Aeroport', [320, 1400, 1450])].sort((x, y) => x.min - y.min);
-    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1400, 1450]);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1450]);
   });
   it('leaves out a line whose trips here end hours before the line does (L5 morning trips via Machado)', () => {
     const deps = [
@@ -155,9 +155,9 @@ describe('lastDepartures', () => {
       { min: 1400, line: '3', headsign: 'Aeroport', next: '65' }, { min: 1450, line: '3', headsign: 'Aeroport', next: '65' },
       { min: 1500, line: '3', headsign: 'Rafelbunyol', next: '67' }, { min: 1550, line: '3', headsign: 'Rafelbunyol', next: '67' },
     ];
-    expect(lastDepartures(deps)).toHaveLength(4);
+    expect(lastDepartures(deps).map((d) => d.min)).toEqual([1450, 1550]);
   });
-  it('drops a second-last trip hours before the last one (lone L8 morning trip at Canyamelar)', () => {
+  it('ignores an earlier trip hours before the last one (lone L8 morning trip at Canyamelar)', () => {
     expect(lastDepartures(mk('8', 'X', [455, 1329])).map((d) => d.min)).toEqual([1329]);
   });
   it('keeps a group with one departure', () => {
@@ -281,7 +281,7 @@ describe('stepHour', () => {
     expect(stepHour(1, { dayIndex: 2, min: 1500 }, vis, null, d(1), now)).toBeNull();
   });
   it('-1h before the first departure rolls to the previous day last start', () => {
-    expect(stepHour(-1, { dayIndex: 1, min: 320 }, vis, null, d(100, 1400, 1500), now)).toEqual({ dayIndex: 0, min: 1400 });
+    expect(stepHour(-1, { dayIndex: 1, min: 320 }, vis, null, d(100, 1400, 1500), now)).toEqual({ dayIndex: 0, min: 1500 });
   });
   it('-1h on day 0 clamps at 0', () => {
     expect(stepHour(-1, { dayIndex: 0, min: 30 }, vis, null, null, now)).toEqual({ dayIndex: 0, min: 0 });
