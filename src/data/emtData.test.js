@@ -101,4 +101,8 @@ describe('bus stop search (#138)', () => {
     expect(searchFuzzy(stops, '1044', key)).toContain(target);
     expect(searchFuzzy(stops, 'Poliesportiu de Burjassot', key)).toContain(target);
   });
+
+  it('has no broken characters in the stop names', () => {
+    expect(getAllBusStops().filter((s) => JSON.stringify(s).includes('\uFFFD'))).toEqual([]);
+  });
 });

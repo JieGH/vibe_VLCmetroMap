@@ -22,6 +22,7 @@ https.get(GEOJSON_URL, (res) => {
   }
 
   let raw = '';
+  res.setEncoding('utf8'); // a letter split between two chunks stays whole
   res.on('data', (chunk) => { raw += chunk; });
   res.on('end', () => {
     try {

@@ -75,6 +75,7 @@ const post = (url, query) => new Promise((resolve, reject) => {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'map-data-builder/1.0' },
   }, (res) => {
     let text = '';
+    res.setEncoding('utf8'); // a letter split between two chunks stays whole
     res.on('data', (c) => { text += c; });
     res.on('end', () => (res.statusCode === 200 ? resolve(text) : reject(new Error(`HTTP ${res.statusCode}`))));
   });
