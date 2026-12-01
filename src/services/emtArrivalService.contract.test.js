@@ -110,14 +110,15 @@ describe('20 s TTL cache (#90)', () => {
     vi.useFakeTimers();
     const fetchFn = vi.fn(async () => ok(wrap(busXml('6', '3 min.'))));
     await fetchStopArrivals('2261', { fetchFn });
-    vi.advanceTimersByTime(EMT_CACHE_TTL_MS - 1);
+    vi.advanceTimersByTime(EMT_CACHE_TTL_MS - 1001); // the fetch cache is 1 s short of the 20 s poll timer (F5)
     await fetchStopArrivals('2261', { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(getEmtCachedArrivals('2261')).not.toBeNull();
     vi.advanceTimersByTime(1);
-    expect(getEmtCachedArrivals('2261')).toBeNull();
     await fetchStopArrivals('2261', { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(EMT_CACHE_TTL_MS);
+    expect(getEmtCachedArrivals('2261')).toBeNull(); // the display cache still expires at 20 s
   });
 
   it('caches per stop, not globally', async () => {

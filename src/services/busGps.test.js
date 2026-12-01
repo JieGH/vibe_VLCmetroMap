@@ -96,15 +96,34 @@ describe('getLineGps', () => {
     expect(await getLineGps('16', { fetchFn: send(rows) })).toHaveLength(1);
   });
 
-  it('answers from memory for 30 s, then asks again', async () => {
+  it('answers from memory until 1 s before the 30 s poll, then asks again (F5)', async () => {
     const fetchFn = send(fiveBuses());
     await getLineGps('16', { fetchFn });
-    vi.advanceTimersByTime(29999);
+    vi.advanceTimersByTime(28999);
     await getLineGps('16', { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(2);
+    vi.advanceTimersByTime(1);
     await getLineGps('16', { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('a 30 s poll that runs 1 ms early is not skipped: 2 requests a minute, not 1 (F5)', async () => {
+    const fetchFn = send(fiveBuses());
+    await getLineGps('16', { fetchFn });
+    for (let k = 1; k < 8; k += 1) {
+      vi.advanceTimersByTime(29999);
+      await getLineGps('16', { fetchFn });
+    }
+    expect(fetchFn).toHaveBeenCalledTimes(8);
+  });
+
+  it('never more than 2 requests a minute in steady state, with jitter', async () => {
+    const fetchFn = send(fiveBuses());
+    for (let k = 0; k < 20; k += 1) { // polls every 30 s, 0 to 900 ms late
+      await getLineGps('16', { fetchFn });
+      vi.advanceTimersByTime(30000 + (k * 137) % 900);
+    }
+    expect(fetchFn).toHaveBeenCalledTimes(20); // one per poll: nothing extra
   });
 
   it('keeps the ages growing while it answers from memory', async () => {
@@ -121,10 +140,10 @@ describe('getLineGps', () => {
     expect(a).toEqual(b);
   });
 
-  it('sends at most 2 requests a minute even when every one fails', async () => {
+  it('sends one request per 29 s at most (the 30 s poll less 1 s of slack) even when every one fails', async () => {
     const fetchFn = vi.fn(async () => { throw new Error('offline'); });
     for (let s = 0; s < 120; s += 1) { await getLineGps('16', { fetchFn }); vi.advanceTimersByTime(1000); }
-    expect(fetchFn).toHaveBeenCalledTimes(4);
+    expect(fetchFn).toHaveBeenCalledTimes(5); // 0, 29, 58, 87, 116 s
   });
 
   describe('partial and empty answers', () => {
@@ -221,7 +240,7 @@ describe('matchesDirection', () => {
     expect(matchesDirection('Sant Isidre - Vinalesa', 'Vinalesa')).toBe(true);
     expect(matchesDirection('Poeta Querol - Sant Isidre', 'Vinalesa')).toBe(false);
     expect(matchesDirection('Pl. Espanya - Blasco Ibáñez', 'Blasco Ibanez')).toBe(true);
-    expect(matchesDirection('Torrent - Torrent Av.', 'Torrent')).toBe(true);
+    expect(matchesDirection('Torrent - Torrent Av.', 'Torrent')).toBe(false); // strict (F0): a longer name is another terminus
   });
 
   it('reads a dash without spaces', () => {

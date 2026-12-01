@@ -534,9 +534,11 @@ textarea {
 
 /* ── Top Navigation Bar: Sidebar Toggle Button + Search Bar ──────────────── */
 
+:root { --bar-lift: 0px; } /* how far the Android app lifts the bar and what hangs under it: no 22px and iOS blur margin there */
+
 .top-bar-container {
   position: absolute;
-  top: calc(30px + env(safe-area-inset-top, 0px));
+  top: calc(30px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   z-index: 40; /* Above station-panel (z-index 30) */
   display: flex;
   align-items: center;
@@ -567,7 +569,7 @@ textarea {
 }
 
 .sidebar-toggle-btn,
-.search-toggle-btn {
+.search-field {
   /* 52px square matching the design system standard */
   width: 52px;
   height: 52px;
@@ -590,49 +592,60 @@ textarea {
 }
 
 .sidebar-toggle-btn:hover,
-.search-toggle-btn:hover {
+.search-field:hover {
   background: var(--bg-hover);
 }
 
 .sidebar-toggle-btn:active,
-.search-toggle-btn:active {
+.search-field:active {
   transform: scale(0.96);
 }
 
-/* "Give feedback" sits under the app logo, out of the row so the logo and search keep their places. */
+/* "Feedbacks": the right end of the search field, about a sixth of the bar, as tall as the field (52px, over the 44px touch minimum).
+   Icon over word; the word hides (FeedbackChip) when it does not fit, never clipped. */
 .feedback-chip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  display: inline-flex;
+  flex: 0 0 20%;
+  min-width: 44px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 15px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-panel);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: var(--shadow-panel);
-  color: var(--text-primary);
-  font-size: .75rem;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: 0;
+  border-left: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: .625rem;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.1;
+  overflow: hidden;
   cursor: pointer;
 }
-
-@media (min-width: 769px) {
-  /* The open sidebar has its own feedback entry, and the logo hides with it. */
-  .top-bar-container.sidebar-open .feedback-chip { display: none; }
-}
+.feedback-chip-text { width: max-content; white-space: nowrap; }
+.feedback-chip.is-bare .feedback-chip-text { position: absolute; visibility: hidden; }
 
 /* A search field in looks: opens the search overlay. */
-.search-toggle-btn {
+.search-field {
   width: min(360px, 34vw);
   justify-content: flex-start;
+  overflow: hidden; /* the feedback button's corners follow the field's */
+}
+.search-toggle-btn {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 0 16px;
+  padding: 0 12px 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   container-type: inline-size;
 }
 
@@ -646,7 +659,7 @@ textarea {
   font-weight: 600;
 }
 
-.search-toggle-btn.active {
+.search-field.active {
   background: var(--accent-ui);
   color: var(--bg-panel-solid);
   border-color: var(--accent-ui);
@@ -676,7 +689,7 @@ textarea {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding-top: calc(30px + env(safe-area-inset-top, 0px));
+  padding-top: calc(30px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   padding-left: 12px;
   padding-right: 12px;
   pointer-events: auto;
@@ -885,7 +898,7 @@ button:active {
 
 .hub-chips-container {
   position: absolute;
-  top: calc(90px + env(safe-area-inset-top, 0px));
+  top: calc(90px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   left: 12px;
   right: 12px;
   z-index: 39; /* just under the top bar (40) */
@@ -1132,7 +1145,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 .locate-notice {
   position: absolute;
-  top: calc(134px + env(safe-area-inset-top, 0px));
+  top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
@@ -1150,7 +1163,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 /* Train API refused this network (#123): one line under the locate notice, tap to dismiss. */
 .refusal-notice {
-  top: calc(174px + env(safe-area-inset-top, 0px));
+  top: calc(174px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1279,6 +1292,10 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   font-size: 0.86rem;
   cursor: pointer;
 }
+
+/* The "update available" dot: on the sidebar's update row, and on the sidebar toggle button. */
+.update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-blue, #007AFF); flex-shrink: 0; }
+.sidebar-toggle-btn .update-dot { position: absolute; top: 6px; right: 6px; }
 
 .sidebar-android-btn:hover {
   background: var(--bg-hover-active, var(--bg-hover)) !important;
@@ -1675,12 +1692,15 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     margin-bottom: 8px;
   }
 
-  .hub-chips-container { top: calc(90px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
-  .region-notice { top: calc(120px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); right: 12px; width: min(200px, calc(100vw - 24px)); }
+  .hub-chips-container { top: calc(82px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); } /* 8px under the bar */
+  .region-notice { top: calc(112px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); right: 12px; width: min(200px, calc(100vw - 24px)); }
+
+  /* Android: the bar sits 8px under the status bar, without the 22px and the iOS blur margin below. */
+  html.android { --bar-lift: calc(14px + min(12px, env(safe-area-inset-top, 0px))); }
 
   /* The extra min(): iOS blurs the page a little below its status bar; a screen with no inset keeps 12px. */
   .top-bar-container {
-    top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)));
+    top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift));
     left: 12px;
     right: 12px;
     width: auto;
@@ -1699,7 +1719,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     display: flex;
   }
 
-  .search-toggle-btn {
+  .search-field {
     flex: 1;
     width: auto;
     min-width: 0;
@@ -1709,7 +1729,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     display: flex;
   }
 
-  .search-overlay { padding-top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px))); }
+  .search-overlay { padding-top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); }
 
   .search-bar-container {
     width: auto;
@@ -1734,7 +1754,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 /* Landscape phone: the sheet takes the right side, the bar must not reach it. */
 @media (max-width: 768px) and (orientation: landscape) {
-  .search-toggle-btn { max-width: 40vw; }
+  .search-field { max-width: 40vw; }
   .region-notice { top: calc(12px + env(safe-area-inset-top, 0px)); } /* room beside the bar; below it would cover the sheet */
 }
 
@@ -2238,7 +2258,7 @@ a:focus-visible,
   pointer-events: none !important;
 }
 /* Journey Overlay markers. Everything is click-through; the blue dot (z-index 5) stays above all of them. */
-.journey-disc, .journey-badges, .journey-name, .journey-dest { pointer-events: none; font: 800 .75rem/1.15 var(--font-ui); color: var(--text-primary); }
+.journey-disc, .journey-badges, .journey-name { pointer-events: none; font: 800 .75rem/1.15 var(--font-ui); color: var(--text-primary); }
 .journey-disc {
   z-index: 2;
   display: inline-flex;
@@ -2261,15 +2281,6 @@ a:focus-visible,
   /* A halo in the panel colour keeps the text readable over the route, without a pill. */
   text-shadow: 0 0 3px var(--bg-panel-solid), 0 0 3px var(--bg-panel-solid), 0 0 4px var(--bg-panel-solid), 0 0 4px var(--bg-panel-solid);
 }
-.journey-dest {
-  z-index: 4;
-  max-width: 10rem;
-  padding: 3px 8px;
-  border-radius: 10px;
-  background: var(--bg-panel-solid);
-  border: 2px solid #2563eb;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
 /* Bus marker (#192): the bus the Journey waits for. Click-through; positions are set by transform from busMarkerLayer. */
 .bus-marker { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 .bus-marker-leader { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
@@ -2285,7 +2296,7 @@ a:focus-visible,
 .bus-marker-disc.faded { opacity: .55; }
 .bus-marker-disc.hollow { background: #fff; color: #D62828; border: 2.5px dashed #D62828; box-shadow: none; }
 .bus-marker-label {
-  position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 10px; white-space: nowrap;
+  position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 10px; white-space: pre; text-align: center;
   font: 700 .6875rem/1.25 var(--font-ui); color: var(--text-primary); background: var(--bg-panel-solid); border: 1.5px solid #D62828; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
 }
 .bus-marker-label.is-dim { border-style: dashed; }

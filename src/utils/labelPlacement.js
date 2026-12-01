@@ -1,5 +1,5 @@
 // Screen logic of the Journey Overlay's markers: which stops share a sign disc, and where each text, line badge and
-// the Destination pill goes so none covers another, a disc, the blue dot or the fixed UI. Pure: pixels in, pixels out.
+// the get-off name goes so none covers another, a disc, the blue dot or the fixed UI. Pure: pixels in, pixels out.
 
 /** Stops this close on screen, consecutive in journey order, share one disc. */
 export const DISC_GROUP_PX = 34;
@@ -36,7 +36,6 @@ export const focusLeg = (step, rideLegs) => {
 export const collides = (a, b) => a.l < b.r + SEP_PX && b.l < a.r + SEP_PX && a.t < b.b + SEP_PX && b.t < a.b + SEP_PX;
 /** Length of a polyline of screen points. */
 export const screenLength = (pts) => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
-const overlap = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
 const within = (area, r) => r.l >= area.left && r.r <= area.right && r.t >= area.top && r.b <= area.bottom;
 const onScreen = (area, x, y) => x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
 
@@ -52,9 +51,8 @@ const offsetOf = (side, w, h, gap) => {
 
 /**
  * Places labels in priority order (ties: input order). Per label the first candidate side that is free and, while its
- * stop is on screen, fully inside `area` wins. A label with `must` that fits nowhere takes the least overlapping
- * candidate; any other is hidden.
- * @param {{x: number, y: number, w: number, h: number, priority?: number, sides?: string[], gap?: number, must?: boolean}[]} items
+ * stop is on screen, fully inside `area` wins; a label that fits nowhere is hidden.
+ * @param {{x: number, y: number, w: number, h: number, priority?: number, sides?: string[], gap?: number}[]} items
  *   stop position and label size in px; `sides` defaults to the eight around the stop
  * @param {{area: {left: number, top: number, right: number, bottom: number}, obstacles?: {l: number, t: number, r: number, b: number}[], scale?: number}} space
  *   `area` is the visible map; `obstacles` are discs, the blue dot and the fixed UI over the map; `scale` grows the default gap
@@ -71,12 +69,7 @@ export const placeLabels = (items, { area, obstacles = [], scale = 1 }) => {
       return { offset, r: { l: x + offset[0] - w / 2, r: x + offset[0] + w / 2, t: y + offset[1] - h / 2, b: y + offset[1] + h / 2 } };
     });
     const ok = (c) => !stopOn || within(area, c.r);
-    let pick = cands.find((c) => ok(c) && !taken.some((t) => collides(t, c.r)));
-    if (!pick && it.must) {
-      const cost = (c) => taken.reduce((sum, t) => sum + overlap(t, c.r), 0);
-      const pool = cands.filter(ok);
-      pick = (pool.length ? pool : cands).reduce((best, c) => (cost(c) < cost(best) ? c : best));
-    }
+    const pick = cands.find((c) => ok(c) && !taken.some((t) => collides(t, c.r)));
     if (pick) taken.push(pick.r);
     out[k] = { offset: pick ? pick.offset : [0, 0], hidden: !pick };
   });

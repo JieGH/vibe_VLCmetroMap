@@ -1,0 +1,7 @@
+SAE, latency 150 ms: 10 polls in 200 s, 5 requests, at 0,40,80,120,160 s
+SAE, latency 400 ms: 10 polls in 200 s, 5 requests, at 0,40,80,120,160 s
+SAE, latency 1500 ms: 10 polls in 200 s, 5 requests, at 0,40,80,120,160 s
+GPS, timer lateness 0/0 ms: 8 polls, 8 requests
+GPS, timer lateness 2/1 ms: 8 polls, 4 requests
+GPS, timer lateness 1/2 ms: 8 polls, 5 requests
+GPS, timer lateness 5/0/5/0/5/0/5/0 ms: 8 polls, 4 requests

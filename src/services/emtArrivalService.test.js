@@ -121,6 +121,30 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       expect(res.isDue).toBe(true);
     });
 
+    it('reads HH:MM:SS from <minutos> as a clock time, as recorded for far buses (F11)', () => {
+      const now = new Date(2026, 11, 1, 10, 15, 28);
+      expect(calculateDueSeconds('11:20:49', '', now)).toEqual({ dueSeconds: 3921, minutes: 65, isDue: false });
+      expect(calculateDueSeconds('11:20', '', now).dueSeconds).toBe(3872);
+      expect(calculateDueSeconds('', '11:20:49', now).dueSeconds).toBe(3921);
+    });
+
+    it('rolls HH:MM:SS past midnight to tomorrow, and clamps an overdue one', () => {
+      expect(calculateDueSeconds('00:10:30', '', new Date(2026, 11, 1, 23, 50, 0)).dueSeconds).toBe(1230);
+      expect(calculateDueSeconds('14:00:10', '', new Date(2026, 11, 1, 14, 3, 0)).dueSeconds).toBe(0);
+    });
+
+    it('still drops a time that is not a clock time', () => {
+      const now = new Date(2026, 11, 1, 10, 0, 0);
+      for (const bad of ['25:00:00', '10:61:00', '10:00:61', '10:00:00:00', 'aa:bb:cc', '1:2:3', '11:20:49 h']) {
+        expect(calculateDueSeconds(bad, '', now)).toEqual({ dueSeconds: null, minutes: null, isDue: false });
+      }
+    });
+
+    it('parses a far bus whose <minutos> is a clock time into a row', () => {
+      const [row] = parseEmtArrivalXml('<e><bus><linea>23</linea><destino>Forn</destino><minutos>11:20:49</minutos><horaLlegada/></bus></e>', new Date(2026, 11, 1, 10, 15, 28));
+      expect(row).toMatchObject({ line: '23', dueSeconds: 3921, minutes: 65 });
+    });
+
     it('returns null timing for empty or unparseable input', () => {
       const res = calculateDueSeconds('', '');
       expect(res).toEqual({ dueSeconds: null, minutes: null, isDue: false });
@@ -574,5 +598,37 @@ describe('rows count the time passed (#188 L1)', () => {
     const now = Date.now();
     const rows = [{ line: '6', targetTimestamp: now - 19_000, dueSeconds: 30 }, { line: '7', targetTimestamp: now - 21_000, dueSeconds: 30 }];
     expect(projectEmtArrivals(rows, now).map((r) => [r.line, r.dueSeconds, r.isDue])).toEqual([['6', 0, true]]);
+  });
+
+  describe('the 20 s poll cadence (F5)', () => {
+    const answer = (latency) => vi.fn(async () => { vi.setSystemTime(Date.now() + latency); return { ok: true, status: 200, text: async () => xml(['6', '5 min.']) }; });
+
+    it.each([150, 1500, 4000])('a poll every 20 s with a %i ms answer is never served by the cache: 3 requests a minute', async (latency) => {
+      const fetchFn = answer(latency);
+      const t0 = Date.now();
+      for (let k = 0; k < 10; k += 1) {
+        vi.setSystemTime(t0 + k * 20000);
+        await fetchStopArrivals('1590', { fetchFn });
+      }
+      expect(fetchFn).toHaveBeenCalledTimes(10);
+    });
+
+    it('with timer jitter up to 900 ms late it stays at 3 requests a minute', async () => {
+      const fetchFn = answer(400);
+      const t0 = Date.now();
+      for (let k = 0; k < 15; k += 1) { // fixed-rate timer: each poll is on its own 20 s slot, 0 to 900 ms late
+        vi.setSystemTime(t0 + k * 20000 + (k * 311) % 900);
+        await fetchStopArrivals('1590', { fetchFn });
+      }
+      expect(fetchFn).toHaveBeenCalledTimes(15); // 15 polls in 300 s
+    });
+
+    it('still answers from the cache a few seconds after an answer (no extra requests)', async () => {
+      const fetchFn = answer(400);
+      await fetchStopArrivals('1590', { fetchFn });
+      vi.setSystemTime(Date.now() + 10000);
+      await fetchStopArrivals('1590', { fetchFn });
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    });
   });
 });

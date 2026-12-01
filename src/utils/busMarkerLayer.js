@@ -17,6 +17,7 @@ const FADE = 0.4;
 // What each source draws: the approach line's style, and the disc's class.
 const KIND = { disc: { line: 'solid', disc: '' }, dashed: { line: 'dash', disc: 'ring' }, last: { line: 'dash', disc: 'ring faded' }, hollow: { line: 'dot', disc: 'hollow' } };
 const SEARCH_BAR = '.search-bar-container, .search-bar';
+const TOP_BAR = '.sidebar-toggle-btn, .search-field'; // lower on Android (under its status bar) than TOP_PX
 const BADGES = '.journey-badges, .journey-disc';
 const LABEL_GAP_PX = 26; // from the stop sign when the label stands in for a bus that is off the map
 const BIG_RATIO = 0.2; // a fixed rect this much of the map is the sheet: a bus under it is not visible
@@ -83,7 +84,7 @@ export const createBusMarkerLayer = (map, { isDark }) => {
     const search = rects(SEARCH_BAR);
     box = {
       w: c.clientWidth || 390, h: c.clientHeight || 800, fixed: fixedObstacles(map, sheetSize), search, badges: rects(BADGES),
-      top: Math.max(TOP_PX, ...search.map((r) => r.b + 4)), at: Date.now(), key,
+      top: Math.max(TOP_PX, ...[...search, ...rects(TOP_BAR)].map((r) => r.b + 4)), at: Date.now(), key,
     };
   };
   // On the map and not under the search bar or the sheet.

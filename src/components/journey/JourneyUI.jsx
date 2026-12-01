@@ -76,8 +76,9 @@ function Row({ journey, nowMin, onClick }) {
 // The distinct destinations of a leg's departures, the planned one first: 'A / B', at most 2, then '…'.
 const destinationsOf = (leg) => {
   const names = [];
-  for (const h of [plannedDeparture(leg)?.headsign ?? leg.headsign, ...leg.departures.map((d) => d.headsign)]) {
-    if (h && !names.some((n) => sameTerminus(n, h))) names.push(h);
+  const planned = plannedDeparture(leg);
+  for (const [h, line] of [[planned?.headsign ?? leg.headsign, planned?.line ?? leg.lines[0]], ...leg.departures.map((d) => [d.headsign, d.line])]) {
+    if (h && !names.some((n) => sameTerminus(n, h, line, leg.mode))) names.push(h);
   }
   return names.slice(0, 2).join(' / ') + (names.length > 2 ? ' …' : '');
 };

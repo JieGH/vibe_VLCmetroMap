@@ -1,0 +1,58 @@
+A. emulated browser: one fix at the stop, then silence [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 ride | Board card -0 min FROZEN, no row | held 615.5 | marker none | fix 30 s old, acc 5, 1 fixes
+B. the same with a reading every 5 s (a phone outdoors) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 board | Board card -0 min FROZEN, no row | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 4 fixes
+C. a reading every 5 s but accuracy 80 m (a phone between buildings, limit 65 m) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 80, 1 fixes
+  10:15:53 ride | Board card 0 min live | held 615.5 | marker none | fix 0 s old, acc 80, 3 fixes
+  10:16:03 ride | Board card -0 min FROZEN, no row | held 615.5 | marker none | fix 0 s old, acc 80, 4 fixes
+D. a reading every 30 s (throttled or indoors) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 board | Board card -0 min FROZEN, no row | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 2 fixes
+E. silence, but no earlier bus in the first answer (held 11 min) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+F. control: the same, then readings at the NEXT stop from +40 s (onRoute must board here when on) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:27 ride | Board card 10 min live | held 626.0 | marker none | fix 0 s old, acc 5, 6 fixes
+  10:16:28 ride | Board card 0 min FROZEN, no row | held 626.0 | marker none | fix 1 s old, acc 5, 6 fixes
+G. control: walks at 1.4 m/s from the stop to the next one and stands there (only onRoute can board this) [onRoute ON]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:19:03 ride | Board card 7 min live | held 626.0 | marker none | fix 0 s old, acc 5, 22 fixes
+  10:19:04 ride | Board card 0 min FROZEN, no row | held 626.0 | marker none | fix 1 s old, acc 5, 22 fixes
+A. emulated browser: one fix at the stop, then silence [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 ride | Board card -0 min FROZEN, no row | held 615.5 | marker none | fix 30 s old, acc 5, 1 fixes
+B. the same with a reading every 5 s (a phone outdoors) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 board | Board card -0 min FROZEN, no row | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 4 fixes
+C. a reading every 5 s but accuracy 80 m (a phone between buildings, limit 65 m) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 80, 1 fixes
+  10:15:53 ride | Board card 0 min live | held 615.5 | marker none | fix 0 s old, acc 80, 3 fixes
+  10:16:03 ride | Board card -0 min FROZEN, no row | held 615.5 | marker none | fix 0 s old, acc 80, 4 fixes
+D. a reading every 30 s (throttled or indoors) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 0 min live | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:03 board | Board card -0 min FROZEN, no row | held 615.5 | marker bus at 626.0 | fix 0 s old, acc 5, 2 fixes
+E. silence, but no earlier bus in the first answer (held 11 min) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+F. control: the same, then readings at the NEXT stop from +40 s (onRoute must board here when on) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes
+  10:16:27 ride | Board card 10 min live | held 626.0 | marker none | fix 0 s old, acc 5, 6 fixes
+  10:16:28 ride | Board card 0 min FROZEN, no row | held 626.0 | marker none | fix 1 s old, acc 5, 6 fixes
+G. control: walks at 1.4 m/s from the stop to the next one and stands there (only onRoute can board this) [onRoute OFF]
+  10:15:23 walk | Board card 11 min live | held - | marker bus at 626.0 | fix 0 s old, acc 5, 0 fixes
+  10:15:33 board | Board card 11 min live | held 626.0 | marker bus at 626.0 | fix 0 s old, acc 5, 1 fixes

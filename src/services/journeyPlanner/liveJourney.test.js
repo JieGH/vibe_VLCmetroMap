@@ -462,8 +462,10 @@ describe('mergeDepartures: coverage per line and destination', () => {
 
   it('live rows of one line and terminus within 0.5 min collapse', () => {
     const leg = rideOf('metro', [tt(1300, '7', 'Torrent')]);
-    const ride = mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '7', headsign: 'Torrent Av.' }, { atMin: 1230.4, line: '5', headsign: 'Aeroport' }]);
+    const ride = mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '5', headsign: 'Aeroport' }]);
     expect(ride.filter((d) => d.live).map((d) => [d.atMin, d.line])).toEqual([[1230, '7'], [1230.4, '5']]);
+    // strict (F0): "Torrent Av." is another terminus than "Torrent", so it is another vehicle
+    expect(mergeDepartures(leg, [{ atMin: 1230, line: '7', headsign: 'Torrent' }, { atMin: 1230.4, line: '7', headsign: 'Torrent Av.' }]).filter((d) => d.live)).toHaveLength(2);
   });
 });
 
@@ -482,10 +484,13 @@ describe('liveJourney: one live answer per stop serves every Leg there', () => {
     expect(rows(b)).toEqual([['6', 13, true]]);
   });
 
-  it('a live terminus spelled shorter still is the Leg\'s', () => {
-    const j = { ...metro, legs: [metro.legs[0], { ...legOf('7', 'Torrent Avinguda', AT + 11), mode: 'metro' }] };
-    const out = liveJourney(j, { nowMin: AT, arrivals: { [arrivalsKey(j.legs[1])]: [{ atMin: AT + 11, line: '7', headsign: 'Torrent Av.' }] } });
-    expect(isLive(out)).toBe(true);
+  it('a live terminus is the Leg\'s when spelled alike, or when it is no headsign of the Line and one headsign contains it (F0, R4)', () => {
+    const on = (line) => { const j = { ...metro, legs: [metro.legs[0], { ...legOf(line, 'Torrent Avinguda', AT + 11), mode: 'metro' }] }; return (headsign) => isLive(liveJourney(j, { nowMin: AT, arrivals: { [arrivalsKey(j.legs[1])]: [{ atMin: AT + 11, line, headsign }] } })); };
+    expect(on('7')('Torrent Avinguda')).toBe(true);
+    expect(on('7')('Torrent Av.')).toBe(true); // L7 has one Torrent headsign
+    expect(on('1')('Torrent Avinguda')).toBe(true);
+    expect(on('1')('Torrent')).toBe(false); // L1 has both: "Torrent" is a headsign of its own
+    expect(on('1')('Torrent Av.')).toBe(false); // ambiguous on L1
   });
 });
 

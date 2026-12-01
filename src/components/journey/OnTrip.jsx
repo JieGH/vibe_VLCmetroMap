@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
+import { sameBus } from '../../services/journeyPlanner/liveJourney';
 import { tripDot, isGoodFix } from '../../services/journeyPlanner/tripDot';
 import { legStopXY } from '../../services/journeyPlanner/journeyOverlay';
 import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
@@ -159,7 +160,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
             const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
             // Same Line and headsign: the second time has no badge of its own.
-            const following = leg.departures.find((d) => d.atMin > departure.atMin && d.line === departure.line && d.headsign === departure.headsign);
+            const following = leg.departures.find((d) => d.atMin > departure.atMin && sameBus(d, departure));
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>

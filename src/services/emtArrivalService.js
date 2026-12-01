@@ -7,6 +7,8 @@ import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/d
 
 export const EMT_CACHE_TTL_MS = 20000;
 export const EMT_TIMEOUT_MS = 4500;
+// A 20 s poll must reach the network: the fetch cache is 1 s short of the timer and counted from the request start (a slow answer must not push the next poll to 40 s).
+const FETCH_SLACK_MS = 1000;
 export const EMT_SAE_BASE_URL = 'https://geoportal.emtvalencia.es/EMT/mapfunctions/MapUtilsPetitions.php';
 
 // In-memory cache: stopCode -> { arrivals: Array, timestamp: number }
@@ -93,7 +95,8 @@ function getFallbackArrivals(code) {
  * Converts EMT wait-time representations into normalized countdown seconds.
  * - "Pròxim" / "Próximo" -> 30 seconds (isDue: true)
  * - "X min." / "X min" / "X" -> X * 60 seconds
- * - "HH:MM" -> delta seconds until target time (handling midnight crossover vs delayed arrivals)
+ * - "HH:MM" or "HH:MM:SS" -> delta seconds until target time (handling midnight crossover vs delayed arrivals). Far buses carry it in
+ *   <minutos> (recorded: "11:20:49" at 10:15 is a clock time, it stays fixed over polls), late-night ones in <horaLlegada> (F11).
  */
 export function calculateDueSeconds(minutos, horaLlegada, now = new Date()) {
   const cleanMin = cleanCdata(minutos);
@@ -116,13 +119,13 @@ export function calculateDueSeconds(minutos, horaLlegada, now = new Date()) {
     };
   }
 
-  // 3. Clock time HH:MM (for late-night arrivals)
-  const clockMatch = cleanHora.match(/^(\d{1,2}):(\d{2})$/);
-  if (clockMatch) {
+  // 3. Clock time HH:MM or HH:MM:SS
+  const clockMatch = [cleanHora, cleanMin].map((t) => t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)).find(Boolean);
+  if (clockMatch && Number(clockMatch[1]) < 24 && Number(clockMatch[2]) < 60 && Number(clockMatch[3] ?? 0) < 60) {
     const hh = parseInt(clockMatch[1], 10);
     const mm = parseInt(clockMatch[2], 10);
     const target = new Date(now.getTime());
-    target.setHours(hh, mm, 0, 0);
+    target.setHours(hh, mm, Number(clockMatch[3] ?? 0), 0);
 
     // Midnight rollover: target is early morning (< 06:00) while current time is late evening (>= 20:00)
     if (hh < 6 && now.getHours() >= 20) {
@@ -249,7 +252,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
   // 1. Check in-memory cache
   if (!forceRefresh && emtCache.has(code)) {
     const entry = emtCache.get(code);
-    if (Date.now() - entry.timestamp < EMT_CACHE_TTL_MS) {
+    if (Date.now() - entry.timestamp < EMT_CACHE_TTL_MS - FETCH_SLACK_MS) {
       return projectEmtArrivals(entry.arrivals);
     }
   }
@@ -270,6 +273,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
     const url = `${EMT_SAE_BASE_URL}?sec=getSAE&parada=${encodeURIComponent(code)}&adaptados=false&idioma=va`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const startedAt = Date.now();
 
     const headers = {
       Accept: 'application/xml, text/xml, */*',
@@ -310,7 +314,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
       const arrivals = parseEmtArrivalXml(xmlText, options.now ?? new Date());
       emtCache.set(code, {
         arrivals,
-        timestamp: Date.now(),
+        timestamp: startedAt,
       });
       return arrivals;
     } catch (error) {

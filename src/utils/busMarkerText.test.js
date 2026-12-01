@@ -6,34 +6,33 @@ const tr = (lang) => (key, vars) => translate(lang, key, vars);
 const est = (over) => ({ kind: 'disc', minutes: 3, stopsAway: 2, rowAgeMs: 0, ...over });
 
 describe('the label beside the bus', () => {
-  it('names the source in English, with the minutes', () => {
+  it('says the minutes in English, and names the source when the time may be wrong', () => {
     const t = tr('en');
-    expect(busMarkerLabel(est(), t)).toBe('Live position · 3 min');
-    expect(busMarkerLabel(est({ kind: 'dashed', minutes: 2.4 }), t)).toBe('Estimated position · 2 min');
-    expect(busMarkerLabel(est({ kind: 'hollow', minutes: 7 }), t)).toBe('Timetable · 7 min');
-    expect(busMarkerLabel(est({ kind: 'stretch', minutes: 9, stopsAway: 3 }), t)).toBe('About 3 stops away · 9 min');
-    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 180000 }), t)).toBe('Last known 3 min ago · 3 min');
+    expect(busMarkerLabel(est(), t)).toBe('Bus coming in\n3 minutes');
+    expect(busMarkerLabel(est({ kind: 'dashed', minutes: 2.4 }), t)).toBe('Bus coming in\n2 minutes');
+    expect(busMarkerLabel(est({ kind: 'hollow', minutes: 7 }), t)).toBe('Timetable\n7 min');
+    expect(busMarkerLabel(est({ kind: 'stretch', minutes: 9, stopsAway: 3 }), t)).toBe('Bus coming in\n9 minutes');
+    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 180000 }), t)).toBe('Last known 3 min ago\n3 min');
   });
 
   it('says "now" for under half a minute', () => {
-    expect(busMarkerLabel(est({ minutes: 0.2 }), tr('en'))).toBe('Live position · Arriving');
+    expect(busMarkerLabel(est({ minutes: 0.2 }), tr('en'))).toBe('Arriving');
   });
 
-  it('about 1 stop away has its own text, and 0 stops is not "About 0 stops"', () => {
-    expect(busMarkerLabel(est({ kind: 'stretch', stopsAway: 1 }), tr('en'))).toBe('About 1 stop away · 3 min');
-    expect(busMarkerLabel(est({ kind: 'stretch', stopsAway: 0 }), tr('en'))).toBe('Estimated position · 3 min');
+  it('one minute is singular', () => {
+    expect(['en', 'es', 'ca'].map((l) => busMarkerLabel(est({ minutes: 1.4 }), tr(l)))).toEqual(['Bus coming in\n1 minute', 'El bus llega en\n1 minuto', 'El bus arriba en\n1 minut']);
   });
 
   it('Last known under 1 min', () => {
-    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 40000 }), tr('en'))).toBe('Last known under 1 min ago · 3 min');
+    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 40000 }), tr('en'))).toBe('Last known under 1 min ago\n3 min');
   });
 
   it('reads in Spanish and Valencian', () => {
-    expect(busMarkerLabel(est(), tr('es'))).toBe('Posición en directo · 3 min');
-    expect(busMarkerLabel(est(), tr('ca'))).toBe('Posició en directe · 3 min');
-    expect(busMarkerLabel(est({ kind: 'stretch', stopsAway: 1 }), tr('ca'))).toBe('A una parada · 3 min');
-    expect(busMarkerLabel(est({ kind: 'stretch', stopsAway: 4 }), tr('es'))).toBe('A unas 4 paradas · 3 min');
-    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 120000 }), tr('ca'))).toBe('Vist fa 2 min · 3 min');
+    expect(busMarkerLabel(est(), tr('es'))).toBe('El bus llega en\n3 minutos');
+    expect(busMarkerLabel(est(), tr('ca'))).toBe('El bus arriba en\n3 minuts');
+    expect(busMarkerLabel(est({ kind: 'stretch', minutes: 13 }), tr('ca'))).toBe('El bus arriba en\n13 minuts');
+    expect(busMarkerLabel(est({ kind: 'stretch', minutes: 13 }), tr('es'))).toBe('El bus llega en\n13 minutos');
+    expect(busMarkerLabel(est({ kind: 'last', rowAgeMs: 120000 }), tr('ca'))).toBe('Vist fa 2 min\n3 min');
   });
 
   it('is empty when there is no dot', () => {

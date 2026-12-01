@@ -51,6 +51,7 @@ export const APP_LEGAL_INFO = {
       'No accounts, ads or cookies.',
     ],
   },
+  privacyAndroid: 'To offer updates, the app asks GitHub for the newest version at most once a day, and when you tap Check for updates. The request contains no personal data, but GitHub can see your IP address.',
 };
 
 // Spanish (Spain) translation of the same legal metadata, mirroring
@@ -103,6 +104,7 @@ export const APP_LEGAL_INFO_ES = {
       'Sin cuentas, anuncios ni cookies.',
     ],
   },
+  privacyAndroid: 'Para ofrecerte actualizaciones, la app pregunta a GitHub cuál es la versión más reciente, como máximo una vez al día y cuando pulsas Buscar actualizaciones. La petición no lleva datos personales, pero GitHub puede ver tu dirección IP.',
 };
 
 // Valencian translation of the same legal metadata, same shape as APP_LEGAL_INFO.
@@ -154,6 +156,7 @@ export const APP_LEGAL_INFO_CA = {
       'Sense comptes, anuncis ni galetes.',
     ],
   },
+  privacyAndroid: 'Per a oferir-te actualitzacions, l\'app pregunta a GitHub quina és la versió més recent, com a màxim una vegada al dia i quan prems Busca actualitzacions. La petició no du dades personals, però GitHub pot veure la teua adreça IP.',
 };
 
 /**

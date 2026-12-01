@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { advanceTrip, tripView, tripOf, stepsOf, INITIAL_TRIP } from './tripProgress';
-import { currentStopIndex } from './tripDot';
+import { currentStopIndex, offsetAt, projections } from './tripDot';
 import { NEAR_STOP_M } from './walkPace';
 import { legStopXY } from './journeyOverlay';
 import { liveJourney } from './liveJourney';
@@ -95,11 +95,12 @@ describe('advanceTrip: boarding by motion', () => {
     const r = play(every(0, 400, rides(330)));
     expect(r.cur).toEqual([...r.cur].sort((a, b) => a - b));
   });
-  it('a walker beside the line, past the stop, does not board (1.4 m/s)', () => {
-    expect(play(every(0, 400, (t) => north(atM(1.4 * t), 25))).s.cur).toBeLessThan(RIDE);
+  // Overruled by on-route boarding: a walker on the line boards at the second stop (CUM[1] = 209 m), not before.
+  it('a walker beside the line (1.4 m/s) does not board before the second stop', () => {
+    expect(play(every(0, 115, (t) => north(atM(1.4 * t), 25))).s.cur).toBeLessThan(RIDE); // 161 m
   });
-  it('a jogger on the line (2.5 m/s) does not board', () => {
-    expect(play(every(0, 400, (t) => atM(2.5 * t))).s.cur).toBeLessThan(RIDE);
+  it('a jogger on the line (2.5 m/s) does not board before the second stop', () => {
+    expect(play(every(0, 60, (t) => atM(2.5 * t))).s.cur).toBeLessThan(RIDE); // 150 m
   });
   it('somebody going the other way (8 m/s towards the stop) does not board', () => {
     expect(play(every(0, 100, (t) => atM(1200 - 8 * t))).s.cur).toBeLessThan(RIDE);
@@ -117,6 +118,114 @@ describe('advanceTrip: boarding by motion', () => {
   });
   it('a fix that is not good (50 m off the line is fine, accuracy 90 m is not) does not count as motion', () => {
     expect(play(every(0, 120, rides(20)), { accuracy: 90 }).s.cur).toBeLessThan(RIDE);
+  });
+});
+
+describe('advanceTrip: on-route boarding, at the second stop of the Ride or further', () => {
+  const board = { ...INITIAL_TRIP, cur: 1, held: { legIndex: 1, departMin: AT + 7 } }; // waiting at the stop, the bus not due
+  const firstRide = (r) => r.cur.indexOf(RIDE) * 5;
+  const metersOff = (p) => Math.min(...projections(XY, p).map((c) => c.dist));
+  it('a walker (1.4 m/s) from the stop boards at the second stop, not before', () => {
+    const r = play(every(0, 300, (t) => atM(Math.max(0, 1.4 * (t - 20)))), { state: board });
+    expect(firstRide(r)).toBeGreaterThanOrEqual(20 + (CUM[1] - NEAR_STOP_M) / 1.4); // not before 40 m short of stop 2
+    expect(firstRide(r)).toBeLessThanOrEqual(20 + CUM[1] / 1.4 + 20);
+  });
+  it('the same from the walk step (never inside the 40 m ring, so no Board step first)', () => {
+    const r = play(every(0, 300, (t) => north(atM(1.4 * t), 100 * Math.max(0, 1 - t / 70))));
+    expect(r.cur[0]).toBe(0);
+    expect(firstRide(r)).toBeGreaterThanOrEqual((CUM[1] - NEAR_STOP_M) / 1.4);
+    expect(firstRide(r)).toBeLessThanOrEqual(CUM[1] / 1.4 + 20);
+  });
+  it('standing at stop 3 from the Board step boards: no speed needed, and the Ride does not end at once', () => {
+    const r = play(every(0, 10, () => XY[2]), { state: board });
+    expect(r.s.cur).toBe(RIDE);
+    expect(r.s.dep).toBeCloseTo(AT + 10 / 60 - offsetAt(ride, 2), 5); // the arrival counts from where the user is
+    const later = play(every(15, 120, () => XY[2]), { state: r.s });
+    expect(later.cur.every((c) => c === RIDE)).toBe(true);
+    expect(tripOf(later.s, bus)).toMatchObject({ kind: 'ride' });
+    expect(later.s.dep).toBeCloseTo(AT + 2 - offsetAt(ride, 2), 0); // a user standing there moves the arrival with the fixes
+  });
+  it('heartbeats (the same place every 10 s) are enough, and a fix older than 25 s is not', () => {
+    expect(play([[0, XY[2]], [10, XY[2]], [20, XY[2]]], { state: board }).s.cur).toBe(RIDE);
+    const s = play([[0, XY[2]], [10, XY[2]], [20, XY[2]]], { state: board }).s;
+    expect(s.cur).toBe(RIDE);
+    const stale = { ...board, fixes: [0, 10, 20].map((t) => ({ p: XY[2], at: T0 + t * 1000, min: AT })) };
+    expect(advanceTrip(stale, bus, when(46))).toBe(stale); // the latest is 26 s old
+    expect(advanceTrip(stale, bus, when(45)).cur).toBe(RIDE);
+  });
+  it('not before 3 fixes spanning 8 s', () => {
+    expect(play([[0, XY[2]], [10, XY[2]]], { state: board }).s.cur).toBe(1);
+    expect(play([[0, XY[2]], [3, XY[2]], [6, XY[2]]], { state: board }).s.cur).toBe(1);
+    expect(play([[0, XY[2]], [4, XY[2]], [8, XY[2]]], { state: board }).s.cur).toBe(RIDE);
+  });
+  it('one or two spikes on the line board nobody', () => {
+    expect(play([...stand(0, 5, XY[0]), [10, XY[2]], [15, XY[0]], [20, XY[0]]], { state: board }).s.cur).toBe(1);
+    expect(play([...stand(0, 5, XY[0]), [10, XY[2]], [15, XY[2]]], { state: board }).s.cur).toBe(1);
+  });
+  it('100 m beside the line does not board, 50 m does', () => {
+    const [a, b] = [north(XY[2], 100), north(XY[2], 50)];
+    expect(metersOff(a)).toBeGreaterThan(60);
+    expect(metersOff(b)).toBeLessThan(60);
+    expect(play(every(0, 60, () => a), { state: board }).s.cur).toBe(1);
+    expect(play(every(0, 60, () => b), { state: board }).s.cur).toBe(RIDE);
+  });
+  it('poor fixes (90 m) do not board', () => {
+    expect(play(every(0, 60, () => XY[2]), { state: board, accuracy: 90 }).s.cur).toBe(1);
+  });
+  it('walking back from stop 3 to the stop never boards, not even when the old fixes are still in the history', () => {
+    const r = play(every(0, 360, (t) => atM(Math.max(0, CUM[2] - 1.4 * t))));
+    expect(r.s.cur).toBe(1); // at the stop: Board
+    expect(r.cur.every((c) => c < RIDE)).toBe(true);
+  });
+  it('the walk step needs 150 m gained along the line since the fix near the stop', () => {
+    const from = (m) => play([[0, atM(140)], ...every(5, 40, () => atM(m))]).s.cur; // the first fix is 140 m from the stop: in the 150 m ring, outside the 40 m one
+    expect(from(269)).toBe(0); // past stop 2 but 129 m gained
+    expect(from(300)).toBe(RIDE); // 160 m gained
+  });
+  it('a loop line: standing 80 m from the boarding stop where its last stop is does not board', () => {
+    const P = XY[0].map((v, d) => v + ((XY[1][d] - v) * 80) / CUM[1]);
+    const loop = { ...ride, stopIds: [...ride.stopIds.slice(0, 3), 'back'], stopNames: ride.stopNames.slice(0, 4), to: { ...ride.to, id: 'back', coordinates: P } };
+    const j = { ...bus, legs: [bus.legs[0], loop, bus.legs[2]] };
+    expect(getDistance(P, XY[0])).toBeGreaterThan(60);
+    expect(play(every(0, 60, () => P), { journey: j, state: board }).s.cur).toBe(1);
+  });
+  it('the fixes of a Ride still moving on do not board the next Ride, standing past its stop does not either', () => {
+    const back = { ...bus, legs: [bus.legs[0], ride, { type: 'walk', from: ride.to, to: { ...ride.to, id: ride.stopIds[8], coordinates: XY[8] }, metres: 1200, minutes: 15, platformMin: 0 }, { ...ride, from: { ...ride.to, id: ride.stopIds[8], coordinates: XY[8] }, to: ride.to, stopIds: ride.stopIds.slice(8), stopNames: ride.stopNames.slice(8), departMin: AT + 45, arriveMin: AT + 50 }, bus.legs[2]] };
+    const walking = { ...INITIAL_TRIP, cur: 3, since: AT + 20 };
+    expect(play(every(20 * 60, 20 * 60 + 60, () => atM(CUM[9])), { journey: back, state: walking }).s.cur).toBe(3);
+    const waiting = { ...INITIAL_TRIP, cur: 4, since: AT + 20, held: { legIndex: 3, departMin: AT + 45 } }; // Board of Ride 2
+    expect(play(every(20 * 60, 20 * 60 + 60, () => atM(CUM[10])), { journey: back, state: waiting }).s.cur).toBe(4);
+    expect(play(every(20 * 60, 20 * 60 + 60, () => atM(CUM[8])), { journey: back, state: waiting }).s.cur).toBe(4); // at its stop: still its Board
+  });
+  it('Metro: standing at its third station boards (good fixes only)', () => {
+    const metro = SAMPLE_JOURNEY_PLAN.journeys[0];
+    const m = legStopXY(metro.legs[1]);
+    const held = { ...INITIAL_TRIP, cur: 1, held: { legIndex: 1, departMin: metro.legs[1].departMin } };
+    const at = (accuracy) => play(every(0, 30, () => m[2]), { journey: metro, state: held, accuracy }).s.cur;
+    expect(at(5)).toBe(2);
+    expect(at(90)).toBe(1);
+  });
+  it('a 2-stop ride: at its get-off stop boards and alights, at stop 2 only; no crash', () => {
+    const two = { ...ride, stopIds: ride.stopIds.slice(0, 2), stopNames: ride.stopNames.slice(0, 2), to: { ...ride.to, id: ride.stopIds[1], coordinates: XY[1] }, arriveMin: AT + 8.5 };
+    const j = { ...bus, legs: [bus.legs[0], two, bus.legs[2]] };
+    const r = play(every(0, 60, () => XY[1]), { journey: j, state: board });
+    expect(r.cur.every((c) => c >= 1)).toBe(true);
+    expect(r.cur).toEqual([...r.cur].sort((a, b) => a - b));
+    expect(play(every(0, 60, () => atM(CUM[1] / 2)), { journey: j, state: board }).s.cur).toBe(1);
+  });
+  it('a second stop within 60 m of the boarding stop is not "further": the user at the stop does not board', () => {
+    const P = north(XY[0], 50);
+    const close = { ...ride, stopIds: [ride.stopIds[0], 'near'], stopNames: ride.stopNames.slice(0, 2), to: { ...ride.to, id: 'near', coordinates: P } };
+    expect(play(every(0, 60, () => P), { journey: { ...bus, legs: [bus.legs[0], close, bus.legs[2]] }, state: board }).s.cur).toBe(1);
+  });
+  it('stops without coordinates: no crash, no boarding', () => {
+    const blind = { ...ride, from: { ...ride.from, coordinates: null }, stopIds: ride.stopIds.map((id, i) => (i ? `no-${i}` : id)), to: { ...ride.to, coordinates: null } };
+    const j = { ...bus, legs: [bus.legs[0], blind, bus.legs[2]] };
+    expect(() => play(every(0, 60, () => XY[2]), { journey: j, state: board })).not.toThrow();
+  });
+  it('gives back the same state when nothing changed', () => {
+    const s = play(every(0, 20, () => XY[0]), { state: board }).s;
+    expect(advanceTrip(s, bus, fixAt(20, XY[0]))).toBe(s);
   });
 });
 

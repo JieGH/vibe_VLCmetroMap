@@ -1,0 +1,25 @@
+a bus that loses a minute per poll; the timetable says 10:10, 10:20, 10:30; the second live bus is 10 min behind it
+now 605, live row 610 (in 5): step board, card 610 live
+now 606, live row 611 (in 5): step board, card 611 live
+now 607, live row 612 (in 5): step board, card 612 live
+now 608, live row 613 (in 5): step board, card 613 live
+now 609, live row 614 (in 5): step board, card 610 no row (frozen)
+now 610, live row 615 (in 5): step board, card 610 no row (frozen)
+now 611, live row 616 (in 5): step board, card 610 no row (frozen)
+now 612, live row 618 (in 6): step board, card 610 no row (frozen)
+--- how far live times drift from the first reading of one bus, recordings, tracks linked poll to poll within 150 s
+2026-11-30, 6.5 min 241 buses; drift over 1/2/3 min: { '1': 139, '2': 48, '3': 17 } ended earlier than first said: 136 [
+  '26Poeta Querol@2227 3.3 min in 5 min from 15:34:37',
+  '16Vinalesa@249 3.4 min in 5 min from 15:35:36',
+  'C2Est. Autobusos@341 3.8 min in 5 min from 15:34:40',
+  '16Vinalesa@248 3.4 min in 6 min from 15:34:42',
+  '99La Malva-rosa@1566 5.6 min in 6 min from 15:34:49',
+  '99La Malva-rosa@833 6.6 min in 6 min from 15:34:50',
+  '6Hosp. La Fe@1947 3.3 min in 6 min from 15:35:05',
+  '67Est.del Nord@2066 5.6 min in 6 min from 15:35:09'
+]
+today 53 buses; drift over 1/2/3 min: { '1': 39, '2': 13, '3': 3 } ended earlier than first said: 17 [
+  '98Est. Cabanyal@1489 4.0 min in 6 min from 10:26:54',
+  '62Est.del Nord@1566 4.3 min in 7 min from 10:25:11',
+  'C3Campanar@1865 3.6 min in 4 min from 10:24:47'
+]

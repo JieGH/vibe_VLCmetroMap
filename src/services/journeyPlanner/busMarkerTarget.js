@@ -4,21 +4,21 @@
 //
 // Who is followed:
 //  - the user's explicit choice (`choiceKey`) is always a new departure;
-//  - otherwise each new answer of the live feed is matched to the followed bus: the nearest row within LOCK_MATCH_MIN, unless a
-//    sibling row of the answer before is nearer to it than the followed one (then the bus vanished and this is its neighbour);
-//  - no match: the bus is followed on its last row, in every view, until the row is over (20 s past due) or the Journey moves on to
-//    a departure more than LOCK_MATCH_MIN later;
-//  - over: at Board the following departure of the Line takes over; elsewhere the Journey's own choice, if it is another one; else
-//    a tombstone ({ gone: true }) that keeps the ended bus from coming back. A later departure can still take over from it.
+//  - the marker and the Board card follow ONE departure, the Journey's (`plannedDeparture` of the Leg), earlier or later;
+//  - each new answer of the live feed is matched to the followed bus by the identity step the card uses (liveJourney.followRow):
+//    the nearest row within LOCK_MATCH_MIN, unless a sibling row of the answer before is nearer to it (then the bus vanished and
+//    this is its neighbour). A drift under LOCK_MATCH_MIN is the same bus, so the Journey's departure is that row too;
+//  - the Journey's departure is another bus than the followed one: it takes over;
+//  - the same bus, no match: it is followed on its last row until the row is over (20 s past due);
+//  - over, and the Journey still on it: a tombstone ({ gone: true }) keeps the ended bus from coming back. The Journey's next
+//    departure (the card moves on once a newer answer lacks the bus) takes over from it.
 import { plannedDeparture } from './journeyShape';
-import { sameTerminus } from './terminusName';
-import { LOCK_MATCH_MIN } from './liveJourney';
+import { LOCK_MATCH_MIN, followRow, sameBus } from './liveJourney';
 
-const DRIFT_MIN = 1.5; // another departure of the same Line is at least this much later
 const ROW_ENDED_MS = 20000; // the same limit as estimateBus
+const SAME_ROW_MIN = 0.01; // the Journey's departure is the followed row when it is at this minute
 
 const isBus = (leg) => leg?.type === 'ride' && leg.mode === 'bus';
-const sameBus = (a, b) => a.line === b.line && sameTerminus(a.headsign, b.headsign);
 
 // The Ride Leg whose bus is wanted at this moment: its index in the Journey, or -1.
 const legIndexOf = (live, view, step) => {
@@ -56,7 +56,6 @@ export const busMarkerTarget = ({ live, planned = null, view, step = null, nowMs
   const chosen = plannedDeparture(leg) ?? { atMin: leg.departMin, line: leg.departLine, headsign: leg.departHeadsign, live: false };
   const rowOf = (d) => (d.live && d.seenMs != null ? { seenMs: d.seenMs, targetMs: d.targetMs ?? toWall(d.atMin) } : null);
   const answerOf = (like) => leg.departures.filter((d) => d.live && d.seenMs != null && sameBus(d, like));
-  const atBoard = view === 'trip' && step?.kind === 'board';
   const before = prev && prev.journeyId === live.id && prev.legIndex === legIndex && prev.choiceKey === choiceKey ? prev : null;
 
   const build = (follow, row, siblings, seq, gone) => {
@@ -85,24 +84,17 @@ export const busMarkerTarget = ({ live, planned = null, view, step = null, nowMs
   const newest = Math.max(-Infinity, ...rows.map((d) => d.seenMs));
   if (newest > seenBefore) {
     const answer = rows.filter((d) => d.seenMs === newest);
-    const hit = nearest(answer.filter((d) => Math.abs(d.atMin - before.atMin) <= LOCK_MATCH_MIN), before.atMin);
-    const neighbour = hit && before.siblings.some((s) => Math.abs(s - hit.atMin) < Math.abs(before.atMin - hit.atMin));
-    if (hit && !neighbour) {
+    const hit = followRow(answer, before.atMin, before.siblings);
+    if (hit) {
       followed = build(hit, rowOf(hit), answer.filter((d) => d !== hit).map((d) => d.atMin), before.seq, false);
     }
   }
 
-  // 2. Over, judged on the row that is kept.
+  // 2. The Journey's departure is another bus than the followed one: the marker goes to it, earlier or later.
+  if (!sameBus(chosen, followed) || Math.abs(chosen.atMin - followed.atMin) > SAME_ROW_MIN) return fresh(chosen, before.seq + 1);
+
+  // 3. The same bus, over (judged on the row that is kept): a tombstone until the Journey moves on.
   const due = followed.row ? followed.row.targetMs : toWall(followed.atMin);
-  const over = followed.gone || nowMs > due + ROW_ENDED_MS;
-  const later = (d) => !sameBus(d, followed) || d.atMin > followed.atMin + DRIFT_MIN;
-  if (!over) {
-    // The Journey moved on to a departure well after this one: that is the bus now.
-    if (later(chosen) && chosen.atMin > followed.atMin + LOCK_MATCH_MIN) return fresh(chosen, before.seq + 1);
-    return followed;
-  }
-  const following = atBoard ? leg.departures.find((d) => sameBus(d, followed) && d.atMin > followed.atMin + DRIFT_MIN) : null;
-  const next = atBoard ? following : later(chosen) && chosen.atMin > followed.atMin ? chosen : null;
-  if (next) return fresh(next, before.seq + 1);
-  return followed.gone ? followed : build(followed, followed.row, followed.siblings, before.seq, true);
+  if (followed.gone || nowMs > due + ROW_ENDED_MS) return followed.gone ? followed : build(followed, followed.row, followed.siblings, before.seq, true);
+  return followed;
 };

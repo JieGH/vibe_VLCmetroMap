@@ -14,6 +14,7 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ feedbackOpen: true })).toBe('close-feedback');
     expect(resolveBackAction({ whatsNewOpen: true })).toBe('close-whats-new');
     expect(resolveBackAction({ downloadOpen: true })).toBe('close-download');
+    expect(resolveBackAction({ updateOpen: true, sidebarOpen: true })).toBe('close-update');
     expect(resolveBackAction({ dashboardMode: true })).toBe('exit-dashboard');
     expect(resolveBackAction({ aboutOpen: true })).toBe('close-about');
     expect(resolveBackAction({ welcomeVisible: true })).toBe('dismiss-welcome');

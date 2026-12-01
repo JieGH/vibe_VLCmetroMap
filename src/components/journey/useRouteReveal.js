@@ -5,7 +5,7 @@ import { shouldFitJourney } from '../../utils/journeyFollow';
 import { createRevealFlow } from '../../utils/routeReveal/revealFlow';
 import { createRouteReveal } from '../../utils/routeReveal/routeReveal';
 import { layersRendered } from '../../utils/routeReveal/layersRendered';
-import { frameInView, setJourneyData, setNetworkHidden, fitJourneyFrame } from '../../utils/journeyMapLayers';
+import { frameInPaddedView, setJourneyData, setNetworkHidden, fitJourneyFrame } from '../../utils/journeyMapLayers';
 
 export const REVEAL_MS = 400;
 export const ZOOM_MS = 200;
@@ -77,7 +77,7 @@ export function useRouteReveal({ mapRef, journey, view, placesKey, routes, shape
     const l = latest.current;
     if (!map || !l.journey) return;
     const frame = frameNow();
-    if (frameInView(map, frame)) return;
+    if (frameInPaddedView(map, frame, { sheetSize: l.sheetSize })) return;
     if (shouldFitJourney({ view: l.view, paused: follow.isPaused() })) fitJourneyFrame(map, frame, { view: l.view, sheetSize: l.sheetSize });
   };
 

@@ -41,6 +41,8 @@ const fakeMap = ({ styleLoaded = true, tilesLoading = false, layers = [] } = {})
     getContainer: () => ({
       classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) },
       querySelector: () => null,
+      clientWidth: 400, clientHeight: 800,
+      getBoundingClientRect: () => ({ left: 0, top: 0, right: 400, bottom: 800, width: 400, height: 800 }),
     }),
   };
 };
@@ -98,7 +100,6 @@ describe('journeyMapLayers', () => {
       stops: [{ coord: [0, 0], sign: 'entry', legIndex: 0, mode: 'bus' }, { coord: [1, 0], sign: 'exit', legIndex: 0, mode: 'bus' }],
       badges: [{ coord: [0.5, 0], path: [[0, 0], [1, 0]], entry: [0, 0], lines: ['32', '40'], mode: 'bus', legIndex: 0 }],
       names: [{ coord: [1, 0], name: 'Pau <b>', legIndex: 0, mode: 'bus' }],
-      dest: { coord: [2, 0], name: 'Colón' },
     };
     const mapOf = (scale = 200, { width = 800, height = 800, box = { left: 0, top: 0 }, dot = null } = {}) => ({
       ...fakeMap(),
@@ -114,7 +115,7 @@ describe('journeyMapLayers', () => {
       return { ov, map };
     };
 
-    it('creates a disc per stop group with signs sized in rem, a badge row with the lines, a name and the Destination pill', () => {
+    it('creates a disc per stop group with signs sized in rem, a badge row with the lines, and a name, and no Destination pill', () => {
       mount();
       const discs = by('journey-disc');
       expect(discs).toHaveLength(2);
@@ -123,7 +124,7 @@ describe('journeyMapLayers', () => {
       expect(discs[0].opts.element.innerHTML).toContain('width:1.125rem');
       expect(by('journey-badges')[0].opts.element.innerHTML).toBe('badges:32,40');
       expect(by('journey-name')[0].opts.element.innerHTML).toBe('Pau &lt;b&gt;'); // escaped
-      expect(by('journey-dest')[0].opts.element.innerHTML).toBe('Colón');
+      expect(by('journey-dest')).toHaveLength(0); // the owner dropped the destination box: the sheet names it
       expect(markers.every((m) => m.opts.anchor === 'center')).toBe(true);
     });
 
@@ -235,27 +236,16 @@ describe('journeyMapLayers', () => {
       // medium sheet: 460 px high, so it covers y > 340 and the stops at y 400 sit under it.
       const map = mapOf(200);
       mount(built, map, { view: 'detail', sheetSize: 'medium' });
-      expect(by('journey-dest')[0].opts.element.style.visibility).toBe(''); // the Destination never hides
+      expect(by('journey-name')[0].opts.element.style.visibility).toBe('hidden'); // under the sheet, so no room
     });
 
-    it('priority on a trip: the current leg name first; on detail the Destination first', () => {
+    it('priority on a trip: the current leg name first', () => {
       fixed();
       // Two names 4 px apart with room for one on the best side only.
-      const two = { ...built, stops: [], badges: [], names: [{ coord: [1, 0], name: 'A', legIndex: 0, mode: 'bus' }, { coord: [1.02, 0], name: 'B', legIndex: 1, mode: 'bus' }], dest: { coord: [1.01, 0], name: 'D' } };
-      const first = (ov, state) => { ov.place(state); return by('journey-name').map((m) => m.offset); };
-      const trip = first(createJourneyMarkers(mapOf(200), two), { view: 'trip', step: { legIndex: 1, kind: 'ride' } });
-      expect(trip[1]).toEqual([0, -36]); // B is the current leg's name: it gets the top spot
-      markers.length = 0;
+      const two = { ...built, stops: [], badges: [], names: [{ coord: [1, 0], name: 'A', legIndex: 0, mode: 'bus' }, { coord: [1.02, 0], name: 'B', legIndex: 1, mode: 'bus' }] };
       const ov = createJourneyMarkers(mapOf(200), two);
-      ov.place({ view: 'detail' });
-      expect(by('journey-dest')[0].offset).toEqual([0, -36]); // the Destination first on detail
-    });
-
-    it('the Destination is never hidden while its stop is on screen', () => {
-      fixed(rect(0, 0, 800, 800)); // everything covered
-      mount(built, mapOf(200));
-      expect(by('journey-dest')[0].opts.element.style.visibility).toBe('');
-      expect(by('journey-name')[0].opts.element.style.visibility).toBe('hidden');
+      ov.place({ view: 'trip', step: { legIndex: 1, kind: 'ride' } });
+      expect(by('journey-name').map((m) => m.offset)[1]).toEqual([0, -36]); // B is the current leg's name: it gets the top spot
     });
 
     it('remove takes every marker off the map', () => {
@@ -276,28 +266,42 @@ describe('journeyMapLayers', () => {
     expect(syncLiveFix(own, null, [1, 2])).toBeNull();
   });
 
-  it('pads portrait by the sheet height + 68, landscape by the sheet width on the right', () => {
-    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 } })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
-    expect(journeyPadding({ landscape: true, width: 1200, height: 700, sheetRect: { left: 800 } })).toEqual({ top: 96, left: 92, right: 400 + 92, bottom: 68 });
-    // The side padding follows the Font size scale, clamped so a 320 px phone keeps 120 px of map.
-    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 138, right: 138 });
-    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1.5 })).toMatchObject({ left: 100, right: 100 });
-    expect(journeyPadding({ landscape: false, width: 320, height: 800, sheetRect: { top: 440 }, scale: 1 })).toMatchObject({ left: 92, right: 92 });
-    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 440 }, scale: 0.9 })).toMatchObject({ left: 83 });
-    // The sheet's target height wins over its live rect, which is still animating from the list height.
-    expect(journeyPadding({ landscape: false, width: 400, height: 800, sheetRect: { top: 100 }, sheetHeight: 360 })).toEqual({ top: 96, left: 92, right: 92, bottom: 360 + 68 });
+  it('pads each edge by the measured rect on it: the bar on top, the sheet and the locate button below, a tall one beside', () => {
+    const bar = { k: 'bar', l: 12, r: 388, t: 80, b: 132 }; // Android with a 46 px inset: the bar is lower than a constant would say
+    const sheet = { k: 'sheet', l: 0, r: 400, t: 440, b: 800 };
+    const locate = { k: 'locate', l: 330, r: 380, t: 380, b: 430 };
+    expect(journeyPadding({ width: 400, height: 800, rects: [bar, sheet, locate], scale: 1 })).toEqual({ top: 132 + 22, left: 40, right: 40, bottom: 800 - 380 + 20 });
+    expect(journeyPadding({ width: 400, height: 800, rects: [bar, sheet], scale: 1 }).bottom).toBe(360 + 20);
+    // Landscape: the sheet is a tall rect on the right, a sidebar a tall one on the left.
+    expect(journeyPadding({ width: 1200, height: 700, rects: [{ k: 'panel', l: 800, r: 1200, t: 0, b: 700 }], scale: 1 })).toMatchObject({ right: 400 + 40, bottom: 20 });
+    expect(journeyPadding({ width: 1200, height: 700, rects: [{ k: 'sidebar', l: 20, r: 440, t: 20, b: 680 }], scale: 1 })).toMatchObject({ left: 452 });
+  });
+
+  it('the side padding follows the Font size scale, clamped so a 320 px phone keeps 120 px of map', () => {
+    expect(journeyPadding({ width: 400, height: 800, scale: 1.5 })).toMatchObject({ left: 60, right: 60 });
+    expect(journeyPadding({ width: 200, height: 800, scale: 1.5 })).toMatchObject({ left: 40, right: 40 });
+    expect(journeyPadding({ width: 400, height: 800, scale: 0.9 })).toMatchObject({ left: 36 });
+  });
+
+  it('keeps 120 px of map high: the locate button gives way before the sheet does', () => {
+    const sheet = { k: 'sheet', l: 0, r: 320, t: 400, b: 568 };
+    const locate = { k: 'locate', l: 260, r: 310, t: 200, b: 250 }; // far above the sheet: padding for it would leave under 120 px
+    const pad = journeyPadding({ width: 320, height: 568, rects: [{ k: 'bar', l: 12, r: 308, t: 30, b: 82 }, sheet, locate], scale: 1 });
+    expect(pad.bottom).toBe(568 - 104 - 120);
+    expect(pad.bottom).toBeGreaterThanOrEqual(568 - 400 + 20);
   });
 
   it('pads the fit for the target size of the sheet: min 15%, medium 50% + 60 (max 400 + 60), large 82%', () => {
     const bottom = (sheetSize) => {
       const map = fakeMap();
+      document.querySelector = (sel) => (sel === 'aside' ? { getAttribute: () => null, getBoundingClientRect: () => ({ left: 0, top: 500, right: 400, bottom: 800, width: 400, height: 300 }) } : null);
       fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'detail', sheetSize });
       return map.fitBounds.mock.calls[0][1].padding.bottom;
     };
     const h = window.innerHeight;
-    expect(bottom('min')).toBe(Math.round(h * 0.15) + 68);
-    expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 60) + 68);
-    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 106)) + 68);
+    expect(bottom('min')).toBe(Math.round(h * 0.15) + 20);
+    expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 60) + 20);
+    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 106)) + 20);
     expect(bottom(undefined)).toBe(bottom('medium'));
   });
 
@@ -307,7 +311,7 @@ describe('journeyMapLayers', () => {
     expect(map.fitBounds).not.toHaveBeenCalled();
     fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'trip' });
     const [, opts] = map.fitBounds.mock.calls[0];
-    expect(opts).toMatchObject({ absolutePadding: true, maxZoom: 17, padding: { top: 96 } });
+    expect(opts).toMatchObject({ absolutePadding: true, maxZoom: 17, padding: { top: 22 } });
     expect(opts.duration).toBe(400);
     fitJourneyFrame(map, [[0, 0], [1, 1]], { view: 'detail', duration: 150 });
     expect(map.fitBounds.mock.calls[1][1].duration).toBe(150);
@@ -326,8 +330,9 @@ describe('journeyMapLayers', () => {
 
 describe('frameInPaddedView', () => {
   // the map is the window: 400 x 800, a screen point is its own coordinate
-  const map = { project: ([x, y]) => ({ x, y }), getContainer: () => ({ clientWidth: 400, clientHeight: 800 }) };
-  beforeEach(() => { vi.stubGlobal('innerWidth', 400); vi.stubGlobal('innerHeight', 800); });
+  const bar = { left: 12, right: 388, top: 74, bottom: 126, width: 376, height: 52 }; // measured, not a constant
+  const map = { project: ([x, y]) => ({ x, y }), getContainer: () => ({ clientWidth: 400, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 800 }) }) };
+  beforeEach(() => { vi.stubGlobal('innerWidth', 400); vi.stubGlobal('innerHeight', 800); document.querySelector = (sel) => (sel === 'aside' ? { getAttribute: () => null, getBoundingClientRect: () => ({ left: 0, top: 500, right: 400, bottom: 800, width: 400, height: 300 }) } : null); document.querySelectorAll = (sel) => (sel.includes('search-field') ? [{ getBoundingClientRect: () => bar }] : []); });
   afterEach(() => vi.unstubAllGlobals());
 
   it('is true when every point is clear of the search bar, the sides and the sheet', () => {
@@ -336,7 +341,7 @@ describe('frameInPaddedView', () => {
 
   it('is false for a point that is on the map but under the sheet or the search bar, which getBounds would call in view', () => {
     expect(frameInPaddedView(map, [[200, 200], [200, 790]], { sheetSize: 'medium' })).toBe(false);
-    expect(frameInPaddedView(map, [[200, 200], [200, 40]], { sheetSize: 'medium' })).toBe(false);
+    expect(frameInPaddedView(map, [[200, 200], [200, 110]], { sheetSize: 'medium' })).toBe(false); // under the bar's lower edge (126) plus the gap
     expect(frameInPaddedView(map, [[200, 200], [20, 300]], { sheetSize: 'medium' })).toBe(false);
   });
 

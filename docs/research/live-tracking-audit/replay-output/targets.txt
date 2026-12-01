@@ -1,0 +1,4 @@
+opened null asks SAE at A,B,C 
+opened A asks SAE at A,B,C,A2 own first stop asked: true
+opened D asks SAE at A,B,C,D2 own first stop asked: false
+opened E asks SAE at A,B,C,E2 own first stop asked: false

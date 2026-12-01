@@ -102,11 +102,4 @@ describe('placeLabels', () => {
     expect(placeLabels([item(200, 400, { sides: ['center'] })], space())[0].offset).toEqual([0, 0]);
     expect(placeLabels([item(200, 400, { sides: ['center'] })], space({ obstacles: [blocker] }))[0].hidden).toBe(true);
   });
-
-  it('a `must` label never hides: it takes the least overlapping candidate', () => {
-    const wall = [{ l: 0, r: 400, t: 300, b: 500 }, { l: 150, r: 250, t: 200, b: 300 }];
-    const [o] = placeLabels([item(200, 400, { must: true })], space({ obstacles: wall }));
-    expect(o.hidden).toBe(false);
-    expect(placeLabels([item(200, 400)], space({ obstacles: wall }))[0].hidden).toBe(true);
-  });
 });

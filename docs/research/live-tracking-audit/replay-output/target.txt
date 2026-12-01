@@ -1,0 +1,8 @@
+preview: card on the 10:27 timetable bus (the 10:21 one is not catchable yet); marker: 627 false
+at the stop: card on the live 10:21 bus; marker still: 627 row null (wrong bus)
+timetable 10:27, the first live answer says -5 min: marker follows 627 (card 622), live false
+timetable 10:27, the first live answer says -4 min: marker follows 627 (card 623), live false
+timetable 10:27, the first live answer says -3 min: marker follows 624 (card 624), live true
+timetable 10:27, the first live answer says 3 min: marker follows 630 (card 630), live true
+timetable 10:27, the first live answer says 4 min: marker follows 631 (card 631), live true
+timetable 10:27, the first live answer says 5 min: marker follows 632 (card 632), live true

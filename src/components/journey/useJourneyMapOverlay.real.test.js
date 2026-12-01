@@ -4,14 +4,14 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useJourneyMapOverlay } from './useJourneyMapOverlay';
-import { fitJourneyFrame, setJourneyData, frameInView } from '../../utils/journeyMapLayers';
+import { fitJourneyFrame, setJourneyData, frameInPaddedView } from '../../utils/journeyMapLayers';
 import { resolveLegShape, buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { createRouteReveal } from '../../utils/routeReveal/routeReveal';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../utils/journeyMapLayers', () => ({
   setJourneyData: vi.fn(), setNetworkHidden: vi.fn(), createJourneyMarkers: vi.fn(() => ({ place: vi.fn(), remove: vi.fn() })),
-  JOURNEY_SOURCE: 'journey-overlay-src', frameInView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
+  JOURNEY_SOURCE: 'journey-overlay-src', frameInPaddedView: vi.fn(() => true), syncLiveFix: vi.fn(() => null), fitJourneyFrame: vi.fn(), removeJourneyOverlay: vi.fn(),
 }));
 vi.mock('../../services/journeyPlanner/journeyOverlay', async (orig) => { const a = await orig(); return { ...a, resolveLegShape: vi.fn(), buildJourneyOverlay: vi.fn(a.buildJourneyOverlay) }; });
 let reveal; // the real reveal the flow made
@@ -53,7 +53,7 @@ beforeEach(() => {
   document.body.innerHTML = ''; map = mkMap(); camMode = 'async'; camTimers = [];
   [fitJourneyFrame, setJourneyData, createRouteReveal, buildJourneyOverlay].forEach((f) => f.mockClear());
   buildJourneyOverlay.mockImplementation(realBuild);
-  frameInView.mockReturnValue(true);
+  frameInPaddedView.mockReturnValue(true);
   jobs = (leg) => Promise.resolve(leg.type === 'walk' ? null : NEW);
   resolveLegShape.mockImplementation((leg) => jobs(leg));
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function ctx() { return this === map.getCanvas() ? null : mkCtx(); });
@@ -96,7 +96,7 @@ describe('route reveal, real stack', () => {
   });
 
   it.each([['a route came and nobody dragged', true, false, 2], ['no route came', false, false, 1], ['a route came and the user dragged', true, true, 1]])('2 the routes refit is held during the reveal, then runs only if %s', async (_n, route, drag, fits) => {
-    frameInView.mockReturnValue(false);
+    frameInPaddedView.mockReturnValue(false);
     jobs = (leg) => (leg.type === 'walk' || !route ? Promise.resolve(null) : new Promise((r) => setTimeout(() => r(NEW), 900))); // lands while the reveal runs
     if (!route) jobs = () => new Promise(() => {});
     const { unmount } = mount();

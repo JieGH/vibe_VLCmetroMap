@@ -9,6 +9,7 @@ import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal'
 import { sameTerminus } from './journeyPlanner/terminusName';
 
 const TTL_MS = 30000;
+const SLACK_MS = 1000; // the 30 s poll timer may run a few ms early: it must not be skipped (F5)
 const TIMEOUT_MS = 4500;
 const LAST_GOOD_MAX_MS = 180000; // an older snapshot is not served and does not judge a partial answer
 const PARTIAL_SHARE = 0.5; // fewer buses than this share of the last good snapshot is a rewrite in progress
@@ -125,7 +126,7 @@ export const getLineGps = async (line, { fetchFn = globalThis.fetch } = {}) => {
   const key = String(line ?? '').trim();
   if (!LINE_PATTERN.test(key)) return [];
   if (inFlight.has(key)) return inFlight.get(key);
-  if (Date.now() - (lastAttemptAt.get(key) ?? -Infinity) < TTL_MS) return fallback(key);
+  if (Date.now() - (lastAttemptAt.get(key) ?? -Infinity) < TTL_MS - SLACK_MS) return fallback(key);
   if (!busGpsRefusal.tryAcquire()) return fallback(key);
 
   lastAttemptAt.set(key, Date.now());
@@ -160,10 +161,10 @@ export const getLineGps = async (line, { fetchFn = globalThis.fetch } = {}) => {
 
 /**
  * Whether a fix whose `trayecto` ("Sant Isidre - Est.del Nord": origin - terminus) runs toward `headsign`. The terminus is
- * the part after the last " - " (or "-"); an empty name matches nothing.
+ * the part after the last " - " (or "-"); an empty name matches nothing. `line` is the Line of the route (aliases are per Line).
  */
-export const matchesDirection = (trayecto, headsign) => {
+export const matchesDirection = (trayecto, headsign, line) => {
   const text = String(trayecto ?? '');
   const spaced = text.lastIndexOf(' - ');
-  return sameTerminus(spaced >= 0 ? text.slice(spaced + 3) : text.slice(text.lastIndexOf('-') + 1), headsign);
+  return sameTerminus(spaced >= 0 ? text.slice(spaced + 3) : text.slice(text.lastIndexOf('-') + 1), headsign, line);
 };

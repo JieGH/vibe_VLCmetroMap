@@ -1,0 +1,10 @@
+10 Sant Marcel.li 78 trips of 35 stops, own stops: 563,564,1474,1475,1472,1473 | 3 trips of 29 stops, own stops: none
+62 Benimàmet 78 trips of 27 stops, own stops: none | 78 trips of 28 stops, own stops: 2405
+62 Est.del Nord 79 trips of 27 stops, own stops: none | 79 trips of 28 stops, own stops: 2225
+73 Est.del Nord 80 trips of 26 stops, own stops: 2325 | 80 trips of 25 stops, own stops: none
+73 Sant Isidre 79 trips of 24 stops, own stops: 501 | 79 trips of 23 stops, own stops: none
+C1 Cntr.Històric 97 trips of 8 stops, own stops: 771,773,2223,2258,2259,2260 | 96 trips of 9 stops, own stops: 1520,1766,792,793,795,796,1305
+C3 Campanar 146 trips of 22 stops, own stops: 231,150,1677,1678,153,154,157,158,170,1679,194,1680,1681,197,1682,1217,1683,238,958,1684,1685,1265 | 137 trips of 18 stops, own stops: 229,230,602,603,604,605,606,436,1690,1691,2467,2468,442,1865,1295,1296,370,1266
+REPLAY line 10 2277 to 563 (served by one variant only): timetable of that variant 616,626,637,649; app shows: 631 live,637,649
+REPLAY line 62 2277 to 2405 (served by one variant only): timetable of that variant 618,628,640,651; app shows: 617 live,621 live,628,640,651
+REPLAY line 73 2277 to 501 (served by one variant only): timetable of that variant 617,627,637,648; app shows: 618 live,629 live,637,648

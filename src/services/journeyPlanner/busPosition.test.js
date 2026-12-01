@@ -45,6 +45,27 @@ describe('Arrival', () => {
     expect(run({ now: 0, rows: [row(0, 1170)] }).source).toBe('none'); // 19.5 min out on a 16 min route
   });
 
+  it('keeps a GPS bus already shown when the countdown goes back over the first-stop limit, and takes no new one there (F4)', () => {
+    // 16 min is the limit on this route: the bus has left its first stop when 16 min or less are left
+    const shown = run({ now: 0, rows: [row(0, 950)], fixes: [fix(120, -20)] }); // 15.8 min out, a fix at 120 m
+    expect(shown).toMatchObject({ source: 'gps', kind: 'disc' });
+    const back = run({ now: 10, rows: [row(10, 1010)], fixes: [fix(120, -10)], prev: shown }); // the feed says 16.7 min again
+    expect(back).toMatchObject({ source: 'gps', kind: 'disc', gpsRef: 120 });
+    const fresh = run({ now: 10, rows: [row(10, 1010)], fixes: [fix(120, -10)] }); // the same, with no bus shown before
+    expect(fresh.source).toBe('none');
+    const another = run({ now: 10, rows: [row(10, 1010)], fixes: [fix(775, 10)], prev: shown }); // the only fix is another bus (655 m from the shown one, past its reach), still before the limit: not taken
+    expect(another.source).toBe('none');
+  });
+
+  it('before the first-stop limit a shown GPS bus that drops out leaves no Arrival dot at the first stop either (F4)', () => {
+    const near = { anchors: [[0, 0], [1000, 4]], boardAlong: 1000, stops: [{ along: 1000 }] }; // 4 min route
+    const go = (now, rows, fixes, prev) => estimateBus({ route: near, departure: { id: 'd1', scheduledMs: null }, rows, fixes, nowMs: s(now), prev });
+    const shown = go(0, [row(0, 230)], [fix(100, -20)], null); // 3.8 min out: GPS
+    expect(shown.source).toBe('gps');
+    const out = go(100, [row(100, 346)], [], shown); // 4.1 min out again, the fix is gone: still before the limit, nothing drawn
+    expect(out.source).toBe('none');
+  });
+
   it('ends 20 s after the row is due', () => {
     expect(run({ now: 620.5 })).toMatchObject({ source: 'none', ended: true });
     expect(run({ now: 620 }).ended).toBe(false);

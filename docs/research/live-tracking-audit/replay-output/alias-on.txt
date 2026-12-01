@@ -1,0 +1,41 @@
+QUANTIFY
+{
+  detail: {
+    'card live / marker live': 293,
+    'card timetable / marker timetable': 2,
+    'card live / marker timetable': 63
+  },
+  trip: {
+    'card live / marker live': 196,
+    'card held, no row / marker timetable': 154,
+    'card timetable / marker timetable': 8
+  }
+}
+cards without live, by direction 60 Est.del Nord 1/4; 24 El Palmar 1/3
+== line 98 to Estació del Cabanyal at 1489: timetable 10:30 10:42 10:53 11:06
+10:24:29 SAE[Est. Cabanyal 1; Est. Cabanyal 9] card 0.5 live | target J|0|0 board | arrival dashed 216 m to stop min 0.5 GPS on route - ()
+10:25:06 SAE[Est. Cabanyal 1; Est. Cabanyal 8] card 0.6 live | target J|0|0 board | arrival dashed 0 m to stop min 0.5 GPS on route - ()
+10:26:55 SAE[Est. Cabanyal 8; Est. Cabanyal 23] card -1.8 FROZEN (no row) | target J|0|0 board | arrival dashed 0 m to stop min -0.1 GPS on route - ()
+10:27:08 SAE[Est. Cabanyal 8; Est. Cabanyal 23] card -2.0 FROZEN (no row) | target J|0|0 board | none none  min 0.0 GPS on route - ()
+10:27:09 SAE[Est. Cabanyal 8; Est. Cabanyal 23] card -2.2 FROZEN (no row) | target J|0|1 board | arrival stretch 1947 m to stop min 7.8 GPS on route - ()
+10:27:31 SAE[Est. Cabanyal 6; Est. Cabanyal 21] card -2.5 FROZEN (no row) | target J|0|1 board | arrival stretch 1449 m to stop min 6.0 GPS on route - ()
+10:28:07 SAE[Est. Cabanyal 6; Est. Cabanyal 20] card -3.0 FROZEN (no row) | target J|0|1 board | arrival stretch 1296 m to stop min 6.0 GPS on route - ()
+10:28:44 SAE[Est. Cabanyal 4; Est. Cabanyal 20] card -3.7 FROZEN (no row) | target J|0|1 board | arrival dashed 1001 m to stop min 4.0 GPS on route - ()
+== line 63 to Bailén - Ermita at 1566: timetable 10:33 10:52 11:09 11:25
+10:24:35 SAE[Est. del Nord 5; Est. del Nord 19] card 5.0 live | target J|0|0 board | arrival dashed 1403 m to stop min 5.0 GPS on route - ()
+10:25:12 SAE[Est. del Nord 4; Est. del Nord 18] card 4.1 live | target J|0|0 board | arrival dashed 1148 m to stop min 4.0 GPS on route - ()
+10:26:24 SAE[Est. del Nord 3; Est. del Nord 17] card 3.1 live | target J|0|0 board | arrival dashed 899 m to stop min 3.0 GPS on route - ()
+10:27:01 SAE[Est. del Nord 2; Est. del Nord 16] card 2.1 live | target J|0|0 board | arrival dashed 644 m to stop min 2.0 GPS on route - ()
+10:27:37 SAE[Est. del Nord 1; Est. del Nord 16] card 0.5 live | target J|0|0 board | arrival dashed 195 m to stop min 0.5 GPS on route - ()
+10:28:13 SAE[Est. del Nord 1; Est. del Nord 15] card 0.6 live | target J|0|0 board | arrival dashed 0 m to stop min 0.5 GPS on route - ()
+10:28:50 SAE[Est. del Nord 1; Est. del Nord 14] card 0.6 live | target J|0|0 board | arrival dashed 0 m to stop min 0.5 GPS on route - ()
+10:30:02 SAE[Est. del Nord 1; Est. del Nord 15] card 0.6 live | target J|0|0 board | arrival dashed 0 m to stop min 0.5 GPS on route - ()
+== line 35 to C.Arts i Cièn at 599: timetable 10:25 10:38 10:50 11:03
+10:24:41 SAE[C.Arts i Cièn 4; C.Arts i Cièn 11] card 4.0 live | target J|0|0 board | arrival dashed 1150 m to stop min 4.0 GPS on route -3446m/23s 1510m/26s 661m/38s (Ctat.Art i C. - Est. del Nord|Est. del Nord
+10:25:18 SAE[C.Arts i Cièn 3; C.Arts i Cièn 11] card 3.1 live | target J|0|0 board | arrival dashed 838 m to stop min 3.0 GPS on route 1510m/42s 529m/28s -3559m/43s (Ctat.Art i C. - Est. del Nord|Est. del Nord 
+10:26:30 SAE[C.Arts i Cièn 2; C.Arts i Cièn 10] card 2.1 live | target J|0|0 board | arrival dashed 533 m to stop min 2.0 GPS on route -3612m/51s 1444m/39s 376m/58s (Ctat.Art i C. - Est. del Nord|Est. del Nord 
+10:27:07 SAE[C.Arts i Cièn 1; C.Arts i Cièn 10] card 0.6 live | target J|0|0 board | gps disc 138 m to stop min 0.5 GPS on route 1378m/47s 328m/74s -3730m/52s (Est. del Nord - Ctat.Art i C.|Ctat.Art i C. - Est.
+10:27:43 SAE[C.Arts i Cièn 1; C.Arts i Cièn 9] card 0.5 live | target J|0|0 board | gps disc 0 m to stop min 0.5 GPS on route -3843m/27s 1203m/28s 129m/27s (Ctat.Art i C. - Est. del Nord|Est. del Nord - Ctat.Ar
+10:28:19 SAE[C.Arts i Cièn 8; C.Arts i Cièn 19] card 0.5 FROZEN (no row) | target J|0|0 board | gps disc 0 m to stop min -0.1 GPS on route 1131m/27s 112m/42s (Ctat.Art i C. - Est. del Nord|Est. del Nord - Ctat.
+10:28:33 SAE[C.Arts i Cièn 8; C.Arts i Cièn 19] card 0.2 FROZEN (no row) | target J|0|0 board | none none  min 0.0 GPS on route 1131m/41s 112m/56s (Ctat.Art i C. - Est. del Nord|Est. del Nord - Ctat.Art i C.|Ct
+10:28:41 SAE[C.Arts i Cièn 8; C.Arts i Cièn 19] card 0.0 FROZEN (no row) | target J|0|1 board | none none  min 7.6 GPS on route 1131m/49s -6m/24s (Est. del Nord - Ctat.Art i C.|Ctat.Art i C. - Est. del Nord|Est

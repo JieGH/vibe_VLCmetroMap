@@ -47,7 +47,7 @@ const mount = (fixChannel, plan = PLAN, extra = {}) => {
 };
 
 describe('live request budget (#173)', () => {
-  it('the list asks for the first boarding stop of the top 3 Journeys only; an opened detail adds only its Transfers (2)', async () => {
+  it('the list asks for the first boarding stop of the top 3 Journeys only; an opened detail adds its own first boarding and its Transfers (2)', async () => {
     mount(createLiveFixChannel());
     await waitFor(() => expect(calls()).toBe(3));
     expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toEqual(['Ayora', 'Xàtiva']);
@@ -58,9 +58,10 @@ describe('live request budget (#173)', () => {
     expect(fetchStopArrivals.mock.calls.map((c) => c[0]).sort()).toEqual(['1503', '2001', '2002']);
 
     fireEvent.click(screen.getByLabelText('All journeys'));
-    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by score): not in the plan's top 3, no Transfers
+    fireEvent.click(screen.getAllByTestId('journey-row')[2]); // j4 (ranked 3rd by score): not in the plan's top 3, no Transfers: its own first boarding is asked (F6)
     await act(async () => {});
-    expect(calls()).toBe(5);
+    expect(calls()).toBe(6);
+    expect(arrivalStore.getStationArrivals.mock.calls.map((c) => c[0].name)).toContain('Colón');
   });
 
   it('refreshes on the 20 s cadence while open and stops when closed', async () => {

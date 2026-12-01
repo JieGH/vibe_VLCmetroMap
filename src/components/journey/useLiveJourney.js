@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { firstRide } from '../../services/journeyPlanner/journeyShape';
-import { liveJourneys, arrivalsKey } from '../../services/journeyPlanner/liveJourney';
+import { liveJourneys, arrivalsKey, holdOf } from '../../services/journeyPlanner/liveJourney';
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { INITIAL_TRIP, advanceTrip, tripOf, tripView } from '../../services/journeyPlanner/tripProgress';
@@ -11,16 +11,20 @@ const MAX_FIX_AGE_BRIDGE_MIN = 3;
 export const REFRESH_MS = 20000;
 const LIST_LIVE_COUNT = 3; // live for the first boarding stop of the top 3 Journeys
 
-/** Stops to ask live arrivals for: the top 3 first boardings, plus the opened Journey's Transfer boardings (at most 2). */
-const targetsOf = (plan, selectedId) => {
+/** Stops to ask live arrivals for: the top 3 first boardings, plus the opened Journey's own first boarding and its Transfer boardings (at most 3 Rides). */
+export const targetsOf = (plan, selectedId) => {
   if (!plan || plan.status !== 'ok') return [];
   const legs = new Map();
   const add = (leg) => legs.set(arrivalsKey(leg), leg);
   plan.journeys.slice(0, LIST_LIVE_COUNT).forEach((j) => { const r = firstRide(j); if (r) add(r); });
   const open = plan.journeys.find((j) => j.id === selectedId);
-  if (open) open.legs.filter((l) => l.type === 'ride').slice(1, 3).forEach(add);
+  if (open) open.legs.filter((l) => l.type === 'ride').slice(0, 3).forEach(add);
   return [...legs.values()];
 };
+
+/** The preview hold of the opened Journey (not on trip): valid only for this plan and this Journey, so another Journey or a re-plan starts afresh. */
+export const activePreviewHold = (state, plan, selectedId, tripId) => (state && state.plan === plan && state.journeyId === selectedId && selectedId !== tripId ? state.hold : undefined);
+const sameHold = (a, b) => a?.departMin === b?.departMin && a?.seenMs === b?.seenMs && a?.line === b?.line && a?.headsign === b?.headsign && (a?.siblings ?? []).join() === (b?.siblings ?? []).join();
 
 /**
  * The live layer of the journey UI. Open only while the journey UI is mounted: closing it stops every refresh.
@@ -45,6 +49,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [paceMps, setPace] = useState(() => measuredPace([]));
   const [arrivals, setArrivals] = useState({});
   const [trip, setTrip] = useState(null); // { tripId, s }: the trip state of tripProgress
+  const [preview, setPreview] = useState(null); // { plan, journeyId, hold }: the departure the opened Journey showed last (preview only)
   const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
   const fixes = useRef([]);
   const fetchedAt = useRef({});
@@ -105,10 +110,21 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const tripState = trip?.tripId === tripId ? trip.s : INITIAL_TRIP;
   const locked = tripState.held ?? undefined; // the departure waited for at the Board step
   const journeys = useMemo(
-    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, locked: j.id === tripId ? locked : undefined, chosen: choice?.journeyId === j.id ? choice : undefined, originAgeMin, trip: j.id === tripId ? tripOf(tripState, j) : undefined })) : []),
-    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, locked, choice, tripState],
+    () => (plan ? liveJourneys(plan, (j) => ({ nowMin, origin: originNow, paceMps, arrivals, locked: j.id === tripId ? locked : undefined, previewHold: j.id === selectedId ? activePreviewHold(preview, plan, selectedId, tripId) : undefined, chosen: choice?.journeyId === j.id ? choice : undefined, originAgeMin, trip: j.id === tripId ? tripOf(tripState, j) : undefined })) : []),
+    [plan, nowMin, originAgeMin, originNow, paceMps, arrivals, tripId, locked, choice, tripState, preview, selectedId],
   );
   const tripJourney = tripId ? journeys.find((j) => j.id === tripId) : undefined;
+
+  // The opened Journey's departure is remembered between answers (preview only): the next render keeps that bus while it can be caught.
+  useEffect(() => {
+    const open = selectedId && selectedId !== tripId ? journeys.find((j) => j.id === selectedId) : null;
+    const leg = open?.legs.find((l) => l.type === 'ride');
+    const hold = leg ? holdOf(leg) : null;
+    setPreview((prev) => {
+      if (!hold) return prev && (prev.plan !== plan || prev.journeyId !== selectedId || prev.hold) ? null : prev;
+      return prev && prev.plan === plan && prev.journeyId === selectedId && sameHold(prev.hold, hold) ? prev : { plan, journeyId: selectedId, hold };
+    });
+  }, [journeys, plan, selectedId, tripId]);
 
   // Advance the trip on every fix and tick; the reducer returns the same state when nothing changed, so this settles.
   useEffect(() => {

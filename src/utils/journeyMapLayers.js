@@ -15,7 +15,8 @@ const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-s
 const NETWORK_LAYERS = ['metro-casing', 'metro-fill', 'bus-routes-casing', 'bus-routes-fill', 'bus-feeder-walk-layer', 'bus-walk-radius-fill', 'bus-walk-radius-line'];
 /** index.css hides Stations, EMT stops, live Vehicles and the Map Ping under this class. */
 export const ACTIVE_CLASS = 'journey-overlay-on';
-export const FIT_PAD = { top: 96, side: 92, bottom: 68 };
+// What a fit keeps between the route and the screen edge or a fixed element: a sign disc is 24 px and the blue dot 16.
+export const FIT_GAP = { top: 22, side: 40, bottom: 20 };
 
 const empty = { type: 'FeatureCollection', features: [] };
 
@@ -58,7 +59,8 @@ export const setNetworkHidden = (map, hidden) => {
 const html = (node) => renderToStaticMarkup(node);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const FIXED_UI = '.sidebar-toggle-btn, .search-toggle-btn, .feedback-chip, .locate-button';
+// What sits over the map, by the edge it pushes: the bar on top, the sidebar on the left, the locate button above the sheet.
+const FIXED_UI = { bar: '.sidebar-toggle-btn, .search-field', sidebar: '.sidebar:not(.collapsed)', locate: '.locate-button' }; // a closed sidebar is only moved out of sight
 const BADGE_MIN_LEG_PX = 70; // a shorter Ride Leg has no room for its badges
 const DISC_H_PX = 24;
 // The discs grow with the Font size setting (rem), so they share a disc sooner.
@@ -66,28 +68,35 @@ const textScale = () => Number(document.documentElement?.style.getPropertyValue(
 const rectAt = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
 const sizeOf = (el, w = 0, h = 0) => ({ w: el.offsetWidth || w, h: el.offsetHeight || h });
 
-/** What the labels must keep clear of, relative to the map: the fixed UI, the sheet and the blue dot. */
-export const fixedObstacles = (map, sheetSize) => {
+/** The fixed UI and the sheet over the map, relative to the map. The sheet takes its target height: it animates between sizes. */
+export const uiRects = (map, sheetSize) => {
   const box = map.getContainer().getBoundingClientRect();
-  const rel = (r, pad = 0) => ({ l: r.left - box.left - pad, r: r.right - box.left + pad, t: r.top - box.top - pad, b: r.bottom - box.top + pad });
-  const out = [...document.querySelectorAll(FIXED_UI)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => rel(r));
+  const rel = (r, k) => ({ k, l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top });
+  const out = Object.entries(FIXED_UI).flatMap(([k, sel]) => [...document.querySelectorAll(sel)]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.right > box.left && r.left < box.left + box.width).map((r) => rel(r, k)));
   const sheet = document.querySelector('aside');
   if (sheet) {
     const r = sheet.getBoundingClientRect();
-    // The sheet animates between sizes: in portrait take its target height, not the rect of this frame.
     const portrait = sheet.getAttribute('data-landscape') !== 'true';
-    out.push(rel(portrait ? { left: r.left, right: r.right, top: window.innerHeight - sheetPx(sheetSize, window.innerHeight), bottom: window.innerHeight } : r));
+    out.push(portrait ? rel({ left: r.left, right: r.right, top: window.innerHeight - sheetPx(sheetSize, window.innerHeight), bottom: window.innerHeight }, 'sheet') : rel(r, 'panel'));
   }
+  return out;
+};
+
+/** What the labels must keep clear of, relative to the map: the fixed UI, the sheet and the blue dot. */
+export const fixedObstacles = (map, sheetSize) => {
+  const out = uiRects(map, sheetSize);
+  const box = map.getContainer().getBoundingClientRect();
   const dot = map.getContainer().querySelector('.user-location-dot')?.getBoundingClientRect();
-  if (dot?.width) out.push(rel(dot, 4));
+  if (dot?.width) out.push({ l: dot.left - box.left - 4, r: dot.right - box.left + 4, t: dot.top - box.top - 4, b: dot.bottom - box.top + 4 });
   return out;
 };
 
 /**
  * The map markers of a built overlay: sign discs on the stops, line badges on the route, get-off names and the
- * Destination pill. `place` decides what is shown where, from screen positions only: call it on creation, zoomend,
+ * `place` decides what is shown where, from screen positions only: call it on creation, zoomend,
  * moveend and a sheet size change, never on a live fix. `remove` takes every marker off the map.
- * @param {{stops, badges, names, dest}} built from buildJourneyOverlay
+ * @param {{stops, badges, names}} built from buildJourneyOverlay
  */
 export const createJourneyMarkers = (map, built) => {
   const put = (className, inner, coord) => {
@@ -98,7 +107,6 @@ export const createJourneyMarkers = (map, built) => {
   };
   const badges = built.badges.map((b) => put('journey-badges', html(createElement(Badges, { leg: { mode: b.mode, lines: b.lines } })), b.coord));
   const names = built.names.map((n) => put('journey-name', escapeHtml(n.name), n.coord));
-  const dest = put('journey-dest', escapeHtml(built.dest.name), built.dest.coord);
   let discs = [];
 
   const place = ({ view, step = null, sheetSize = 'medium' } = {}) => {
@@ -137,8 +145,6 @@ export const createJourneyMarkers = (map, built) => {
       const { w, h } = sizeOf(names[k].getElement());
       entries.push({ marker: names[k], item: { ...map.project(n.coord), w, h, priority: trip ? (n.legIndex === focus ? 0 : 3) : 1 } });
     });
-    const { w, h } = sizeOf(dest.getElement());
-    entries.push({ marker: dest, item: { ...map.project(built.dest.coord), w, h, priority: trip ? 1 : 0, must: true } });
 
     const live = entries.filter((e) => e.item);
     const placed = placeLabels(live.map((e) => e.item), { area, obstacles: [...discRects, ...fixed], scale: textScale() });
@@ -149,7 +155,7 @@ export const createJourneyMarkers = (map, built) => {
     });
   };
 
-  const remove = () => { [...badges, ...names, dest, ...discs].forEach((m) => m.remove()); discs = []; };
+  const remove = () => { [...badges, ...names, ...discs].forEach((m) => m.remove()); discs = []; };
   return { place, remove };
 };
 
@@ -171,15 +177,28 @@ export const syncLiveFix = (map, marker, position) => {
 
 const MIN_MAP_ROOM_PX = 120; // fitBounds needs padding below the map size, so a narrow phone at a large scale keeps this much map
 
-/** Padding that keeps the frame clear of the search bar, the sheet and a 10rem pill centred on its stop. */
-export const journeyPadding = ({ landscape, width, height, sheetRect, sheetHeight, scale = textScale() }) => {
-  const { top, bottom } = FIT_PAD;
-  const mapWidth = landscape ? sheetRect?.left ?? width : width;
-  const side = Math.round(Math.min(FIT_PAD.side * scale, Math.max(FIT_PAD.side, (mapWidth - MIN_MAP_ROOM_PX) / 2)));
-  if (landscape) return { top, left: side, right: Math.round(width - (sheetRect?.left ?? width)) + side, bottom };
-  // The sheet's target height, not its live rect: it is still animating from the list height when the fit runs.
-  const sheet = sheetHeight ?? height - (sheetRect?.top ?? height);
-  return { top, left: side, right: side, bottom: Math.round(sheet) + bottom };
+/**
+ * Camera padding from the measured rects of the fixed UI and the sheet (relative to the map, each with its kind from uiRects):
+ * the bar pushes the top, the sidebar the left, a landscape panel the right, the sheet and the locate button above it the
+ * bottom. Nothing is a constant of the bar's place: the safe area, Android's lower bar and the text size are all in the rects.
+ */
+export const journeyPadding = ({ width, height, rects = [], scale = textScale() }) => {
+  const side = Math.round(Math.min(FIT_GAP.side * scale, Math.max(FIT_GAP.side, (width - MIN_MAP_ROOM_PX) / 2)));
+  const pad = { top: 0, left: side, right: side, bottom: 0 };
+  let low = height; // the highest top of anything along the bottom
+  let sheetTop = height;
+  rects.forEach((r) => {
+    if (r.k === 'bar') pad.top = Math.max(pad.top, Math.round(r.b));
+    else if (r.k === 'sidebar' && r.r < width * 0.6) pad.left = Math.max(pad.left, Math.round(r.r) + 12);
+    else if (r.k === 'panel') pad.right = Math.max(pad.right, Math.round(width - r.l) + FIT_GAP.side);
+    else low = Math.min(low, r.t);
+    if (r.k === 'sheet') sheetTop = Math.min(sheetTop, r.t);
+  });
+  pad.top += FIT_GAP.top;
+  // The map keeps at least MIN_MAP_ROOM_PX of height: the locate button gives way before the sheet does.
+  const floor = Math.round(height - sheetTop + FIT_GAP.bottom);
+  pad.bottom = Math.max(floor, Math.min(Math.round(height - low + FIT_GAP.bottom), height - pad.top - MIN_MAP_ROOM_PX));
+  return pad;
 };
 
 /** True when every frame point is already on screen (so a late route needs no camera move). */
@@ -188,17 +207,17 @@ export const frameInView = (map, frame) => {
   return Boolean(b && frame?.every((p) => b.contains(p)));
 };
 
-// The padding a fit keeps: clear of the search bar, the sheet (at its target height) and the sides.
-const paddingNow = (sheetSize) => {
-  const side = document.querySelector('aside[data-landscape="true"]');
-  return journeyPadding({ landscape: Boolean(side), width: window.innerWidth, height: window.innerHeight, sheetRect: side?.getBoundingClientRect(), sheetHeight: sheetPx(sheetSize, window.innerHeight) });
+// The padding a fit keeps: clear of the bar, the sheet (at its target height), the locate button, the sidebar and the sides.
+const paddingNow = (map, sheetSize) => {
+  const c = map.getContainer();
+  return journeyPadding({ width: c.clientWidth, height: c.clientHeight, rects: uiRects(map, sheetSize) });
 };
 
 /** True when every frame point is inside the area a fit would leave free (not under the search bar, the sheet or the edge). */
 export const frameInPaddedView = (map, frame, { sheetSize = 'medium' } = {}) => {
   const c = map.getContainer?.();
   if (!c || !map.project || !frame?.length) return false;
-  const pad = paddingNow(sheetSize);
+  const pad = paddingNow(map, sheetSize);
   return frame.every((p) => {
     const { x, y } = map.project(p);
     return x >= pad.left && x <= c.clientWidth - pad.right && y >= pad.top && y <= c.clientHeight - pad.bottom;
@@ -208,7 +227,7 @@ export const frameInPaddedView = (map, frame, { sheetSize = 'medium' } = {}) => 
 /** Frames points above (or beside) the sheet. Called on view or step change only, never on a live tick. */
 export const fitJourneyFrame = (map, frame, { view, sheetSize = 'medium', duration = CAMERA_EASE_MS } = {}) => {
   if (!frame?.length) return;
-  const padding = paddingNow(sheetSize);
+  const padding = paddingNow(map, sheetSize);
   const bounds = frame.reduce((b, p) => b.extend(p), new LngLatBounds(frame[0], frame[0]));
   map.fitBounds(bounds, fitBoundsOptions(padding, { maxZoom: view === 'trip' ? 17 : 16, duration, essential: true }));
 };

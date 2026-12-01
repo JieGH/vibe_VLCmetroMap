@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { X, ShieldCheck, FileText, Database, Activity } from 'lucide-react';
 import { getLegalInfo } from '../utils/legalInfo';
 import { useTranslation } from '../i18n';
+import { isAndroid } from '../utils/platform';
 import AppBadge, { VersionPill } from './AppBadge';
 
 /**
@@ -28,7 +29,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
   if (!isOpen) return null;
 
   const legalInfo = getLegalInfo(language);
-  const { attributions, privacy } = legalInfo;
+  const { attributions, privacy, privacyAndroid } = legalInfo;
 
   return (
     <div
@@ -303,6 +304,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               {privacy.points.map((point, idx) => (
                 <li key={idx} style={{ lineHeight: 1.45 }}>{point}</li>
               ))}
+              {isAndroid() && <li style={{ lineHeight: 1.45 }}>{privacyAndroid}</li>}
             </ul>
           </section>
         </div>

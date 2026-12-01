@@ -93,6 +93,8 @@ describe('the identity of a followed departure', () => {
   const board = { view: 'trip', step: { legIndex: 0, kind: 'board' } };
   // an answer of the feed read at `seen`: its rows
   const answer = (seen, ...atMins) => atMins.map((m) => liveDep(m, seen));
+  // The Leg's departure when the card has no row for the held bus: it counts down on the minute of its last row (liveJourney's identity step)
+  const onLast = (departMin) => ({ departMin, departLine: '16', departHeadsign: 'Vinalesa' });
 
   it('a delay is the same bus: 610 alone becomes 612 and the card shows 612', () => {
     const a = first(answer(599, 610));
@@ -129,7 +131,7 @@ describe('the identity of a followed departure', () => {
 
   it('610 and 612 become 612 alone: the bus vanished, the 612 is its neighbour, so the bus is kept on its last row', () => {
     const a = first(answer(599, 610, 612));
-    const b = next(a, answer(600, 612), { nowMin: 600.1 });
+    const b = next(a, answer(600, 612), { nowMin: 600.1, legOver: onLast(610) });
     expect(b.id).toBe(a.id);
     expect(b.atMin).toBe(610);
     expect(b.row).toEqual(a.row);
@@ -138,7 +140,7 @@ describe('the identity of a followed departure', () => {
 
   it('then, 20 s past due, the Journey\'s own choice takes over in Preview, as another bus', () => {
     const a = first(answer(599, 610, 612));
-    const b = next(a, answer(600, 612), { nowMin: 600.1 });
+    const b = next(a, answer(600, 612), { nowMin: 600.1, legOver: onLast(610) });
     const c = next(b, answer(609.9, 612), { nowMin: 610.4 });
     expect(c.id).not.toBe(a.id);
     expect(c.atMin).toBe(612);
@@ -146,7 +148,7 @@ describe('the identity of a followed departure', () => {
 
   it('bunched buses never swap: 610 and 611.2 in one answer, then only 611.4', () => {
     const a = first(answer(599, 610, 611.2));
-    const b = next(a, answer(600, 611.4), { nowMin: 600 });
+    const b = next(a, answer(600, 611.4), { nowMin: 600, legOver: onLast(610) });
     expect(b.id).toBe(a.id);
     expect(b.atMin).toBe(610);
     const c = next(a, answer(600, 610.2, 611.4));
@@ -179,7 +181,7 @@ describe('the identity of a followed departure', () => {
 
   it('Board: a vanished row that is not over yet is still the followed bus, on its last row', () => {
     const a = first(answer(599, 610, 612), board);
-    const b = next(a, answer(609.9, 612), { ...board, nowMin: 609.9 });
+    const b = next(a, answer(609.9, 612), { ...board, nowMin: 609.9, legOver: onLast(610) });
     expect(b.id).toBe(a.id);
     expect(b.row).toEqual(a.row);
   });
@@ -198,9 +200,9 @@ describe('the identity of a followed departure', () => {
   it('Board: with no following bus there is a tombstone, which keeps the ended bus away and lets a later one take over', () => {
     const a = first(answer(599, 610), board);
     const late = { ...board, nowMin: 610.4 };
-    const t = next(a, [dep(615, { line: '6' })], late);
+    const t = next(a, [dep(615, { line: '6' })], { ...late, legOver: onLast(610) });
     expect(t).toMatchObject({ gone: true, id: a.id });
-    const again = next(t, [dep(615, { line: '6' })], { ...late, nowMin: 611 });
+    const again = next(t, [dep(615, { line: '6' })], { ...late, nowMin: 611, legOver: onLast(610) });
     expect(again).toMatchObject({ gone: true, id: a.id });
     const back = next(t, answer(611, 610.6), { ...late, nowMin: 611 }); // the ended bus cannot come back
     expect(back.gone).toBe(true);

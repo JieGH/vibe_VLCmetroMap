@@ -109,7 +109,7 @@ describe('Preview', () => {
     await flush();
     expect(marker(map).getAttribute('role')).toBe('img');
     expect(marker(map).getAttribute('aria-label')).toBe('Bus 16 to Vinalesa: Live position · 8 min');
-    expect(label(map)).toBe('Live position · 8 min');
+    expect(label(map)).toBe('Bus coming in\n8 minutes');
     expect(map.container.querySelector('.bus-marker-disc').textContent).toBe('16');
     expect(data(map).map((f) => f.properties.s).sort()).toEqual(['case', 'solid']);
     expect(gpsCalls()).toBe(1);
@@ -120,7 +120,7 @@ describe('Preview', () => {
     o.journey.legs[1].departures[0].live = false;
     const { map } = setup(o);
     await flush();
-    expect(label(map)).toBe('Timetable · 8 min'); // hollow
+    expect(label(map)).toBe('Timetable\n8 min'); // hollow
   });
 
   it('does nothing for Metro, or when only walking is left', async () => {
@@ -257,12 +257,12 @@ describe('requests', () => {
     await flush(100);
     expect(gpsCalls()).toBe(before + 1);
     expect(marker(map)).not.toBeNull();
-    expect(label(map)).toBe('Live position · 7 min'); // 61 s on, drawn at once
+    expect(label(map)).toBe('Bus coming in\n7 minutes'); // 61 s on, drawn at once
   });
 });
 
 describe('GPS that does not work leaves the times alone', () => {
-  const minutes = (map) => label(map).split(' · ')[1];
+  const minutes = (map) => label(map).match(/(\d+) min/)[1];
   it.each(['down', 'empty'])('%s: the arrival step of the ladder, the same minutes', async (mode) => {
     const ok = setup(preview());
     await flush();
@@ -272,7 +272,7 @@ describe('GPS that does not work leaves the times alone', () => {
     gpsMode = mode;
     const bad = setup(preview());
     await flush();
-    expect(label(bad.map)).toMatch(/^About \d+ stops away/);
+    expect(label(bad.map)).toMatch(/^Bus coming in\n\d+ minutes$/);
     expect(minutes(bad.map)).toBe(withGps);
   });
 });
@@ -289,7 +289,7 @@ describe('offline', () => {
     const { map, rerender } = setup(o(), { loadBusRoute: vi.fn(async () => far), getLineGps: (line) => getLineGps(line, { fetchFn }) });
     await flush();
     const first = label(map);
-    expect(first).toMatch(/^(About \d+ stops away|Estimated position|Live position)/);
+    expect(first).toMatch(/^Bus coming in\n\d+ minutes$/);
     gpsMode = 'down';
     const seen = [];
     const alongs = [];
@@ -297,7 +297,7 @@ describe('offline', () => {
       await flush(30000);
       rerender({ o: o(), ref: { current: map } });
       await flush(5);
-      seen.push(label(map).split(' · ')[0]);
+      seen.push(label(map).split('\n')[0]);
       const solid = data(map).find((f) => ['solid', 'dash', 'dot'].includes(f.properties.s));
       if (solid) alongs.push(alongOf(far, solid.geometry.coordinates[0]));
     }

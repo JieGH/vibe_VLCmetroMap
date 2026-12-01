@@ -119,6 +119,11 @@ const main = () => {
     (((line.starts[serviceIds.get(trip.service_id)] ||= {})[idx]) ||= []).push(start);
   }
 
+  // src/data/emt-headsign-aliases.json is keyed by these headsigns: a generated feed that renames one must not silently drop its aliases (audit F0).
+  const aliasData = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'emt-headsign-aliases.json'), 'utf8'));
+  const lostAliases = Object.values(aliasData).flatMap((byLine) => Object.entries(byLine).flatMap(([line, byHead]) => Object.keys(byHead).filter((h) => !lines[line]?.patterns.some((p) => p.h === h)).map((h) => `L${line} "${h}"`)));
+  if (lostAliases.length) throw new Error(`emt-headsign-aliases.json names headsigns the generated timetables lack (rename them there or in emt-live-destinations.json): ${lostAliases.join(', ')}`);
+
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const write = (file, data) => fs.writeFileSync(path.join(outDir, file), JSON.stringify(data));

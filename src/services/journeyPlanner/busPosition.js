@@ -87,7 +87,10 @@ export const estimateBus = ({ route, departure, rows = [], fixes = [], nowMs, pr
   const atBoard = minutesAt(route, board);
   const firstMin = route.anchors[0][1];
   const left = Math.max(0, countdownMin);
-  if (atBoard - left < firstMin - 0.01) return result({ minutes: countdownMin }); // it has not left its first stop
+  // It has not left its first stop: no dot, and no new GPS bus. A GPS bus already shown for this departure stays: a countdown that goes
+  // back over the limit (the feed said 11 min again) must not make the dot flicker (F4).
+  const early = atBoard - left < firstMin - 0.01;
+  if (early && !ownGps) return result({ minutes: countdownMin });
   const search = alongAt(route, atBoard - left); // "Find": where the countdown says the bus is
 
   // A fix moved on at timetable pace, but no faster than the countdown allows: the metres left from the fix over the
@@ -111,12 +114,14 @@ export const estimateBus = ({ route, departure, rows = [], fixes = [], nowMs, pr
       pick = near.filter((c) => Math.abs(c.fix.along - ownGps.gpsRef) < reach)
         .sort((a, b) => Math.abs(a.along - ownGps.gpsRef) - Math.abs(b.along - ownGps.gpsRef))[0] ?? null;
     }
-    if (!pick && near.length === 1) [pick] = near;
+    if (!pick && !early && near.length === 1) [pick] = near;
     if (pick && furthest != null && pick.along < furthest - BACK_M) pick = null; // the dot holds, the source drops to Arrival
     if (pick) {
       return result({ source: 'gps', kind: 'disc', along: pick.along, uncertaintyM: GPS_ERR_M, minutes: countdownMin, fixAgeMs: pick.ageMs, gpsRef: pick.fix.along });
     }
   }
+
+  if (early) return result({ minutes: countdownMin });
 
   const arrival = (source) => {
     if (left > NO_DOT_MIN) return result({ minutes: countdownMin, rowAgeMs });

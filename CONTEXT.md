@@ -207,7 +207,7 @@ Leaving one Ride Leg and boarding the next, possibly across modes (Metro to bus)
 _Avoid_: Change, connection, interchange
 
 **Live Journey**:
-A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation, but on a trip it infers boarding and alighting from the User Location (a good fix moving along the Ride Leg's Line, or at its get-off stop) and falls back to the timetable when there is no good fix.
+A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation, but on a trip it infers boarding and alighting from the User Location (good fixes moving along the Ride Leg's Line, or on it at its second stop or further, whatever the timetable says; or at its get-off stop) and falls back to the timetable when there is no good fix.
 _Avoid_: Trip mode, GO mode, navigation
 
 **Catchable Departure**:
@@ -227,7 +227,7 @@ The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, r
 _Avoid_: Navigation map, route preview, GO map
 
 **Bus marker**:
-The one bus the Journey Overlay shows while the user previews, walks to or waits for a bus Ride Leg: a numbered disc with one label ("source · minutes") and an approach line to the boarding stop. Placed by the best source there is (GPS, arrival, last arrival, timetable) and says which; gone once the user is on the bus. A position, not a Vehicle: it follows the chosen departure and never moves backwards. See ADR-0017.
+The one bus the Journey Overlay shows while the user previews, walks to or waits for a bus Ride Leg: a numbered disc with one label ("source · minutes") and an approach line to the boarding stop. Placed by the best source there is (GPS, arrival, last arrival, timetable) and says which; gone once the user is on the bus. A position, not a Vehicle: it follows the Journey's departure (the one the Board card shows, earlier or later than the last followed) and never moves backwards. See ADR-0017.
 _Avoid_: Live bus, tracker
 
 **Route reveal**:

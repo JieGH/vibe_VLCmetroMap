@@ -16,6 +16,7 @@ export const LOCK_MATCH_MIN = 3;
 // A timetable row this close after live coverage is the same vehicle: live drifts off the timetable, buses more than trains.
 const MERGE_MARGIN_MIN = { metro: 2, bus: 3 };
 const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this close are one vehicle
+export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
 
 /**
  * Live departures replace the timetable ones they cover, per Line and terminus: a timetable row goes when it is
@@ -29,11 +30,11 @@ export const mergeDepartures = (leg, live = []) => {
   const margin = MERGE_MARGIN_MIN[leg.mode] ?? MERGE_MARGIN_MIN.bus;
   const rows = [];
   for (const d of live.filter((r) => leg.lines.includes(r.line)).sort((a, b) => a.atMin - b.atMin)) {
-    if (!rows.some((r) => r.line === d.line && sameTerminus(r.headsign, d.headsign) && d.atMin - r.atMin <= SAME_VEHICLE_MIN)) rows.push(d);
+    if (!rows.some((r) => r.line === d.line && sameTerminus(r.headsign, d.headsign, d.line, leg.mode) && d.atMin - r.atMin <= SAME_VEHICLE_MIN)) rows.push(d);
   }
   const known = (line) => leg.departures.filter((t) => t.line === line).map((t) => t.headsign);
   // A live headsign matching no timetable headsign of its line covers the whole line.
-  const covers = (r, t) => sameTerminus(r.headsign, t.headsign) || !known(r.line).some((h) => sameTerminus(h, r.headsign));
+  const covers = (r, t) => sameTerminus(r.headsign, t.headsign, r.line, leg.mode) || !known(r.line).some((h) => sameTerminus(h, r.headsign, r.line, leg.mode));
   const covered = (t) => t.atMin <= margin + Math.max(-Infinity, ...rows.filter((r) => r.line === t.line && covers(r, t)).map((r) => r.atMin));
   const kept = new Set(leg.departures.filter((t) => !covered(t)));
   const take = (r, free) => {
@@ -44,7 +45,7 @@ export const mergeDepartures = (leg, live = []) => {
   };
   const trains = new Set(leg.departures);
   const strays = rows.filter((r) => {
-    const own = take(r, new Set([...trains].filter((t) => sameTerminus(t.headsign, r.headsign))));
+    const own = take(r, new Set([...trains].filter((t) => sameTerminus(t.headsign, r.headsign, r.line, leg.mode))));
     trains.delete(own);
     return !own;
   });
@@ -54,14 +55,41 @@ export const mergeDepartures = (leg, live = []) => {
 
 // The stop's live rows of the Leg's own Lines, in the direction it rides.
 const rowsOf = (leg, rows = []) => rows.filter((r) => leg.lines.includes(r.line)
-  && [...leg.departures.filter((d) => d.line === r.line).map((d) => d.headsign), leg.headsign].some((h) => sameTerminus(h, r.headsign)));
+  && [...leg.departures.filter((d) => d.line === r.line).map((d) => d.headsign), leg.headsign].some((h) => sameTerminus(h, r.headsign, r.line, leg.mode)));
 
 // Nearest to `min` within LOCK_MATCH_MIN, the first on a tie.
 const nearestWithinLock = (list, min) => list
   .filter((d) => Math.abs(d.atMin - min) <= LOCK_MATCH_MIN)
   .reduce((best, d) => (!best || Math.abs(d.atMin - min) < Math.abs(best.atMin - min) ? d : best), null);
 // Same Line and terminus as `id`; a live row can lack its headsign, so none given matches by Line.
-const matching = (list, id) => list.filter((d) => d.line === id.line && (id.headsign == null || sameTerminus(d.headsign, id.headsign)));
+const matching = (list, id, mode) => list.filter((d) => d.line === id.line && (id.headsign == null || sameTerminus(d.headsign, id.headsign, id.line, mode)));
+
+/** The same Line and terminus: one bus, or the next of its kind. */
+export const sameBus = (a, b) => a.line === b.line && sameTerminus(a.headsign, b.headsign, a.line);
+
+/**
+ * The one identity step of the Board card and the bus marker: the row of the answer that is the bus last followed at `atMin`.
+ * The nearest row within LOCK_MATCH_MIN, unless a sibling (another row of the answer before) is nearer to it than the bus
+ * was: then the followed bus vanished and the row is its neighbour. null: no row.
+ * @param {{atMin: number}[]} rows rows of one Line and terminus
+ * @param {number} atMin where the followed bus was
+ * @param {number[]} [siblings] the other rows of that bus's answer
+ */
+export const followRow = (rows, atMin, siblings = []) => {
+  const hit = nearestWithinLock(rows, atMin);
+  return hit && !siblings.some((x) => Math.abs(x - hit.atMin) < Math.abs(atMin - hit.atMin)) ? hit : null;
+};
+
+/** The minutes of the other live rows of `d`'s bus in its own answer. */
+export const siblingsOf = (departures, d) => (d.live && d.seenMs != null
+  ? departures.filter((x) => x.live && x.seenMs === d.seenMs && x !== d && sameBus(x, d)).map((x) => x.atMin)
+  : []);
+
+/** The hold of a Leg's current departure (the shape `locked` and `previewHold` take), or null when the Leg plans on none. */
+export const holdOf = (leg) => {
+  const d = plannedDeparture(leg);
+  return d ? { departMin: d.atMin, line: d.line, headsign: d.headsign, ...(d.seenMs != null && { seenMs: d.seenMs }), siblings: siblingsOf(leg.departures, d) } : null;
+};
 
 /**
  * Re-time a Journey for where the user is and what is live.
@@ -79,6 +107,7 @@ const matching = (list, id) => list.filter((d) => d.line === id.line && (id.head
  * @param {{legIndex?: number, departMin: number, line?: string, headsign?: string}} [ctx.locked] The locked departure (of Leg `legIndex`; none given: whichever Leg is boarded): matched first by Line and terminus within LOCK_MATCH_MIN.
  * @param {{departMin: number, line?: string, headsign?: string}} [ctx.chosen] The departure the user picked for the first Ride Leg: used when
  *   catchable and within LOCK_MATCH_MIN of a listed row of that Line and terminus, else the first catchable. Earlier departures are not flagged missed because of it.
+ * @param {{departMin: number, line?: string, headsign?: string, seenMs?: number, siblings?: number[]}} [ctx.previewHold] Preview only (no `trip`): the departure the first bus Ride Leg showed last (holdOf), kept by the identity step while the user can still catch it, so the card does not flip between two buses on every answer.
  * @param {number} [ctx.originAgeMin] Minutes since the `origin` fix (0 = fresh). The first walk is shortened by this age, as
  *   the user is assumed to keep walking at pace during a GPS gap: `minutes = platformMin + max(0, walkMinutes - originAgeMin)`.
  * @param {number} [ctx.plannedAtMin] Only to rank: the first walk ends when the plan said, so a departure is missed once it has left, not by position.
@@ -87,7 +116,7 @@ const matching = (list, id) => list.filter((d) => d.line === id.line && (id.head
  *   departure `departMin` and keeps the "missed" note it boarded with (`missed`, by Leg), and the Legs after it follow. Without `trip` the first walk and the first Ride Leg are the live ones.
  * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
-export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, locked, chosen, originAgeMin = 0, plannedAtMin, trip } = {}) => {
+export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, locked, chosen, originAgeMin = 0, plannedAtMin, trip, previewHold } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
   let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
@@ -123,6 +152,19 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     if (before?.type === 'ride') clock += sameStopMin(leg);
     else if (current && trip.kind === 'board') clock += before?.platformMin ?? 0; // to the platform
     const departures = mergeDepartures(leg, rowsOf(leg, arrivals[arrivalsKey(leg)]));
+    // The held departure (Board step): its row by the shared identity step. A bus is gone when its row is lacking in a newer answer of the
+    // stop and it is past due; a fetch that failed or came back empty is no such answer, so that bus is not a departed one. A bus held on
+    // its timetable minute (no row yet) is gone once past due when the feed shows a later bus of its Line and terminus.
+    const lockedHere = Boolean((trip ? current && trip.kind === 'board' : firstRide) && locked?.departMin != null && (locked.legIndex ?? i) === i);
+    const heldRow = lockedHere ? followRow(matching(departures, locked, leg.mode), locked.departMin, locked.siblings) : null;
+    const heldGone = lockedHere && !heldRow && nowMin > locked.departMin + ROW_ENDED_MIN && (locked.seenMs != null
+      ? (arrivals[arrivalsKey(leg)] ?? []).some((r) => r.seenMs > locked.seenMs)
+      : leg.mode === 'bus' && departures.some((d) => d.live && d.seenMs != null && d.atMin > locked.departMin && sameBus(d, locked)));
+    // A hold made on a timetable minute (bus, no live row ever, not the user's choice) is provisional: the first live answer of its Line and
+    // terminus with no row that matches it hands the hold to the Journey's catchable departure; from then on the identity rules above apply.
+    const explicit = chosen?.departMin != null && Math.abs(locked?.departMin - chosen.departMin) <= LOCK_MATCH_MIN;
+    const heldReplaced = lockedHere && !heldRow && leg.mode === 'bus' && locked.seenMs == null && !explicit
+      && departures.some((d) => d.live && d.seenMs != null && sameBus(d, locked));
     let departMin;
     let picked = false; // the departure is the user's own choice
     let missedBefore; // departures before this are missed
@@ -132,17 +174,18 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       departMin = trip.departMin ?? leg.departMin;
       missedBefore = departMin;
       picked = true; // not missed: the user is on it
-    } else if ((trip ? current && trip.kind === 'board' : firstRide) && locked?.departMin != null && (locked.legIndex ?? i) === i) {
-      departure = nearestWithinLock(matching(departures, locked), locked.departMin) ?? nearestWithinLock(departures, locked.departMin);
+    } else if (lockedHere && !heldGone && !heldReplaced) {
+      departure = heldRow ?? undefined; // none: the bus is counted down on its last minute
       departMin = departure ? departure.atMin : locked.departMin;
       missedBefore = departMin;
       picked = chosen?.departMin != null && Math.abs(departMin - chosen.departMin) <= LOCK_MATCH_MIN; // the lock holds the user's choice
     } else {
-      const catchable = departures.find((d) => d.atMin >= clock);
+      const catchable = departures.find((d) => d.atMin >= clock && !(heldGone && d.atMin <= locked.departMin)); // a gone bus hands over to the next departure
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
-      const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen).filter((d) => d.atMin >= clock), chosen.departMin) : null;
+      const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock), chosen.departMin) : null;
       picked = pick != null;
-      departure = pick ?? catchable ?? departures.at(-1);
+      const kept = !trip && firstRide && previewHold && leg.mode === 'bus' ? followRow(matching(departures, previewHold, leg.mode), previewHold.departMin, previewHold.siblings) : null;
+      departure = pick ?? (kept && kept.atMin >= clock ? kept : null) ?? catchable ?? departures.at(-1); // the kept bus only while it is catchable on foot
       departMin = departure?.atMin ?? Math.max(leg.departMin, clock);
       missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed
     }
@@ -185,5 +228,5 @@ export const byScore = (journeys, ranks = journeys) => journeys.map((j, i) => ({
  */
 export const liveJourneys = ({ journeys, plannedAtMin }, ctxOf) => byScore(
   journeys.map((j) => liveJourney(j, ctxOf(j))),
-  journeys.map((j) => liveJourney(j, { ...ctxOf(j), origin: undefined, plannedAtMin, trip: undefined })),
+  journeys.map((j) => liveJourney(j, { ...ctxOf(j), origin: undefined, plannedAtMin, trip: undefined, previewHold: undefined })),
 );

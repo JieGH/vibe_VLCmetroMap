@@ -6,8 +6,11 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { I18nProvider } from './i18n'
 import { Capacitor } from '@capacitor/core'
 import { applyUiZoom } from './utils/uiScale'
+import { isAndroid } from './utils/platform'
 // Before the first render, so the layout is measured at its final size.
 applyUiZoom(Capacitor.getPlatform())
+// The Android app lifts the top bar to sit just under its status bar (index.css --bar-lift); web and iOS keep their place.
+if (isAndroid()) document.documentElement.classList.add('android')
 
 // The Capacitor app draws the same interface as the website and the iOS app. The Material 3 skin
 // (src/android.css, ADR-0009) is no longer loaded or applied; the Android-only behaviour (back button,

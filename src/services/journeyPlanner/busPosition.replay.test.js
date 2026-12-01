@@ -197,7 +197,7 @@ describe('replay of the recording of 2026-11-30', () => {
     expect(directionTable().both).toEqual([]);
   });
 
-  it('the bus marker target changes its id only when the followed bus vanished or ended, never to a sibling of the same answer', () => {
+  it('the bus marker target is always on the Journey\'s departure: one bus for the card and the marker, whatever the answers do (F1)', () => {
     const ids = followIds(runs.length ? allCases : []);
     expect(ids.steps).toBeGreaterThan(1000);
     expect(ids.violations).toEqual([]);
@@ -226,7 +226,7 @@ describe('replay of the recording of 2026-11-30', () => {
 });
 
 // The Journey of a user who looks at each stop through the recording: the live Journey as liveJourney leaves it in Preview (the first
-// departure not yet gone is the chosen one), fed answer by answer. Ids may only change when the followed bus has vanished or ended.
+// departure not yet gone is the chosen one), fed answer by answer. The marker may only be on the Journey's own departure (F1).
 const followIds = (all) => {
   const out = { steps: 0, changes: 0, violations: [], tombstones: 0 };
   for (const { line, headsign, stopIds, answers } of all) {
@@ -244,13 +244,9 @@ const followIds = (all) => {
         const journey = { id: 'replay', legs: [leg] };
         const next = busMarkerTarget({ live: journey, planned: null, view: 'detail', step: null, nowMs, toWall: (m) => m * 60000, prev });
         out.steps += 1;
-        if (prev && next && next.id !== prev.id) {
-          out.changes += 1;
-          // A violation: the Journey still points at the bus that was followed, and it is neither vanished nor over.
-          const followed = answers.flatMap((x) => x.rows).find((x) => x.seenMs === prev.row?.seenMs && x.targetMs === prev.row?.targetMs)?.track;
-          const here = answers[k].rows.filter((r) => r.track === followed).at(-1);
-          if (followed && chosen.entry?.track === followed && here && here.targetMs + 20000 >= nowMs) out.violations.push(`${line} ${headsign} at ${Math.round((nowMs - answers[0].atMs) / 1000)} s`);
-        }
+        if (prev && next && next.id !== prev.id) out.changes += 1;
+        // ONE departure: the marker is on the Journey's departure (a tombstone is that very bus, not yet moved on from).
+        if (next && next.atMin !== chosen.atMin) out.violations.push(`${line} ${headsign} at ${Math.round((nowMs - answers[0].atMs) / 1000)} s: marker ${next.atMin} card ${chosen.atMin}`);
         if (next?.gone && !prev?.gone) out.tombstones += 1;
         if (next) prev = next;
       }

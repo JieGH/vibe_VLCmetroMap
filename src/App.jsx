@@ -20,6 +20,7 @@ import WelcomeScreen from './components/WelcomeScreen';
 import { AppDownloadSheet } from './components/AppDownloadBanner';
 import { isIosDevice } from './utils/appDownload';
 import FeedbackModal from './components/FeedbackModal';
+import FeedbackChip from './components/FeedbackChip';
 import WhatsNewModal from './components/WhatsNewModal';
 import { markWhatsNewSeen } from './utils/whatsNew';
 import MovedNotice from './components/MovedNotice';
@@ -30,6 +31,8 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import LocationRationale from './components/LocationRationale';
 import { isAndroid } from './utils/platform';
+import UpdateCard from './components/UpdateCard';
+import { useAppUpdate } from './services/useAppUpdate';
 import { resolveBackAction } from './utils/androidBack';
 import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { openAppSettings } from './services/openSettings';
@@ -38,7 +41,7 @@ import trainPositionEngine from './services/trainPositionEngine';
 import { getWindowScreenPreset, getInitialSidebarOpen, getPresetFontSize } from './utils/screenPreset';
 import { getStoredFontSize, setStoredFontSize, applyFontSize } from './utils/fontSize';
 import { useTranslation } from './i18n';
-import { MessageSquare, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import AppBadge from './components/AppBadge';
 import setupInputScrollDragPrevention from './utils/preventInputScrollDrag';
 import { isChunkLoadError, reloadOnceForNewBuild, setupChunkErrorRecovery } from './utils/chunkReload';
@@ -47,7 +50,7 @@ import { useNetworkNotice } from './services/useNetworkNotice';
 import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble } from './utils/telemetry';
 import { watchApiTrouble } from './services/apiTroubleWatch';
 import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
-import { isHubStation, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
+import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import BusStopBoard from './components/BusStopBoard';
 import { guardTrip } from './utils/tripGuard';
@@ -739,14 +742,26 @@ function App() {
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.
   const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
+  const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
+  // Update check (Android app only). The prompt waits until nothing else is on screen: no welcome, rationale,
+  // modal, dashboard, search, sidebar, journey or trip, station or stop sheet, and the map is ready. The "Where you're at" sheet
+  // does not count: the app opens with it.
+  const update = useAppUpdate({
+    enabled: android,
+    idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk
+      && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
+      && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !activeBusLine,
+  });
   const backStateRef = useRef({});
   backStateRef.current = {
     endTripOpen: Boolean(backCloseAsk),
     onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
+    closeUpdate: () => update?.closeCard(),
     searchOpen: isSearchOpen,
     feedbackOpen: isFeedbackOpen,
     whatsNewOpen: isWhatsNewOpen,
+    updateOpen: Boolean(update?.cardOpen),
     downloadOpen: isAppDownloadOpen,
     aboutOpen: isAboutOpen,
     welcomeVisible: showWelcome,
@@ -776,7 +791,6 @@ function App() {
   const closeBusLine = () => setActiveBusLine(null);
   const runBackClose = (action) => (action === 'close-bus-stop' ? closeBusStop() : closeStation());
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
-  const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
   const guarded = (source, fn) => (...args) =>
     guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
   // The centre pin republishes its own position; that is not a tap.
@@ -799,6 +813,7 @@ function App() {
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
         case 'close-feedback': setIsFeedbackOpen(false); break;
         case 'close-whats-new': handleCloseWhatsNew(); break;
+        case 'close-update': st.closeUpdate(); break;
         case 'close-download': setIsAppDownloadOpen(false); break;
         case 'close-about': setIsAboutOpen(false); break;
         case 'dismiss-welcome': setShowWelcome(false); break;
@@ -909,6 +924,7 @@ function App() {
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
         onOpenDashboard={guarded('ui', () => selectMode('dashboard'))}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
+        update={update}
         fontSize={fontSize}
         onSelectFontSize={handleSelectFontSize}
         themeMode={themeMode}
@@ -920,30 +936,26 @@ function App() {
         <button
           onClick={handleToggleSidebar}
           className="sidebar-toggle-btn glass-panel"
+          style={update?.version ? { position: 'relative' } : undefined}
           title={isSidebarOpen ? t('app.closeSidebar') : t('app.openSidebar')}
           aria-label={isSidebarOpen ? t('app.closeSidebar') : t('app.openSidebar')}
         >
           <AppBadge size={40} bare />
+          {update?.version && <span className="update-dot" aria-hidden="true" />}
         </button>
-        <button
-          type="button"
-          onClick={() => setIsSearchOpen((prev) => !prev)}
-          className={`pressable search-toggle-btn glass-panel ${isSearchOpen ? 'active' : ''}`}
-          title={t('searchBar.ariaLabel')}
-          aria-expanded={isSearchOpen}
-        >
-          <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsFeedbackOpen(true)}
-          className="feedback-chip glass-panel pressable"
-          data-testid="feedback-chip"
-        >
-          <MessageSquare size={14} aria-hidden="true" />
-          {t('feedback.give')}
-        </button>
+        <div className={`search-field glass-panel ${isSearchOpen ? 'active' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen((prev) => !prev)}
+            className="pressable search-toggle-btn"
+            title={t('searchBar.ariaLabel')}
+            aria-expanded={isSearchOpen}
+          >
+            <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
+          </button>
+          <FeedbackChip onOpen={() => setIsFeedbackOpen(true)} />
+        </div>
       </div>
 
       {/* Search Overlay Modal */}
@@ -1138,6 +1150,10 @@ function App() {
         onClose={handleCloseWhatsNew}
         onOpenFeedback={handleContactAuthorFromWhatsNew}
       />
+
+      {update?.cardOpen && (
+        <UpdateCard version={update.version} installed={update.installed} onClose={update.closeCard} />
+      )}
 
       {/* App Download Sheet */}
       {isAppDownloadOpen && (

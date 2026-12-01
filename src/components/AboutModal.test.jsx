@@ -1,7 +1,10 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import AboutModal from './AboutModal';
+import { isAndroid } from '../utils/platform';
+
+vi.mock('../utils/platform', () => ({ isAndroid: vi.fn(() => false) }));
 import { containsRepoUrls } from '../utils/legalInfo';
 
 describe('AboutModal component', () => {
@@ -52,5 +55,15 @@ describe('AboutModal component', () => {
     expect(html).toContain('Live trains');
     expect(html).toContain('5');
     expect(html).toContain('Confirmed');
+  });
+
+  it('mentions the GitHub update check only in the Android app', () => {
+    const web = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
+    expect(web).not.toContain('asks GitHub');
+    isAndroid.mockReturnValue(true);
+    const android = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
+    isAndroid.mockReturnValue(false);
+    expect(android).toContain('asks GitHub for the newest version at most once a day');
+    expect(android).toContain('GitHub can see your IP address');
   });
 });

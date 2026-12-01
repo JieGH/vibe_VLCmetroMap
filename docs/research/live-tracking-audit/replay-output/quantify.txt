@@ -1,0 +1,75 @@
+{
+  detail: {
+    'card live / marker live': 286,
+    'card timetable / marker timetable': 12,
+    'card live / marker timetable': 60
+  },
+  trip: {
+    'card live / marker live': 191,
+    'card held, no row / marker timetable': 149,
+    'card timetable / marker timetable': 18
+  }
+}
+trip card held, no row / marker timetable 149 [
+  '4@1590>P.Ajuntament[P.Ajuntament 5;P.Ajuntament 13] card undefined',
+  '92@1590>Campanar[Campanar 10] card undefined',
+  '10@2277>Sant Marcel.li[Sant Marcel.li 16] card undefined',
+  '28@2277>C.Art.Faller[C.Art.Faller 11;C.Art.Faller 16] card undefined',
+  '31@2277>Est.J.Sorolla[Est.J.Sorolla 6;Est.J.Sorolla 10] card undefined',
+  '7@2277>Mercat Central[Mercat Central 2;Mercat Central 13] card undefined',
+  '71@2277>La Llum[La Llum 5;La Llum 15] card undefined',
+  '72@2277>Sant Isidre[Sant Isidre 14;Sant Isidre 14;Sant Isidre 29] card undefined',
+  "9@2277>Forn d'Alcedo[Forn d'Alcedo 13] card undefined",
+  '11@2257>Els Orriols[Els Orriols 12;Els Orriols 19] card undefined',
+  '60@697>Est.del Nord[Est.del Nord 6;Est.del Nord 13] card undefined',
+  '62@697>Est.del Nord[Est.del Nord 3;Est.del Nord 13] card undefined',
+  '73@697>Est.del Nord[Est.del Nord 4;Est.del Nord 12] card undefined',
+  '64@695>Benicalap[Benicalap 1;Benicalap 16] card undefined'
+]
+detail card timetable / marker timetable 12 [
+  '60@2277>Est.del Nord[Torrefiel 11;Torrefiel 20] card 2',
+  '63@697>Bailén - Ermita[Est. del Nord 17;Est. del Nord 34] card 9',
+  '63@695>Campus de Burjassot[C. Burjassot 6;C. Burjassot 21] card 0',
+  '24@1706>El Palmar[Pta.de la Mar 24] card 10',
+  '98@2071>Estació del Cabanyal[Est. Cabanyal 1;Est. Cabanyal 11] card 8',
+  '98@1694>Estació del Cabanyal[Est. Cabanyal 4;Est. Cabanyal 10] card 8',
+  '98@1489>Estació del Cabanyal[Est. Cabanyal 1;Est. Cabanyal 9] card 5',
+  '63@1319>Campus de Burjassot[C. Burjassot 9;C. Burjassot 24] card 7',
+  '63@1566>Bailén - Ermita[Est. del Nord 5;Est. del Nord 19] card 8',
+  '63@814>Campus de Burjassot[C. Burjassot 13;C. Burjassot 31] card 10',
+  '63@1041>Bailén - Ermita[Est. del Nord 1;Est. del Nord 19] card 11',
+  '98@1239>Estació del Cabanyal[Est. Cabanyal 3;Est. Cabanyal 10] card 8'
+]
+trip card timetable / marker timetable 18 [
+  '60@2277>Est.del Nord[Torrefiel 11;Torrefiel 20] card 2',
+  '63@697>Bailén - Ermita[Est. del Nord 17;Est. del Nord 34] card 9',
+  '63@695>Campus de Burjassot[C. Burjassot 6;C. Burjassot 21] card 0',
+  '24@1706>Pta.de la Mar[Pta.de la Mar 24] card 28',
+  '24@1706>El Palmar[Pta.de la Mar 24] card 10',
+  '24@2054>Pta.de la Mar[Pta.de la Mar 35] card 40',
+  '98@2071>Estació del Cabanyal[Est. Cabanyal 1;Est. Cabanyal 11] card 8',
+  '98@1694>Estació del Cabanyal[Est. Cabanyal 4;Est. Cabanyal 10] card 8',
+  '98@1489>Estació del Cabanyal[Est. Cabanyal 1;Est. Cabanyal 9] card 5',
+  '63@1319>Campus de Burjassot[C. Burjassot 9;C. Burjassot 24] card 7',
+  '63@1566>Bailén - Ermita[Est. del Nord 5;Est. del Nord 19] card 8',
+  '63@814>Campus de Burjassot[C. Burjassot 13;C. Burjassot 31] card 10',
+  '71@814>La Llum[La Llum 1;La Llum 5] card 8',
+  '63@1041>Bailén - Ermita[Est. del Nord 1;Est. del Nord 19] card 11'
+]
+detail card live / marker timetable 60 [
+  '7@2277>Mercat Central[Mercat Central 2;Mercat Central 13] card 2',
+  '71@2277>La Llum[La Llum 5;La Llum 15] card 5',
+  '62@697>Est.del Nord[Est.del Nord 3;Est.del Nord 13] card 3',
+  '73@697>Est.del Nord[Est.del Nord 4;Est.del Nord 12] card 4',
+  '64@695>Benicalap[Benicalap 1;Benicalap 16] card 0',
+  '24@1706>Pta.de la Mar[Pta.de la Mar 24] card 24',
+  '94@2223>Av. França[Av. França 2;Av. França 16] card 2',
+  '71@158>La Llum[La Llum 3;La Llum 10] card 3',
+  '13@2054>Pta.de la Mar[Pta.de la Mar 16;Pta.de la Mar 46] card 16',
+  '24@2054>Pta.de la Mar[Pta.de la Mar 35] card 35',
+  '25@2054>Pta.de la Mar[Pta.de la Mar 5;Pta.de la Mar 24] card 5',
+  '31@2227>Est.J.Sorolla[Est.J.Sorolla 1;Est.J.Sorolla 9] card 0',
+  '59@1444>Est.del Nord[Est.del Nord 1;Est.del Nord 21] card 0',
+  '4@1596>P.Ajuntament[P.Ajuntament 4;P.Ajuntament 13] card 4'
+]
+cards without live, by direction 60 Est.del Nord 1/4; 63 Bailén - Ermita 3/3; 63 Campus de Burjassot 3/3; 24 El Palmar 1/3; 98 Estació del Cabanyal 4/4

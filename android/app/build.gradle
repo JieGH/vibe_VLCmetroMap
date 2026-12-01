@@ -51,7 +51,7 @@ android {
     }
     buildTypes {
         release {
-            if (keystoreFile.exists()) signingConfig signingConfigs.release
+            if (keystoreFile.exists() && !project.hasProperty('sideload')) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

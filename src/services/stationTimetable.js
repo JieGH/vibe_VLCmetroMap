@@ -5,6 +5,7 @@
 // at 01:30 belongs to the previous calendar day's Service Day.
 
 import { normalizeAccents } from '../utils/fuzzySearch';
+import { sameTerminus } from './journeyPlanner/terminusName';
 
 export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
 export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
@@ -151,15 +152,15 @@ export const timetableFill = (lines, calendar, stopId, arrivals, now) => {
     ...departuresFor(lines, calendar, stopId, keyOf(next)).map((d) => ({ ...d, min: d.min + 1440 })),
   ].filter((d) => d.min >= minutes && d.min <= end).sort((a, b) => a.min - b.min);
 
-  const headsigns = new Set(deps.map((d) => `${d.line}|${normalizeAccents(d.headsign)}`));
+  const groupOf = (d) => `${d.line}|${normalizeAccents(d.headsign)}`;
   const latest = new Map(); // group key -> latest live minute
   const bump = (k, m) => latest.set(k, Math.max(latest.get(k) ?? -Infinity, m));
   for (const a of arrivals) {
-    const k = `${a.line}|${normalizeAccents(a.destination)}`;
-    bump(headsigns.has(k) ? k : String(a.line), minutes + a.seconds / 60);
+    const own = deps.find((d) => String(d.line) === String(a.line) && sameTerminus(a.destination, d.headsign, a.line)); // the timetable's own spelling of the live name
+    bump(own ? groupOf(own) : String(a.line), minutes + a.seconds / 60);
   }
   return deps.filter((d) => {
-    const live = latest.get(`${d.line}|${normalizeAccents(d.headsign)}`) ?? latest.get(String(d.line));
+    const live = latest.get(groupOf(d)) ?? latest.get(String(d.line));
     return live === undefined || d.min >= live + FILL_LIVE_GAP_MIN;
   });
 };

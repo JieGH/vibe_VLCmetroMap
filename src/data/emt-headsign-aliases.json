@@ -1,0 +1,107 @@
+{
+  "aliases": {
+    "35": {
+      "C.Arts i Cièn": [
+        "Ctat.Art i C."
+      ]
+    },
+    "63": {
+      "Campus de Burjassot": [
+        "C. Burjassot"
+      ],
+      "Bailén - Ermita": [
+        "Est. del Nord"
+      ]
+    },
+    "67": {
+      "Campanar": [
+        "El Pouet/Campanar"
+      ]
+    },
+    "98": {
+      "Estació del Cabanyal": [
+        "Est. Cabanyal"
+      ]
+    }
+  },
+  "unseen": {
+    "98": {
+      "Pass. Marítim": [
+        "Av. Cid",
+        "Estació del Cabanyal"
+      ]
+    }
+  },
+  "metro": {
+    "1": [
+      "Castelló",
+      "Torrent",
+      "L'Alcúdia",
+      "València Sud",
+      "Picassent",
+      "Empalme",
+      "Bétera",
+      "Seminari - CEU",
+      "Torrent Avinguda"
+    ],
+    "2": [
+      "Torrent Avinguda",
+      "València Sud",
+      "Llíria",
+      "Paterna",
+      "Empalme"
+    ],
+    "3": [
+      "Aeroport",
+      "Rafelbunyol",
+      "Alboraia Peris Aragó",
+      "Machado",
+      "Av. del Cid"
+    ],
+    "4": [
+      "Vicent Andrés Estellés",
+      "Mas del Rosari",
+      "Ll. Llarga - Terramelar",
+      "Dr. Lluch",
+      "Empalme",
+      "Beteró",
+      "Fira València"
+    ],
+    "5": [
+      "Alameda",
+      "Aeroport",
+      "Av. del Cid",
+      "Marítim",
+      "Machado"
+    ],
+    "6": [
+      "Tossal del Rei",
+      "Marítim",
+      "Beteró",
+      "Tarongers - Ernest Lluch",
+      "Dr. Lluch"
+    ],
+    "7": [
+      "Alameda",
+      "Torrent Avinguda",
+      "Marítim",
+      "Machado"
+    ],
+    "8": [
+      "Neptú",
+      "Marítim",
+      "Dr. Lluch"
+    ],
+    "9": [
+      "Riba-roja de Túria",
+      "Av. del Cid",
+      "Alboraia Peris Aragó",
+      "Machado"
+    ],
+    "10": [
+      "Natzaret",
+      "Ciutat Arts i Ciències - Justícia",
+      "Alacant"
+    ]
+  }
+}

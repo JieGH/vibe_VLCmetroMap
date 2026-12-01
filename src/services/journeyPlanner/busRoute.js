@@ -43,7 +43,7 @@ const candidates = (data, leg, departure) => {
   const ids = leg.stopIds.map(String);
   const out = [];
   data.patterns.forEach((p, index) => {
-    if (!sameTerminus(p.h, departure.headsign)) return;
+    if (!sameTerminus(p.h, departure.headsign, data.line)) return;
     const stops = p.s.split(' ');
     const mins = p.o.split(' ').map(Number);
     stops.forEach((id, b) => {
@@ -128,5 +128,5 @@ const fixCandidates = (route, lonLat) => {
 
 /** GPS rows of this route's direction, as { along, fixTimeMs }: one entry per pass of the street (see fixCandidates). */
 export const fixesOnRoute = (route, gps) => gps
-  .filter((g) => matchesDirection(g.trayecto, route.headsign))
+  .filter((g) => matchesDirection(g.trayecto, route.headsign, route.line))
   .flatMap((g) => fixCandidates(route, g.lonLat).map((c) => ({ along: c.along, fixTimeMs: g.fixTimeMs })));

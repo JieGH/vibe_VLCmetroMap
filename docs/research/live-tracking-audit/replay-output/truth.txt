@@ -1,0 +1,34 @@
+{
+  picks: 497,
+  known: 155,
+  'turned out to be another row of the answer': 12,
+  'median (passed - promised) min': '-0.29',
+  p10: '-1.46',
+  p90: '1.35'
+}
+{
+  '12': { known: 3, wrong: 0 },
+  '14': { known: 6, wrong: 0 },
+  '16': { known: 33, wrong: 1 },
+  '18': { known: 12, wrong: 0 },
+  '19': { known: 29, wrong: 9 },
+  '26': { known: 10, wrong: 0 },
+  '27': { known: 6, wrong: 0 },
+  '30': { known: 18, wrong: 0 },
+  '67': { known: 9, wrong: 0 },
+  '81': { known: 7, wrong: 0 },
+  '95': { known: 1, wrong: 0 },
+  '99': { known: 21, wrong: 2 }
+}
+16>Vinalesa@2084 15:38:29 row 7.0 min, other 2.0, the GPS bus passed in 1.5
+99>P. Congressos@1602 15:35:03 row 3.0 min, other 7.0, the GPS bus passed in 5.6
+99>P. Congressos@1602 15:36:57 row 0.5 min, other 4.0, the GPS bus passed in 3.7
+19>Est.del Nord@1590 10:14:37 row 7.0 min, other 12.0, the GPS bus passed in 13.1
+19>Est.del Nord@1590 10:14:58 row 7.0 min, other 12.0, the GPS bus passed in 12.8
+19>Est.del Nord@1590 10:15:19 row 7.0 min, other 12.0, the GPS bus passed in 12.4
+19>Est.del Nord@1590 10:15:41 row 7.0 min, other 12.0, the GPS bus passed in 12.1
+19>Est.del Nord@1590 10:15:53 row 6.0 min, other 12.0, the GPS bus passed in 11.9
+19>Est.del Nord@1590 10:16:02 row 6.0 min, other 12.0, the GPS bus passed in 11.7
+19>Est.del Nord@1590 10:17:06 row 5.0 min, other 10.0, the GPS bus passed in 10.6
+19>Est.del Nord@1590 10:17:27 row 4.0 min, other 9.0, the GPS bus passed in 10.3
+19>Est.del Nord@1590 10:17:48 row 4.0 min, other 9.0, the GPS bus passed in 9.9

@@ -1,0 +1,8 @@
+== line 32 to P. Ajuntament at 2227: timetable 15:40 15:53 16:05 16:19
+15:34:37 SAE[P. Ajuntament 9; P. Ajuntament 24] card 9.0 live | target J|0|0 board | arrival stretch 2358 m to stop min 9.0 GPS on route - ()
+15:35:36 SAE[P. Ajuntament 8; P. Ajuntament 24] card 8.1 live | target J|0|0 board | arrival stretch 2108 m to stop min 8.0 GPS on route - ()
+15:36:32 SAE[P. Ajuntament 7; P. Ajuntament 23] card 7.1 live | target J|0|0 board | arrival stretch 1719 m to stop min 7.0 GPS on route - ()
+15:37:27 SAE[P. Ajuntament 6; P. Ajuntament 22] card 6.0 live | target J|0|0 board | arrival stretch 1446 m to stop min 6.0 GPS on route - ()
+15:38:22 SAE[P. Ajuntament 5; P. Ajuntament 20] card 5.1 live | target J|0|0 board | arrival dashed 1231 m to stop min 5.0 GPS on route - ()
+15:39:19 SAE[P. Ajuntament 4; P. Ajuntament 19] card 4.0 live | target J|0|0 board | arrival dashed 1070 m to stop min 4.0 GPS on route - ()
+15:40:14 SAE[P. Ajuntament 4; P. Ajuntament 17] card 4.1 live | target J|0|0 board | arrival dashed 925 m to stop min 4.0 GPS on route - ()

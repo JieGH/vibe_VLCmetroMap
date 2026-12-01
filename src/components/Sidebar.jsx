@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, Sparkles, RefreshCw } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
 import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -45,6 +45,7 @@ const Sidebar = ({
   onOpenWhatsNew,
   onOpenDashboard,
   onOpenAppDownload,
+  update,
   fontSize = 'default',
   onSelectFontSize,
   themeMode = 'system',
@@ -360,6 +361,41 @@ const Sidebar = ({
                 )}
               </div>
             </div>
+
+            {update && (
+              <button
+                type="button"
+                onClick={update.status === 'update' ? update.openCard : update.checkNow}
+                className="sidebar-update-btn pressable"
+                style={{
+                  marginTop: '8px',
+                  width: '100%',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-hover)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span aria-live="polite">
+                  {{
+                    checking: t('appUpdate.checking'),
+                    current: t('appUpdate.current', { installed: update.installed }),
+                    error: t('appUpdate.error'),
+                    update: t('appUpdate.updateTo', { version: update.version }),
+                  }[update.status] || t('appUpdate.check')}
+                </span>
+                {update.status === 'update' && <span className="update-dot" role="img" aria-label={t('appUpdate.dotAria')} />}
+              </button>
+            )}
 
             <button
               type="button"

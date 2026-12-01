@@ -30,7 +30,7 @@ const makeMap = () => {
     off: (n, f) => { handlers[n] = (handlers[n] ?? []).filter((h) => h !== f); },
   };
 };
-const base = { route: { ...route }, line: '16', position: null, sheetSize: 'medium', label: 'Live position · 3 min', aria: 'Bus 16 to Vinalesa: Live position · 3 min' };
+const base = { route: { ...route }, line: '16', position: null, sheetSize: 'medium', label: 'Bus coming in 3 minutes', aria: 'Bus 16 to Vinalesa: Live position · 3 min' };
 const frame = (kind, view, over = {}) => ({ ...base, est: { kind, along: view.along }, view: { stretch: null, faded: false, moving: false, ...view }, ...over });
 const features = (map) => map.getSource('bus-marker-src').data.features;
 const kinds = (map) => features(map).map((f) => f.properties.s).sort();
@@ -96,7 +96,7 @@ describe('the disc, the label and the text alternative', () => {
     expect(host.getAttribute('aria-label')).toBe(base.aria);
     expect(host.style.pointerEvents).toBe('none');
     expect(map.container.querySelector('.bus-marker-disc').textContent).toBe('16');
-    expect(map.container.querySelector('.bus-marker-label').textContent).toBe('Live position · 3 min');
+    expect(map.container.querySelector('.bus-marker-label').textContent).toBe('Bus coming in 3 minutes');
     expect(host.querySelectorAll('[aria-label], [aria-live]')).toHaveLength(0);
   });
 

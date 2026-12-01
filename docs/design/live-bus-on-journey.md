@@ -22,7 +22,8 @@ The Journey Overlay shows the one bus the user will board next. Nowhere else: no
 
 - It follows the departure the user chose. Choosing another departure moves to that bus.
 - **It disappears at boarding.** The trip's Ride step decides, so the rule that detects boarding (#186) decides here too, with its timetable fallback. The marker, its GPS requests and its animation stop together, and do not come back during that Ride, even at a red light or with weak GPS.
-- **If boarding is not detected**, the marker still goes when its live row ends (20 s past due). A user still at the Board step then sees the next departure's bus, as the Board card does.
+- **If boarding is not detected**, the marker still goes when its live row ends (20 s past due). A user still at the Board step then sees the next departure's bus, and so does the Board card: both follow one departure, the Journey's. The card's hold moves with the row it matched; when a newer answer lacks the bus and it is 20 s past due, card and marker move on together. A failed or empty fetch is not a departed bus. A row that vanishes early (not due) keeps counting down as "last known".
+- **The clock does not board a bus while the last good place is at the stop** (within 150 m, not nearer the get-off stop), also when the fixes went stale or poor, for at most 10 min past the departure. With no good fix at all the clock decides, as before. Metro keeps the clock.
 - The bus is never drawn past the boarding stop.
 - **The approach** (the route from the bus to the boarding stop) is drawn in its own red, so it never reads as the ride.
 
@@ -70,13 +71,13 @@ Averaging a 77 m source with a 700 m source makes it worse. Use the best source 
 
 ## Marker (approved in the prototype, variant D)
 
-A numbered disc on the bus, one label beside it ("source · minutes"), and the approach line from the bus to the boarding stop.
+A numbered disc on the bus, one label beside it: the minutes, with the source only for Last arrival and Timetable (the text alternative also names GPS and Estimated), and the approach line from the bus to the boarding stop.
 
 | Source | Disc | Approach line | Label |
 |---|---|---|---|
-| GPS | solid, EMT red | solid | "Live position" |
-| Arrival, 5 min or less | solid, dashed ring | dashed | "Estimated position" |
-| Arrival, over 5 min | none | faint wide stretch where the bus may be, then a thin faint line to the stop | "About N stops away" |
+| GPS | solid, EMT red | solid | "Bus coming in N minutes" |
+| Arrival, 5 min or less | solid, dashed ring | dashed | "Bus coming in N minutes" |
+| Arrival, over 5 min | none | faint wide stretch where the bus may be, then a thin faint line to the stop | "Bus coming in N minutes" |
 | Last arrival | faded, dashed ring | dashed, faded | "Last known N min ago" |
 | Timetable | hollow, dashed | dotted | "Timetable" |
 
@@ -109,8 +110,8 @@ Rules: never draw past the boarding stop. Never move backwards on screen: the di
 
 | | Extra requests |
 |---|---|
-| Live arrivals at the boarding stop | none, already asked every 20 s |
-| GPS of one line, every 30 s, page visible | 2 per minute, under 2 KB each |
+| Live arrivals at the boarding stop | none, already asked every 20 s (3 a minute per stop; the cache is counted from the request start, 1 s short of the timer) |
+| GPS of one line, every 30 s, page visible | 2 per minute, under 2 KB each (the cache is 1 s short of the timer) |
 | Optional later: one stop just upstream of the bus | 3 per minute at most |
 
 - One marker, so #120 stays safe. The animation stops when the bus stands still, the app is hidden or the overlay closes.
@@ -133,6 +134,7 @@ Proposed defaults, change any:
 - **Decided by the owner (2026-11-30, after the build):** the camera includes the bus on Walk and Board; the stretch keeps its full length; a timetable-only bus disappears 20 s past due.
 - **Decided by the owner (2026-11-30):** the marker is on by default, before the full-weekday recording. `?busMarker=0` turns it off on a device.
 - The GPS is trusted to 90 s (the first text said 60 s).
+- **Changed 2026-12-01 after the live tracking audit (owner to confirm the card behaviour):** one departure for the card and the marker (F1, F2, F1b); the first-stop rule keeps a GPS bus already shown (F4); strict terminus names with five aliases (F0); the live arrival poll is not skipped by its own cache, 3 requests a minute per stop and 2 GPS a minute per line (F5); the opened Journey's own first boarding is asked live (F6); `HH:MM:SS` in `<minutos>` is a clock time (F11). Not done: F3's new rule, F7 to F10, F12 to F15.
 - **A GPS bus already moving beats "has not left its first stop"**, if it is the only fitting bus of that departure. The prototype hid a line 16 bus that GPS placed 812 m along. Not prototyped: prove it on the recording first.
 - No estimated dot beyond 15 min.
 - ADR-0011 says a timetable walk is unnecessary for buses. GPS covers half the lines, so a new ADR-0017 amends it, for the Journey Overlay only.

@@ -209,10 +209,10 @@ describe('route reveal', () => {
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
     expect(fitJourneyFrame).toHaveBeenLastCalledWith(map, expect.anything(), expect.objectContaining({ view: 'detail', duration: 200 }));
     h.routes = new Map([[0, [[0, 0], [1, 1]]]]);
-    const frameInView = (await import('../../utils/journeyMapLayers')).frameInView; frameInView.mockReturnValue(false);
+    const frameInPaddedView = (await import('../../utils/journeyMapLayers')).frameInPaddedView; frameInPaddedView.mockReturnValue(false);
     await flush(10);
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
-    frameInView.mockReturnValue(true);
+    frameInPaddedView.mockReturnValue(false);
   });
 
   it('a sheet resize and a late shape mid-reveal neither restart nor redraw it; markers follow; the resize still refits', async () => {
@@ -528,7 +528,7 @@ describe('the camera and the bus marker', () => {
     const fits = fitJourneyFrame.mock.calls.length;
     await flush(120000); // GPS polls, source changes
     expect(fitJourneyFrame.mock.calls.length).toBe(fits);
-    rerender({ ov: overlay('walk', { min: 12 }), t: 0 }); // a stretch: the dot goes away
+    rerender({ ov: overlay('walk', { min: 6 }), t: 0 }); // a stretch, the same bus 2 min later (under the 3 min lock): the dot goes away
     await flush(1500);
     rerender({ ov: overlay('walk', { min: 4 }), t: 0 });
     await flush(1500);
@@ -593,9 +593,8 @@ describe('the camera and the bus marker', () => {
     const fits = fitJourneyFrame.mock.calls.length;
     await flush(270000); // the first bus, due in 4 min, is 20 s past due
     const late = overlay('board', { base });
-    const [first] = late.journey.legs[1].departures;
-    late.journey.legs[1].departures = [{ atMin: 608.5, line: '16', headsign: 'Vinalesa', live: true, seenMs: Date.now(), targetMs: Date.now() + 4 * 60000 }]; // the ended row left the list
-    late.journey.legs[1].departMin = first.atMin; // the lock still holds the ended departure
+        late.journey.legs[1].departures = [{ atMin: 608.5, line: '16', headsign: 'Vinalesa', live: true, seenMs: Date.now(), targetMs: Date.now() + 4 * 60000 }]; // the ended row left the list
+    late.journey.legs[1].departMin = 608.5; // the Journey moved on: a newer answer lacks the held bus and it is past due, so the card is on the next departure
     late.bus.nowMs = Date.now();
     rerender({ ov: late, t: 0 });
     await flush(1500);
