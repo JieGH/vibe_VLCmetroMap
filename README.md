@@ -5,10 +5,10 @@
       <p>
         <a href="https://xarxa.net"><img src="https://img.shields.io/badge/Open%20the%20map-xarxa.net-2563EB?style=for-the-badge&logo=googlemaps&logoColor=white" alt="Open the live map at xarxa.net"></a>
         &nbsp;
-        <a href="https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk"><img src="https://img.shields.io/badge/Capacitor-Download%20the%20app-119EFF?style=for-the-badge&logo=capacitor&logoColor=white" alt="Download the Capacitor app"></a>
+        <a href="https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk"><img src="https://img.shields.io/badge/Android-Download%20the%20app-119EFF?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android app"></a>
       </p>
       <p>
-        <a href="https://github.com/JieGH/vibe_VLCmetroMap/releases/latest"><img src="https://img.shields.io/github/v/release/JieGH/vibe_VLCmetroMap?label=release" alt="Latest release"></a>
+        <a href="https://github.com/JieGH/vibe_VLCmetroMap/releases"><img src="https://img.shields.io/github/v/release/JieGH/vibe_VLCmetroMap?sort=semver&label=release" alt="Latest release"></a>
         <a href="https://github.com/JieGH/vibe_VLCmetroMap/commits/main"><img src="https://img.shields.io/github/check-runs/JieGH/vibe_VLCmetroMap/main?nameFilter=Workers%20Builds%3A%20vibe-vlcmetromap&label=Cloudflare%20build" alt="Cloudflare build status of the website"></a>
       </p>
       <p>
@@ -25,41 +25,50 @@
 
 ## What you can do
 
-- **Watch trains move** live on the real track
-- **Nearest station in one tap**, with walk time
-- **Live countdowns** for any station
-- **City buses too**: live EMT València arrivals at any stop, loaded when you tap it
-- **Metro and bus side by side**: drop a pin or find yourself and see the nearby trains (within 450 m) and buses (within 300 m) in one view, a few soonest departures per stop; bus times fill in nearest stop first with a small wave of dots while they load, and the map opens close enough that one tap drops a pin
-- **Follows you as you walk**: while the app is open your position keeps updating, kept gentle on the battery (nothing runs in the background)
-- **Clearer bus stops**: stops for each direction are drawn apart, and thin out to one small dot per street when you zoom out, and show the EMT logo and line numbers as you zoom in
-- **Search stations and bus stops** from the "Where are you going?" bar, by name or stop number; before you type it suggests popular stations, places and streets, and picking a result opens it just like tapping it on the map
-- **Timetable for every Metro station and bus stop**: switch between Now and Timetable to plan ahead. Jump to the first, the current or the last departures, tap the date and time to pick any of the next 8 days and an hour, step an hour back or forward, and tap a line to see only its departures. The live list also adds the scheduled departures of the next 2 hours, after FGV's 8 live trains or when a stop has no live buses
-- **Navigate on the map**: pick a destination (a station, a bus stop, a pin or a street address) and choose a journey. A light runs along the route as the map draws it: Metro on the real track, buses along the street, walking on streets and footpaths, with entry, exit and transfer signs. Options are ranked by live arrival, fewer changes, less waiting and less walking; the fastest and the best direct ride stay in the list, and walking is always offered
-- **Trip mode**: Navigate, then Go, then On trip. The steps follow your location: boarding and getting off are detected while you move, with the timetable as the fallback when GPS is weak. The map follows your position and current step, the sheet shows the steps in full colour with a ring on the current one (drag it between large, medium and minimized), and ending a trip asks first
-- **Search street addresses and landmarks** (museums, parks, hospitals and more) as well as stations and bus stops; picking one drops a pin you can navigate to
-- **Follow one line** to highlight it on the map
-- **Light, dark or auto** (auto by default, following your device), bigger text (up to XXL) that scales the map markers too; on a wide desktop window the sidebar opens by default, wider, with Large text
-- **Departures board** for a spare screen: [?mode=dashboard](https://xarxa.net/?mode=dashboard)
-- **3 languages**: English, Español, Valencià
-- **Poor connection OK**: the map is stored with the app
+**See what is coming**
+
+- **Trains move live** on the real track, with a live countdown for every station.
+- **City buses too:** live EMT València arrivals at any stop, loaded when you tap it.
+- **Metro and bus side by side:** drop a pin or find yourself to see trains within 450 m and buses within 300 m.
+- **Nearest station in one tap**, with the walk time. While the app is open, your position follows you; nothing runs in the background.
+- **Timetable for every Metro station and bus stop:** switch between Now and Timetable, pick any of the next 8 days and an hour, jump to the first or last departures, or show one line only.
+- **Scheduled departures after the live ones:** the live list adds the next 2 hours, also when a stop has no live buses.
+
+**Get there**
+
+- **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type.
+- **Compare journeys** by Metro, bus and on foot. They are ranked by arrival, changes, waiting and walking. The fastest and the best direct ride stay in the list, and walking is always offered.
+- **See the route on the map:** Metro on the real track, buses along the street, walks on streets and footpaths, with entry, exit and transfer signs.
+- **The trip follows you:** tap Navigate, then Go. Steps and map follow your location and detect when you board and get off. Once you are at the second stop of the ride, the trip moves on by itself. When GPS is weak, the timetable takes over.
+- **See your bus coming:** while you plan, walk or wait, the map shows the bus you will board, by GPS or estimated from its arrival time, with the minutes left.
+
+**Make it yours**
+
+- **Light, dark or auto**, and text up to XXL that also scales the map markers.
+- **English, Español and Valencià.**
+- **Follow one line** to highlight it on the map.
+- **Departures board** for a spare screen: [?mode=dashboard](https://xarxa.net/?mode=dashboard).
+- **Works on a poor connection:** the map is stored with the app. Live times need a connection.
 
 ---
 
-## Two ways to use it
+## Get Xarxa
 
 | | |
 |---|---|
-| **On the web** | Go to **[xarxa.net](https://xarxa.net)**. Nothing to install: it works in any phone or computer browser, in English, Spanish and Valencian. |
-| **The Capacitor app** | **[Download the app](https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk)** (a free APK file). It can be older than the website; the [Releases](https://github.com/JieGH/vibe_VLCmetroMap/releases) page shows its version. The app is not on Google Play yet, so Android will ask you to allow the install. Steps below. |
-| **On iPhone** | There is no iPhone app yet. Open [xarxa.net](https://xarxa.net) in Safari, tap Share, then **Add to Home Screen**: it then opens like an app. |
+| **Web** | Open **[xarxa.net](https://xarxa.net)** in any phone or computer browser. Nothing to install, and always the newest version. |
+| **Android** | **[Download the app](https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk)** (free APK, Android 7 or newer). From 1.14.1 the app tells you when a new version is out, and its menu has **Check for updates**. |
+| **iPhone** | There is no iPhone app yet. Open [xarxa.net](https://xarxa.net) in Safari, tap Share, then **Add to Home Screen**. |
 
-## Installing the Capacitor app
+### Install on Android
 
 1. On your phone, open the **[download link](https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk)**.
 2. When it has finished downloading, open the file.
-3. If Android asks, allow installing from your browser. You only do this once.
+3. If Android asks, allow installing from your browser. The app is not on Google Play yet.
 
-It needs Android 7 or newer. It follows your phone's light or dark theme, and asks before using your location. Prefer automatic updates? [Obtainium](https://obtainium.imranr.dev) can install and update it straight from this page: add `https://github.com/JieGH/vibe_VLCmetroMap` and set the APK filter to `.*capacitor\.apk`.
+**Updating:** from 1.11.0 or newer, install over the old app; your settings stay. From 1.8.1 to 1.9.2, uninstall it first, which deletes its saved settings: the signing key changed.
+
+Prefer automatic updates? Add `https://github.com/JieGH/vibe_VLCmetroMap` to [Obtainium](https://obtainium.imranr.dev) and set the APK filter to `.*capacitor\.apk`.
 
 What changed in each version: **[Releases](https://github.com/JieGH/vibe_VLCmetroMap/releases)**.
 
@@ -71,7 +80,7 @@ Metrovalencia publishes when a train is due at a station, but not where it is. X
 
 - **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, whose public bus arrival times it shows.
 - **How does it get the bus times?** Only when you ask: tapping a stop, or opening a pin or your own location, fetches that stop's arrivals from EMT València's public service, briefly cached. Xarxa never polls all 1,155 stops in the background.
-- **What about my privacy?** No accounts, ads or cookies. The app does send usage events to the developer through Telegram: visits and stations opened (with your IP address, approximate location and device details), the exact coordinates of pins you drop on the map, routes you open or start (stops and lines; your own location is rounded to about 100 m) and error reports. See the [privacy policy](docs/capacitor/privacy-policy.md).
+- **What about my privacy?** No accounts, ads or cookies. The app does send usage events to the developer through Telegram: visits and stations opened (with your IP address, approximate location and device details), the exact coordinates of pins you drop on the map, routes you open or start (stops and lines; your own location is rounded to about 100 m), error reports, and feedback when you send it. The Android app asks GitHub for the newest version at most once a day, so GitHub sees your IP address. See the [privacy policy](docs/capacitor/privacy-policy.md).
 - **Something is wrong or missing?** [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the menu inside the app.
 - **Where is the old address?** The previous site (`tangerine-panda-1aeea5.netlify.app`) now just points visitors to xarxa.net.
 
