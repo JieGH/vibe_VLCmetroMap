@@ -461,7 +461,7 @@ describe('liveTracking while navigating', () => {
     expect(h.tracker.state).toBe('paused');
     await h.setHidden(false);
     await h.settle();
-    expect(h.watches.at(-1).minimumUpdateInterval).toBeUndefined();
+    expect(h.watches.at(-1).minimumUpdateInterval).toBe(3000);
   });
 
   it('a foreground return while navigating resumes with the navigating watch', async () => {

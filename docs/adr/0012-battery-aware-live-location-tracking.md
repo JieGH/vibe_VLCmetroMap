@@ -42,3 +42,7 @@ The rules above assumed `userLocation` is a GPS fix. A journey can start from a 
 - **Errors on a trip.** `denied` still stops tracking. `unavailable` (tunnel, underground station) does not: the watch restarts after 5 s, one pending retry at most.
 - **Close.** The static GPS dot behind the centre pin takes the last live fix, so it does not jump back to where the journey started.
 - **Unchanged.** Foreground only. No new arrival requests (ADR-0011).
+
+## Addendum (2026-12-01): shorter moving interval
+
+Moving is now one fix per 3 s with an 8 m gate (it was 4 s and 10 m): at walking pace the dot moves about every 6 s instead of 8 s. Stationary (20 s), the idle stop (10 min) and On trip (2 s, 5 m) keep their values. The moving and On trip watches also set the Android `interval`, whose default is the 15 s timeout.

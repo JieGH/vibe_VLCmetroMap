@@ -13,15 +13,15 @@
 import { watchLocation, defaultProvider, classifyError, MAX_USABLE_ACCURACY_M } from './userLocation';
 import { getDistance } from '../utils/geoUtils';
 
-// Moving: a fix at most every 4 s, high accuracy. Walking pace is ~1.4 m/s, so 4 s is a ~6 m step: the dot
-// looks continuous (the marker is a CSS-cheap setLngLat) without keeping the GPS chip at full duty.
-export const MOVING_INTERVAL_MS = 4000;
+// Moving: a fix at most every 3 s, high accuracy. Walking pace is ~1.4 m/s, so 3 s is a ~4 m step and every second
+// fix passes the 8 m gate: the dot moves about every 6 s and looks continuous (the marker is a CSS-cheap setLngLat) without keeping the GPS chip at full duty.
+export const MOVING_INTERVAL_MS = 3000;
 // Stationary: a fix at most every 20 s, with enableHighAccuracy false (Wi-Fi/cell, GPS chip off). Still quick
 // enough to notice you set off again.
 export const STATIONARY_INTERVAL_MS = 20000;
 // A fix closer than this to the last reported one is not movement: it is GPS jitter. For noisy fixes the gate
 // widens to half the reported accuracy, capped at JITTER_GATE_CAP_M, so a +-30 m fix does not look like walking.
-export const MIN_MOVE_M = 10;
+export const MIN_MOVE_M = 8;
 export const JITTER_GATE_CAP_M = 25;
 // No movement for this long and we drop to the stationary cadence.
 export const STATIONARY_AFTER_MS = 30000;
@@ -39,10 +39,10 @@ export const NAV_RETRY_MS = 5000;
 // Navigating and standing still: the unmoved fix is republished this often (same coordinates) so the age of the position stays small.
 export const HEARTBEAT_MS = 10000;
 
-export const MOVING_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 };
+// `interval` and `minimumUpdateInterval` are Android options: without them it asks for a fix every `timeout` (15 s) and at most every 5 s.
+export const MOVING_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000, interval: MOVING_INTERVAL_MS, minimumUpdateInterval: MOVING_INTERVAL_MS };
 export const STATIONARY_WATCH_OPTIONS = { enableHighAccuracy: false, timeout: 30000, maximumAge: STATIONARY_INTERVAL_MS };
-// `minimumUpdateInterval` is an Android option: the plugin default is 5000 ms.
-export const NAV_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000, minimumUpdateInterval: NAV_INTERVAL_MS };
+export const NAV_WATCH_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000, interval: NAV_INTERVAL_MS, minimumUpdateInterval: NAV_INTERVAL_MS };
 // The fresh fix taken when returning to the foreground: never a cached one.
 export const RESUME_FIX_OPTIONS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
 

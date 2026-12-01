@@ -132,7 +132,7 @@ describe('useJourneyTracking (#183)', () => {
     expect(t.opts.at(-1)).toEqual(NAV_WATCH_OPTIONS);
     t.rerender({ journeyOpen: true, liveEligible: true, onTrip: false });
     await settle();
-    expect(t.opts.at(-1).minimumUpdateInterval).toBeUndefined();
+    expect(t.opts.at(-1).minimumUpdateInterval).toBe(3000);
     expect(t.active.size).toBe(1);
   });
 });
