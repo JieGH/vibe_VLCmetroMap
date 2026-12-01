@@ -32,7 +32,6 @@ export default {
     trainApiRefusedLong: 'El servei de trens ha rebutjat esta xarxa. Si uses una VPN, prova a desactivar-la.',
     outsideSpainNotice: 'Fora d\'Espanya: els horaris de tren i autobús poden ser incorrectes.',
     noLiveOutsideNotice: 'Problema de xarxa: és possible que el proveïdor de transport no puga accedir a la teua connexió, o que el proveïdor estiga caigut. Torna-ho a provar més tard.',
-    noLiveProviderNotice: 'Sense horaris en directe. S\'usa l\'horari previst.',
     transitModeAria: 'Selector de mode de transport',
     emtTrunks: 'EMT troncals',
     busNetworkTrunks: 'Troncals de la xarxa de bus',

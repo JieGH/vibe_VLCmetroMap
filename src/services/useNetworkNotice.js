@@ -16,7 +16,7 @@ const readFeeds = () => {
   return { trainOk: status.train.state === 'ok', busOk: status.bus.state === 'ok' };
 };
 
-// `npm run dev` only: ?feeds=down shows the no-live-data notice without a real outage.
+// `npm run dev` only: ?feeds=down shows the no-live-data notice (outside Spain) without a real outage.
 const devFeedsDown = () =>
   import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('feeds') === 'down';
 

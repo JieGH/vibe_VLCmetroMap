@@ -4,13 +4,12 @@
 
 /**
  * @param {{ outsideSpain: boolean, trainOk: boolean, busOk: boolean }} input
- * @returns {null | 'outsideSpain' | 'noLiveOutside' | 'noLiveProvider'}
+ * @returns {null | 'outsideSpain' | 'noLiveOutside'}
  *   noLiveOutside: no live data and a connection outside Spain (the address may not be reachable by the provider)
- *   noLiveProvider: no live data from inside Spain (the provider may be down)
  *   outsideSpain: data still loads, but times may be wrong
  */
 export function pickNetworkNotice({ outsideSpain, trainOk, busOk }) {
   const noLiveData = !trainOk && !busOk;
-  if (noLiveData) return outsideSpain ? 'noLiveOutside' : 'noLiveProvider';
-  return outsideSpain ? 'outsideSpain' : null;
+  if (!outsideSpain) return null; // in Spain the yellow "!" and the station sheet already say it
+  return noLiveData ? 'noLiveOutside' : 'outsideSpain';
 }

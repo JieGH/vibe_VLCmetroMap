@@ -36,7 +36,6 @@ export default {
     trainApiRefusedLong: 'The train service refused this network. If you use a VPN, try turning it off.',
     outsideSpainNotice: 'Outside Spain: train and bus times may be incorrect.',
     noLiveOutsideNotice: 'Network issue: your connection may not be reachable by the transport provider, or the provider may be down. Please try again later.',
-    noLiveProviderNotice: 'No live times. Using the timetable.',
     transitModeAria: 'Transit Mode Selector',
     emtTrunks: 'EMT Trunks',
     busNetworkTrunks: 'Bus Network Trunks',
