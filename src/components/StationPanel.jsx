@@ -6,7 +6,7 @@
 // tablet that is where a thumb rests; bottom in portrait, because on a phone it
 // is the only place a thumb reaches at all.
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { X, Radio, Database, CheckCircle2, Clock, Maximize2, Minimize2 } from 'lucide-react';
+import { X, CheckCircle2, Clock, Maximize2, Minimize2 } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -25,6 +25,7 @@ import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
+import { Live } from './journey/journeyParts';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, WalkMark } from './ModeMarks';
@@ -620,22 +621,19 @@ const StationPanel = ({
                   </span>
                 ))}
 
-                {/* Live API vs memory status */}
+                {/* Real time, or a yellow "!" when it is not */}
                 <span
                   className="station-status-badge"
-                  title={focus.isFresh ? t('stationPanel.live') : t('stationPanel.memory')}
-                  aria-label={focus.isFresh ? t('stationPanel.live') : t('stationPanel.memory')}
+                  title={focus.isFresh ? t('stationPanel.live') : t('journey.notLive')}
+                  aria-label={focus.isFresh ? t('stationPanel.live') : t('journey.notLive')}
                   style={{
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                     width: 20, height: 20, borderRadius: '50%',
-                    color: focus.isFresh ? '#4CAF50' : '#00B4D8',
-                    background: focus.isFresh ? 'rgba(76,175,80,.15)' : 'rgba(0,180,216,.15)',
+                    background: focus.isFresh ? 'rgba(76,175,80,.15)' : 'color-mix(in srgb, var(--entry-sign) 15%, transparent)',
                     marginLeft: stationLines.length > 0 ? 2 : 0,
                   }}
                 >
-                  {focus.isFresh
-                    ? <Radio size={11} className="pulse" />
-                    : <Database size={11} />}
+                  <Live on={Boolean(focus.isFresh)} />
                 </span>
                 <span
                   className="station-confirmed-badge"

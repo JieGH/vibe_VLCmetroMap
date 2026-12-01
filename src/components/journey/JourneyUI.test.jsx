@@ -345,6 +345,33 @@ describe('walk minutes and the Board card', () => {
     expect(next.textContent).toMatch(/^\d+min$/); // its own block, no clock time and no badge
   });
 
+  it.each([[true, 0], [false, 1]])('transport with live %s: the yellow "!" replaces the live icon on the row total and the departures only; "Leave within" and the headers have no "!"', (live, marks) => {
+    const leg = { ...metroJ.legs[1], departures: metroJ.legs[1].departures.map((d) => ({ ...d, live })) };
+    withPlan([{ ...metroJ, legs: [metroJ.legs[0], leg, ...metroJ.legs.slice(2)] }]);
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    const check = (el, live, warn = live) => {
+      expect(within(el).queryAllByTestId('not-live')).toHaveLength(warn * marks);
+      expect(el.querySelectorAll('svg.lucide-radio')).toHaveLength(live * (1 - marks));
+    };
+    const row = screen.getAllByTestId('journey-row')[0];
+    check(row, 2, 1); // the total, and "Leave within" only when live
+    fireEvent.click(row);
+    const departures = screen.getAllByTestId('ride-departure');
+    departures.forEach((d) => check(d, 1));
+    check(screen.getByTestId('journey-ui'), departures.length + 2, departures.length); // nothing in the summary cards
+    check(screen.getAllByTestId('journey-step')[0], 0); // the walk
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    check(screen.getByTestId('journey-trip-header'), 1, 0);
+    check(screen.getByTestId('next-departure'), 1);
+  });
+
+  it('a walking Journey shows no mark', () => {
+    withPlan([{ ...metroJ, legs: [metroJ.legs[0]] }]);
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.queryByTestId('not-live')).toBeNull();
+    expect(document.querySelector('svg.lucide-radio')).toBeNull();
+  });
+
   it('the second countdown skips a departure of another line', () => {
     const [a] = rideOnly.legs[0].departures;
     const leg = { ...rideOnly.legs[0], departMin: a.atMin, departures: [a, { ...a, line: 'X', atMin: a.atMin + 5 }] };

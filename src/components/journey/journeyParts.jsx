@@ -10,7 +10,17 @@ import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
 
-export const Live = ({ on }) => on && <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
+// Radio: real time. Yellow "!": a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
+export function Live({ on }) {
+  const { t } = useTranslation();
+  if (on == null) return null;
+  if (on) return <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
+  return (
+    <svg data-testid="not-live" role="img" aria-label={t('journey.notLive')} viewBox="0 0 6 12" width={6} height={11} fill="none" strokeWidth="2.6" strokeLinecap="round" style={{ stroke: 'var(--entry-sign)', flexShrink: 0 }}>
+      <path d="M3 1.5v5" /><path d="M3 10.4v.01" />
+    </svg>
+  );
+}
 
 export const WalkChip = ({ minutes }) => {
   const { t } = useTranslation();
@@ -104,7 +114,7 @@ export function DepartureLine({ leg, d, nowMin, theme, state }) {
   );
 }
 
-// The existing departure look: heat colour, number, unit; Radio marks a live value.
+// The existing departure look: heat colour, number, unit; Radio marks a live value, a yellow "!" a timetable one.
 export function Countdown({ departure, state, compact, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);
@@ -117,7 +127,7 @@ export function Countdown({ departure, state, compact, nowMin, theme }) {
         background: theme === 'light' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.18)', opacity: state === 'missed' ? 0.45 : 1,
       }}
     >
-      <Live on={departure.live} />
+      <Live on={Boolean(departure.live)} />
       <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
         {countdownLabel(seconds, t('common.due'))}
         {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}

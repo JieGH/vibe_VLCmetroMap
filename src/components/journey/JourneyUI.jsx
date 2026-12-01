@@ -50,7 +50,7 @@ function LeaveArrive({ journey, nowMin }) {
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '.78rem', color: 'var(--text-secondary)' }}>
       <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
         {firstRide(journey)
-          ? <>{t('journey.leaveWithin')} <Live on={isLive(journey)} /><b style={{ color: 'var(--text-primary)' }}>{leaveWithin(journey, nowMin)} {t('common.min')}</b></>
+          ? <>{t('journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{leaveWithin(journey, nowMin)} {t('common.min')}</b></>
           : t('journey.leaveNow')}
       </span>
       <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>
@@ -66,7 +66,7 @@ function Row({ journey, nowMin, onClick }) {
     <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Chain legs={journey.legs} />
-        <Mins value={journey.totalMin} live={isLive(journey)} />
+        <Mins value={journey.totalMin} live={firstRide(journey) ? isLive(journey) : null} />
       </div>
       <LeaveArrive journey={journey} nowMin={nowMin} />
     </button>
@@ -120,7 +120,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Chain legs={journey.legs} />
-          <Mins value={journey.totalMin} live={isLive(journey)} />
+          <Mins value={journey.totalMin} live={isLive(journey) || null} />
         </div>
       </div>
       <div style={card}><LeaveArrive journey={journey} nowMin={nowMin} /></div>

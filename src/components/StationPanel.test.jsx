@@ -206,6 +206,8 @@ describe('StationPanel component', () => {
     expect(liveHtml).toContain('station-status-badge');
     expect(liveHtml).toContain('station-confirmed-badge');
     expect(liveHtml).not.toContain('>LIVE<');
+    expect(liveHtml).toContain('lucide-radio');
+    expect(liveHtml).not.toContain('not-live');
     expect(liveHtml).not.toContain('>confirmed just now<');
 
     // Stale memory state
@@ -231,7 +233,8 @@ describe('StationPanel component', () => {
     );
     expect(memoryHtml).toContain('station-status-badge');
     expect(memoryHtml).toContain('station-confirmed-badge');
-    expect(memoryHtml).not.toContain('>MEMORY<');
+    expect(memoryHtml).toContain('data-testid="not-live"');
+    expect(memoryHtml).not.toContain('lucide-radio');
     expect(memoryHtml).not.toContain('>confirmed 2 min ago<');
   });
 

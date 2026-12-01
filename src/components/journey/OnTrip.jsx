@@ -96,6 +96,9 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
   const [confirming, setConfirming] = useState(false);
   const { arrived } = progress;
   const lastStep = progress.steps.length - 1;
+  // The arrival rests on the next departure to catch; none left: the trip follows the user, which is live.
+  const toBoard = progress.steps.slice(progress.current).find((s) => s.kind === 'board');
+  const live = !toBoard || Boolean(plannedDeparture(journey.legs[toBoard.legIndex])?.live);
   const left = Math.max(0, Math.ceil(journey.arriveMin - nowMin));
 
   // Field log: the first walk's estimate against the real walk time.
@@ -118,7 +121,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <span style={{ flex: 1, display: 'inline-flex', alignItems: 'baseline', gap: 5, fontSize: '.9rem' }}>
-            <Live on={!arrived} />
+            <Live on={(!arrived && live) || null} />
             {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
             {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
           </span>

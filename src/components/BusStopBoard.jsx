@@ -1,7 +1,7 @@
 // BusStopBoard Component: Dedicated departure board for an EMT bus stop node (EMT-only card).
 // Perfectly mirrors the visual layout, typography, and design of StationPanel (Metro station view).
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Accessibility, X, Radio, CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
+import { Accessibility, X, CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -14,6 +14,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
+import { Live } from './journey/journeyParts';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark } from './ModeMarks';
 import StationTimetable, { TimetableFill } from './StationTimetable';
@@ -355,25 +356,25 @@ export const BusStopBoard = ({
                 </span>
               ))}
 
-              {heard && (
-              <>
-              {/* Live status badge */}
+              {/* Real time, or a yellow "!" when it is not; nothing while the first fetch loads */}
+              {settled && (
               <span
                 className="station-status-badge"
-                title={t('stationPanel.live')}
-                aria-label={t('stationPanel.live')}
+                title={t(heard ? 'stationPanel.live' : 'journey.notLive')}
+                aria-label={t(heard ? 'stationPanel.live' : 'journey.notLive')}
                 style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                   width: 20, height: 20, borderRadius: '50%',
-                  color: '#4CAF50',
-                  background: 'rgba(76,175,80,.15)',
+                  background: heard ? 'rgba(76,175,80,.15)' : 'color-mix(in srgb, var(--entry-sign) 15%, transparent)',
                   marginLeft: stopLines.length > 0 ? 2 : 0,
                 }}
               >
-                <Radio size={11} className="pulse" />
+                <Live on={heard} />
               </span>
+              )}
 
               {/* Confirmed checkmark */}
+              {heard && (
               <span
                 className="station-confirmed-badge"
                 title={t('stationPanel.confirmedStatus', { time: t('stationPanel.justNow') })}
@@ -387,7 +388,6 @@ export const BusStopBoard = ({
               >
                 <CheckCircle2 size={12} />
               </span>
-              </>
               )}
             </div>
           </div>
