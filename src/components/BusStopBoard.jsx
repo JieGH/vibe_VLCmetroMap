@@ -356,7 +356,7 @@ export const BusStopBoard = ({
                 </span>
               ))}
 
-              {/* Real time, or a yellow "!" when it is not; nothing while the first fetch loads */}
+              {/* Real time, or the yellow mark when it is not; nothing while the first fetch loads */}
               {settled && (
               <span
                 className="station-status-badge"

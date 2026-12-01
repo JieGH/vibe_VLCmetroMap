@@ -69,11 +69,11 @@ describe('BusStopBoard (#188 L3, L4)', () => {
     vi.stubGlobal('fetch', okFetch(5));
     const { container } = render(board());
     await flush();
-    expect(container.querySelector('.station-status-badge .lucide-radio')).not.toBeNull();
+    expect(container.querySelector('.station-status-badge [data-testid="live"]')).not.toBeNull();
     expect(container.querySelector('.station-confirmed-badge')).not.toBeNull();
   });
 
-  it('shows the yellow "!" and no confirmed badge when the fetch for this stop failed, and expires rows that no poll renews', async () => {
+  it('shows the yellow mark and no confirmed badge when the fetch for this stop failed, and expires rows that no poll renews', async () => {
     vi.stubGlobal('fetch', okFetch(1));
     const { container } = render(board());
     await flush();
@@ -81,7 +81,7 @@ describe('BusStopBoard (#188 L3, L4)', () => {
     vi.stubGlobal('fetch', downFetch());
     await act(async () => { await vi.advanceTimersByTimeAsync(90_000); });
     expect(container.querySelector('.station-status-badge [data-testid="not-live"]')).not.toBeNull();
-    expect(container.querySelector('.station-status-badge .lucide-radio')).toBeNull();
+    expect(container.querySelector('.station-status-badge [data-testid="live"]')).toBeNull();
     expect(container.querySelector('.station-confirmed-badge')).toBeNull();
     expect(container.querySelector('.station-arrivals-table')).toBeNull();
   });

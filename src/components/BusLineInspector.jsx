@@ -2,7 +2,8 @@
 // Bottom card displaying inspected bus route ribbon details, headway, and active live vehicle telemetry.
 import React from 'react';
 import BusBadge from './BusBadge';
-import { X, Radio, MapPin, ArrowRight } from 'lucide-react';
+import { X, MapPin, ArrowRight } from 'lucide-react';
+import { Live } from './journey/journeyParts';
 import { useTranslation } from '../i18n';
 
 export const BusLineInspector = ({
@@ -76,7 +77,7 @@ export const BusLineInspector = ({
                   gap: 3,
                 }}
               >
-                <Radio size={11} className="pulse" />
+                <Live on />
                 {t('bus.activeBuses', { count: line.activeVehicles })}
               </span>
               )}

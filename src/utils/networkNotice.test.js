@@ -15,7 +15,7 @@ describe('pickNetworkNotice', () => {
     expect(pickNetworkNotice({ outsideSpain: true, trainOk: false, busOk: false })).toBe('noLiveOutside');
   });
 
-  it('says nothing when neither feed loads inside Spain (the yellow "!" covers that)', () => {
+  it('says nothing when neither feed loads inside Spain (the yellow mark covers that)', () => {
     expect(pickNetworkNotice({ outsideSpain: false, trainOk: false, busOk: false })).toBeNull();
   });
 

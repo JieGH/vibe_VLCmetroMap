@@ -10,6 +10,6 @@
  */
 export function pickNetworkNotice({ outsideSpain, trainOk, busOk }) {
   const noLiveData = !trainOk && !busOk;
-  if (!outsideSpain) return null; // in Spain the yellow "!" and the station sheet already say it
+  if (!outsideSpain) return null; // in Spain the yellow mark and the station sheet already say it
   return noLiveData ? 'noLiveOutside' : 'outsideSpain';
 }

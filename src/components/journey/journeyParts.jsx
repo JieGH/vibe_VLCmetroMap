@@ -1,6 +1,5 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
-import { Radio } from 'lucide-react';
 import { TransferSign } from './EntryExitSigns';
 import { MetroMark, EmtMark, WalkMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
@@ -10,14 +9,15 @@ import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
 
-// Radio: real time. Yellow "!": a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
+// Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
 export function Live({ on }) {
   const { t } = useTranslation();
   if (on == null) return null;
-  if (on) return <Radio size={11} className="pulse" style={{ color: '#4CAF50', flexShrink: 0 }} />;
+  const color = on ? '#4CAF50' : 'var(--entry-sign)';
   return (
-    <svg data-testid="not-live" role="img" aria-label={t('journey.notLive')} viewBox="0 0 6 12" width={6} height={11} fill="none" strokeWidth="2.6" strokeLinecap="round" style={{ stroke: 'var(--entry-sign)', flexShrink: 0 }}>
-      <path d="M3 1.5v5" /><path d="M3 10.4v.01" />
+    <svg data-testid={on ? 'live' : 'not-live'} className={on ? 'pulse' : undefined} {...(on ? { 'aria-hidden': true } : { role: 'img', 'aria-label': t('journey.notLive') })} viewBox="0 0 24 24" width={13} height={13} fill="none" strokeWidth="2.3" strokeLinecap="round" style={{ stroke: color, flexShrink: 0 }}>
+      <circle cx="5" cy="19" r="2.6" stroke="none" style={{ fill: color }} />
+      <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" strokeDasharray={on ? undefined : '0.1 4.4'} />
     </svg>
   );
 }
@@ -114,7 +114,7 @@ export function DepartureLine({ leg, d, nowMin, theme, state }) {
   );
 }
 
-// The existing departure look: heat colour, number, unit; Radio marks a live value, a yellow "!" a timetable one.
+// The existing departure look: heat colour, number, unit; Live marks whether the value is real time.
 export function Countdown({ departure, state, compact, nowMin, theme }) {
   const { t } = useTranslation();
   const seconds = Math.max(0, (departure.atMin - nowMin) * 60);

@@ -159,7 +159,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
  * @param {object|null} props.origin Place of the User Location, null until a fix arrives.
  * @param {object} props.destination Place
  * @param {() => void} props.onBack Back to the normal sheet body.
- * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 4 s while moving).
+ * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 3 s while moving).
  * @param {number} [props.goSignal] Bumped by the sheet's header pill: starts the trip (or reopens On trip) for the open Journey detail.
  * @param {(overlay: {journey, onTrip: boolean, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
  *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.

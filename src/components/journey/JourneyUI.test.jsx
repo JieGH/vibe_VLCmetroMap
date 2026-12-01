@@ -345,13 +345,13 @@ describe('walk minutes and the Board card', () => {
     expect(next.textContent).toMatch(/^\d+min$/); // its own block, no clock time and no badge
   });
 
-  it.each([[true, 0], [false, 1]])('transport with live %s: the yellow "!" replaces the live icon on the row total and the departures only; "Leave within" and the headers have no "!"', (live, marks) => {
+  it.each([[true, 0], [false, 1]])('transport with live %s: the yellow mark replaces the live icon on the row total and the departures only; "Leave within" and the headers have none', (live, marks) => {
     const leg = { ...metroJ.legs[1], departures: metroJ.legs[1].departures.map((d) => ({ ...d, live })) };
     withPlan([{ ...metroJ, legs: [metroJ.legs[0], leg, ...metroJ.legs.slice(2)] }]);
     render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
     const check = (el, live, warn = live) => {
       expect(within(el).queryAllByTestId('not-live')).toHaveLength(warn * marks);
-      expect(el.querySelectorAll('svg.lucide-radio')).toHaveLength(live * (1 - marks));
+      expect(el.querySelectorAll('[data-testid="live"]')).toHaveLength(live * (1 - marks));
     };
     const row = screen.getAllByTestId('journey-row')[0];
     check(row, 2, 1); // the total, and "Leave within" only when live
@@ -369,7 +369,7 @@ describe('walk minutes and the Board card', () => {
     withPlan([{ ...metroJ, legs: [metroJ.legs[0]] }]);
     render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
     expect(screen.queryByTestId('not-live')).toBeNull();
-    expect(document.querySelector('svg.lucide-radio')).toBeNull();
+    expect(document.querySelector('[data-testid="live"]')).toBeNull();
   });
 
   it('the second countdown skips a departure of another line', () => {

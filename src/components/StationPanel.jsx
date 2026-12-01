@@ -621,7 +621,7 @@ const StationPanel = ({
                   </span>
                 ))}
 
-                {/* Real time, or a yellow "!" when it is not */}
+                {/* Real time, or the yellow mark when it is not */}
                 <span
                   className="station-status-badge"
                   title={focus.isFresh ? t('stationPanel.live') : t('journey.notLive')}
