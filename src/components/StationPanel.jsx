@@ -6,7 +6,7 @@
 // tablet that is where a thumb rests; bottom in portrait, because on a phone it
 // is the only place a thumb reaches at all.
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { X, CheckCircle2, Clock, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Maximize2, Minimize2 } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -25,11 +25,12 @@ import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
-import { Live } from './journey/journeyParts';
+import RowLive from './RowLive';
+import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, WalkMark } from './ModeMarks';
-import StationTimetable, { TimetableFill, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
@@ -305,17 +306,14 @@ const StationPanel = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [station, triggerDismiss]);
 
+  const focus = getStationFocus(station?.properties, now);
+  // Nothing loads while live trains show: no lines are handed in.
+  const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
   if (!station) return null;
 
-  const focus = getStationFocus(station.properties, now);
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
   // The arrival store reports why a list is stale as a dictionary key; show it in the viewer's language.
   const fetchErrorText = focus.fetchError && focus.fetchError.startsWith('arrivals.errors.') ? t(focus.fetchError) : focus.fetchError;
-  const unheardLabel = focus.secondsUnheard === null
-    ? t('stationPanel.neverFetched')
-    : focus.secondsUnheard < 60
-      ? t('stationPanel.justNow')
-      : t('stationPanel.minAgo', { min: Math.round(focus.secondsUnheard / 60) });
 
   const stationLines = focus.servedLines || [];
   const stationId = station.properties?.name;
@@ -331,7 +329,8 @@ const StationPanel = ({
   // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
   const settled = liveResult.id === stationId;
   const liveError = focus.fetchError || (settled ? liveResult.error : null);
-  const liveFailure = liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
+  const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
+  const liveFailure = serviceOver ? null : liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const isMultimodal = Boolean(isPinPlace);
@@ -620,36 +619,6 @@ const StationPanel = ({
                     {lineId}
                   </span>
                 ))}
-
-                {/* Real time, or the yellow mark when it is not */}
-                <span
-                  className="station-status-badge"
-                  title={focus.isFresh ? t('stationPanel.live') : t('journey.notLive')}
-                  aria-label={focus.isFresh ? t('stationPanel.live') : t('journey.notLive')}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                    width: 20, height: 20, borderRadius: '50%',
-                    background: focus.isFresh ? 'rgba(76,175,80,.15)' : 'color-mix(in srgb, var(--entry-sign) 15%, transparent)',
-                    marginLeft: stationLines.length > 0 ? 2 : 0,
-                  }}
-                >
-                  <Live on={Boolean(focus.isFresh)} />
-                </span>
-                <span
-                  className="station-confirmed-badge"
-                  title={t('stationPanel.confirmedStatus', { time: unheardLabel })}
-                  aria-label={t('stationPanel.confirmedStatus', { time: unheardLabel })}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    width: 20, height: 20,
-                    color: focus.secondsUnheard !== null && focus.secondsUnheard < 60 ? '#4CAF50' : 'var(--text-secondary)',
-                    flexShrink: 0,
-                  }}
-                >
-                  {focus.secondsUnheard !== null && focus.secondsUnheard < 60
-                    ? <CheckCircle2 size={12} />
-                    : <Clock size={12} />}
-                </span>
               </div>
             </div>
           </div>
@@ -746,8 +715,9 @@ const StationPanel = ({
                 arrivals={focus.arrivals}
                 stationName={focus.name}
                 theme={theme}
-                unheardLabel={unheardLabel}
-                isLive={focus.isLive}
+                now={now}
+                stationProps={station.properties}
+                lineIds={stationLines}
                 walkMetres={metroWalkMeters}
                 walkMin={metroWalkMin}
                 nearbyMetro={nearbyMetroWithFocus}
@@ -818,9 +788,15 @@ const StationPanel = ({
               )}
               {focus.arrivals.length === 0 ? (
                 !liveFailure && (
-                  <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-                    {t('stationPanel.noLiveTrains')}
-                  </p>
+                  settled ? (
+                    <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
+                      {t(serviceOver ? 'stationPanel.serviceEnded' : 'stationPanel.noLiveTrains')}
+                    </p>
+                  ) : (
+                    <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', margin: 0 }}>
+                      <WaveDots size={6} />
+                    </p>
+                  )
                 )
               ) : (
                 <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
@@ -869,6 +845,7 @@ const StationPanel = ({
                         >
                           {a.seconds <= 30 ? (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+                              <RowLive row={a} now={now} />
                               <span
                                 className="station-arriving-dot pulse"
                                 data-testid="station-arriving-dot"
@@ -881,6 +858,7 @@ const StationPanel = ({
                             </span>
                           ) : (
                             <>
+                              <RowLive row={a} now={now} gap={5} />
                               <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'))}</span>
                               {countdownUnit(a.seconds) && (
                                 <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>

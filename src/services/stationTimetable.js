@@ -164,3 +164,19 @@ export const timetableFill = (lines, calendar, stopId, arrivals, now) => {
     return live === undefined || d.min >= live + FILL_LIVE_GAP_MIN;
   });
 };
+
+export const SERVICE_END_GRACE_MIN = 10; // a late last bus may still come
+
+/** True when the timetable says nothing more leaves this stop in today's Service Day. Unknown data is never "ended". */
+export const serviceEnded = (lines, calendar, stopId, now) => {
+  if (!stopId || !lines.length || isExpired(calendar, now)) return false;
+  const { key, minutes } = serviceDayOf(now);
+  if (!calendar.dates[key]?.length) return false;
+  const known = lines.some(({ patterns }) => patterns.some((p) => {
+    const stops = p.s.split(' ');
+    const at = stops.indexOf(String(stopId));
+    return at >= 0 && at < stops.length - 1;
+  }));
+  if (!known) return false;
+  return !departuresFor(lines, calendar, stopId, key).some((d) => d.min >= minutes - SERVICE_END_GRACE_MIN);
+};

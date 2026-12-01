@@ -8,14 +8,15 @@ afterEach(cleanup);
 
 describe('GetMeHereButton looks', () => {
   it.each([
-    ['navigate', 'Navigate', 'rgb(250, 204, 21)'],
+    ['navigate', 'Nav', 'rgb(250, 204, 21)'],
     ['go', 'Go', 'rgb(255, 255, 255)'],
     ['onTrip', 'On trip', 'rgb(255, 255, 255)'],
   ])('%s reads %s', (mode, label, color) => {
     const onClick = vi.fn();
     render(<GetMeHereButton mode={mode} onClick={onClick} />);
     const b = screen.getByTestId('get-me-here');
-    expect(b.textContent).toContain(label);
+    expect(b.textContent.trim()).toBe(label);
+    expect(b.getAttribute('aria-label')).toBe(mode === 'navigate' ? 'Navigate' : null);
     expect(b.style.color).toBe(color);
     if (mode !== 'navigate') expect(b.style.background).toBe('rgb(46, 125, 50)');
     fireEvent.click(b);

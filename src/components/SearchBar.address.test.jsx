@@ -71,7 +71,7 @@ describe('address ping', () => {
     const { station, userLocation } = buildAddressPing(place, 1);
     render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={userLocation} />);
     expect(screen.getByLabelText(place.name)).not.toBeNull();
-    fireEvent.click(screen.getByText('Navigate'));
+    fireEvent.click(screen.getByRole('button', { name: 'Navigate' }));
     const to = await screen.findByTestId('to-field');
     expect(to.value).toBe(place.name);
   });

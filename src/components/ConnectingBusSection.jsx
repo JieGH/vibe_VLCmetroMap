@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } fro
 import { WalkMark } from './ModeMarks';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
+import RowLive from './RowLive';
+import { ServiceEndedText } from './StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
@@ -339,7 +341,14 @@ export const ConnectingBusSection = ({
                     ...(compact ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}),
                   }}
                 >
-                  {t(compact ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}
+                  <ServiceEndedText
+                    kind="bus"
+                    stopId={cleanCode}
+                    lineIds={(Array.isArray(stop.lines) ? stop.lines : []).map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l)).filter(Boolean)}
+                    now={now}
+                  >
+                    {t(compact ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}
+                  </ServiceEndedText>
                 </div>
               ) : (
                 itemsToRender.slice(0, MAX_CARD_ARRIVALS).map((busObj, bIdx) => {
@@ -380,20 +389,8 @@ export const ConnectingBusSection = ({
                         </span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
-                        {busObj.isLive && !compact && (
-                          <span
-                            title={t('bus.liveGpsTelemetry')}
-                            style={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: '50%',
-                              background: '#4CAF50',
-                              display: 'inline-block',
-                              boxShadow: '0 0 6px #4CAF50',
-                            }}
-                          />
-                        )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
+                        {dueSec != null && <RowLive row={busObj} now={now} />}
                         <span
                           style={{
                             fontSize: '0.90rem',

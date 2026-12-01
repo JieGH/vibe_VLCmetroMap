@@ -1,7 +1,7 @@
 // BusStopBoard Component: Dedicated departure board for an EMT bus stop node (EMT-only card).
 // Perfectly mirrors the visual layout, typography, and design of StationPanel (Metro station view).
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Accessibility, X, CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
+import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -14,10 +14,10 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
-import { Live } from './journey/journeyParts';
+import RowLive from './RowLive';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark } from './ModeMarks';
-import StationTimetable, { TimetableFill } from './StationTimetable';
+import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
 import {
   fetchStopArrivals,
   getEmtCachedArrivals,
@@ -181,24 +181,26 @@ export const BusStopBoard = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [stop, triggerDismiss]);
 
-  if (!stop) return null;
-
-  const displayName = stop.name || stop.stopName || t('bus.stopFallback');
-  const stopCode = cleanCode ? `P-${cleanCode}` : '';
-  const stopLines = Array.isArray(stop.lines)
+  const stopLines = Array.isArray(stop?.lines)
     ? stop.lines.map((l) => (typeof l === 'object' && l !== null ? String(l.line || l.id || '') : String(l))).filter(Boolean)
     : [];
 
   // Real arrivals only (#122): fetched live arrivals, or arrivals handed in with
   // the stop. Until the first fetch settles the board shows a loading state.
-  const handedIn = Array.isArray(stop.arrivals)
+  const handedIn = Array.isArray(stop?.arrivals)
     ? stop.arrivals
-    : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
+    : (Array.isArray(stop?.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
       ? stop.lines
       : null;
   // Counted to the clock tick, so rows expire even when every poll fails.
   const arrivals = (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
   const isLoading = liveArrivals === null && handedIn === null && !hasAttemptedFetch;
+  // Nothing loads while live rows show: no lines are handed in.
+  const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : stopLines, now });
+  if (!stop) return null;
+
+  const displayName = stop.name || stop.stopName || t('bus.stopFallback');
+  const stopCode = cleanCode ? `P-${cleanCode}` : '';
 
   const view = viewState.id === cleanCode ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
@@ -211,8 +213,8 @@ export const BusStopBoard = ({
   const viewPill = <ViewPill view={view} onChange={changeView} t={t} />;
   // Nothing while the first fetch for this stop is still loading.
   const settled = liveResult.id === cleanCode;
-  const heard = settled && !liveResult.failed; // Live and confirmed only for a fetch of THIS stop that succeeded
-  const liveFailure = settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
+  const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
+  const liveFailure = serviceOver ? null : settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
   const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
 
   return (
@@ -355,40 +357,6 @@ export const BusStopBoard = ({
                   {lineId}
                 </span>
               ))}
-
-              {/* Real time, or the yellow mark when it is not; nothing while the first fetch loads */}
-              {settled && (
-              <span
-                className="station-status-badge"
-                title={t(heard ? 'stationPanel.live' : 'journey.notLive')}
-                aria-label={t(heard ? 'stationPanel.live' : 'journey.notLive')}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                  width: 20, height: 20, borderRadius: '50%',
-                  background: heard ? 'rgba(76,175,80,.15)' : 'color-mix(in srgb, var(--entry-sign) 15%, transparent)',
-                  marginLeft: stopLines.length > 0 ? 2 : 0,
-                }}
-              >
-                <Live on={heard} />
-              </span>
-              )}
-
-              {/* Confirmed checkmark */}
-              {heard && (
-              <span
-                className="station-confirmed-badge"
-                title={t('stationPanel.confirmedStatus', { time: t('stationPanel.justNow') })}
-                aria-label={t('stationPanel.confirmedStatus', { time: t('stationPanel.justNow') })}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  width: 20, height: 20,
-                  color: '#4CAF50',
-                  flexShrink: 0,
-                }}
-              >
-                <CheckCircle2 size={12} />
-              </span>
-              )}
             </div>
           </div>
         </div>
@@ -492,7 +460,7 @@ export const BusStopBoard = ({
               margin: 0,
             }}
           >
-            {t('stationPanel.noInfoShort')}
+            {t(serviceOver ? 'stationPanel.serviceEnded' : 'stationPanel.noInfoShort')}
           </p>
         ) : (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
@@ -572,6 +540,7 @@ export const BusStopBoard = ({
                     >
                       {dueSec <= 30 ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+                          <RowLive row={a} now={now} />
                           <span
                             className={`station-arriving-dot ${a.isLive ? 'pulse' : ''}`}
                             data-testid="station-arriving-dot"
@@ -584,6 +553,7 @@ export const BusStopBoard = ({
                         </span>
                       ) : (
                         <>
+                          <RowLive row={a} now={now} gap={5} />
                           <span className="station-arrival-num">
                             {countdownLabel(dueSec, t('common.due'))}
                           </span>
@@ -602,7 +572,7 @@ export const BusStopBoard = ({
             </tbody>
           </table>
         )}
-        {!isLoading && arrivals.length === 0 && (
+        {arrivals.length === 0 && (
           <TimetableFill kind="bus" stopId={cleanCode} lineIds={stopLines} arrivals={fillArrivals} now={now} />
         )}
           </>

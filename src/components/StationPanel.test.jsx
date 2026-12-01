@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
+import CompactMetroSection from './CompactMetroSection';
 import { translate } from '../i18n';
 
 describe('StationPanel component', () => {
@@ -181,7 +182,7 @@ describe('StationPanel component', () => {
     }
   });
 
-  it('renders live/memory and confirmed status as symbols instead of text in header', () => {
+  it('marks each row live or not, and the header carries no status badge', () => {
     const now = Date.now();
     arrivalStore.memory.set('10', {
       stationId: 10,
@@ -203,10 +204,10 @@ describe('StationPanel component', () => {
     const liveHtml = renderToStaticMarkup(
       <StationPanel station={sampleStation} theme="dark" onClose={() => {}} />
     );
-    expect(liveHtml).toContain('station-status-badge');
-    expect(liveHtml).toContain('station-confirmed-badge');
+    expect(liveHtml).not.toContain('station-status-badge');
+    expect(liveHtml).not.toContain('station-confirmed-badge');
     expect(liveHtml).not.toContain('>LIVE<');
-    expect(liveHtml).toContain('data-testid="live"');
+    expect(liveHtml.match(/data-testid="live"/g)).toHaveLength(1);
     expect(liveHtml).not.toContain('not-live');
     expect(liveHtml).not.toContain('>confirmed just now<');
 
@@ -231,11 +232,37 @@ describe('StationPanel component', () => {
     const memoryHtml = renderToStaticMarkup(
       <StationPanel station={sampleStation} theme="dark" onClose={() => {}} />
     );
-    expect(memoryHtml).toContain('station-status-badge');
-    expect(memoryHtml).toContain('station-confirmed-badge');
-    expect(memoryHtml).toContain('data-testid="not-live"');
+    expect(memoryHtml).not.toContain('station-status-badge');
+    expect(memoryHtml).not.toContain('station-confirmed-badge');
+    expect(memoryHtml.match(/data-testid="not-live"/g)).toHaveLength(1);
     expect(memoryHtml).not.toContain('data-testid="live"');
     expect(memoryHtml).not.toContain('>confirmed 2 min ago<');
+  });
+
+  it('shows waiting dots and the timetable, not the no-live-trains sentence, until the first answer', () => {
+    const kept = arrivalStore.memory.get('10'); // later tests lean on this entry
+    arrivalStore.memory.delete('10');
+    const html = renderToStaticMarkup(
+      <StationPanel station={sampleStation} theme="dark" onClose={() => {}} />
+    );
+    if (kept) arrivalStore.memory.set('10', kept);
+    expect(html).toContain('data-testid="arrivals-loading"');
+    expect(html).not.toContain(translate('en', 'stationPanel.noLiveTrains'));
+    expect(html).not.toContain('data-testid="live"');
+    expect(html).not.toContain('data-testid="not-live"');
+  });
+
+  it('marks nearby stations each by their own heard time', () => {
+    const now = Date.now();
+    const row = (fetchedAt) => [{ line: '3', destination: 'Rafelbunyol', seconds: 300, isLive: true, fetchedAt }];
+    const nearbyMetro = [
+      { name: 'Fresh', lines: ['3'], walkMin: 2, arrivals: row(now - 5_000) },
+      { name: 'Stale', lines: ['3'], walkMin: 3, arrivals: row(now - 200_000) },
+    ];
+    const html = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} />);
+    expect(html.match(/data-testid="live"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="not-live"/g)).toHaveLength(1);
+    expect(html.indexOf('data-testid="live"')).toBeLessThan(html.indexOf('data-testid="not-live"'));
   });
 
   it('has no footer or recentre button', () => {

@@ -9,7 +9,7 @@ import BusBadge from './BusBadge';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import {
-  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, HOURS, hourToMin, stepHour,
+  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
@@ -61,6 +61,7 @@ const scrollRow = { display: 'flex', gap: GAP_PX, overflowX: 'auto', scrollbarWi
 const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
   const [data, setData] = useState(null);
   useEffect(() => {
+    if (!load) return undefined; // the caller needs nothing (yet)
     let live = true;
     load(lineKey ? lineKey.split(',') : []).then(
       (d) => { if (live) setData(d); },
@@ -69,6 +70,25 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
     return () => { live = false; };
   }, [lineKey]);
   return data;
+};
+
+/** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */
+export const useServiceEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, now: nowMs }) => {
+  const bus = kind === 'bus';
+  const data = useStationTimetableData(lineIds.join(','), lineIds.length === 0 ? null : bus ? loadStopTimetable : loadStationTimetable);
+  const minute = Math.floor(nowMs / 60000);
+  return useMemo(() => {
+    if (!data || data === 'error' || lineIds.length === 0) return false;
+    const stopId = bus ? busStopId : resolveStopId(data.calendar, stationProps);
+    return serviceEnded(data.lines, data.calendar, stopId, new Date(minute * 60000));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
+  }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
+};
+
+/** The text for a card with no live rows: "End of service" once the timetable says so, else `children`. */
+export const ServiceEndedText = ({ children, ...args }) => {
+  const { t } = useTranslation();
+  return useServiceEnded(args) ? t('stationPanel.serviceEnded') : children;
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */

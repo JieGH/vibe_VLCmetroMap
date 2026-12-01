@@ -82,8 +82,8 @@ describe('ConnectingBusSection component', () => {
     expect(html).toContain('Torrefiel');
     expect(html).toContain('Pta.de la Mar');
 
-    // Live telemetry indicator
-    expect(html).toContain('title="Live GPS AVL Telemetry"');
+    // Live mark beside each time
+    expect(html).toContain('data-testid="live"');
 
     // Countdown minutes
     expect(html).toContain('>5<');
@@ -161,13 +161,15 @@ describe('ConnectingBusSection countdown formatting and states (#90)', () => {
     expect(html).not.toContain('>s<');
   });
 
-  it('shows the live indicator only for live rows and hides it in compact mode', () => {
+  it('marks live rows green, other rows yellow, in compact mode too, and a row with no time none', () => {
     const live = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({})])} theme="dark" />);
-    expect(live).toContain('Live GPS AVL Telemetry');
+    expect(live).toContain('data-testid="live"');
     const sched = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({ isLive: false })])} theme="dark" />);
-    expect(sched).not.toContain('Live GPS AVL Telemetry');
+    expect(sched).toContain('data-testid="not-live"');
     const compact = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({})])} compact theme="dark" />);
-    expect(compact).not.toContain('Live GPS AVL Telemetry');
+    expect(compact).toContain('data-testid="live"');
+    const none = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({ dueSeconds: null, isLive: false })])} theme="dark" />);
+    expect(none).not.toContain('data-testid="not-live"');
   });
 
   it('shows the no-arrivals state for an empty arrival list', () => {

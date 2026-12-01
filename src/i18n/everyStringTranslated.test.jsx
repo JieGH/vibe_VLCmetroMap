@@ -27,8 +27,8 @@ const NEW_KEYS = [
   'stationPanel.collapseView', 'stationPanel.expandView', 'stationPanel.collapsePanelAria',
   'stationPanel.expandPanelAria', 'stationPanel.minimizeTitle', 'stationPanel.maximizeTitle',
   'stationPanel.alsoWithinWalk', 'stationPanel.openStation', 'stationPanel.switchToStation',
-  'stationPanel.liveTelemetryFgv', 'stationPanel.linesCheckBoard', 'stationPanel.regularSchedule',
-  'bus.heading', 'bus.noStops', 'bus.openStop', 'bus.liveGpsTelemetry', 'bus.stopAria', 'bus.stopFallback',
+  'stationPanel.linesCheckBoard', 'stationPanel.regularSchedule',
+  'bus.heading', 'bus.noStops', 'bus.openStop', 'bus.stopAria', 'bus.stopFallback',
   'bus.stopTooltip', 'bus.nextStop', 'bus.headway', 'bus.activeBuses', 'bus.nextStopEta', 'bus.liveTracking',
   'bus.stopsOnRoute', 'bus.dismissRibbon', 'bus.valenciaLines', 'bus.searchQuery',
   'arrivals.errors.refreshedRecently', 'arrivals.errors.noEndpoint', 'arrivals.errors.rateLimited',
@@ -134,10 +134,9 @@ describe('components follow the language', () => {
     });
   });
 
-  it('CompactMetroSection station chip, counts and telemetry hint are translated', () => {
+  it('CompactMetroSection station chip, and counts are translated', () => {
     const nearbyMetro = [{ name: 'Xàtiva', lines: ['3'], walkMin: 2, arrivals: [{ line: '3', destination: 'Rafelbunyol', seconds: 120, isLive: true }] }];
     const es = withLanguage('es', <CompactMetroSection isPinMode nearbyMetro={nearbyMetro} />);
-    expect(es).toContain(esc(translate('es', 'stationPanel.liveTelemetryFgv')));
     expect(es).toContain(esc(translate('es', 'common.trains')));
     expect(es).toContain(esc(translate('es', 'stationPanel.openStation', { station: 'Xàtiva' })));
     expect(es).not.toContain('Live FGV Telemetry');

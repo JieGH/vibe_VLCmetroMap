@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, lastDepartures, targetIndex, hourToMin, stepHour, HOURS, formatMinutes, timetableFill,
+  serviceDayOf, listDays, isExpired, resolveStopId, departuresFor, chipStart, lastDepartures, targetIndex, hourToMin, stepHour, HOURS, formatMinutes, timetableFill, serviceEnded,
 } from './stationTimetable';
 import ayoraCalendar from '../data/station-timetables/calendar.json';
 import ayoraL5 from '../data/station-timetables/L5.json';
@@ -285,5 +285,41 @@ describe('stepHour', () => {
   });
   it('-1h on day 0 clamps at 0', () => {
     expect(stepHour(-1, { dayIndex: 0, min: 30 }, vis, null, null, now)).toEqual({ dayIndex: 0, min: 0 });
+  });
+});
+
+describe('serviceEnded', () => {
+  // Xàtiva (stop 2) departures: 10:03 and 18:03.
+  const cal = { feedEnd: '20260907', dates: { 20260906: ['S'], 20260907: ['S'], 20260910: ['T'] }, stops: { 1: 'Aragó', 2: 'Xàtiva', 3: 'Colón' } };
+  const line = { line: '3', patterns: [{ h: 'Colón', s: '1 2 3', o: '0 3 6' }], starts: { S: { 0: [600, 480] } } };
+  const lines = [line];
+  const ended = (d, stop = '2', ls = lines, c = cal) => serviceEnded(ls, c, stop, d);
+
+  it('is false before the first departure and between departures', () => {
+    expect(ended(at(2026, 9, 6, 5, 0))).toBe(false);
+    expect(ended(at(2026, 9, 6, 12, 0))).toBe(false);
+  });
+  it('stays false for 10 minutes after the last departure, then is true', () => {
+    expect(ended(at(2026, 9, 6, 18, 13))).toBe(false);
+    expect(ended(at(2026, 9, 6, 18, 14))).toBe(true);
+    expect(ended(at(2026, 9, 6, 23, 0))).toBe(true);
+  });
+  it('counts the small hours to the previous Service Day', () => {
+    expect(ended(at(2026, 9, 7, 0, 30))).toBe(true);
+    expect(ended(at(2026, 9, 7, 3, 59))).toBe(true);
+  });
+  it('is false again at the 04:00 rollover, before the first departure', () => {
+    expect(ended(at(2026, 9, 7, 4, 0))).toBe(false);
+  });
+  it('is false when it cannot know', () => {
+    expect(ended(at(2026, 9, 8, 12, 0))).toBe(false); // feed expired
+    expect(ended(at(2026, 9, 6, 23, 0), '9')).toBe(false); // unknown stop
+    expect(ended(at(2026, 9, 6, 23, 0), '3')).toBe(false); // only a terminus
+    expect(ended(at(2026, 9, 6, 23, 0), null)).toBe(false);
+    expect(ended(at(2026, 9, 6, 23, 0), '2', [])).toBe(false);
+    expect(ended(at(2026, 9, 5, 23, 0))).toBe(false); // no services that day in the calendar
+  });
+  it('counts a known stop with no departures today as ended', () => {
+    expect(ended(at(2026, 9, 10, 12, 0), '2', lines, { ...cal, feedEnd: '20260915' })).toBe(true);
   });
 });

@@ -65,24 +65,40 @@ describe('BusStopBoard (#188 L3, L4)', () => {
   const stop = { stopCode: '2261', stopName: 'Xàtiva', lines: ['6'], coordinates: [-0.37, 39.47] };
   const board = () => <BusStopBoard stop={stop} theme="dark" onClose={() => {}} />;
 
-  it('shows Live and confirmed only after a successful fetch', async () => {
+  it('marks each row live after a fetch, and the header carries no badge', async () => {
     vi.stubGlobal('fetch', okFetch(5));
     const { container } = render(board());
     await flush();
-    expect(container.querySelector('.station-status-badge [data-testid="live"]')).not.toBeNull();
-    expect(container.querySelector('.station-confirmed-badge')).not.toBeNull();
+    expect(container.querySelector('.station-arrival-due [data-testid="live"]')).not.toBeNull();
+    expect(container.querySelector('.station-status-badge')).toBeNull();
+    expect(container.querySelector('.station-confirmed-badge')).toBeNull();
   });
 
-  it('shows the yellow mark and no confirmed badge when the fetch for this stop failed, and expires rows that no poll renews', async () => {
+  it('shows the waiting dots and the timetable while the first fetch is pending', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const { container } = render(board());
+    expect(container.querySelector('[data-testid="arrivals-loading"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
+  });
+
+  it('turns rows yellow when polls keep failing but the rows have not expired', async () => {
+    vi.stubGlobal('fetch', okFetch(5));
+    const { container } = render(board());
+    await flush();
+    vi.stubGlobal('fetch', downFetch());
+    await act(async () => { await vi.advanceTimersByTimeAsync(100_000); });
+    expect(container.textContent).toContain('Torrefiel');
+    expect(container.querySelector('.station-arrival-due [data-testid="not-live"]')).not.toBeNull();
+    expect(container.querySelector('.station-arrival-due [data-testid="live"]')).toBeNull();
+  });
+
+  it('expires rows that no poll renews', async () => {
     vi.stubGlobal('fetch', okFetch(1));
     const { container } = render(board());
     await flush();
     expect(container.textContent).toContain('Torrefiel');
     vi.stubGlobal('fetch', downFetch());
     await act(async () => { await vi.advanceTimersByTimeAsync(90_000); });
-    expect(container.querySelector('.station-status-badge [data-testid="not-live"]')).not.toBeNull();
-    expect(container.querySelector('.station-status-badge [data-testid="live"]')).toBeNull();
-    expect(container.querySelector('.station-confirmed-badge')).toBeNull();
     expect(container.querySelector('.station-arrivals-table')).toBeNull();
   });
 });

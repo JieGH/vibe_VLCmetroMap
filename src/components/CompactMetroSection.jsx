@@ -2,6 +2,8 @@
 // Compact high-density list of rail arrivals matching the visual rhythm and dimensions of ConnectingBusSection.
 import React from 'react';
 import { WalkMark } from './ModeMarks';
+import RowLive from './RowLive';
+import { ServiceEndedText } from './StationTimetable';
 import { lineColor } from '../utils/lineColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -13,8 +15,6 @@ const CompactMetroSection = ({
   arrivals = [],
   stationName,
   theme = 'dark',
-  _unheardLabel,
-  _isLive,
   _walkMetres,
   _walkMin,
   nearbyMetro = [],
@@ -22,6 +22,9 @@ const CompactMetroSection = ({
   onSelectStation,
   isPinMode = false,
   compact = false,
+  now,
+  stationProps,
+  lineIds = [],
 }) => {
   const { t } = useTranslation();
   // Split view: N′ instead of "N min", short due label, no status dots.
@@ -273,19 +276,7 @@ const CompactMetroSection = ({
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 6 }}>
-                          {arr.isLive && !compact && (
-                            <span
-                              title={t('stationPanel.liveTelemetryFgv')}
-                              style={{
-                                width: 5,
-                                height: 5,
-                                borderRadius: '50%',
-                                background: '#4CAF50',
-                                display: 'inline-block',
-                                boxShadow: '0 0 5px #4CAF50',
-                              }}
-                            />
-                          )}
+                          <RowLive row={arr} now={now} />
                           {isArriving && !compact ? (
                             <span
                               style={{
@@ -336,7 +327,13 @@ const CompactMetroSection = ({
                   })
                 ) : (
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '2px 4px' }}>
-                    {stLines.length > 0 ? t('stationPanel.linesCheckBoard', { lines: stLines.map(l => typeof l === 'object' && l !== null ? (l.line || l.id) : l).join(', ') }) : t('stationPanel.regularSchedule')}
+                    <ServiceEndedText
+                      stationProps={m.feature?.properties || { name: stName }}
+                      lineIds={stLines.map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id) : l))}
+                      now={now}
+                    >
+                      {stLines.length > 0 ? t('stationPanel.linesCheckBoard', { lines: stLines.map(l => typeof l === 'object' && l !== null ? (l.line || l.id) : l).join(', ') }) : t('stationPanel.regularSchedule')}
+                    </ServiceEndedText>
                   </div>
                 )}
               </div>
@@ -352,7 +349,7 @@ const CompactMetroSection = ({
     return (
       <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-secondary)' }}>
         <p style={{ fontSize: '0.84rem', margin: 0 }}>
-          {t('stationPanel.noLiveTrains')}
+          <ServiceEndedText stationProps={stationProps} lineIds={lineIds} now={now}>{t('stationPanel.noLiveTrains')}</ServiceEndedText>
         </p>
       </div>
     );
@@ -470,7 +467,8 @@ const CompactMetroSection = ({
             </div>
 
             {/* Right: Pulsing Live Indicator + Due Countdown */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
+              <RowLive row={arrival} now={now} />
               {isArriving && !compact ? (
                 <span
                   style={{
