@@ -42,6 +42,7 @@
     "capacitor:sync": "npm run build && npx cap sync android",
     "capacitor:open": "npx cap open android",
     "apk": "NO_UPLOAD=1 scripts/release-apk.sh",
+    "fetch:metrobus": "node scripts/fetch_metrobus.cjs",
     "fetch:basemap": "node scripts/fetch_basemap.cjs",
     "sweep": "node scripts/sweep_coverage.cjs",
     "measure": "node scripts/measure_latency.cjs"
