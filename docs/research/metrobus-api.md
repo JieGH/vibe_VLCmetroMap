@@ -77,7 +77,7 @@ Live coverage of CV103, CV107 and CV109 is therefore still unverified; check dur
 
 ### Stop codes shared with EMT
 
-156 MetroBus stop codes are also EMT stop codes, and 155 of them are the same physical stop (same name, within ~50 m): inside the city MetroBus uses EMT's stop numbering. The one exception (2164: MetroBus "Ctra del Riu 552", EMT "Càmping València Saler") is a different place. A stop's identity must therefore be its network plus code, and shared stops are one place served by both networks.
+156 MetroBus stop codes are also EMT stop codes, and all of them are the same physical stop (within 50 m): inside the city MetroBus uses EMT's stop numbering. One of them (2164) differs only in name (MetroBus "Ctra del Riu 552", EMT "Càmping València Saler"), about 5 m apart: one place with two names. A stop's identity must therefore be its network plus code, and shared stops are one place served by both networks.
 
 ## Open points
 

@@ -3,12 +3,13 @@
 //   lines.json  [{ id, shortName, longName, concesion, directions: [0, 1] }]
 //   lines/<id>.json  { stops: { 0: [codes], 1: [codes] }, shapes: { 0: [[lng, lat]...], 1: [...] } }
 // Stops outside src/data/map_region.json are dropped; a line stays while any stop is inside.
-// Requests run one at a time with a pause. Rerunning overwrites the snapshot, so it is safe.
+// Shapes are simplified like the EMT shapes. Requests run one at a time with a pause, one retry each. Rerunning overwrites the snapshot, so it is safe.
 //
 // Usage: node scripts/fetch_metrobus.cjs
 
 const fs = require('fs');
 const path = require('path');
+const { simplify, TOLERANCE_M } = require('./build_emt_shapes.cjs');
 
 const API = 'https://api.softoursistemas.com/metrobus';
 const OUT_DIR = path.resolve(__dirname, '../src/data/metrobus');
@@ -35,7 +36,7 @@ const buildSnapshot = ({ stops, lines }, [west, south, east, north]) => {
       shortNames.set(c, set);
     }));
     outLines.push({ id: String(route.route_id), shortName: route.route_short_name, longName: route.route_long_name, concesion: route.concesion, directions: dirs.map(Number) });
-    details[route.route_id] = { stops: stopsByDir, shapes: Object.fromEntries(dirs.map((d) => [d, directions[d].shape])) };
+    details[route.route_id] = { stops: stopsByDir, shapes: Object.fromEntries(dirs.map((d) => [d, directions[d].shape.length > 1 ? simplify(directions[d].shape, TOLERANCE_M).map(([x, y]) => [round5(x), round5(y)]) : directions[d].shape])) };
   });
 
   return {
@@ -47,17 +48,26 @@ const buildSnapshot = ({ stops, lines }, [west, south, east, north]) => {
   };
 };
 
-const get = async (p) => {
-  const res = await fetch(`${API}${p}`, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`${res.status} for ${p}`);
-  await new Promise((r) => setTimeout(r, PAUSE_MS));
-  return res.json();
+const get = async (p, retry = true) => {
+  try {
+    const res = await fetch(`${API}${p}`, { headers: { 'User-Agent': UA } });
+    if (!res.ok) throw new Error(`${res.status} for ${p}`);
+    const body = await res.json();
+    await new Promise((r) => setTimeout(r, PAUSE_MS));
+    return body;
+  } catch (e) {
+    if (!retry) throw e;
+    await new Promise((r) => setTimeout(r, 1000));
+    return get(p, false);
+  }
 };
 
 const main = async () => {
   const bbox = require('../src/data/map_region.json').bbox;
   const routes = await get('/old/routes');
   const stops = await get('/old/stops');
+  const seen = new Set();
+  stops.forEach((s) => { if (seen.has(String(s.stop_code))) console.warn(`warning: /old/stops repeats stop_code ${s.stop_code}`); seen.add(String(s.stop_code)); });
   const lines = [];
   for (const route of routes) {
     const q = `concesion=${route.concesion}`;

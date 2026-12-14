@@ -76,6 +76,9 @@ const simplify = (pts, tolM) => {
   return pts.filter((_, i) => keep[i]);
 };
 
+module.exports = { simplify, TOLERANCE_M };
+if (require.main !== module) return; // required as a library by fetch_metrobus.cjs
+
 const feed = process.argv[2] ? path.resolve(process.argv[2]) : newestFeed();
 const read = (f) => parseCsv(fs.readFileSync(path.join(feed, f), 'utf8'));
 

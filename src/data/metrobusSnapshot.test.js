@@ -11,6 +11,14 @@ const line = (r, dir0, dir1 = [], shape0 = [[-0.4, 39.4], [-0.41, 39.41]]) => ({
   directions: { 0: { stops: dir0.map((c) => ({ stop_code: c })), shape: shape0 }, 1: { stops: dir1.map((c) => ({ stop_code: c })), shape: [] } },
 });
 
+describe('buildSnapshot shape simplification (#194)', () => {
+  it('drops collinear shape points', () => {
+    const shape = [[-0.4, 39.4], [-0.4001, 39.4], [-0.4002, 39.4], [-0.4003, 39.4]];
+    const snap = buildSnapshot({ stops: [stop('1', -0.4, 39.4)], lines: [line(route('10', '10A'), ['1'], [], shape)] }, BBOX);
+    expect(snap.details['10'].shapes[0]).toEqual([[-0.4, 39.4], [-0.4003, 39.4]]);
+  });
+});
+
 describe('buildSnapshot (#194)', () => {
   const stops = [stop('1', -0.4, 39.4), stop('2', -0.42, 39.43), stop('3', -0.9, 39.5)];
   const snap = buildSnapshot({

@@ -16,13 +16,18 @@ const mb = (code, lng, lat) => ({ stopCode: code, coordinates: [lng, lat] });
 describe('findSharedStops (#194)', () => {
   const emtStops = [emt('100', -0.4, 39.4), emt('2164', -0.3, 39.3)];
 
-  it('pairs a stop with the same code within 50 m', () => {
+  it('pairs a stop with the same code within 50 m, so either network can look it up', () => {
     const shared = findSharedStops([mb('100', -0.4001, 39.4)], emtStops);
-    expect([...shared]).toEqual([['100', '100']]);
+    expect([...shared]).toEqual(['100']);
+    expect(shared.has(emtStops[0].stopCode)).toBe(true);
   });
 
-  it('never pairs 2164: same code and place in the data, but a different stop (the 2164 case)', () => {
-    expect(findSharedStops([mb('2164', -0.3, 39.3)], emtStops).size).toBe(0);
+  it('pairs 2164 like any other code: one place with two names', () => {
+    expect(findSharedStops([mb('2164', -0.3, 39.3)], emtStops).has('2164')).toBe(true);
+  });
+
+  it('does not pair the same code at another place', () => {
+    expect(findSharedStops([mb('100', -0.3, 39.3)], emtStops).size).toBe(0);
   });
 
   it('does not pair a different code at the same place', () => {
@@ -62,9 +67,9 @@ describe('MetroBus snapshot loader (#194)', () => {
     expect(await getMetrobusLineDetail('no-such-line')).toBeNull();
   });
 
-  it('shares real EMT stops and leaves 2164 apart', async () => {
+  it('shares real EMT stops, 2164 included', async () => {
     const shared = await getSharedStops();
     expect(shared.size).toBeGreaterThan(100);
-    expect(shared.has('2164')).toBe(false);
+    expect(shared.has('2164')).toBe(true);
   });
 });
