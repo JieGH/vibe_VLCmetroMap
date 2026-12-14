@@ -1799,7 +1799,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
    An odd last chip spans both columns and is centred, so there is never an empty cell. */
 .focus-chip-grid {
   display: grid;
-  grid-template-columns: repeat(var(--focus-cols, 1), 22px);
+  grid-template-columns: repeat(var(--focus-cols, 1), var(--focus-col-w, 22px));
   gap: 3px;
   justify-content: center;
   align-items: center;
@@ -1816,6 +1816,13 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   border-radius: 3px;
   font: 800 15px/1 var(--font-ui);
   text-align: center;
+}
+
+.focus-chip-wide {
+  width: auto;
+  min-width: 22px;
+  padding: 0 3px;
+  overflow: visible;
 }
 
 .focus-chip-last-odd {

@@ -6,6 +6,13 @@ import { MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 
 describe('BusBadge component', () => {
+  it('sizes a 4-character MetroBus name from its text: min-width only, never a fixed width, never shrunk', () => {
+    const html = renderToStaticMarkup(<BusBadge line="112A" network="metrobus" size="sm" />);
+    expect(html).toMatch(/min-width:18px/);
+    expect(html).not.toMatch(/[;"]width:/);
+    expect(html).toContain('flex-shrink:0');
+  });
+
   it('renders line number without EMT prefix badge by default', () => {
     const html = renderToStaticMarkup(<BusBadge line="19" />);
     expect(html).toContain('19');

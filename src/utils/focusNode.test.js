@@ -126,6 +126,15 @@ describe('renderBusStopHighlight', () => {
     expect(three.match(/focus-chip-last-odd/g)).toHaveLength(1);
   });
 
+  it('a 4-character MetroBus name is not squeezed into the fixed 22px chip', () => {
+    const html = renderBusStopHighlight({ stopCode: '9', lines: ['112A', '6'], network: 'metrobus' }, 'dark', true);
+    expect(html).toContain('focus-chip-wide');
+    expect(html).toContain('--focus-col-w:auto');
+    const emt = renderBusStopHighlight({ stopCode: '1', lines: ['19', '12A'] }, 'dark', true);
+    expect(emt).not.toContain('focus-chip-wide');
+    expect(emt).not.toContain('--focus-col-w');
+  });
+
   it('draws the same box whether or not the stop is flagged selected (one layout)', () => {
     const selected = renderBusStopHighlight(busStop, 'dark', true);
     expect(selected).toContain('is-selected');

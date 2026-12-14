@@ -80,6 +80,18 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     expect(container.querySelector('[data-tt-row] [data-testid="not-live"]')).not.toBeNull();
   });
 
+  it('header chips for 4-character MetroBus names never shrink or get a fixed width', async () => {
+    const { container } = render(<BusStopBoard stop={{ ...mbOnly, lines: ['112A', '115'] }} theme="dark" onClose={() => {}} />);
+    await flush();
+    const chips = [...container.querySelectorAll('.station-header-line-badge')];
+    expect(chips.map((c) => c.textContent)).toEqual(['112A', '115']);
+    for (const c of chips) {
+      expect(c.style.flexShrink).toBe('0');
+      expect(c.style.width).toBe('');
+      expect(c.style.minWidth).toBe('20px');
+    }
+  });
+
   it('both calls failing shows the failure banner', async () => {
     h.mbFail.mockReturnValue('network');
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);

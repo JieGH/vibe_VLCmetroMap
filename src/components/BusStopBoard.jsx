@@ -434,7 +434,7 @@ export const BusStopBoard = ({
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     ...busBadgeBox(20), borderRadius: 5,
                     background: network === 'metrobus' ? METROBUS_COLOR : '#D62828', color: network === 'metrobus' ? '#1a1a1a' : '#fff',
-                    fontSize: '.72rem', fontWeight: 900, lineHeight: 1,
+                    fontSize: '.72rem', fontWeight: 900, lineHeight: 1, flexShrink: 0,
                   }}
                 >
                   {lineId}

@@ -82,14 +82,18 @@ export const chipGridLayout = (count) => {
   };
 };
 
+// A 4-character name (MetroBus "112A") does not fit the 22px chip: it sizes to its text instead of clipping.
+const isWide = (chip) => String(chip.label).length >= 4;
+
 // Chip grid markup shared by the station and bus stop highlight (sizes live in CSS: .focus-chip-grid / .focus-chip).
 const chipGridMarkup = (chips, chipStyle) => {
   const { columns, lastOddIndex } = chipGridLayout(chips.length);
   const cells = chips.map((chip, i) => {
-    const cls = `focus-chip${i === lastOddIndex ? ' focus-chip-last-odd' : ''}`;
+    const cls = `focus-chip${i === lastOddIndex ? ' focus-chip-last-odd' : ''}${isWide(chip) ? ' focus-chip-wide' : ''}`;
     return `<span class="${cls}" style="${chipStyle(chip)}">${escapeHtml(chip.label)}</span>`;
   }).join('');
-  return `<div class="focus-chip-grid" style="--focus-cols:${columns};">${cells}</div>`;
+  const colWidth = chips.some(isWide) ? '--focus-col-w:auto;' : '';
+  return `<div class="focus-chip-grid" style="--focus-cols:${columns};${colWidth}">${cells}</div>`;
 };
 
 /**

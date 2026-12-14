@@ -450,7 +450,7 @@ describe('Chosen-stop highlight chips (one layout at every zoom)', () => {
   it('uses a grid whose column count comes from --focus-cols', () => {
     const grid = rule('.focus-chip-grid');
     expect(grid).toContain('display: grid');
-    expect(grid).toMatch(/grid-template-columns:\s*repeat\(var\(--focus-cols,\s*1\),\s*22px\)/);
+    expect(grid).toMatch(/grid-template-columns:\s*repeat\(var\(--focus-cols,\s*1\),\s*var\(--focus-col-w,\s*22px\)\)/);
     expect(grid).toContain('justify-content: center');
   });
 
@@ -459,6 +459,13 @@ describe('Chosen-stop highlight chips (one layout at every zoom)', () => {
     expect(chip).toContain('width: 22px');
     expect(chip).toContain('height: 18px');
     expect(chip).not.toMatch(/\bvw\b|\bem\b|%/);
+  });
+
+  it('a 4-character chip sizes to its text instead of the fixed 22px', () => {
+    const wide = rule('.focus-chip-wide');
+    expect(wide).toContain('width: auto');
+    expect(wide).toContain('min-width: 22px');
+    expect(wide).toContain('overflow: visible');
   });
 
   it('centres an odd last chip across both columns', () => {

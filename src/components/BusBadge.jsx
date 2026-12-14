@@ -51,6 +51,7 @@ export const BusBadge = ({
         gap: 3,
         height: dims.height,
         minWidth: dims.minWidth,
+        flexShrink: 0, // a 4-character MetroBus name must not be squeezed to the minimum width
         padding: dims.padding,
         borderRadius: 4,
         background: badgeColor,
