@@ -11,7 +11,7 @@ export const SHARED_STOP_METRES = 50;
 
 const lineLoaders = import.meta.glob('./metrobus/lines/*.json');
 
-/** A stop's identity is its network plus its code: MetroBus 2164 is not EMT 2164. */
+/** A stop's identity is its network plus its code (ADR-0018 decision 7). */
 export const stopKey = (network, code) => `${network}:${code}`;
 
 /** Set of stop codes that are the same place in both networks: query it with a MetroBus or an EMT code. */
