@@ -122,6 +122,30 @@ describe('EMT stop marker line chips (#116)', () => {
   });
 });
 
+describe('MetroBus stop markers (#196)', () => {
+  beforeEach(() => {
+    globalThis.document = {
+      createElement: () => ({ style: {}, className: '', title: '', innerHTML: '', addEventListener: vi.fn(), appendChild: vi.fn(), setAttribute: vi.fn(), getAttribute: vi.fn() }),
+    };
+  });
+  afterEach(() => { delete globalThis.document; });
+  const badgeFor = (stop) => createFeederStopMarker({ isStyleLoaded: () => true }, stop, () => {}).getElement().appendChild.mock.calls[0][0];
+
+  it('draws a MetroBus-only stop as a yellow MetroBus badge with its own chips', () => {
+    const badge = badgeFor({ stopCode: '9', network: 'metrobus', coordinates: [-0.375, 39.469], lines: ['150'] });
+    expect(badge.className).toContain('metrobus-stop');
+    expect(badge.innerHTML).toContain('metrobus-chip');
+    expect(badge.innerHTML).not.toContain('>EMT<');
+  });
+
+  it('draws a Shared Stop once, as an EMT badge that also carries the MetroBus chips', () => {
+    const badge = badgeFor({ stopCode: '2164', coordinates: [-0.375, 39.469], lines: ['31'], metrobusLines: ['150'] });
+    expect(badge.className).not.toContain('metrobus-stop');
+    expect(badge.innerHTML).toContain('>EMT<');
+    expect(badge.innerHTML).toContain('metrobus-chip');
+  });
+});
+
 describe('ensureBusLayers during a Journey (#190 M3)', () => {
   const fakeMap = (journeyOn) => {
     const sources = new Set();

@@ -1,6 +1,8 @@
 // Line-number chips drawn on EMT stop markers at street zoom (#116).
 // Data comes from emt_stops.json `lines`: no network, no arrival fetch (ADR-0011).
 
+import { METROBUS_COLOR } from '../data/metrobusData';
+
 /** Most chips on one marker, the +N overflow chip included. */
 export const MAX_STOP_LINE_CHIPS = 6;
 
@@ -17,11 +19,16 @@ export const capStopLines = (lines) => {
   return { shown, extra: clean.length - shown.length };
 };
 
-/** Chip group markup for a stop marker; empty when the stop has no lines. Hidden by CSS until the lines stage. */
-export const stopLinesMarkup = (lines) => {
-  const { shown, extra } = capStopLines(lines);
-  if (shown.length === 0) return '';
-  const chips = shown.map((l) => `<span class="emt-stop-chip">${l}</span>`);
-  if (extra > 0) chips.push(`<span class="emt-stop-chip emt-stop-chip-more">+${extra}</span>`);
-  return `<div class="emt-stop-lines">${chips.join('')}</div>`;
+/** Chip group markup for a stop marker; empty when the stop has no lines. Hidden by CSS until the lines stage.
+ *  A Shared Stop passes its MetroBus lines too: yellow chips after the red ones (each network capped on its own). */
+export const stopLinesMarkup = (lines, metrobusLines = []) => {
+  const chipsFor = (list, cls) => {
+    const { shown, extra } = capStopLines(list);
+    const style = cls ? ` style="background:${METROBUS_COLOR};color:#1a1a1a"` : '';
+    const chips = shown.map((l) => `<span class="emt-stop-chip${cls}"${style}>${l}</span>`);
+    if (extra > 0) chips.push(`<span class="emt-stop-chip emt-stop-chip-more${cls}"${style}>+${extra}</span>`);
+    return chips;
+  };
+  const chips = [...chipsFor(lines, ''), ...chipsFor(metrobusLines, ' metrobus-chip')];
+  return chips.length ? `<div class="emt-stop-lines">${chips.join('')}</div>` : '';
 };

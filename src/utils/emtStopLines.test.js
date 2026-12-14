@@ -39,4 +39,10 @@ describe('stopLinesMarkup', () => {
     expect(html).toContain('+2');
     expect(html).toContain('emt-stop-lines');
   });
+
+  it('adds MetroBus chips after the EMT ones for a Shared Stop', () => {
+    const html = stopLinesMarkup(['31'], ['150']);
+    expect(html).toContain('metrobus-chip');
+    expect(html.indexOf('>31<')).toBeLessThan(html.indexOf('>150<'));
+  });
 });

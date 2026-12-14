@@ -5,6 +5,7 @@ import { Marker } from 'maplibre-gl';
 import { createCircleGeoJSON } from './geoUtils';
 import { WALK_RADIUS_BUS_METRES } from './walkRadius';
 import { getStopDisplayCoordinates } from '../data/emtData';
+import { METROBUS_COLOR } from '../data/metrobusData';
 import { stopLinesMarkup } from './emtStopLines';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 
@@ -272,7 +273,8 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
   `;
 
   const inner = document.createElement('div');
-  inner.className = isSelected ? 'emt-stop-badge is-selected' : 'emt-stop-badge';
+  const isMetrobus = stop.network === 'metrobus';
+  inner.className = (isSelected ? 'emt-stop-badge is-selected' : 'emt-stop-badge') + (isMetrobus ? ' metrobus-stop' : '');
   if (typeof inner.setAttribute === 'function') {
     inner.setAttribute('data-stop-code', String(stop.stopCode || stop.code || ''));
   }
@@ -282,8 +284,8 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     justify-content: center;
     padding: 1.5px 3px;
     border-radius: 3.5px;
-    background: #D62828;
-    color: #ffffff;
+    background: ${isMetrobus ? METROBUS_COLOR : '#D62828'};
+    color: ${isMetrobus ? '#1a1a1a' : '#ffffff'};
     font-family: var(--font-ui);
     font-size: 8px;
     font-weight: 900;
@@ -295,9 +297,9 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     transition: transform 0.12s ease-out;
   `;
   // The logo shows mid-zoom; the line chips (hidden until the street-zoom stage) replace it (#116).
-  const linesHtml = stopLinesMarkup(stop.lines);
+  const linesHtml = isMetrobus ? stopLinesMarkup([], stop.lines) : stopLinesMarkup(stop.lines, stop.metrobusLines);
   if (linesHtml) inner.className += ' has-lines';
-  inner.innerHTML = `<span class="emt-stop-logo" style="transform: translateY(-0.5px); line-height: 1;">EMT</span>${linesHtml}`;
+  inner.innerHTML = `<span class="emt-stop-logo" style="transform: translateY(-0.5px); line-height: 1;">${isMetrobus ? 'MB' : 'EMT'}</span>${linesHtml}`;
   wrapper.appendChild(inner);
 
   wrapper.title = translate(lang, 'bus.stopTooltip', {
@@ -323,7 +325,8 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
   }
 
   const marker = new Marker({ element: wrapper, anchor: 'center' })
-    .setLngLat(getStopDisplayCoordinates(stop))
+    // MetroBus stops are not in the EMT offset table, and a same-code EMT stop elsewhere must not move them.
+    .setLngLat(isMetrobus ? stop.coordinates : getStopDisplayCoordinates(stop))
     .addTo(map);
 
   return marker;

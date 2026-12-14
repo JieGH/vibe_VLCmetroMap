@@ -1,6 +1,7 @@
 // Our mode marks, one source for the sheet headers and the journey text (#176).
 // Extra props (className, data-testid, aria-label, title, onClick) pass to the root element.
 import React from 'react';
+import { METROBUS_COLOR } from '../data/metrobusData';
 
 /** Red circle with the italic "m". `size` is the diameter in px; `fontSize` overrides the derived letter size. */
 export const MetroMark = ({ size = 14, fontSize, style, ...rest }) => (
@@ -27,6 +28,20 @@ export const EmtMark = ({ size = 14, fontSize, style, ...rest }) => (
     }}
   >
     <span style={{ fontSize: fontSize ?? size * 0.5, fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1, fontFamily: 'var(--font-ui)', userSelect: 'none' }}>EMT</span>
+  </span>
+);
+
+/** Yellow "MetroBus" tag: the EmtMark box with dark text, one box and size scale. */
+export const MetrobusMark = ({ size = 14, fontSize, style, ...rest }) => (
+  <span
+    {...rest}
+    style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      width: size * 2, height: size, minWidth: size * 2, borderRadius: size > 16 ? 4 : 3,
+      background: METROBUS_COLOR, color: '#1a1a1a', boxShadow: 'none', flexShrink: 0, verticalAlign: 'middle', ...style,
+    }}
+  >
+    <span style={{ fontSize: fontSize ?? size * 0.5, fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1, fontFamily: 'var(--font-ui)', userSelect: 'none' }}>MB</span>
   </span>
 );
 

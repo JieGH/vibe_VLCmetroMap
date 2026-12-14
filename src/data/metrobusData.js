@@ -38,3 +38,17 @@ export const getSharedStops = () => {
   sharedPromise ||= getMetrobusStops().then((mb) => findSharedStops(mb, emtStops));
   return sharedPromise;
 };
+
+/**
+ * Splits MetroBus stops for the map (#196): `only` are drawn as MetroBus markers (they carry `network`),
+ * `sharedLines` maps a Shared Stop code to its MetroBus lines so the EMT marker can show both.
+ */
+export const splitMetrobusStops = (metrobusStops, shared) => {
+  const only = [];
+  const sharedLines = new Map();
+  metrobusStops.forEach((s) => {
+    if (shared.has(s.stopCode)) sharedLines.set(s.stopCode, s.lines || []);
+    else only.push({ ...s, network: 'metrobus' });
+  });
+  return { only, sharedLines };
+};

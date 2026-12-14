@@ -2,6 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import BusBadge from './BusBadge';
+import { MetrobusMark } from './ModeMarks';
+import { METROBUS_COLOR } from '../data/metrobusData';
 
 describe('BusBadge component', () => {
   it('renders line number without EMT prefix badge by default', () => {
@@ -34,5 +36,17 @@ describe('BusBadge component', () => {
     expect(md).toContain('padding:0 3px');
     const lg = renderToStaticMarkup(<BusBadge line="9" size="lg" />);
     expect(lg).toContain('min-width:30px');
+  });
+
+  it('has a MetroBus variant: yellow with dark text (#196)', () => {
+    const html = renderToStaticMarkup(<BusBadge line="150" network="metrobus" />);
+    expect(html.toLowerCase()).toContain(`background:${METROBUS_COLOR.toLowerCase()}`);
+    expect(html).toContain('color:#1a1a1a');
+  });
+
+  it('MetrobusMark is the EmtMark box in MetroBus yellow', () => {
+    const html = renderToStaticMarkup(<MetrobusMark size={14} />);
+    expect(html).toContain('width:28px');
+    expect(html.toLowerCase()).toContain(`background:${METROBUS_COLOR.toLowerCase()}`);
   });
 });

@@ -1,6 +1,7 @@
 // Consistent EMT Bus Badge Component
 // Renders all EMT bus line badges with consistent official red branding.
 import React from 'react';
+import { METROBUS_COLOR } from '../data/metrobusData';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 
 /**
@@ -8,6 +9,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
  *   line: string,
  *   type?: 'circular' | 'radial' | 'night' | 'trunk',
  *   color?: string,
+ *   network?: 'emt' | 'metrobus',
  *   size?: 'sm' | 'md' | 'lg',
  *   showIcon?: boolean,
  *   className?: string,
@@ -18,6 +20,7 @@ export const BusBadge = ({
   line,
   type,
   color,
+  network = 'emt',
   size = 'md',
   showIcon = false,
   className = '',
@@ -34,7 +37,8 @@ export const BusBadge = ({
   }[size] || { ...busBadgeBox(24), fontSize: '0.80rem', iconSize: 12 };
 
   // Unified EMT red branding matching the stop marker badge on the map
-  const badgeColor = '#D62828';
+  const isMetrobus = network === 'metrobus';
+  const badgeColor = isMetrobus ? METROBUS_COLOR : '#D62828';
 
   return (
     <span
@@ -50,7 +54,7 @@ export const BusBadge = ({
         padding: dims.padding,
         borderRadius: 4,
         background: badgeColor,
-        color: '#ffffff',
+        color: isMetrobus ? '#1a1a1a' : '#ffffff',
         fontWeight: 900,
         fontSize: dims.fontSize,
         lineHeight: 1,
@@ -68,7 +72,7 @@ export const BusBadge = ({
             fontSize: '0.54rem',
             fontWeight: 900,
             background: '#ffffff',
-            color: '#D62828',
+            color: badgeColor === '#D62828' ? '#D62828' : '#1a1a1a',
             padding: '1px 3px',
             borderRadius: 2,
             letterSpacing: '0.04em',
@@ -76,7 +80,7 @@ export const BusBadge = ({
             display: 'inline-block',
           }}
         >
-          EMT
+          {isMetrobus ? 'MB' : 'EMT'}
         </span>
       )}
       <span>{lineStr}</span>

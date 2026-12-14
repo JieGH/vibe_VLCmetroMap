@@ -1831,6 +1831,19 @@ const MapView = ({
     busMarkersRef.current = [];
   };
 
+  // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.
+  const [metrobus, setMetrobus] = useState(null);
+  const metrobusRef = useRef(null);
+  metrobusRef.current = metrobus;
+  useEffect(() => {
+    let live = true;
+    import('../data/metrobusData').then(async (d) => {
+      const split = d.splitMetrobusStops(await d.getMetrobusStops(), await d.getSharedStops());
+      if (live) setMetrobus(split);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
   // ── EMT Bus Integration Prototype Effect ──────────────────────────────────────
   // Handles bus ribbons, satellite feeder nodes, live bus vehicles, and mode layers
   useEffect(() => {
@@ -1849,7 +1862,11 @@ const MapView = ({
       styled(setBusRoutesData, map, []);
 
       // 1. Persistent EMT bus stops across the map (rectangular EMT badges)
-      const allStops = getAllBusStops();
+      // Shared Stops stay one EMT marker that also lists the MetroBus lines; MetroBus-only stops are added (#196).
+      const mb = metrobusRef.current;
+      const allStops = mb
+        ? [...getAllBusStops().map((s) => (mb.sharedLines.has(s.stopCode) ? { ...s, metrobusLines: mb.sharedLines.get(s.stopCode) } : s)), ...mb.only]
+        : getAllBusStops();
       const currentZoom = map.getZoom();
 
       // Gated to EMT_MARKER_MIN_ZOOM (below the opening zoom, so the dots show on open) and viewport-culled (+30% buffer) to ensure 60fps performance with 1,155 stops
@@ -1874,9 +1891,9 @@ const MapView = ({
         });
 
         // Always ensure selected bus stop is mounted if present
+        const sameStop = (a, b) => String(a.stopCode) === String(b.stopCode) && a.network === b.network;
         if (selectedBusStopRef.current?.coordinates) {
-          const selCode = String(selectedBusStopRef.current.stopCode);
-          if (!visibleStops.some((s) => String(s.stopCode) === selCode)) {
+          if (!visibleStops.some((s) => sameStop(s, selectedBusStopRef.current))) {
             visibleStops.push(selectedBusStopRef.current);
           }
         }
@@ -1887,7 +1904,7 @@ const MapView = ({
 
         visibleStops.forEach((stop) => {
           const stopCode = String(stop.stopCode || stop.code || '');
-          const isSelected = Boolean(selectedCode && stopCode === selectedCode);
+          const isSelected = Boolean(selectedCode && stopCode === selectedCode && sameStop(stop, selectedBusStopRef.current));
           const marker = createFeederStopMarker(map, stop, () => {
             if (onSelectBusStopRef.current) onSelectBusStopRef.current(stop);
           }, isSelected, language);
@@ -1924,7 +1941,7 @@ const MapView = ({
     // Everything syncBus draws from: the selection, pin and look, plus readyMap for the first draw on launch.
     // The click handler reads onSelectBusStop through its ref, so a new callback identity must not rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap]);
+  }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap, metrobus]);
 
   const hasPin = Boolean(
     userLocation?.isMapClick ||

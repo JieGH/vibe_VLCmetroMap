@@ -11,7 +11,7 @@ const SRC = path.resolve(__dirname, '..');
 // Words that are the same in every language (brand and product names, units, symbols). A literal is
 // accepted only if every word in it is one of these.
 const ALLOWED_WORDS = new Set([
-  'Xarxa', 'EMT', 'FGV', 'Metrovalencia', 'Metrovalència', 'GitHub', 'GPS', 'AVL', 'SAE', 'VAL', 'EN', 'ES',
+  'Xarxa', 'EMT', 'MB', 'FGV', 'Metrovalencia', 'Metrovalència', 'GitHub', 'GPS', 'AVL', 'SAE', 'VAL', 'EN', 'ES',
   'xarxa', 'net', 'min', 'km', 'm', 's', 'TRAM', 'M', 'L', 'A', 'B', 'ID', 'OK',
 ]);
 

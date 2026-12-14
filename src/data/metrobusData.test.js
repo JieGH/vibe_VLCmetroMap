@@ -6,6 +6,7 @@ import {
   getMetrobusLines,
   getMetrobusLineDetail,
   getSharedStops,
+  splitMetrobusStops,
   METROBUS_COLOR,
 } from './metrobusData';
 import { MAP_REGION_BBOX } from '../utils/mapRegion';
@@ -71,5 +72,15 @@ describe('MetroBus snapshot loader (#194)', () => {
     const shared = await getSharedStops();
     expect(shared.size).toBeGreaterThan(100);
     expect(shared.has('2164')).toBe(true);
+  });
+});
+
+describe('splitMetrobusStops (#196)', () => {
+  it('keeps MetroBus-only stops as MetroBus markers and hands Shared Stop lines to the EMT marker', () => {
+    const stops = [{ stopCode: '1', lines: ['150'] }, { stopCode: '2', lines: ['151', '152'] }];
+    const { only, sharedLines } = splitMetrobusStops(stops, new Set(['2']));
+    expect(only).toEqual([{ stopCode: '1', lines: ['150'], network: 'metrobus' }]);
+    expect(sharedLines.get('2')).toEqual(['151', '152']);
+    expect(sharedLines.has('1')).toBe(false);
   });
 });

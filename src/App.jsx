@@ -1102,7 +1102,7 @@ function App() {
       )}
 
       {/* Bus Stop Board (Variant B & C) */}
-      {selectedBusStop && (
+      {selectedBusStop && selectedBusStop.network !== 'metrobus' && ( // the MetroBus board is #197
         <BusStopBoard
           stop={selectedBusStop}
           theme={theme}
