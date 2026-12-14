@@ -8,6 +8,9 @@ import { COMMON_STOPS, resolveCommonStops } from '../utils/commonStops';
 import { lineColor } from '../utils/lineColor';
 import { getRealBusLines, getAllBusStops } from '../data/emtData';
 import BusBadge from './BusBadge';
+import { MetrobusMark } from './ModeMarks';
+import { useMetrobus } from '../data/useMetrobus';
+import { mergeMetrobusStops, metrobusSearchLines } from '../data/metrobusData';
 import popular from '../data/popular_places.json';
 import { useLandmarks, searchLandmarks } from '../utils/landmarks';
 import { cleanSearchText } from '../utils/fuzzySearch';
@@ -128,12 +131,13 @@ const SearchBar = ({
   }, [autoFocus]);
 
   // Filtered results with Valencian accent-insensitive fuzzy search; bus stops only when the host can open them.
+  const metrobus = useMetrobus(isOpen);
   const found = buildSearchResults({
     query,
     lines,
-    busLines: getRealBusLines(),
+    busLines: metrobus ? [...getRealBusLines(), ...metrobusSearchLines(metrobus.lines)] : getRealBusLines(),
     stations,
-    busStops: onSelectBusStop ? getAllBusStops() : [],
+    busStops: onSelectBusStop ? mergeMetrobusStops(getAllBusStops(), metrobus?.split) : [],
   });
 
   // Addresses (CartoCiudad, ADR-0015): debounced, a superseded request is aborted; a failure shows nothing extra.
@@ -578,19 +582,19 @@ const SearchBar = ({
                 const isHl = highlighted === idx;
                 return (
                   <ResultOption
-                    key={`bus-${bus.id}`}
+                    key={`bus-${bus.network || 'emt'}-${bus.id}`}
                     idx={idx}
                     highlighted={isHl}
                     onPick={() => handleSelectBusLine(bus)}
                     onHover={setHighlighted}
                   >
-                    <BusBadge line={bus.id} color={bus.color} type={bus.type} size="sm" />
+                    <BusBadge line={bus.id} color={bus.color} type={bus.type} network={bus.network} size="sm" />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '0.88rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {bus.name}
                       </div>
                       <div style={{ fontSize: '0.70rem', color: 'var(--text-secondary)' }}>
-                        {`EMT València · ${t('journey.stops', { n: bus.stops.length })}`}
+                        {bus.network === 'metrobus' ? 'MetroBus' : `EMT València · ${t('journey.stops', { n: bus.stops.length })}`}
                       </div>
                     </div>
                   </ResultOption>
@@ -650,13 +654,15 @@ const SearchBar = ({
                 const isHl = highlighted === idx;
                 return (
                   <ResultOption
-                    key={`stop-${stop.stopCode}`}
+                    key={`stop-${stop.network || 'emt'}-${stop.stopCode}`}
                     idx={idx}
                     highlighted={isHl}
                     onPick={() => handleSelectBusStop(stop)}
                     onHover={setHighlighted}
                   >
-                    <MapPin size={14} color="#ff6369" style={{ flexShrink: 0 }} />
+                    {stop.network === 'metrobus'
+                      ? <MetrobusMark size={12} />
+                      : <MapPin size={14} color="#ff6369" style={{ flexShrink: 0 }} />}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '0.88rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {stop.stopName}

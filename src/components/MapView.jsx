@@ -55,7 +55,7 @@ import {
   setFeederWalkLinks,
   createFeederStopMarker,
 } from '../utils/busMapLayers';
-import { getMetrobusStops, getSharedStops, splitMetrobusStops } from '../data/metrobusData';
+import { getMetrobusStops, getSharedStops, splitMetrobusStops, mergeMetrobusStops } from '../data/metrobusData';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
 
 // Line 4's OSM-derived geometry is fetched rather than imported, so its 209 KB
@@ -1742,6 +1742,18 @@ const MapView = ({
   }, [gpsFix]);
 
   // ── Magnify the walk-radius stops in place when a pin or GPS fix is the focus ───────
+  // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.
+  const [metrobus, setMetrobus] = useState(null);
+  const allStops = useMemo(() => mergeMetrobusStops(getAllBusStops(), metrobus), [metrobus]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const split = splitMetrobusStops(await getMetrobusStops(), await getSharedStops());
+      if (live) setMetrobus(split);
+    })().catch((err) => console.warn('MetroBus stops failed to load', err));
+    return () => { live = false; };
+  }, []);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return undefined;
@@ -1773,7 +1785,7 @@ const MapView = ({
     nearbyStations.forEach((st) => shown.add(`m:${st.properties.name}`));
 
     // 2. Surrounding EMT Bus Stops
-    const allBusStops = getAllBusStops();
+    const allBusStops = allStops; // EMT plus MetroBus-only stops; a Shared Stop is one entry (#199)
     // Distance is to the stop's real coordinate; the marker is drawn at its display offset.
     const nearbyBusStops = pickWalkSet(allBusStops, pinCoords, {
       getCoords: (stop) => stop.coordinates,
@@ -1789,7 +1801,7 @@ const MapView = ({
     // The base markers just get magnified (CSS .is-nearby); the chosen one is hidden under its highlight.
     nearbyKeysRef.current = shown;
     updateStopHighlights();
-  }, [userLocation, selectedStation, selectedBusStop]);
+  }, [userLocation, selectedStation, selectedBusStop, allStops]);
 
   // ── Framing the viewer against their Nearest Station ───────────────────────
   // Declared after the station-focus effect on purpose. A locate that names a
@@ -1836,20 +1848,6 @@ const MapView = ({
     });
     busMarkersRef.current = [];
   };
-
-  // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.
-  const [metrobus, setMetrobus] = useState(null);
-  const allStops = useMemo(() => (metrobus
-    ? [...getAllBusStops().map((s) => (metrobus.sharedLines.has(s.stopCode) ? { ...s, metrobusLines: metrobus.sharedLines.get(s.stopCode) } : s)), ...metrobus.only]
-    : getAllBusStops()), [metrobus]);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const split = splitMetrobusStops(await getMetrobusStops(), await getSharedStops());
-      if (live) setMetrobus(split);
-    })().catch((err) => console.warn('MetroBus stops failed to load', err));
-    return () => { live = false; };
-  }, []);
 
   // ── EMT Bus Integration Prototype Effect ──────────────────────────────────────
   // Handles bus ribbons, satellite feeder nodes, live bus vehicles, and mode layers

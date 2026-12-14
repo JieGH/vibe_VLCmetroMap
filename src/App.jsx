@@ -222,6 +222,12 @@ function App() {
     setSelectedStation(null);
   };
 
+  // A MetroBus line from search opens through its line view (#199); null clears like an EMT line.
+  const handleSearchBusLine = (busLine) => {
+    if (busLine?.network === 'metrobus') getMetrobusLineView(busLine.id).then((view) => { if (view) handleSelectBusLine(view); });
+    else handleSelectBusLine(busLine);
+  };
+
   // The split-view hub a stop/station was opened from; closing that view
   // returns to it (#105). Any other way of selecting something clears it.
   const returnCtxRef = useRef(null);
@@ -974,7 +980,7 @@ function App() {
               onSelectLine={handleSelectLine}
               activeLineFilter={activeLineFilter}
               selectedStation={selectedStation}
-              onSelectBusLine={guarded('ui', handleSelectBusLine)}
+              onSelectBusLine={guarded('ui', handleSearchBusLine)}
               onSelectBusStop={guarded('ui', handleSelectBusStop)}
               onClose={() => setIsSearchOpen(false)}
             />

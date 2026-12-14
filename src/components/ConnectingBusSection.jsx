@@ -19,6 +19,24 @@ import {
 import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
+import { fetchMetrobusArrivals } from '../services/metrobusArrivalService';
+import { fetchStopArrivals } from '../services/emtArrivalService';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
+
+const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: 'metrobus' }));
+/** Arrivals for a feeder stop: EMT for EMT stops, MetroBus for MetroBus-only ones, both merged for a Shared Stop. */
+const feederFetcher = (feeders) => {
+  const byCode = new Map(feeders.map((s) => [normalizeStopCode(s.stopCode || s.code || s.id), s]));
+  return async (code, options) => {
+    const stop = byCode.get(code);
+    const mbLines = stop?.network === 'metrobus' ? stop.lines : stop?.metrobusLines;
+    if (!mbLines?.length) return fetchStopArrivals(code, options);
+    const mbRows = fetchMetrobusArrivals(code, { lines: mbLines.map(String) }).then(asMetrobus, () => []);
+    if (stop.network === 'metrobus') return mbRows;
+    const [emt, mb] = await Promise.all([fetchStopArrivals(code, options), mbRows]);
+    return [...emt, ...mb].sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
+  };
+};
 
 function buildCachedArrivalsMap(codes) {
   const map = {};
@@ -51,6 +69,8 @@ export const ConnectingBusSection = ({
     return feeders.map((s) => normalizeStopCode(s.stopCode || s.code || s.id)).filter(Boolean);
   }, [feeders]);
   const stopCodesKey = stopCodes.join(',');
+  const feedersRef = useRef(feeders);
+  feedersRef.current = feeders;
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
   const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(stopCodes));
@@ -146,6 +166,7 @@ export const ConnectingBusSection = ({
 
     // Each stop fills its own card the moment it answers; a slow stop never holds the others back.
     fetchFeederArrivals(codes, {
+      fetcher: feederFetcher(feedersRef.current),
       shouldContinue: () => guard.isCurrent(ticket),
       onArrivals: (code, arrivals) => {
         if (!guard.isCurrent(ticket)) return;
@@ -272,8 +293,8 @@ export const ConnectingBusSection = ({
                     alignItems: 'center',
                     fontSize: compact ? '0.58rem' : '0.72rem',
                     fontWeight: 800,
-                    background: 'rgba(214, 40, 40, 0.18)',
-                    color: '#ff6369',
+                    background: stop.network === 'metrobus' ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
+                    color: stop.network === 'metrobus' ? '#1a1a1a' : '#ff6369',
                     padding: compact ? '2px 4px' : '2px 6px',
                     borderRadius: 4,
                     flexShrink: 0,
@@ -367,7 +388,7 @@ export const ConnectingBusSection = ({
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
-                        <BusBadge line={busObj.line} size="sm" />
+                        <BusBadge line={busObj.line} network={busObj.network} size="sm" />
                         <span
                           style={{
                             fontSize: '0.82rem',

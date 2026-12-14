@@ -53,3 +53,16 @@ export const splitMetrobusStops = (metrobusStops, shared) => {
   });
   return { only, sharedLines };
 };
+
+/**
+ * One stop list for search, spawns and feeders (#199): EMT stops (a Shared Stop carries `metrobusLines`)
+ * plus the MetroBus-only stops, so every place appears once. Without MetroBus data it is the EMT list itself.
+ */
+export const mergeMetrobusStops = (emtList, split) => (split
+  ? [...emtList.map((s) => (split.sharedLines.has(s.stopCode) ? { ...s, metrobusLines: split.sharedLines.get(s.stopCode) } : s)), ...split.only]
+  : emtList);
+
+/** MetroBus lines in the shape of the search bar's bus lines; `network` tells them from EMT lines. */
+export const metrobusSearchLines = (lines) => lines.map((l) => ({
+  id: l.shortName, number: l.shortName, name: l.longName, type: 'bus', network: 'metrobus', color: l.color || METROBUS_COLOR,
+}));

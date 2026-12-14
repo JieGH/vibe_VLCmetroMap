@@ -17,7 +17,7 @@ export const buildSearchResults = ({ query, lines, busLines, stations, busStops 
     ? searchFuzzy(lines, query, l => `${l.properties.name} Line ${l.properties.line} Linia ${l.properties.line}`)
     : [];
   const filteredBusLines = q
-    ? searchFuzzy(busLines, query, b => `${b.id} ${b.name} Bus ${b.id} EMT ${b.id} Linia ${b.id}`)
+    ? searchFuzzy(busLines, query, b => `${b.id} ${b.name} Bus ${b.id} ${b.network === 'metrobus' ? 'MetroBus' : 'EMT'} ${b.id} Linia ${b.id}`)
     : [];
   const filteredStations = q ? searchFuzzy(stations, query, st => st.properties.name) : [];
   const filteredBusStops = q

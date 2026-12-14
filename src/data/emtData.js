@@ -24,6 +24,8 @@ export const feederFromStop = (stop, distance) => {
     walkMin: walkingMinutes(dist),
     bearingDegrees: 90,
     coordinates: stop.coordinates,
+    ...(stop.network ? { network: stop.network } : {}), // MetroBus-only stop (#199)
+    ...(stop.metrobusLines ? { metrobusLines: stop.metrobusLines } : {}), // Shared Stop
     lines: Array.isArray(stop.lines)
       ? stop.lines
           .map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l))

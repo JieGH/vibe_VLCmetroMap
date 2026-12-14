@@ -7,8 +7,12 @@ import {
   getMetrobusLineDetail,
   getSharedStops,
   splitMetrobusStops,
+  mergeMetrobusStops,
+  metrobusSearchLines,
   METROBUS_COLOR,
 } from './metrobusData';
+import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
+import { buildSearchResults } from '../utils/searchResults';
 import { MAP_REGION_BBOX } from '../utils/mapRegion';
 
 const emt = (code, lng, lat) => ({ stopCode: code, coordinates: [lng, lat] });
@@ -82,5 +86,38 @@ describe('splitMetrobusStops (#196)', () => {
     expect(only).toEqual([{ stopCode: '1', lines: ['150'], network: 'metrobus' }]);
     expect(sharedLines.get('2')).toEqual(['151', '152']);
     expect(sharedLines.has('1')).toBe(false);
+  });
+});
+
+describe('MetroBus in search and spawn lists (#199)', () => {
+  const origin = [-0.4, 39.4];
+  const emtList = [{ stopCode: '100', stopName: 'Colón', coordinates: [-0.4, 39.4001], lines: ['9'] }];
+  const split = splitMetrobusStops([
+    { stopCode: '100', stopName: 'Colon', coordinates: [-0.4, 39.4001], lines: ['161A'] },
+    { stopCode: '900', stopName: 'Torrent Centre', coordinates: [-0.4, 39.4005], lines: ['110A'] },
+    { stopCode: '901', stopName: 'Far away', coordinates: [-0.3, 39.3], lines: ['110A'] },
+  ], new Set(['100']));
+  const merged = mergeMetrobusStops(emtList, split);
+
+  it('lists a Shared Stop once, as the EMT stop carrying its MetroBus lines', () => {
+    expect(merged.filter((s) => s.stopCode === '100')).toEqual([{ ...emtList[0], metrobusLines: ['161A'] }]);
+    expect(mergeMetrobusStops(emtList, null)).toBe(emtList);
+  });
+
+  it('spawns MetroBus-only stops inside the bus radius and leaves far ones out', () => {
+    const { items } = pickWalkSet(merged, origin, { getCoords: (s) => s.coordinates, getKey: (s) => s.stopCode, radiusMetres: WALK_RADIUS_BUS_METRES, allowFallback: false });
+    expect(items.map(({ item }) => item.stopCode)).toEqual(['100', '900']);
+    expect(items[1].item.network).toBe('metrobus');
+  });
+
+  it('finds MetroBus stops by name and code and lines by number, a Shared Stop once', () => {
+    const search = (query) => buildSearchResults({
+      query, lines: [], stations: [], busLines: metrobusSearchLines([{ shortName: '161A', longName: 'Valencia - Torrent', color: '#f0b400' }]), busStops: merged,
+    });
+    expect(search('Torrent Centre').filteredBusStops.map((s) => s.stopCode)).toEqual(['900']);
+    expect(search('900').filteredBusStops[0].network).toBe('metrobus');
+    expect(search('Colón').filteredBusStops.filter((s) => s.stopCode === '100')).toHaveLength(1);
+    const line = search('161A').filteredBusLines[0];
+    expect(line).toMatchObject({ id: '161A', network: 'metrobus' });
   });
 });

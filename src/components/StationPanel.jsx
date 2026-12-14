@@ -17,6 +17,8 @@ import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
+import { useMetrobus } from '../data/useMetrobus';
+import { mergeMetrobusStops } from '../data/metrobusData';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 import { getDistance, nearbyFeatures } from '../utils/geoUtils';
@@ -249,17 +251,19 @@ const StationPanel = ({
 
   const stationNameForFeeders = station?.properties?.name || station?.name || '';
   const isMapPing = Boolean(userLocation?.isMapClick) || stationNameForFeeders === 'Map Ping';
+  const metrobus = useMetrobus();
+  const busStops = useMemo(() => mergeMetrobusStops(getAllBusStops(), metrobus?.split), [metrobus]);
   const feeders = useMemo(() => {
     if (!station) return [];
     return anchorCoords
-      ? pickWalkSet(getAllBusStops(), anchorCoords, {
+      ? pickWalkSet(busStops, anchorCoords, {
           getCoords: (stop) => stop.coordinates,
           getKey: (stop) => String(stop.stopCode || stop.code || ''),
           radiusMetres: WALK_RADIUS_BUS_METRES,
           allowFallback: !isMapPing,
         }).items.map(({ item: stop, distance }) => feederFromStop(stop, distance))
       : getStationBusFeeders(stationNameForFeeders, stationCoords);
-  }, [station, anchorCoords, isMapPing, stationNameForFeeders, stationCoords]);
+  }, [station, anchorCoords, isMapPing, stationNameForFeeders, stationCoords, busStops]);
 
   // getStationFocus only ever reads arrivalStore's cache — it has to, since it
   // also runs inside MapView's floating node every second and must not fire a
