@@ -46,9 +46,9 @@ describe('MetroBus snapshot loader (#194)', () => {
     expect(stopKey('emt', '2164')).not.toBe(stopKey('metrobus', '2164'));
   });
 
-  it('serves only stops inside the map region, each with line short names', async () => {
+  it('keeps every MetroBus stop inside the map region (#201), each with line short names', async () => {
     const stops = await getMetrobusStops();
-    expect(stops.length).toBeGreaterThan(900);
+    expect(stops.length).toBeGreaterThan(1100);
     const [w, s, e, n] = MAP_REGION_BBOX;
     stops.forEach((st) => {
       expect(st.coordinates[0]).toBeGreaterThanOrEqual(w);
