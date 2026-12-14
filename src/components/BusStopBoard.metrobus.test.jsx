@@ -115,6 +115,32 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     expect(b.container.textContent).toContain('Torrefiel');
   });
 
+  it('at a Shared Stop an EMT-only failure shows no banner and keeps the MetroBus rows', async () => {
+    h.emt.mockRejectedValue(new Error('down'));
+    h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
+    const { container } = render(<BusStopBoard stop={shared} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).toContain('Valencia');
+    expect(container.textContent).not.toContain('Live times aren');
+  });
+
+  it('at a Shared Stop both networks failing shows the banner', async () => {
+    h.emt.mockRejectedValue(new Error('down'));
+    h.mbFail.mockReturnValue('network');
+    const { container } = render(<BusStopBoard stop={shared} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Live times aren');
+  });
+
+  it('a lettered timetable line (161A) counts as live when 161 has estimations', async () => {
+    h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
+    h.mbTimes.mockResolvedValue([dep('161A', 'Valencia', '12:30'), dep('170', 'Lliria', '12:40')]);
+    const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).toContain('12:40');
+    expect(container.textContent).not.toContain('12:30');
+  });
+
   it('refreshes every 20 s while open and stops on close', async () => {
     const { unmount } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
     await flush();

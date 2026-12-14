@@ -188,7 +188,7 @@ describe('Overpass wiring', () => {
     });
     expect(rule).toContain('font-variant-numeric: tabular-nums');
     const board = readFileSync(resolve(__dirname, 'components/BusStopBoard.jsx'), 'utf-8');
-    expect(board).toMatch(/fontVariantNumeric: 'tabular-nums',\s*\n\s*background: isMetrobusOnly \? 'rgba\(255, 170, 0, 0\.2\)' : 'rgba\(214, 40, 40, 0\.2\)'/);
+    expect(board).toMatch(/fontVariantNumeric: 'tabular-nums',\s*\n\s*background: isMetrobusOnly \? `\$\{METROBUS_COLOR\}33` : 'rgba\(214, 40, 40, 0\.2\)'/);
   });
 
   // Every shipped file that sets a font names the token, not a system font list of its own.

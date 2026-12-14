@@ -166,10 +166,12 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
   const visibleOn = (i) => {
-    if (!ready || !(stopId || extra?.departures.length) || !days[i]) return null;
-    // extra (#197): today's MetroBus departures, fetched for today only, so later days list EMT alone.
-    const base = stopId ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
-    return (i === 0 && extra ? [...base, ...extra.departures].sort((a, b) => a.min - b.min) : base).filter((d) => picked.size === 0 || picked.has(String(d.line)));
+    // extra (#197): today's MetroBus departures, fetched for today only, so later days list EMT alone. They do not wait for, or depend on, the bundled EMT timetable.
+    const ex = i === 0 && extra ? extra.departures : [];
+    const emtOk = ready && stopId && days[i];
+    if (!emtOk && !ex.length) return null;
+    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
+    return (ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base).filter((d) => picked.size === 0 || picked.has(String(d.line)));
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = deps; // whole day; a pick only scrolls
@@ -190,10 +192,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
 
   let message = null;
-  if (data === 'error') message = t('stationPanel.ttLoadError');
+  if (extra?.departures.length) message = null; // MetroBus departures show whatever the bundled EMT timetable did
+  else if (data === 'error') message = t('stationPanel.ttLoadError');
   else if (!ready) message = t('stationPanel.ttLoading');
-  else if (!extra?.departures.length && (isExpired(data.calendar, now) || days.length === 0)) message = t('stationPanel.ttExpired');
-  else if (!stopId && !extra?.departures.length) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
+  else if (isExpired(data.calendar, now) || days.length === 0) message = t('stationPanel.ttExpired');
+  else if (!stopId) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
 
   // One line or all: tap a line to show only it, tap another to switch, tap it again for all.
   const toggle = (l) => setPicked((s) => (s.has(l) ? new Set() : new Set([l])));

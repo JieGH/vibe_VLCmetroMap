@@ -28,4 +28,14 @@ describe('StationTimetable bar', () => {
     expect(html).not.toContain('Leave now');
     expect(html).not.toContain('In 1 hour');
   });
+
+  it('MetroBus departures show when the bundled EMT calendar has expired', () => {
+    first = true;
+    const html = renderToStaticMarkup(
+      <StationTimetable kind="bus" stopId="1" lineIds={['19']} now={new Date(2100, 0, 5, 10, 0).getTime()} pill={null}
+        extra={{ lines: ['170'], departures: [{ line: '170', headsign: 'Lliria', min: 11 * 60, start: 11 * 60, lineLast: 1700, network: 'metrobus' }] }} />,
+    );
+    expect(html).toContain('Lliria');
+    expect(html).not.toContain('role="status"');
+  });
 });

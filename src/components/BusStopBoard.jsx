@@ -32,8 +32,11 @@ import {
   fetchMetrobusTimetable,
   getMetrobusLastFailure,
   metrobusTimetableFill,
+  matchMetrobusLine,
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
+
+const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
 
 const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
@@ -197,7 +200,7 @@ export const BusStopBoard = ({
       setMb({
         id: cleanCode,
         arrivals: arrivals ?? [],
-        times: times ?? [],
+        times: (times ?? []).map((d) => ({ ...d, line: matchMetrobusLine(d.line, mbLines) })), // same short name as the live rows (161A -> 161)
         estFailed: arrivals === null || Boolean(getMetrobusLastFailure(cleanCode, 'est')),
         timesFailed: times === null || Boolean(getMetrobusLastFailure(cleanCode, 'times')),
       });
@@ -243,7 +246,7 @@ export const BusStopBoard = ({
   const emtArrivals = !hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
   const mbArrivals = hasMetrobus && mbReady ? projectEmtArrivals(mb.arrivals, now).map((a) => ({ ...a, network: 'metrobus' })) : [];
   const arrivals = hasMetrobus
-    ? [...emtArrivals, ...mbArrivals].sort((a, b) => (a.dueSeconds ?? a.seconds ?? 0) - (b.dueSeconds ?? b.seconds ?? 0))
+    ? [...emtArrivals, ...mbArrivals].sort((a, b) => dueOf(a) - dueOf(b))
     : emtArrivals;
   // Loading only while every network on this board is still waiting for its first answer.
   const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || !mbReady);
@@ -274,10 +277,10 @@ export const BusStopBoard = ({
   const mbFailed = hasMetrobus && mbReady && mb.estFailed && mb.timesFailed; // either call alone is covered by the other
   const settled = (!hasEmt || emtSettled) && (!hasMetrobus || mbReady);
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
-  // Shared Stop: the banner only shows when both networks failed
-  const fetchFailed = hasEmt && hasMetrobus ? (emtFailed && mbFailed) : (emtFailed || mbFailed);
-  const liveFailure = serviceOver ? null : fetchFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
-  const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
+  // A Shared Stop is down only when both networks are; one failing leaves the other's rows useful.
+  const netFailed = hasEmt && hasMetrobus ? emtFailed && mbFailed : emtFailed || mbFailed;
+  const liveFailure = serviceOver ? null : netFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
+  const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: dueOf(a) }));
 
   const mbFill = hasMetrobus && mbReady
     ? metrobusTimetableFill(mb.times, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: 'metrobus' }))
@@ -400,7 +403,7 @@ export const BusStopBoard = ({
                   fontSize: '0.72rem',
                   fontWeight: 800,
                   fontVariantNumeric: 'tabular-nums',
-                  background: isMetrobusOnly ? 'rgba(255, 170, 0, 0.2)' : 'rgba(214, 40, 40, 0.2)',
+                  background: isMetrobusOnly ? `${METROBUS_COLOR}33` : 'rgba(214, 40, 40, 0.2)',
                   color: isMetrobusOnly ? METROBUS_COLOR : '#ff6369',
                   padding: '1px 5px',
                   borderRadius: 4,
