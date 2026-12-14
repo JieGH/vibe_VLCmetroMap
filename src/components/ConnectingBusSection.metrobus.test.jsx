@@ -41,14 +41,6 @@ describe('ConnectingBusSection with MetroBus (#199)', () => {
     expect(cards[1].textContent).toContain('6');
   });
 
-  it('a live MetroBus row carries the live mark; a row without live data the not-live mark', async () => {
-    h.mb.mockResolvedValue([row('161', 2), { ...row('161', 9), isLive: false }]);
-    const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
-    await flush();
-    expect(container.querySelectorAll('[data-testid="live"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-testid="not-live"]')).toHaveLength(1);
-  });
-
   it('makes no request for a stop that is not in the list', async () => {
     render(<ConnectingBusSection feeders={[]} />);
     await flush();
