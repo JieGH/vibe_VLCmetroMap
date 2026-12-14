@@ -13,7 +13,6 @@ import {
 } from './metrobusArrivalService';
 import { projectEmtArrivals } from './emtArrivalService';
 import { getApiDiagnostics } from '../utils/diagnostics';
-import { BACKOFF_FIRST_MS } from '../utils/apiRefusal';
 
 const sample = (f) => readFileSync(new URL(`../../docs/research/metrobus-samples/${f}`, import.meta.url), 'utf8');
 const estimation = sample('estimation-stop-760.json');
@@ -118,7 +117,6 @@ describe('estimations', () => {
     await fetchMetrobusArrivals('762', { fetchFn, now: NOW, lines: LINES });
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(getMetrobusLastFailure('762')).toBe('blocked');
-    expect(BACKOFF_FIRST_MS).toBeGreaterThan(0);
   });
 
   it('is independent of the EMT refusal tracker', async () => {
@@ -167,6 +165,7 @@ describe('timetable', () => {
   it('returns [] and records the failure kind when the call fails', async () => {
     const deps = await fetchMetrobusTimetable('760', { fetchFn: vi.fn().mockResolvedValue(fail(500)), now: NOW });
     expect(deps).toEqual([]);
-    expect(getMetrobusLastFailure('760')).toBe('server-error');
+    expect(getMetrobusLastFailure('760', 'times')).toBe('server-error');
+    expect(getMetrobusLastFailure('760')).toBeNull();
   });
 });

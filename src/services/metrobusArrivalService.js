@@ -13,14 +13,14 @@ export const METROBUS_BASE_URL = 'https://api.softoursistemas.com/metrobus';
 const estimationCache = new Map(); // code -> { arrivals, timestamp }
 const timetableCache = new Map(); // `${code}|${dayKey}` -> departures
 const inFlight = new Map(); // request key -> Promise
-const lastFailure = new Map(); // code -> failure kind of its last fetch (estimations or timetable)
+const lastFailure = new Map(); // `est|code` or `times|code` -> failure kind of that call's last fetch
 
 // Its own tracker and diagnostics channel, so a MetroBus failure never reads as EMT's.
 export const metrobusRefusal = createRefusalTracker();
 
-/** Failure kind of the last MetroBus fetch for a stop, or null when it succeeded or never ran. */
-export function getMetrobusLastFailure(stopCode) {
-  return lastFailure.get(String(stopCode)) ?? null;
+/** Failure kind of the last estimations ('est') or timetable ('times') fetch for a stop, or null when it succeeded or never ran. */
+export function getMetrobusLastFailure(stopCode, call = 'est') {
+  return lastFailure.get(`${call}|${stopCode}`) ?? null;
 }
 
 export function clearMetrobusCache() {
@@ -93,15 +93,15 @@ export function parseMetrobusTimetable(data) {
 }
 
 /** One GET with timeout, failure bookkeeping and the refusal backoff. Resolves to parsed JSON, or null on any failure. */
-async function request(code, path, { timeoutMs = METROBUS_TIMEOUT_MS, fetchFn = globalThis.fetch } = {}) {
+async function request(code, failKey, path, { timeoutMs = METROBUS_TIMEOUT_MS, fetchFn = globalThis.fetch } = {}) {
   if (!metrobusRefusal.tryAcquire()) {
-    lastFailure.set(code, 'blocked'); // while refused, the caller falls back to cache; not a new network failure
+    lastFailure.set(failKey, 'blocked'); // while refused, the caller falls back to cache; not a new network failure
     return null;
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const fail = (verdict) => {
-    lastFailure.set(code, verdict.kind);
+    lastFailure.set(failKey, verdict.kind);
     recordApiFailure('metrobus', verdict);
     metrobusRefusal.recordFailure(verdict.kind, code);
     return null;
@@ -117,7 +117,7 @@ async function request(code, path, { timeoutMs = METROBUS_TIMEOUT_MS, fetchFn = 
     const verdict = classifyFetchFailure({ status: response.status, body, headers: response.headers });
     if (!response.ok || verdict) return fail(verdict ?? { kind: 'server-error', status: response.status });
     metrobusRefusal.recordSuccess();
-    lastFailure.delete(code);
+    lastFailure.delete(failKey);
     recordApiSuccess('metrobus');
     return JSON.parse(body || 'null');
   } catch (error) {
@@ -149,7 +149,7 @@ export async function fetchMetrobusArrivals(stopCode, options = {}) {
   const key = `est|${code}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const promise = (async () => {
-    const data = await request(code, `/estimacion/ocupacion/${encodeURIComponent(code)}`, options);
+    const data = await request(code, `est|${code}`, `/estimacion/ocupacion/${encodeURIComponent(code)}`, options);
     if (data === null) return fallback(code);
     const arrivals = parseMetrobusEstimations(data, { lines: options.lines, now: options.now ?? new Date() });
     estimationCache.set(code, { arrivals, timestamp: Date.now() });
@@ -169,7 +169,7 @@ export async function fetchMetrobusTimetable(stopCode, options = {}) {
   const key = `times|${cacheKey}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const promise = (async () => {
-    const data = await request(code, `/stops/code/${encodeURIComponent(code)}/times?date=${dayKey}`, options);
+    const data = await request(code, `times|${code}`, `/stops/code/${encodeURIComponent(code)}/times?date=${dayKey}`, options);
     if (data === null) return [];
     const departures = parseMetrobusTimetable(data);
     timetableCache.set(cacheKey, departures);
