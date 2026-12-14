@@ -188,10 +188,24 @@ _Avoid_: Buffer zone, catchment area, 1km radius
 Municipal ArcGIS MapServer Layer 384 (`Seguimiento_EMT`) broadcasting live coordinates for all active buses in the city in a single periodic query (~130ms). Buses are positioned directly from this fix rather than walked along timetables.
 _Avoid_: Bus timetable walk, GTFS bus estimate
 
+### Metropolitan Buses (MetroBus)
+
+**MetroBus**:
+The yellow metropolitan bus network of ATMV, run by Met Go: 102 lines over 6 concessions linking Valencia with its metropolitan towns. Shown with the same features as EMT except routing (ADR-0018). Written as one word.
+_Avoid_: Metro bus, Met Go (the operator brand), interurban bus, EMT
+
+**MetroBus Stop**:
+A stop of the MetroBus network, identified by its network and numeric code. Inside the city most share an EMT Bus Stop's code and place; such a **Shared Stop** is one place with one board listing both networks' lines.
+_Avoid_: Metro station, EMT stop (unless it is shared)
+
+**MetroBus Estimation**:
+One live prediction from the operator's API for one bus at one MetroBus Stop: line, whole minutes to arrival, and usually the bus's coordinates. Fetched On Demand, like the EMT SAE Feed.
+_Avoid_: GPS stream, MetroBus GPS, ETA
+
 ### Journey Planning
 
 **Journey**:
-One way to get from an Origin to a Destination, leaving now: a chain of Legs with a departure and an arrival time. Uses Metro, EMT buses and walking only.
+One way to get from an Origin to a Destination, leaving now: a chain of Legs with a departure and an arrival time. Uses Metro, EMT buses and walking only; MetroBus is not planned yet (ADR-0018).
 _Avoid_: Route (that is a Line), trip, itinerary, directions
 
 **Journey Option**:
