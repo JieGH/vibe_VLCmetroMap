@@ -52,6 +52,7 @@ import { watchApiTrouble } from './services/apiTroubleWatch';
 import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
 import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
+import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
@@ -910,6 +911,7 @@ function App() {
           journeyRecenter={journeyRecenter}
           selectedBusStop={selectedBusStop}
           onSelectBusStop={guarded('map', handleSelectBusStop)}
+          busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>
 
@@ -1113,7 +1115,10 @@ function App() {
           onJourneyOverlayChange={setJourneyOverlay}
           onJourneyOpenChange={setJourneyOpen}
           onSelectLine={(lineId, network) => {
-            if (network === 'metrobus') return; // the MetroBus line view is #198
+            if (network === 'metrobus') {
+              getMetrobusLineView(lineId).then((view) => { if (view) handleSelectBusLine(view); });
+              return;
+            }
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);
           }}

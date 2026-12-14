@@ -4,6 +4,7 @@ import React from 'react';
 import BusBadge from './BusBadge';
 import { X, MapPin, ArrowRight } from 'lucide-react';
 import { Live } from './journey/journeyParts';
+import { MetrobusMark } from './ModeMarks';
 import { useTranslation } from '../i18n';
 
 export const BusLineInspector = ({
@@ -45,7 +46,7 @@ export const BusLineInspector = ({
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-          <BusBadge line={line.id} color={line.color} type={line.type} size="lg" />
+          <BusBadge line={line.id} color={line.color} type={line.type} network={line.network} size="lg" />
           <div style={{ minWidth: 0, flex: 1 }}>
             <h3
               style={{
@@ -58,6 +59,7 @@ export const BusLineInspector = ({
                 whiteSpace: 'nowrap',
               }}
             >
+              {line.network === 'metrobus' && <MetrobusMark size={14} style={{ marginRight: 6 }} />}
               {line.name}
             </h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>

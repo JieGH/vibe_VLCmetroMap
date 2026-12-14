@@ -643,6 +643,7 @@ const MapView = ({
   onUserInteract,
   selectedBusStop = null,
   onSelectBusStop = null,
+  busLineRoutes = null,
   liveFixChannel = null,
   following = false,
   centrePinActive = false,
@@ -1865,7 +1866,7 @@ const MapView = ({
       clearBusMarkers();
 
       // Multimodal Hub Feeder with Persistent EMT Bus Stops
-      styled(setBusRoutesData, map, []);
+      styled(setBusRoutesData, map, busLineRoutes || []);
 
       // 1. Persistent EMT bus stops across the map (rectangular EMT badges)
       // Shared Stops stay one EMT marker that also lists the MetroBus lines; MetroBus-only stops are added (#196).
@@ -1943,7 +1944,7 @@ const MapView = ({
     // Everything syncBus draws from: the selection, pin and look, plus readyMap for the first draw on launch.
     // The click handler reads onSelectBusStop through its ref, so a new callback identity must not rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap, metrobus]);
+  }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap, metrobus, busLineRoutes]);
 
   const hasPin = Boolean(
     userLocation?.isMapClick ||
