@@ -381,7 +381,7 @@ textarea {
 }
 .emt-stop-chip-more.metrobus-chip {
   background: #ffffff;
-  color: var(--metrobus-color);
+  color: #1a1a1a; /* amber text on white is too faint */
   border-color: var(--metrobus-color);
 }
 .map-container[data-emt-stage="lines"] .emt-stop-badge.has-lines {
