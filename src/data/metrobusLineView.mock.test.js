@@ -34,6 +34,6 @@ describe('getMetrobusLineView edge cases (#198)', () => {
 
   it('keeps the EMT name for a Shared Stop and the MetroBus name otherwise', async () => {
     const view = await getMetrobusLineView('3C');
-    expect(view.stops.map((s) => s.name ?? s.stopName)).toEqual(['EMT Name', 'MB Name'].slice(0, 1).concat('Only'));
+    expect(view.stops.map((s) => s.name ?? s.stopName)).toEqual(['EMT Name', 'Only']);
   });
 });
