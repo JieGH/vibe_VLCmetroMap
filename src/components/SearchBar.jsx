@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { Search, X, MapPin, Navigation, Landmark, Signpost } from 'lucide-react';
 import metroData from '../data/metro_lines.json';
 import gtfsData from '../data/gtfs_expanded.json';
@@ -132,13 +132,15 @@ const SearchBar = ({
 
   // Filtered results with Valencian accent-insensitive fuzzy search; bus stops only when the host can open them.
   const metrobus = useMetrobus(isOpen);
-  const found = buildSearchResults({
-    query,
-    lines,
-    busLines: metrobus ? [...getRealBusLines(), ...metrobusSearchLines(metrobus.lines)] : getRealBusLines(),
-    stations,
-    busStops: onSelectBusStop ? mergeMetrobusStops(getAllBusStops(), metrobus?.split) : [],
-  });
+  const busLines = useMemo(
+    () => (metrobus ? [...getRealBusLines(), ...metrobusSearchLines(metrobus.lines)] : getRealBusLines()),
+    [metrobus],
+  );
+  const busStops = useMemo(
+    () => (onSelectBusStop ? mergeMetrobusStops(getAllBusStops(), metrobus?.split) : []),
+    [metrobus, onSelectBusStop],
+  );
+  const found = buildSearchResults({ query, lines, busLines, stations, busStops });
 
   // Addresses (CartoCiudad, ADR-0015): debounced, a superseded request is aborted; a failure shows nothing extra.
   const addrQ = query.trim();

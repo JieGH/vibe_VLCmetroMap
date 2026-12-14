@@ -7,7 +7,7 @@ import { getAllBusStops } from './emtData';
 export const getMetrobusLineView = async (lineRef) => {
   const ref = String(lineRef).toLowerCase();
   const lines = await getMetrobusLines();
-  const meta = lines.find((l) => l.shortName.toLowerCase() === ref) || lines.find((l) => l.id === String(lineRef));
+  const meta = lines.find((l) => l.id === String(lineRef)) || lines.find((l) => l.shortName.toLowerCase() === ref);
   const detail = meta && (await getMetrobusLineDetail(meta.id));
   if (!detail) return null;
 
@@ -19,7 +19,8 @@ export const getMetrobusLineView = async (lineRef) => {
     const stop = shared.has(s.stopCode) && emtByCode.get(s.stopCode)
       ? { ...emtByCode.get(s.stopCode), metrobusLines: s.lines || [] }
       : { ...s, network: 'metrobus' };
-    return { ...stop, code: s.stopCode, name: s.stopName };
+    // A Shared Stop keeps the EMT name; only the code comes from the MetroBus stop.
+    return stop.network === 'metrobus' ? { ...stop, code: s.stopCode, name: s.stopName } : { ...stop, code: s.stopCode };
   });
   const routes = Object.entries(detail.shapes)
     .filter(([, c]) => c?.length > 1)

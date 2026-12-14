@@ -55,7 +55,8 @@ import {
   setFeederWalkLinks,
   createFeederStopMarker,
 } from '../utils/busMapLayers';
-import { getMetrobusStops, getSharedStops, splitMetrobusStops, mergeMetrobusStops } from '../data/metrobusData';
+import { mergeMetrobusStops } from '../data/metrobusData';
+import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
 
 // Line 4's OSM-derived geometry is fetched rather than imported, so its 209 KB
@@ -1743,16 +1744,8 @@ const MapView = ({
 
   // ── Magnify the walk-radius stops in place when a pin or GPS fix is the focus ───────
   // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.
-  const [metrobus, setMetrobus] = useState(null);
+  const metrobus = useMetrobus()?.split;
   const allStops = useMemo(() => mergeMetrobusStops(getAllBusStops(), metrobus), [metrobus]);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const split = splitMetrobusStops(await getMetrobusStops(), await getSharedStops());
-      if (live) setMetrobus(split);
-    })().catch((err) => console.warn('MetroBus stops failed to load', err));
-    return () => { live = false; };
-  }, []);
 
   useEffect(() => {
     const map = mapRef.current;

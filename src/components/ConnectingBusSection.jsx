@@ -70,7 +70,7 @@ export const ConnectingBusSection = ({
   }, [feeders]);
   const stopCodesKey = stopCodes.join(',');
   const feedersRef = useRef(feeders);
-  feedersRef.current = feeders;
+  useEffect(() => { feedersRef.current = feeders; }, [feeders]); // before the fetch effect, so it reads the latest
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
   const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(stopCodes));

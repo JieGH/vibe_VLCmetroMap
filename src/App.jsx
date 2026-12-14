@@ -222,10 +222,19 @@ function App() {
     setSelectedStation(null);
   };
 
+  // Only the latest MetroBus line request may open; any other pick bumps the token.
+  const lineTokenRef = useRef(0);
+  const openMetrobusLine = (lineRef) => {
+    const token = ++lineTokenRef.current;
+    getMetrobusLineView(lineRef)
+      .then((view) => { if (view && token === lineTokenRef.current) handleSelectBusLine(view); })
+      .catch((err) => console.warn('MetroBus line failed to load', err));
+  };
+
   // A MetroBus line from search opens through its line view (#199); null clears like an EMT line.
   const handleSearchBusLine = (busLine) => {
-    if (busLine?.network === 'metrobus') getMetrobusLineView(busLine.id).then((view) => { if (view) handleSelectBusLine(view); });
-    else handleSelectBusLine(busLine);
+    if (busLine?.network === 'metrobus') openMetrobusLine(busLine.id);
+    else { lineTokenRef.current++; handleSelectBusLine(busLine); }
   };
 
   // The split-view hub a stop/station was opened from; closing that view
@@ -1122,9 +1131,10 @@ function App() {
           onJourneyOpenChange={setJourneyOpen}
           onSelectLine={(lineId, network) => {
             if (network === 'metrobus') {
-              getMetrobusLineView(lineId).then((view) => { if (view) handleSelectBusLine(view); });
+              openMetrobusLine(lineId);
               return;
             }
+            lineTokenRef.current++;
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);
           }}
