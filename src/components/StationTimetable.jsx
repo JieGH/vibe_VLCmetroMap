@@ -6,6 +6,7 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
+import { Live } from './journey/journeyParts';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import {
@@ -123,6 +124,7 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
           </td>
           <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : undefined, fontVariantNumeric: 'tabular-nums' }}>
+            {r.network === 'metrobus' && <span style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 5 }}><Live on={false} /></span>}
             {formatMinutes(r.min)}
           </td>
         </tr>
@@ -334,6 +336,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
             {r.headsign}
           </span>
           <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) ? 'var(--last-departure)' : undefined }}>
+            {r.network === 'metrobus' && <span style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 5 }}><Live on={false} /></span>}
             {formatMinutes(r.min)}
             {r.min >= 1440 && <sup style={{ fontSize: '.62em', marginLeft: 2, fontWeight: 700 }}>+1</sup>}{/* past midnight: next calendar day */}
           </span>

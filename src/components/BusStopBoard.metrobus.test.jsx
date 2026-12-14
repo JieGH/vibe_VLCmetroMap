@@ -64,6 +64,22 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     expect(container.textContent).not.toContain('12:30');
   });
 
+  it('live MetroBus rows carry the live mark, timetable fill rows and the Timetable tab the not-live mark', async () => {
+    h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
+    h.mbTimes.mockResolvedValue([dep('170', 'Lliria', '12:40')]);
+    const { container, getByText } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
+    await flush();
+    const liveRow = [...container.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('Valencia'));
+    expect(liveRow.querySelector('[data-testid="live"]')).not.toBeNull();
+    expect(liveRow.querySelector('[data-testid="not-live"]')).toBeNull();
+    const fillRow = container.querySelector('tr.station-timetable-row');
+    expect(fillRow.textContent).toContain('Lliria');
+    expect(fillRow.querySelector('[data-testid="not-live"]')).not.toBeNull();
+    fireEvent.click(getByText('Timetable'));
+    await flush();
+    expect(container.querySelector('[data-tt-row] [data-testid="not-live"]')).not.toBeNull();
+  });
+
   it('both calls failing shows the failure banner', async () => {
     h.mbFail.mockReturnValue('network');
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
