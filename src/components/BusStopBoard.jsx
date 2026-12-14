@@ -16,7 +16,8 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import RowLive from './RowLive';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { EmtMark } from './ModeMarks';
+import { EmtMark, MetrobusMark } from './ModeMarks';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
 import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -26,6 +27,13 @@ import {
   projectEmtArrivals,
   EMT_CACHE_TTL_MS,
 } from '../services/emtArrivalService';
+import {
+  fetchMetrobusArrivals,
+  fetchMetrobusTimetable,
+  getMetrobusLastFailure,
+  metrobusTimetableFill,
+  METROBUS_CACHE_TTL_MS,
+} from '../services/metrobusArrivalService';
 
 const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
@@ -85,12 +93,20 @@ export const BusStopBoard = ({
 
   const rawCode = stop ? String(stop.stopCode || stop.code || stop.id || '') : '';
   const cleanCode = normalizeStopCode(rawCode);
+  // MetroBus-only stop (#197), or a Shared Stop carrying its MetroBus lines; a Shared Stop has one code in both networks.
+  const isMetrobusOnly = stop?.network === 'metrobus';
+  const mbLines = useMemo(
+    () => (isMetrobusOnly ? stop.lines : stop?.metrobusLines || []).map((l) => String(l?.line ?? l)),
+    [isMetrobusOnly, stop],
+  );
+  const hasMetrobus = mbLines.length > 0;
+  const hasEmt = Boolean(stop) && !isMetrobusOnly;
 
   const stopCoords = stop?.coordinates;
   const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
   const journeyDestination = useMemo(
-    () => (stopCoords ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
-    [stopCoords, cleanCode, stopName],
+    () => (stopCoords && !isMetrobusOnly ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
+    [stopCoords, cleanCode, stopName, isMetrobusOnly],
   );
   const journey = useGetMeHere(cleanCode, userLocation, getFix);
   const journeyIsOpen = journey.open;
@@ -119,6 +135,8 @@ export const BusStopBoard = ({
   // Outcome of the last fetch per stop: the service swallows failures, so "failed" and "no buses" look alike in the list.
   const [liveResult, setLiveResult] = useState({ id: null, failed: false });
   const [now, setNow] = useState(Date.now);
+  // MetroBus side (#197): estimations and the stop timetable, each with its own failure, fetched in parallel with EMT's.
+  const [mb, setMb] = useState({ id: null, arrivals: [], times: [], estFailed: false, timesFailed: false });
   // Ticks like StationPanel's clock, so Leave now and the 2 h fill window stay current between fetches.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -135,6 +153,7 @@ export const BusStopBoard = ({
 
   useEffect(() => {
     if (!stop || !cleanCode) return undefined;
+    if (!hasEmt) return undefined; // MetroBus-only: no EMT call
     let isMounted = true;
 
     const loadArrivals = async (force = false) => {
@@ -164,7 +183,35 @@ export const BusStopBoard = ({
       isMounted = false;
       clearInterval(intervalId);
     };
-  }, [cleanCode, stop]);
+  }, [cleanCode, stop, hasEmt]);
+
+  useEffect(() => {
+    if (!hasMetrobus || !cleanCode) return undefined;
+    let isMounted = true;
+    const load = async (force = false) => {
+      const [arrivals, times] = await Promise.all([
+        fetchMetrobusArrivals(cleanCode, { lines: mbLines, forceRefresh: force }).catch(() => null),
+        fetchMetrobusTimetable(cleanCode).catch(() => null),
+      ]);
+      if (!isMounted) return;
+      setMb({
+        id: cleanCode,
+        arrivals: arrivals ?? [],
+        times: times ?? [],
+        estFailed: arrivals === null || Boolean(getMetrobusLastFailure(cleanCode, 'est')),
+        timesFailed: times === null || Boolean(getMetrobusLastFailure(cleanCode, 'times')),
+      });
+    };
+    load();
+    const intervalId = setInterval(() => load(true), METROBUS_CACHE_TTL_MS); // only while the board is open
+    return () => { isMounted = false; clearInterval(intervalId); };
+  }, [cleanCode, hasMetrobus, mbLines]);
+
+  const mbReady = mb.id === cleanCode;
+  const extra = useMemo(
+    () => (hasMetrobus ? { departures: mbReady ? mb.times.map((d) => ({ ...d, network: 'metrobus' })) : [], lines: mbLines } : undefined),
+    [hasMetrobus, mbReady, mb.times, mbLines],
+  );
 
   useEffect(() => {
     if (!stop) return undefined;
@@ -193,10 +240,20 @@ export const BusStopBoard = ({
       ? stop.lines
       : null;
   // Counted to the clock tick, so rows expire even when every poll fails.
-  const arrivals = (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
-  const isLoading = liveArrivals === null && handedIn === null && !hasAttemptedFetch;
+  const emtArrivals = !hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
+  const mbArrivals = hasMetrobus && mbReady ? projectEmtArrivals(mb.arrivals, now).map((a) => ({ ...a, network: 'metrobus' })) : [];
+  const arrivals = hasMetrobus
+    ? [...emtArrivals, ...mbArrivals].sort((a, b) => (a.dueSeconds ?? a.seconds ?? 0) - (b.dueSeconds ?? b.seconds ?? 0))
+    : emtArrivals;
+  // Loading only while every network on this board is still waiting for its first answer.
+  const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || !mbReady);
+  const headerLines = [
+    ...(hasEmt ? stopLines.map((l) => [l, 'emt']) : []),
+    ...mbLines.map((l) => [l, 'metrobus']),
+  ];
+  const emtLineIds = hasEmt ? stopLines : [];
   // Nothing loads while live rows show: no lines are handed in.
-  const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : stopLines, now });
+  const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
   if (!stop) return null;
 
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
@@ -212,10 +269,19 @@ export const BusStopBoard = ({
   };
   const viewPill = <ViewPill view={view} onChange={changeView} t={t} />;
   // Nothing while the first fetch for this stop is still loading.
-  const settled = liveResult.id === cleanCode;
+  const emtSettled = hasEmt && liveResult.id === cleanCode;
+  const emtFailed = emtSettled && liveResult.failed;
+  const mbFailed = hasMetrobus && mbReady && mb.estFailed && mb.timesFailed; // either call alone is covered by the other
+  const settled = (!hasEmt || emtSettled) && (!hasMetrobus || mbReady);
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
-  const liveFailure = serviceOver ? null : settled ? (liveResult.failed ? 'fetch' : (arrivals.length === 0 ? 'empty' : null)) : null;
-  const fillArrivals = arrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
+  // Shared Stop: the banner only shows when both networks failed
+  const fetchFailed = hasEmt && hasMetrobus ? (emtFailed && mbFailed) : (emtFailed || mbFailed);
+  const liveFailure = serviceOver ? null : fetchFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
+  const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: a.dueSeconds ?? a.seconds ?? 0 }));
+
+  const mbFill = hasMetrobus && mbReady
+    ? metrobusTimetableFill(mb.times, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: 'metrobus' }))
+    : [];
 
   return (
     <>
@@ -225,7 +291,7 @@ export const BusStopBoard = ({
       data-dismissing={isDismissing ? 'true' : 'false'}
       data-dragging={isDragging ? 'true' : 'false'}
       {...handleProps}
-      aria-label={t('bus.stopAria', { name: displayName })}
+      aria-label={t(isMetrobusOnly ? 'bus.metrobusStopAria' : 'bus.stopAria', { name: displayName })}
       data-landscape={landscape ? 'true' : 'false'}
       style={{
         position: 'absolute',
@@ -289,6 +355,18 @@ export const BusStopBoard = ({
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
+          {isMetrobusOnly ? (
+            <MetrobusMark
+              className="bus-stop-header-emblem"
+              data-testid="station-header-icon"
+              aria-label={t('stationPanel.toggleExpandAria')}
+              onClick={() => setIsExpanded((v) => !v)}
+              title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
+              size={20}
+              fontSize="0.60rem"
+              style={{ cursor: 'pointer' }}
+            />
+          ) : (
           <EmtMark
             // Own class (not station-header-icon) so android.css keeps the logo rectangle, not a circle.
             className="bus-stop-header-emblem"
@@ -300,6 +378,8 @@ export const BusStopBoard = ({
             fontSize="0.60rem"
             style={{ cursor: 'pointer' }}
           />
+          )}
+          {hasEmt && hasMetrobus && <MetrobusMark size={20} fontSize="0.60rem" />}
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
@@ -320,8 +400,8 @@ export const BusStopBoard = ({
                   fontSize: '0.72rem',
                   fontWeight: 800,
                   fontVariantNumeric: 'tabular-nums',
-                  background: 'rgba(214, 40, 40, 0.2)',
-                  color: '#ff6369',
+                  background: isMetrobusOnly ? 'rgba(255, 170, 0, 0.2)' : 'rgba(214, 40, 40, 0.2)',
+                  color: isMetrobusOnly ? METROBUS_COLOR : '#ff6369',
                   padding: '1px 5px',
                   borderRadius: 4,
                   whiteSpace: 'nowrap',
@@ -343,14 +423,14 @@ export const BusStopBoard = ({
                 scrollbarWidth: 'none',
               }}
             >
-              {stopLines.map((lineId) => (
+              {headerLines.map(([lineId, network]) => (
                 <span
-                  key={lineId}
+                  key={`${network}-${lineId}`}
                   className="station-header-line-badge"
                   style={{
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     ...busBadgeBox(20), borderRadius: 5,
-                    background: '#D62828', color: '#fff',
+                    background: network === 'metrobus' ? METROBUS_COLOR : '#D62828', color: network === 'metrobus' ? '#1a1a1a' : '#fff',
                     fontSize: '.72rem', fontWeight: 900, lineHeight: 1,
                   }}
                 >
@@ -422,7 +502,7 @@ export const BusStopBoard = ({
         }}
       >
         {view === 'timetable' ? (
-          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={stopLines} now={now} pill={viewPill} />
+          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={viewPill} extra={extra} />
         ) : (
           <>
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
@@ -488,11 +568,12 @@ export const BusStopBoard = ({
                       height: ROW_HEIGHT_PX,
                       cursor: onSelectLine ? 'pointer' : 'default',
                     }}
-                    onClick={() => onSelectLine && onSelectLine(a.line)}
+                    onClick={() => onSelectLine && onSelectLine(a.line, a.network ?? 'emt')} // #198 opens the MetroBus line view
                   >
                     <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                       <BusBadge
                         line={a.line}
+                        network={a.network}
                         className="station-line-badge"
                         style={{
                           ...busBadgeBox(24),
@@ -568,12 +649,12 @@ export const BusStopBoard = ({
                   </tr>
                 );
               })}
-              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={stopLines} arrivals={fillArrivals} now={now} />
+              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} />
             </tbody>
           </table>
         )}
-        {arrivals.length === 0 && (
-          <TimetableFill kind="bus" stopId={cleanCode} lineIds={stopLines} arrivals={fillArrivals} now={now} />
+        {!isLoading && arrivals.length === 0 && (
+          <TimetableFill kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} />
         )}
           </>
         )}

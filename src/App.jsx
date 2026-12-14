@@ -1102,7 +1102,7 @@ function App() {
       )}
 
       {/* Bus Stop Board (Variant B & C) */}
-      {selectedBusStop && selectedBusStop.network !== 'metrobus' && ( // the MetroBus board is #197
+      {selectedBusStop && (
         <BusStopBoard
           stop={selectedBusStop}
           theme={theme}
@@ -1112,7 +1112,8 @@ function App() {
           liveFixChannel={liveFixChannelRef.current}
           onJourneyOverlayChange={setJourneyOverlay}
           onJourneyOpenChange={setJourneyOpen}
-          onSelectLine={(lineId) => {
+          onSelectLine={(lineId, network) => {
+            if (network === 'metrobus') return; // the MetroBus line view is #198
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);
           }}

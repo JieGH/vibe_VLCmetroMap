@@ -447,6 +447,7 @@ export default {
     noStops: 'No hi ha parades d\'autobús de l\'EMT a poca distància a peu.',
     openStop: 'Obri esta parada d\'autobús',
     stopAria: 'Parada d\'autobús {{name}}',
+    metrobusStopAria: 'Parada de MetroBus {{name}}',
     stopFallback: 'Parada EMT',
     stopTooltip: 'Parada {{code}} · {{name}}',
     nextStop: 'Següent: {{stop}}',

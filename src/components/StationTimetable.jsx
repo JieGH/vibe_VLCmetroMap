@@ -21,9 +21,10 @@ const CHIPS = [['first', 'ttFirst', Sunrise], ['now', 'tabNow', Clock], ['last',
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
-export const BusLineBadge = ({ line, size = BADGE_PX }) => (
+export const BusLineBadge = ({ line, size = BADGE_PX, network }) => (
   <BusBadge
     line={line}
+    network={network}
     className="station-line-badge"
     style={{
       ...busBadgeBox(size),
@@ -92,13 +93,14 @@ export const ServiceEndedText = ({ children, ...args }) => {
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
-export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, arrivals, now: nowMs, asRows = false }) => {
+export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, arrivals, now: nowMs, asRows = false, extraRows = [] }) => {
   const { t } = useTranslation();
   const bus = kind === 'bus';
   const data = useStationTimetableData(lineIds.join(','), bus ? loadStopTimetable : loadStationTimetable);
-  if (!data || data === 'error') return null;
-  const stopId = bus ? busStopId : resolveStopId(data.calendar, stationProps);
-  const rows = timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs));
+  const ready = data && data !== 'error';
+  const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
+  // extraRows: MetroBus departures (#197), from the API rather than the bundle, so they show even without bundled data.
+  const rows = [...(ready ? timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs)) : []), ...extraRows].sort((a, b) => a.min - b.min);
   if (rows.length === 0) return null;
   // Cell styles mirror the live arrival rows (StationPanel or BusStopBoard) so both line up.
   const text = { fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem', color: 'var(--text-primary)' };
@@ -115,7 +117,7 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
       {rows.map((r, i) => (
         <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
           <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-            {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
+            {bus ? <BusLineBadge line={r.line} network={r.network} /> : <MetroLineBadge line={r.line} />}
           </td>
           <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
@@ -140,9 +142,10 @@ const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontS
 
 const pad = (n) => String(n).padStart(2, '0');
 
-const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill }) => {
+const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill, extra }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
+  const allLines = [...lineIds, ...(extra?.lines || [])];
   const lineKey = lineIds.join(',');
   const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
@@ -163,10 +166,12 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
   const visibleOn = (i) => {
-    if (!ready || !stopId || !days[i]) return null;
-    return departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => picked.size === 0 || picked.has(String(d.line)));
+    if (!ready || !(stopId || extra?.departures.length) || !days[i]) return null;
+    // extra (#197): today's MetroBus departures, fetched for today only, so later days list EMT alone.
+    const base = stopId ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
+    return (i === 0 && extra ? [...base, ...extra.departures].sort((a, b) => a.min - b.min) : base).filter((d) => picked.size === 0 || picked.has(String(d.line)));
   };
-  const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = deps; // whole day; a pick only scrolls
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(deps)) : null), [pick.last, deps]);
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
@@ -187,8 +192,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   let message = null;
   if (data === 'error') message = t('stationPanel.ttLoadError');
   else if (!ready) message = t('stationPanel.ttLoading');
-  else if (isExpired(data.calendar, now) || days.length === 0) message = t('stationPanel.ttExpired');
-  else if (!stopId) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
+  else if (!extra?.departures.length && (isExpired(data.calendar, now) || days.length === 0)) message = t('stationPanel.ttExpired');
+  else if (!stopId && !extra?.departures.length) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
 
   // One line or all: tap a line to show only it, tap another to switch, tap it again for all.
   const toggle = (l) => setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
@@ -288,10 +293,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
               </button>
               <button type="button" className="pressable" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...ctrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
             </div>
-            {lineIds.length > 1 && (
+            {allLines.length > 1 && (
               <div style={{ ...scrollRow, gap: 4, padding: '4px 2px 2px' }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow */}
                 <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
-                {lineIds.map((l) => (
+                {allLines.map((l) => (
                   <button
                     key={l} type="button" aria-pressed={picked.has(String(l))} onClick={() => toggle(String(l))}
                     style={{
@@ -300,7 +305,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                       boxShadow: picked.has(String(l)) ? '0 0 0 2px var(--accent-ui)' : 'none',
                     }}
                   >
-                    {bus ? <BusLineBadge line={l} /> : <MetroLineBadge line={l} />}
+                    {bus ? <BusLineBadge line={l} network={extra?.lines.includes(l) ? 'metrobus' : undefined} /> : <MetroLineBadge line={l} />}
                   </button>
                 ))}
               </div>
@@ -321,7 +326,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           className="station-timetable-row" data-tt-row={i}
           style={{ display: 'flex', alignItems: 'center', gap: 4, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
         >
-          {bus ? <BusLineBadge line={r.line} /> : <MetroLineBadge line={r.line} />}
+          {bus ? <BusLineBadge line={r.line} network={r.network} /> : <MetroLineBadge line={r.line} />}
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>

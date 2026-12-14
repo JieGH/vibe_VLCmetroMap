@@ -4,7 +4,7 @@
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 import { projectEmtArrivals } from './emtArrivalService';
-import { serviceDayOf } from './stationTimetable';
+import { FILL_WINDOW_MIN, serviceDayOf } from './stationTimetable';
 
 export const METROBUS_CACHE_TTL_MS = 20000;
 export const METROBUS_TIMEOUT_MS = 4500;
@@ -177,4 +177,11 @@ export async function fetchMetrobusTimetable(stopCode, options = {}) {
   })().finally(() => inFlight.delete(key));
   inFlight.set(key, promise);
   return promise;
+}
+
+/** Scheduled Departures in the next 2 h for the lines that have no live estimation: the Now-tab fallback per line. */
+export function metrobusTimetableFill(departures, arrivals, lines = [], now = new Date()) {
+  const { minutes } = serviceDayOf(now);
+  const live = new Set(arrivals.map((a) => a.line));
+  return departures.filter((d) => d.min >= minutes && d.min <= minutes + FILL_WINDOW_MIN && !live.has(matchMetrobusLine(d.line, lines)));
 }

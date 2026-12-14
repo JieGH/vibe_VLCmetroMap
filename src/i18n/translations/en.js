@@ -451,6 +451,7 @@ export default {
     noStops: 'No EMT bus stops found within walking distance.',
     openStop: 'Open this street bus stop',
     stopAria: 'Bus stop {{name}}',
+    metrobusStopAria: 'MetroBus stop {{name}}',
     stopFallback: 'EMT stop',
     stopTooltip: 'Stop {{code}} · {{name}}',
     nextStop: 'Next: {{stop}}',
