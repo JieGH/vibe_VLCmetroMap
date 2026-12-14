@@ -373,6 +373,17 @@ textarea {
   color: #D62828;
   border-color: #D62828;
 }
+/* Same value as METROBUS_COLOR in utils/metrobusColor.js */
+:root { --metrobus-color: #FFAA00; }
+.emt-stop-chip.metrobus-chip {
+  background: var(--metrobus-color);
+  color: #1a1a1a;
+}
+.emt-stop-chip-more.metrobus-chip {
+  background: #ffffff;
+  color: var(--metrobus-color);
+  border-color: var(--metrobus-color);
+}
 .map-container[data-emt-stage="lines"] .emt-stop-badge.has-lines {
   background: transparent !important;
   border: none !important;

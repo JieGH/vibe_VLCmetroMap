@@ -4,8 +4,9 @@
 import { getDistance } from '../utils/geoUtils';
 import emtStops from './emt_stops.json';
 
-/** One yellow for every line: the API's per-line colours are not used. */
-export const METROBUS_COLOR = '#FFCC00';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
+
+export { METROBUS_COLOR };
 /** MetroBus and EMT stops with the same code and this close are one place (ADR-0018). */
 export const SHARED_STOP_METRES = 50;
 

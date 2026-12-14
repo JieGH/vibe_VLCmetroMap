@@ -5,7 +5,7 @@ import { Marker } from 'maplibre-gl';
 import { createCircleGeoJSON } from './geoUtils';
 import { WALK_RADIUS_BUS_METRES } from './walkRadius';
 import { getStopDisplayCoordinates } from '../data/emtData';
-import { METROBUS_COLOR } from '../data/metrobusData';
+import { METROBUS_COLOR } from './metrobusColor';
 import { stopLinesMarkup } from './emtStopLines';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 

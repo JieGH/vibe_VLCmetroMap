@@ -1,7 +1,7 @@
 // Consistent EMT Bus Badge Component
 // Renders all EMT bus line badges with consistent official red branding.
 import React from 'react';
-import { METROBUS_COLOR } from '../data/metrobusData';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 
 /**
@@ -72,7 +72,7 @@ export const BusBadge = ({
             fontSize: '0.54rem',
             fontWeight: 900,
             background: '#ffffff',
-            color: badgeColor === '#D62828' ? '#D62828' : '#1a1a1a',
+            color: isMetrobus ? '#1a1a1a' : '#D62828',
             padding: '1px 3px',
             borderRadius: 2,
             letterSpacing: '0.04em',

@@ -55,6 +55,7 @@ import {
   setFeederWalkLinks,
   createFeederStopMarker,
 } from '../utils/busMapLayers';
+import { getMetrobusStops, getSharedStops, splitMetrobusStops } from '../data/metrobusData';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
 
 // Line 4's OSM-derived geometry is fetched rather than imported, so its 209 KB
@@ -1525,18 +1526,22 @@ const MapView = ({
     const coordinates = selectedBusStop.coordinates;
     if (!coordinates || !Array.isArray(coordinates)) return undefined;
 
+    // MetroBus stops have no EMT display offset: draw them at their real coordinates.
+    const highlightCoords = selectedBusStop.network === 'metrobus'
+      ? coordinates
+      : (getStopDisplayCoordinates(selectedBusStop) || coordinates);
     let marker = null;
     const element = document.createElement('div');
     element.className = 'bus-focus-node';
     element.innerHTML = renderBusStopHighlight(selectedBusStop, themeRef.current, true, languageRef.current);
     marker = new Marker({ element, anchor: 'center', offset: [0, 0] })
-      .setLngLat(getStopDisplayCoordinates(selectedBusStop) || coordinates)
+      .setLngLat(highlightCoords)
       .addTo(map);
     busFocusMarkerRef.current = marker;
 
     // Centre the drawn marker (#106 display offset), not the real stop coordinate,
     // so the marker the rider sees is what ends up in the middle.
-    focusCoordsRef.current = getStopDisplayCoordinates(selectedBusStop) || coordinates;
+    focusCoordsRef.current = highlightCoords;
     focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
     focusTarget(map, focusCoordsRef.current, focusPaddingRef.current);
 
@@ -1833,14 +1838,15 @@ const MapView = ({
 
   // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.
   const [metrobus, setMetrobus] = useState(null);
-  const metrobusRef = useRef(null);
-  metrobusRef.current = metrobus;
+  const allStops = useMemo(() => (metrobus
+    ? [...getAllBusStops().map((s) => (metrobus.sharedLines.has(s.stopCode) ? { ...s, metrobusLines: metrobus.sharedLines.get(s.stopCode) } : s)), ...metrobus.only]
+    : getAllBusStops()), [metrobus]);
   useEffect(() => {
     let live = true;
-    import('../data/metrobusData').then(async (d) => {
-      const split = d.splitMetrobusStops(await d.getMetrobusStops(), await d.getSharedStops());
+    (async () => {
+      const split = splitMetrobusStops(await getMetrobusStops(), await getSharedStops());
       if (live) setMetrobus(split);
-    }).catch(() => {});
+    })().catch((err) => console.warn('MetroBus stops failed to load', err));
     return () => { live = false; };
   }, []);
 
@@ -1863,10 +1869,6 @@ const MapView = ({
 
       // 1. Persistent EMT bus stops across the map (rectangular EMT badges)
       // Shared Stops stay one EMT marker that also lists the MetroBus lines; MetroBus-only stops are added (#196).
-      const mb = metrobusRef.current;
-      const allStops = mb
-        ? [...getAllBusStops().map((s) => (mb.sharedLines.has(s.stopCode) ? { ...s, metrobusLines: mb.sharedLines.get(s.stopCode) } : s)), ...mb.only]
-        : getAllBusStops();
       const currentZoom = map.getZoom();
 
       // Gated to EMT_MARKER_MIN_ZOOM (below the opening zoom, so the dots show on open) and viewport-culled (+30% buffer) to ensure 60fps performance with 1,155 stops

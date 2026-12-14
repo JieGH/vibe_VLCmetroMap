@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import BusBadge from './BusBadge';
 import { MetrobusMark } from './ModeMarks';
-import { METROBUS_COLOR } from '../data/metrobusData';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
 
 describe('BusBadge component', () => {
   it('renders line number without EMT prefix badge by default', () => {

@@ -1,7 +1,7 @@
 // Our mode marks, one source for the sheet headers and the journey text (#176).
 // Extra props (className, data-testid, aria-label, title, onClick) pass to the root element.
 import React from 'react';
-import { METROBUS_COLOR } from '../data/metrobusData';
+import { METROBUS_COLOR } from '../utils/metrobusColor';
 
 /** Red circle with the italic "m". `size` is the diameter in px; `fontSize` overrides the derived letter size. */
 export const MetroMark = ({ size = 14, fontSize, style, ...rest }) => (

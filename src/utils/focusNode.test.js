@@ -6,6 +6,7 @@ import {
   chipGridLayout,
   highlightChips,
 } from './focusNode';
+import { METROBUS_COLOR } from './metrobusColor';
 
 describe('shortenStopName', () => {
   it('strips common street prefixes', () => {
@@ -92,6 +93,15 @@ describe('renderBusStopHighlight', () => {
     expect(html).toContain('C1</span>');
     expect(html).toContain('background:#D62828');
     expect(html).not.toContain('#1976D2');
+  });
+
+  it('draws MetroBus stop chips in MetroBus yellow and appends them to a Shared Stop', () => {
+    const mb = renderBusStopHighlight({ network: 'metrobus', lines: ['M1'] }, 'dark');
+    expect(mb).toContain(`background:${METROBUS_COLOR}`);
+    expect(mb).not.toContain('background:#D62828');
+    const shared = renderBusStopHighlight({ ...busStop, metrobusLines: ['M2'] }, 'dark');
+    expect(shared.indexOf('C1</span>')).toBeLessThan(shared.indexOf('M2</span>'));
+    expect(shared).toContain(`background:${METROBUS_COLOR}`);
   });
 
   it('falls back gracefully to Bus placeholder when lines are empty', () => {

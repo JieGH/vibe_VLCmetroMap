@@ -6,6 +6,7 @@
 // React's tree.
 import { lineColor } from './lineColor';
 import { capStopLines } from './emtStopLines';
+import { METROBUS_COLOR } from './metrobusColor';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => (
@@ -138,11 +139,18 @@ export const renderBusStopHighlight = (stop, theme, isSelected = false, lang = F
   const text = theme === 'light' ? '#121212' : '#ffffff';
   // One look for the chosen stop's box at every zoom and line count: white outline, fixed chips.
   const border = theme === 'light' ? '#D62828' : 'rgba(255,255,255,0.55)';
-  const chips = highlightChips(stop?.lines);
+  // MetroBus stops show yellow chips; a Shared Stop adds its MetroBus lines after the red EMT ones.
+  const isMetrobus = stop?.network === 'metrobus';
+  const chips = [
+    ...(isMetrobus ? [] : highlightChips(stop?.lines)),
+    ...highlightChips(isMetrobus ? stop?.lines : stop?.metrobusLines).map((c) => ({ ...c, metrobus: true })),
+  ];
 
-  // Consistent EMT red bus line badges (no transport logo or stop ID, to save space)
+  // EMT red bus line badges (no transport logo or stop ID, to save space)
   const content = chips.length
-    ? chipGridMarkup(chips, (chip) => `background:${chip.isMore ? '#8f1d1d' : '#D62828'};color:#ffffff;`)
+    ? chipGridMarkup(chips, (chip) => (chip.metrobus
+      ? `background:${METROBUS_COLOR};color:#1a1a1a;`
+      : `background:${chip.isMore ? '#8f1d1d' : '#D62828'};color:#ffffff;`))
     : `<span style="font:800 11.5px/1.1 var(--font-ui);color:${text};">${translate(lang, 'common.bus')}</span>`;
 
   return `
