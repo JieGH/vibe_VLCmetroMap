@@ -1,0 +1,180 @@
+// MetroBus live estimations and stop timetables (ADR-0018, issue #195).
+// On demand only, like EMT (ADR-0011): nothing here polls. A call happens when a board asks for it.
+
+import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
+import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
+import { projectEmtArrivals } from './emtArrivalService';
+import { serviceDayOf } from './stationTimetable';
+
+export const METROBUS_CACHE_TTL_MS = 20000;
+export const METROBUS_TIMEOUT_MS = 4500;
+export const METROBUS_BASE_URL = 'https://api.softoursistemas.com/metrobus';
+
+const estimationCache = new Map(); // code -> { arrivals, timestamp }
+const timetableCache = new Map(); // `${code}|${dayKey}` -> departures
+const inFlight = new Map(); // request key -> Promise
+const lastFailure = new Map(); // code -> failure kind of its last fetch (estimations or timetable)
+
+// Its own tracker and diagnostics channel, so a MetroBus failure never reads as EMT's.
+export const metrobusRefusal = createRefusalTracker();
+
+/** Failure kind of the last MetroBus fetch for a stop, or null when it succeeded or never ran. */
+export function getMetrobusLastFailure(stopCode) {
+  return lastFailure.get(String(stopCode)) ?? null;
+}
+
+export function clearMetrobusCache() {
+  estimationCache.clear();
+  timetableCache.clear();
+  inFlight.clear();
+  lastFailure.clear();
+  metrobusRefusal.recordSuccess();
+}
+
+/** Short name in the line list for an estimation's line: exact, then without its trailing letter, else its own. */
+export function matchMetrobusLine(name, lines = []) {
+  if (lines.includes(name)) return name;
+  const bare = name.replace(/[A-Za-z]$/, '');
+  return bare !== name && lines.includes(bare) ? bare : name;
+}
+
+const toNumber = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
+
+/** Parses the estimation JSON into EMT-shaped rows, each with an absolute targetTimestamp. */
+export function parseMetrobusEstimations(data, { lines = [], now = new Date() } = {}) {
+  if (!Array.isArray(data)) return [];
+  const rows = [];
+  for (const entry of data) {
+    const line = matchMetrobusLine(String(entry.line ?? ''), lines);
+    if (!line) continue;
+    for (const e of entry.estimations ?? []) {
+      const minutes = toNumber(e.minutesToArrival);
+      if (minutes === undefined) continue;
+      const dueSeconds = minutes * 60;
+      const row = {
+        line,
+        destination: entry.route ?? '',
+        dueSeconds,
+        targetTimestamp: now.getTime() + dueSeconds * 1000,
+        seenAt: now.getTime(),
+        minutes,
+        isDue: dueSeconds <= 60,
+        isLive: true,
+        wheelchair: false,
+        vehicleId: e.vehicleId,
+        occupancy: e.ocupacion,
+      };
+      const latitude = toNumber(e.almex?.latitude);
+      const longitude = toNumber(e.almex?.longitude);
+      if (latitude !== undefined && longitude !== undefined) Object.assign(row, { latitude, longitude });
+      rows.push(row);
+    }
+  }
+  return rows.sort((a, b) => a.dueSeconds - b.dueSeconds);
+}
+
+/**
+ * Scheduled Departures in the shape StationTimetable takes for EMT stops. Hour keys run 05..29 and all belong to one
+ * Service Day, so min is simply hour*60+minute. pickup_type is ignored; terminus rows are skipped like departuresFor does.
+ */
+export function parseMetrobusTimetable(data) {
+  const out = [];
+  for (const [hour, rows] of Object.entries(data ?? {})) {
+    for (const r of rows ?? []) {
+      if (r.isLastStop) continue;
+      const min = Number(hour) * 60 + Number(r.minute);
+      if (Number.isNaN(min)) continue;
+      out.push({ min, line: r.route_short_name, headsign: r.stop_headsign || r.direction || '', start: min });
+    }
+  }
+  const lineLast = {};
+  out.forEach((d) => { lineLast[d.line] = Math.max(lineLast[d.line] ?? 0, d.min); });
+  return out.map((d) => ({ ...d, lineLast: lineLast[d.line] })).sort((a, b) => a.min - b.min);
+}
+
+/** One GET with timeout, failure bookkeeping and the refusal backoff. Resolves to parsed JSON, or null on any failure. */
+async function request(code, path, { timeoutMs = METROBUS_TIMEOUT_MS, fetchFn = globalThis.fetch } = {}) {
+  if (!metrobusRefusal.tryAcquire()) {
+    lastFailure.set(code, 'blocked'); // while refused, the caller falls back to cache; not a new network failure
+    return null;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const fail = (verdict) => {
+    lastFailure.set(code, verdict.kind);
+    recordApiFailure('metrobus', verdict);
+    metrobusRefusal.recordFailure(verdict.kind, code);
+    return null;
+  };
+  try {
+    recordApiRequest('metrobus');
+    const headers = { Accept: 'application/json' };
+    if (typeof navigator === 'undefined' || typeof window === 'undefined') {
+      headers['User-Agent'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    }
+    const response = await fetchFn(`${METROBUS_BASE_URL}${path}`, { signal: controller.signal, headers });
+    const body = (await response.text?.().catch(() => '')) ?? '';
+    const verdict = classifyFetchFailure({ status: response.status, body, headers: response.headers });
+    if (!response.ok || verdict) return fail(verdict ?? { kind: 'server-error', status: response.status });
+    metrobusRefusal.recordSuccess();
+    lastFailure.delete(code);
+    recordApiSuccess('metrobus');
+    return JSON.parse(body || 'null');
+  } catch (error) {
+    return fail(classifyFetchFailure({ error }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const fallback = (code) => (estimationCache.has(code) ? projectEmtArrivals(estimationCache.get(code).arrivals) : []);
+
+/** Cached estimations for a stop while fresh, counted to the present, or null. */
+export function getMetrobusCachedArrivals(stopCode) {
+  const entry = estimationCache.get(String(stopCode));
+  return entry && Date.now() - entry.timestamp < METROBUS_CACHE_TTL_MS ? projectEmtArrivals(entry.arrivals) : null;
+}
+
+/**
+ * Live estimations for a MetroBus stop: 20 s cache, in-flight deduplication, refusal backoff.
+ * @param {Object} [options] lines (short names of the line list, for 161A to 161), forceRefresh, timeoutMs, fetchFn, now
+ */
+export async function fetchMetrobusArrivals(stopCode, options = {}) {
+  const code = String(stopCode ?? '').trim();
+  if (!code) return [];
+  if (!options.forceRefresh) {
+    const cached = getMetrobusCachedArrivals(code);
+    if (cached) return cached;
+  }
+  const key = `est|${code}`;
+  if (inFlight.has(key)) return inFlight.get(key);
+  const promise = (async () => {
+    const data = await request(code, `/estimacion/ocupacion/${encodeURIComponent(code)}`, options);
+    if (data === null) return fallback(code);
+    const arrivals = parseMetrobusEstimations(data, { lines: options.lines, now: options.now ?? new Date() });
+    estimationCache.set(code, { arrivals, timestamp: Date.now() });
+    return arrivals;
+  })().finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
+}
+
+/** Today's Scheduled Departures at a stop, cached in memory per stop and Service Day. [] when the call fails. */
+export async function fetchMetrobusTimetable(stopCode, options = {}) {
+  const code = String(stopCode ?? '').trim();
+  if (!code) return [];
+  const dayKey = serviceDayOf(options.now ?? new Date()).key;
+  const cacheKey = `${code}|${dayKey}`;
+  if (timetableCache.has(cacheKey)) return timetableCache.get(cacheKey);
+  const key = `times|${cacheKey}`;
+  if (inFlight.has(key)) return inFlight.get(key);
+  const promise = (async () => {
+    const data = await request(code, `/stops/code/${encodeURIComponent(code)}/times?date=${dayKey}`, options);
+    if (data === null) return [];
+    const departures = parseMetrobusTimetable(data);
+    timetableCache.set(cacheKey, departures);
+    return departures;
+  })().finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
+}
