@@ -1,5 +1,5 @@
 // Builds the address book of named places for search (ADR-0016) from OpenStreetMap via Overpass:
-//   src/data/landmarks.json      named places within 1 km of a Metro station or EMT stop (lazy-loaded by search)
+//   src/data/landmarks.json      named places within 1 km of a Metro station or EMT stop (or only a MetroBus stop: tagged mb) (lazy-loaded by search)
 //   src/data/popular_places.json the "Popular places / streets" of the empty search panel, with OSM coordinates
 // Usage: node scripts/build_landmarks.cjs [--no-fetch]  (exits 1 when a popular place or street is missing)   (--no-fetch builds from the cached raw files only;
 // LANDMARKS_RAW=<dir> reads another cache, e.g. for development)
@@ -131,7 +131,10 @@ out bb;`;
 const gtfs = require('../src/data/gtfs_expanded.json').features.filter((f) => f.geometry.type === 'Point');
 const metroStations = gtfs.map((f) => ({ name: clean(f.properties.name), c: f.geometry.coordinates }));
 const network = [...metroStations.map((s) => s.c), ...require('../src/data/emt_stops.json').map((s) => s.coordinates)];
-const nearNetwork = (c) => network.some((p) => Math.abs(p[1] - c[1]) < 0.01 && metres(p, c) <= COVERAGE_M);
+const metrobus = require('../src/data/metrobus/stops.json').map((s) => s.coordinates); // a second set: places only these reach carry mb = 1 (#207)
+const near = (set) => (c) => set.some((p) => Math.abs(p[1] - c[1]) < 0.01 && metres(p, c) <= COVERAGE_M);
+const nearNetwork = near(network);
+const nearMetrobus = near(metrobus);
 
 // ---- Classification ----------------------------------------------------------
 const category = (t) => {
@@ -183,13 +186,13 @@ const streetWays = (re, anchor, radius) => {
   for (let w = W; w < E - 1e-9; w += TILE) {
     for (let s = S; s < N - 1e-9; s += TILE) {
       const t = { w, s, e: Math.min(w + TILE, E), n: Math.min(s + TILE, N) };
-      if (network.some((p) => p[0] > t.w - PAD && p[0] < t.e + PAD && p[1] > t.s - PAD && p[1] < t.n + PAD)) tiles.push(t);
+      if ([...network, ...metrobus].some((p) => p[0] > t.w - PAD && p[0] < t.e + PAD && p[1] > t.s - PAD && p[1] < t.n + PAD)) tiles.push(t);
     }
   }
   const elements = new Map();
-  for (const [i, t] of tiles.entries()) {
+  for (const t of tiles) {
     const f = (v) => v.toFixed(4);
-    const j = await fetchCached(`tile_${i}.json`, tileQuery(f(t.s - PAD), f(t.w - PAD), f(t.n + PAD), f(t.e + PAD)));
+    const j = await fetchCached(`tile_${f(t.w)}_${f(t.s)}.json`, tileQuery(f(t.s - PAD), f(t.w - PAD), f(t.n + PAD), f(t.e + PAD)));
     for (const el of j.elements) {
       const id = `${el.type}/${el.id}`;
       elements.set(id, { ...elements.get(id), ...el });
@@ -211,16 +214,18 @@ const streetWays = (re, anchor, radius) => {
     const cat = category(t);
     if (!cat || (cat === 'station' && isMetroStation(t, c))) continue;
     if (t.tourism === 'attraction' && (t.attraction === 'animal' || t.zoo || insideZoo(e, c))) continue;
-    if (!nearNetwork(c)) continue;
-    raw.push({ name: t.name, c, cat, keys: keysOf(t), w: Boolean(t.wikidata) });
+    const mb = !nearNetwork(c);
+    if (mb && !nearMetrobus(c)) continue;
+    raw.push({ name: t.name, c, cat, keys: keysOf(t), w: Boolean(t.wikidata), mb });
   }
 
   // Same name within 150 m is one place (a node and its building way, or one site in two categories): the more important entry stays.
-  raw.sort((a, b) => b.w - a.w || CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat) || a.name.localeCompare(b.name));
+  // MetroBus-only places go last and never merge into a Metro/EMT place, so the flag-off file stays as it was.
+  raw.sort((a, b) => a.mb - b.mb || b.w - a.w || CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat) || a.name.localeCompare(b.name));
   const places = [];
   for (const r of raw) {
     const twin = places.find((p) => clean(p.name) === clean(r.name) && metres(p.c, r.c) <= DEDUPE_M);
-    if (twin) twin.keys.push(...r.keys);
+    if (twin) { if (!twin.mb && r.mb) continue; twin.keys.push(...r.keys); }
     else places.push(r);
   }
 
@@ -229,13 +234,21 @@ const streetWays = (re, anchor, radius) => {
     if (hit) { hit.keys.push(...a.add); hit.w = true; } else console.warn(`alias target not found: ${a.match}`);
   }
 
-  // Row: [name, lng, lat, category index, important (wikidata or curated), search keys?]
+  // Row: [name, lng, lat, category index, important (wikidata or curated), search keys?, mb?] (mb = 1: only a MetroBus stop is within 1 km)
   const items = places.map((p) => {
     const seen = new Set([clean(p.name)]);
     const keys = p.keys.filter((k) => !seen.has(clean(k)) && seen.add(clean(k)));
     const row = [p.name, +p.c[0].toFixed(5), +p.c[1].toFixed(5), CATEGORIES.indexOf(p.cat), p.w ? 1 : 0];
-    return keys.length ? [...row, keys] : row;
+    return p.mb ? [...row, keys, 1] : keys.length ? [...row, keys] : row;
   }).sort((a, b) => b[4] - a[4] || a[0].localeCompare(b[0]));
+  // The Metro/EMT rows stay exactly as in the file already built (a refetch can drift, and flag-off search must not change);
+  // only MetroBus-only rows (mb = 1) are new. A new one is dropped when a kept place of the same name lies within 150 m.
+  const file = path.join(ROOT, 'src/data/landmarks.json');
+  if (fs.existsSync(file)) {
+    const kept = JSON.parse(fs.readFileSync(file, 'utf8')).items.filter((r) => r[6] !== 1);
+    const added = items.filter((r) => r[6] === 1 && !kept.some((k) => clean(k[0]) === clean(r[0]) && metres([k[1], k[2]], [r[1], r[2]]) <= DEDUPE_M));
+    items.splice(0, items.length, ...[...kept, ...added].sort((a, b) => b[4] - a[4] || a[0].localeCompare(b[0])));
+  }
   const out = JSON.stringify({ categories: CATEGORIES, items });
   fs.writeFileSync(path.join(ROOT, 'src/data/landmarks.json'), out + '\n');
   const perCat = Object.fromEntries(CATEGORIES.map((c, i) => [c, items.filter((r) => r[3] === i).length]));

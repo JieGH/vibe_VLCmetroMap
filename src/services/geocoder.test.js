@@ -12,9 +12,9 @@ describe('MetroBus and the 1 km rule (#207)', () => {
     expect(lone).toBeDefined();
     const [lng, lat] = lone.coordinates;
     vi.stubGlobal('fetch', mockFetch([item('CALLE X 1, València', lat, lng)]));
-    expect(await searchAddresses('mb flag off')).toHaveLength(0);
-    globalThis.location = { search: '?metrobusRoute=1' };
-    try { expect(await searchAddresses('mb flag off')).toHaveLength(1); } finally { delete globalThis.location; } // same query: the cache is keyed per flag
+    expect(await searchAddresses('calle x')).toHaveLength(0);
+    vi.stubGlobal('location', { search: '?metrobusRoute=1' });
+    expect(await searchAddresses('calle x')).toHaveLength(1); // same query: the cache is keyed per flag
   });
 });
 

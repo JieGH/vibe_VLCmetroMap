@@ -1,12 +1,14 @@
 // Named places for search (ADR-0016): the OSM landmark file is loaded on demand, keys are normalised once.
 import { useEffect, useState } from 'react';
 import { cleanSearchText, fuzzyScore } from './fuzzySearch';
+import { metrobusRouteOn } from './metrobusRouteSwitch';
 
 export const MIN_LANDMARK_CHARS = 2;
 // Every query word present, or better; the weak subsequence match would flood results with bars.
 const MIN_SCORE = 400;
 
-export const prepareLandmarks = ({ categories, items }) => items.map(([name, lng, lat, cat, important, alts = []]) => ({
+// Row: [name, lng, lat, category, important, alts?, mb?]; mb = 1 marks a place within 1 km of only a MetroBus stop (#207).
+export const prepareLandmarks = ({ categories, items }) => (metrobusRouteOn() ? items : items.filter((r) => r[6] !== 1)).map(([name, lng, lat, cat, important, alts = []]) => ({
   name,
   coordinates: [lng, lat],
   category: categories[cat],

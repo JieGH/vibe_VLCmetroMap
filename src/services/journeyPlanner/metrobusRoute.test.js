@@ -24,6 +24,7 @@ const metrobus = {
   lines: [
     { line: '150', patterns: [{ h: 'Z', s: '101 200', o: '0 15' }], starts: { S: { 0: [552] } } },
     { line: '160', patterns: [{ h: 'W', s: '100 300', o: '0 8' }], starts: { S: { 0: [545] } } },
+    { line: '170', patterns: [{ h: 'Y', s: '300 101', o: '0 8' }], starts: { S: { 0: [560] } } },
   ],
   places: {
     101: { name: 'Ypsilon', coordinates: [-0.38, 39.48] }, 200: { name: 'Town', coordinates: [-0.4, 39.52] },
@@ -81,6 +82,11 @@ describe('Get me here at a MetroBus stop (#207)', () => {
     expect(rides(toTown.journeys.find((x) => rides(x).length))[0].mode).toBe('metrobus');
     const toShared = plan(net, near(-0.38, 39.46), { kind: 'busStop', id: '101', name: 'Ypsilon', coordinates: [-0.38, 39.48] }, at(8, 55));
     expect(toShared.journeys.some((j) => rides(j).some((l) => l.mode === 'bus'))).toBe(true);
+    const lastRide = (j) => rides(j).at(-1);
+    const toSharedFromOmega = plan(net, near(-0.37, 39.5), { kind: 'busStop', id: '101', name: 'Ypsilon', coordinates: [-0.38, 39.48] }, at(8, 55));
+    const byMetrobus = toSharedFromOmega.journeys.find((j) => lastRide(j)?.mode === 'metrobus');
+    expect(byMetrobus).toBeDefined(); // the plan ends on a MetroBus ride
+    expect(byMetrobus.id).toContain('metrobus:170:300>101'); // alighting at the Shared Stop's MetroBus key
     const fromMb = plan(net, near(-0.38, 39.48), { kind: 'busStop', id: '101', name: 'Ypsilon', coordinates: [-0.38, 39.48] }, at(8, 55));
     expect(fromMb.status).toBe('walkOnly');
   });

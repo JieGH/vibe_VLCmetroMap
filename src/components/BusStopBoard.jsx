@@ -110,9 +110,10 @@ export const BusStopBoard = ({
 
   const stopCoords = stop?.coordinates;
   const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
+  // A MetroBus-only stop plans only behind ?metrobusRoute=1 (#207).
   const journeyDestination = useMemo(
     () => (stopCoords && (!isMetrobusOnly || metrobusRouteOn()) ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
-    [stopCoords, cleanCode, stopName, isMetrobusOnly], // a MetroBus-only stop plans only behind ?metrobusRoute=1 (#207)
+    [stopCoords, cleanCode, stopName, isMetrobusOnly],
   );
   const journey = useGetMeHere(cleanCode, userLocation, getFix);
   const journeyIsOpen = journey.open;
