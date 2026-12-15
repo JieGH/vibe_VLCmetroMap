@@ -8,6 +8,8 @@ import { FILL_WINDOW_MIN, serviceDayOf } from './stationTimetable';
 
 export const METROBUS_CACHE_TTL_MS = 20000;
 export const METROBUS_TIMEOUT_MS = 4500;
+// A busy stop's timetable is up to ~100 KB, sent uncompressed at about 80 ms per KB (5-8 s, #203), so it gets its own, longer timeout.
+export const METROBUS_TIMETABLE_TIMEOUT_MS = 20000;
 export const METROBUS_BASE_URL = 'https://api.softoursistemas.com/metrobus';
 
 const estimationCache = new Map(); // code -> { arrivals, timestamp }
@@ -169,7 +171,7 @@ export async function fetchMetrobusTimetable(stopCode, options = {}) {
   const key = `times|${cacheKey}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const promise = (async () => {
-    const data = await request(code, `times|${code}`, `/stops/code/${encodeURIComponent(code)}/times?date=${dayKey}`, options);
+    const data = await request(code, `times|${code}`, `/stops/code/${encodeURIComponent(code)}/times?date=${dayKey}`, { timeoutMs: METROBUS_TIMETABLE_TIMEOUT_MS, ...options });
     if (data === null) return [];
     const departures = parseMetrobusTimetable(data);
     timetableCache.set(cacheKey, departures);

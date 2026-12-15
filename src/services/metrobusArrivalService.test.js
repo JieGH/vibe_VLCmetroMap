@@ -10,6 +10,7 @@ import {
   metrobusRefusal,
   METROBUS_CACHE_TTL_MS,
   METROBUS_BASE_URL,
+  METROBUS_TIMETABLE_TIMEOUT_MS,
 } from './metrobusArrivalService';
 import { projectEmtArrivals } from './emtArrivalService';
 import { getApiDiagnostics } from '../utils/diagnostics';
@@ -167,5 +168,24 @@ describe('timetable', () => {
     expect(deps).toEqual([]);
     expect(getMetrobusLastFailure('760', 'times')).toBe('server-error');
     expect(getMetrobusLastFailure('760')).toBeNull();
+  });
+  // #203: a busy stop's timetable is ~98 KB, uncompressed, and the API took 5-8 s for it (stop 4083, 2026-12-15), longer than the 4.5 s estimation timeout.
+  it('waits longer than the estimation timeout for a large timetable (stop 4083, 98 KB)', async () => {
+    vi.useFakeTimers();
+    try {
+      const body = sample('times-stop-4083-20261215.json');
+      const fetchFn = vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')));
+        setTimeout(() => resolve(ok(body)), 8000);
+      }));
+      const pending = fetchMetrobusTimetable('4083', { fetchFn, now: new Date(2026, 11, 15, 12) });
+      await vi.advanceTimersByTimeAsync(8000);
+      const deps = await pending;
+      expect(deps.length).toBeGreaterThan(250);
+      expect(getMetrobusLastFailure('4083', 'times')).toBeNull();
+      expect(METROBUS_TIMETABLE_TIMEOUT_MS).toBeGreaterThan(8000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
