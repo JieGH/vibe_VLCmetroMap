@@ -18,7 +18,7 @@ import { LOCK_MATCH_MIN, followRow, sameBus } from './liveJourney';
 const ROW_ENDED_MS = 20000; // the same limit as estimateBus
 const SAME_ROW_MIN = 0.01; // the Journey's departure is the followed row when it is at this minute
 
-const isBus = (leg) => leg?.type === 'ride' && leg.mode === 'bus';
+const isEmtRide = (leg) => leg?.type === 'ride' && leg.mode === 'bus';
 
 // The Ride Leg whose bus is wanted at this moment: its index in the Journey, or -1.
 const legIndexOf = (live, view, step) => {
@@ -29,7 +29,7 @@ const legIndexOf = (live, view, step) => {
     if (step.kind === 'walk') i = legs[step.legIndex + 1]?.type === 'ride' ? step.legIndex + 1 : -1;
     else if (step.kind === 'board') i = step.legIndex;
   }
-  return isBus(legs[i]) ? i : -1;
+  return isEmtRide(legs[i]) ? i : -1;
 };
 
 const nearest = (list, min) => list.reduce((best, d) => (!best || Math.abs(d.atMin - min) < Math.abs(best.atMin - min) ? d : best), null);

@@ -6,6 +6,7 @@ import { LOCK_MATCH_MIN, siblingsOf } from './liveJourney';
 import { plannedDeparture } from './journeyShape';
 import { NEAR_BOARD_M, STALE_FIX_MS, offsetAt, timetableIndex, lineIndex, projections, isGoodFix } from './tripDot';
 import { legStopXY } from './journeyOverlay';
+import { isBusLeg } from './legMode';
 
 const FIX_KEEP_MS = 180000; // fix history kept
 const LOOK_BACK_MS = 120000; // boarding motion looks this far back
@@ -168,7 +169,7 @@ export const advanceTrip = (state, journey, { nowMin, wallMs, fix = null }) => {
       const lastGood = s.fixes.at(-1);
       const place = reading ?? lastGood?.p;
       const away = (c) => place && c && getDistance(place, c);
-      const atStop = leg.mode === 'bus' && away(leg.from.coordinates) <= NEAR_BOARD_M && !(away(leg.to.coordinates) <= NEAR_BOARD_M && away(leg.to.coordinates) < away(leg.from.coordinates));
+      const atStop = isBusLeg(leg) && away(leg.from.coordinates) <= NEAR_BOARD_M && !(away(leg.to.coordinates) <= NEAR_BOARD_M && away(leg.to.coordinates) < away(leg.from.coordinates));
       const expired = atStop && !reading && wallMs - lastGood.at > HOLD_MIN * 60000;
       const waiting = atStop && !expired && nowMin < leg.departMin + HOLD_MIN;
       // At the limit the clock boards now, not on a later bus a hand-over put ahead: the effective departure is the earlier of that bus and now.

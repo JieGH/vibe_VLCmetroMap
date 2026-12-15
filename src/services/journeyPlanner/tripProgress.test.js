@@ -235,6 +235,11 @@ describe('advanceTrip: a bus at its stop', () => {
     expect(r.cur[every(0, 8 * 60, rides(0)).length - 1]).toBe(1); // AT+8 min: its time (AT+7) passed
     expect(r.s.cur).toBe(RIDE);
   });
+  it('a MetroBus Leg holds at its stop like an EMT one', () => {
+    const mb = { ...bus, legs: bus.legs.map((l) => (l.type === 'ride' ? { ...l, mode: 'metrobus' } : l)) };
+    const r = play(every(0, 8 * 60, rides(12 * 60)), { journey: mb });
+    expect(r.s.cur).toBe(1); // AT+8: its time passed, the user still stands at the stop
+  });
   it('no hold for a user nearer the get-off stop of a short ride', () => {
     const short = { ...bus, legs: [bus.legs[0], { ...ride, stopIds: ride.stopIds.slice(0, 2), stopNames: ride.stopNames.slice(0, 2), to: { ...ride.to, coordinates: north(XY[0], 180) }, arriveMin: AT + 8 }, bus.legs[2]] };
     const state = { ...INITIAL_TRIP, cur: 1, held: { legIndex: 1, departMin: AT + 7 } };

@@ -5,6 +5,7 @@ import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
 import { DETOUR } from './walkPace';
+import { networkOf } from './legMode';
 import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
@@ -42,7 +43,7 @@ const walkOf = (metres, toStop, pace) => {
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
-const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(stop.mode === 'metrobus' && { network: 'metrobus' }) });
+const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
 
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {

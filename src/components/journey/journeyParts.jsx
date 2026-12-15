@@ -8,6 +8,7 @@ import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countd
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
+import { isBusLeg, networkOf } from '../../services/journeyPlanner/legMode';
 
 // Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
 export function Live({ on }) {
@@ -41,8 +42,6 @@ export const WalkTile = ({ transfer = false }) => (
 const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-primary)' };
 
 // EMT and MetroBus legs are drawn alike; MetroBus only changes the brand (mark, badge, colour).
-export const isBus = (leg) => leg.mode === 'bus' || leg.mode === 'metrobus';
-const networkOf = (leg) => (leg.mode === 'metrobus' ? 'metrobus' : undefined);
 
 export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? (place.network === 'metrobus' ? <MetrobusMark /> : <EmtMark />) : null);
 
@@ -89,7 +88,7 @@ export const Badges = ({ leg }) => {
           : { display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }
       }
     >
-      {leg.lines.map((line) => (isBus(leg) ? <BusLineBadge key={line} line={line} size={size} network={networkOf(leg)} /> : <MetroLineBadge key={line} line={line} size={size} />))}
+      {leg.lines.map((line) => (isBusLeg(leg) ? <BusLineBadge key={line} line={line} size={size} network={networkOf(leg)} /> : <MetroLineBadge key={line} line={line} size={size} />))}
     </span>
   );
 };
@@ -107,7 +106,7 @@ export const Mins = ({ value, live }) => {
 
 // One departure as a row body: line badge, headsign (one line), clock time, countdown.
 export function DepartureLine({ leg, d, nowMin, theme, state }) {
-  const Badge = isBus(leg) ? BusLineBadge : MetroLineBadge;
+  const Badge = isBusLeg(leg) ? BusLineBadge : MetroLineBadge;
   return (
     <>
       <Badge line={d.line ?? leg.lines[0]} network={networkOf(leg)} />

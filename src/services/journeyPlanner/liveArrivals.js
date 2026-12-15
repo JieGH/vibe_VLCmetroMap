@@ -20,6 +20,7 @@ export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
  */
 export const fetchLegArrivals = async (leg, toMin) => {
   if (import.meta.env.DEV && globalThis.__xarxaSim) return globalThis.__xarxaSim.live?.(leg, toMin) ?? []; // GPS emulator (src/dev/gpsSim)
+  if (leg.mode === 'metrobus') return []; // #209 wires MetroBus Estimations; the EMT SAE endpoint knows no MetroBus stop
   let rows;
   if (leg.mode === 'metro') {
     if (metroLiveId(leg.from) == null) return [];

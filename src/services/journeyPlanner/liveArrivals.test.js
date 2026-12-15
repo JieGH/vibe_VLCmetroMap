@@ -29,6 +29,11 @@ describe('Metro id mapping (GTFS stop_id -> paradas_api id, by station name)', (
 });
 
 describe('fetchLegArrivals', () => {
+  it('MetroBus: does not ask the EMT SAE endpoint, which knows no MetroBus stop (#209 wires Estimations)', async () => {
+    expect(await fetchLegArrivals({ mode: 'metrobus', lines: ['150'], from: { id: 'metrobus:3460', name: 'Blasco' }, departures: [] }, (ms) => ms / 60000)).toEqual([]);
+    expect(fetchStopArrivals).not.toHaveBeenCalled();
+  });
+
   const toMin = (ms) => ms / 60000;
   const dep = (line, headsign) => ({ atMin: 0, live: false, line, headsign });
 
