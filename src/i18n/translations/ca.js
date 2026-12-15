@@ -356,6 +356,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemMetroBusTitle: "MetroBus en el mapa",
+    itemMetroBusDesc: "Ja hi són els autobusos metropolitans grocs (ATMV): parades en el mapa, hores en directe i horari a cada parada, rutes de línia, cerca i busos pròxims. El mapa cobrix ara totes les parades de MetroBus. Els horaris es carreguen en directe, així que una parada amb molt de trànsit pot tardar uns segons. Els trajectes encara no usen MetroBus.",
     itemSameBusTitle: "Horaris de bus fiables en el teu viatge",
     itemSameBusDesc: "Els passos del viatge i el mapa seguixen ara el mateix bus. Els temps s'actualitzen cada 20 segons, les línies 63 i 98 mostren la seua hora en directe i la fitxa passa al següent bus quan el teu se n'ha anat. L'etiqueta del bus diu quan arriba.",
     itemOnRouteTitle: "El viatge comença quan ja vas per la ruta",

@@ -29,6 +29,7 @@
 
 - **Trains move live** on the real track, with a live countdown for every station.
 - **City buses too:** live EMT València arrivals at any stop, loaded when you tap it.
+- **MetroBus (yellow ATMV buses):** the metropolitan buses are on the map as yellow stops. Tap one for a board with live times and a timetable, open a line to see its yellow route and stops, and find them in search, nearby and as Connecting buses. Where a stop is shared with EMT, one board lists both. The map now covers every MetroBus stop. Timetables load from the operator live, so a busy stop can take a few seconds. Journeys do not use MetroBus yet.
 - **Metro and bus side by side:** drop a pin or find yourself to see trains within 450 m and buses within 300 m.
 - **Nearest station in one tap**, with the walk time. While the app is open, your position follows you; nothing runs in the background.
 - **Timetable for every Metro station and bus stop:** switch between Now and Timetable, pick any of the next 8 days and an hour, jump to the first or last departures, or show one line only.
@@ -78,8 +79,8 @@ Metrovalencia publishes when a train is due at a station, but not where it is. X
 
 ## Questions
 
-- **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, whose public bus arrival times it shows.
-- **How does it get the bus times?** Only when you ask: tapping a stop, or opening a pin or your own location, fetches that stop's arrivals from EMT València's public service, briefly cached. Xarxa never polls all 1,155 stops in the background.
+- **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València or ATMV (MetroBus), whose public bus arrival times it shows.
+- **How does it get the bus times?** Only when you ask: tapping a stop, or opening a pin or your own location, fetches that stop's arrivals from EMT València's public service, briefly cached. The same holds for MetroBus stops. Xarxa never polls all stops in the background.
 - **What about my privacy?** No accounts, ads or cookies. The app does send usage events to the developer through Telegram: visits and stations opened (with your IP address, approximate location and device details), the exact coordinates of pins you drop on the map, routes you open or start (stops and lines; your own location is rounded to about 100 m), error reports, and feedback when you send it. The Android app asks GitHub for the newest version at most once a day, so GitHub sees your IP address. See the [privacy policy](docs/capacitor/privacy-policy.md).
 - **Something is wrong or missing?** [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the menu inside the app.
 - **Where is the old address?** The previous site (`tangerine-panda-1aeea5.netlify.app`) now just points visitors to xarxa.net.

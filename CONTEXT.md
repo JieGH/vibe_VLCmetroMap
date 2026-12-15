@@ -199,7 +199,7 @@ A stop of the MetroBus network, identified by its network and numeric code. Insi
 _Avoid_: Metro station, EMT stop (unless it is shared)
 
 **MetroBus Estimation**:
-One live prediction from the operator's API for one bus at one MetroBus Stop: line, whole minutes to arrival, and usually the bus's coordinates. Fetched On Demand, like the EMT SAE Feed.
+One live prediction from the operator's API for one bus at one MetroBus Stop: line, whole minutes to arrival, and usually the bus's coordinates. Fetched On Demand, like the EMT SAE Feed. The stop timetable beside it loads from the same API with a 20 s timeout (busy stops answer in 5-8 s); live rows do not wait for it.
 _Avoid_: GPS stream, MetroBus GPS, ETA
 
 ### Journey Planning

@@ -360,6 +360,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemMetroBusTitle: "MetroBus on the map",
+    itemMetroBusDesc: "The yellow metropolitan buses (ATMV) are here: stops on the map, live times and a timetable at each stop, line routes, search and nearby buses. The map now covers every MetroBus stop. Timetables load live, so a busy stop can take a few seconds. Journeys do not use MetroBus yet.",
     itemSameBusTitle: "Bus times you can trust on a trip",
     itemSameBusDesc: "The trip steps and the map now follow the same bus. Bus times refresh every 20 seconds, lines 63 and 98 show their live times, and the card moves to the next bus when yours has left. The bus label now says when it comes.",
     itemOnRouteTitle: "Your trip starts when you are on the route",

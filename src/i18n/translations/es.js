@@ -356,6 +356,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemMetroBusTitle: "MetroBus en el mapa",
+    itemMetroBusDesc: "Ya están los autobuses metropolitanos amarillos (ATMV): paradas en el mapa, horas en directo y horario en cada parada, rutas de línea, búsqueda y buses cercanos. El mapa cubre ahora todas las paradas de MetroBus. Los horarios se cargan en directo, así que una parada con mucho tráfico puede tardar unos segundos. Los trayectos aún no usan MetroBus.",
     itemSameBusTitle: "Horarios de bus fiables en tu viaje",
     itemSameBusDesc: "Los pasos del viaje y el mapa siguen ahora el mismo bus. Los tiempos se actualizan cada 20 segundos, las líneas 63 y 98 muestran su hora en directo y la ficha pasa al siguiente bus cuando el tuyo se ha ido. La etiqueta del bus dice cuándo llega.",
     itemOnRouteTitle: "El viaje empieza cuando ya vas por la ruta",

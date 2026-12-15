@@ -27,7 +27,7 @@ MetroBus is the yellow metropolitan bus network of the Autoritat del Transport M
 | Stops of a line, one direction | `/routes/{route_id}/stops?direction=0\|1&concesion={concesion}` | yes | 11 KB (line 150) |
 | Shape of a line, one direction | `/routes/{route_id}/shapes/?direction=0\|1&concesion={concesion}` | yes: GeoJSON `LineString` | 9.5 KB (line 150) |
 | Lines serving a stop | `/stops/code/{stop_code}/routes` | yes | 3.5 KB |
-| Stop timetable for a day | `/stops/code/{stop_code}/times?date=YYYYMMDD` (date is required) | yes | 62 KB at a busy stop, 70 ms |
+| Stop timetable for a day | `/stops/code/{stop_code}/times?date=YYYYMMDD` (date is required) | yes | 62 KB at a busy stop; 70 ms at a small one, 5-8 s at the busiest (98 KB: 7.6 s, #203) |
 | Live estimations at a stop | `/estimacion/ocupacion/{stop_code}` | yes | 4 KB, 175 ms |
 | Live positions of a line | `/geoloc?etraLine={code}` | answers 200, but `vehicles: []` for route ids, short names, estimation names and concession ids, including lines with buses running | — |
 | Nearby stops | `POST /stops/near`, `POST /stops/near/routes-short` | not called | — |
