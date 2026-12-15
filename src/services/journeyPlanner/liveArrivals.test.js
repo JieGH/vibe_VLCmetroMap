@@ -3,6 +3,8 @@ import gtfs from '../../data/gtfs_expanded.json';
 import paradas from '../../data/paradas_api.json';
 
 vi.mock('../emtArrivalService', () => ({ fetchStopArrivals: vi.fn() }));
+const { fetchSpy } = vi.hoisted(() => ({ fetchSpy: vi.fn() }));
+vi.mock('../metrobusArrivalService', async (importOriginal) => ({ ...(await importOriginal()), fetchMetrobusArrivals: fetchSpy }));
 vi.mock('../arrivalStore', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, default: Object.assign(Object.create(real.default), { getStationArrivals: vi.fn() }) };
@@ -29,9 +31,12 @@ describe('Metro id mapping (GTFS stop_id -> paradas_api id, by station name)', (
 });
 
 describe('fetchLegArrivals', () => {
-  it('MetroBus: does not ask the EMT SAE endpoint, which knows no MetroBus stop (#209 wires Estimations)', async () => {
-    expect(await fetchLegArrivals({ mode: 'metrobus', lines: ['150'], from: { id: 'metrobus:3460', name: 'Blasco' }, departures: [] }, (ms) => ms / 60000)).toEqual([]);
+  it('MetroBus: asks the MetroBus service (not EMT SAE) with the leg lines, rows keep the leg line name (161A -> 161)', async () => {
+    fetchSpy.mockResolvedValue([{ line: '161', destination: 'Torrent', targetTimestamp: 5 * 60000, seenAt: 1 }]);
+    const out = await fetchLegArrivals({ mode: 'metrobus', lines: ['161'], from: { id: '3460', name: 'Blasco' }, departures: [] }, (ms) => ms / 60000);
+    expect(fetchSpy).toHaveBeenCalledWith('3460', { lines: ['161'] });
     expect(fetchStopArrivals).not.toHaveBeenCalled();
+    expect(out).toEqual([{ atMin: 5, line: '161', headsign: 'Torrent', targetMs: 5 * 60000, seenMs: 1 }]);
   });
 
   const toMin = (ms) => ms / 60000;

@@ -6,6 +6,7 @@ import { getDistance } from '../../utils/geoUtils';
 import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture } from './journeyShape';
 import { sameTerminus } from './terminusName';
+import { isBusLeg } from './legMode';
 
 /** Key of a Ride Leg's boarding stop in the `arrivals` map. */
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
@@ -159,11 +160,11 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     const heldRow = lockedHere ? followRow(matching(departures, locked, leg.mode), locked.departMin, locked.siblings) : null;
     const heldGone = lockedHere && !heldRow && nowMin > locked.departMin + ROW_ENDED_MIN && (locked.seenMs != null
       ? (arrivals[arrivalsKey(leg)] ?? []).some((r) => r.seenMs > locked.seenMs)
-      : leg.mode === 'bus' && departures.some((d) => d.live && d.seenMs != null && d.atMin > locked.departMin && sameBus(d, locked)));
+      : isBusLeg(leg) && departures.some((d) => d.live && d.seenMs != null && d.atMin > locked.departMin && sameBus(d, locked)));
     // A hold made on a timetable minute (bus, no live row ever, not the user's choice) is provisional: the first live answer of its Line and
     // terminus with no row that matches it hands the hold to the Journey's catchable departure; from then on the identity rules above apply.
     const explicit = chosen?.departMin != null && Math.abs(locked?.departMin - chosen.departMin) <= LOCK_MATCH_MIN;
-    const heldReplaced = lockedHere && !heldRow && leg.mode === 'bus' && locked.seenMs == null && !explicit
+    const heldReplaced = lockedHere && !heldRow && isBusLeg(leg) && locked.seenMs == null && !explicit
       && departures.some((d) => d.live && d.seenMs != null && sameBus(d, locked));
     let departMin;
     let picked = false; // the departure is the user's own choice
@@ -184,7 +185,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
       const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock), chosen.departMin) : null;
       picked = pick != null;
-      const kept = !trip && firstRide && previewHold && leg.mode === 'bus' ? followRow(matching(departures, previewHold, leg.mode), previewHold.departMin, previewHold.siblings) : null;
+      const kept = !trip && firstRide && previewHold && isBusLeg(leg) ? followRow(matching(departures, previewHold, leg.mode), previewHold.departMin, previewHold.siblings) : null;
       departure = pick ?? (kept && kept.atMin >= clock ? kept : null) ?? catchable ?? departures.at(-1); // the kept bus only while it is catchable on foot
       departMin = departure?.atMin ?? Math.max(leg.departMin, clock);
       missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed

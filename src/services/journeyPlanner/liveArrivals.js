@@ -3,6 +3,7 @@
 // nothing here polls or fans out across stops (ADR-0011).
 import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
+import { fetchMetrobusArrivals } from '../metrobusArrivalService';
 
 /**
  * The FGV live id of a Metro stop. The router's Metro ids are GTFS stop_id (122 is Ayora); live Metro uses the
@@ -20,14 +21,14 @@ export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
  */
 export const fetchLegArrivals = async (leg, toMin) => {
   if (import.meta.env.DEV && globalThis.__xarxaSim) return globalThis.__xarxaSim.live?.(leg, toMin) ?? []; // GPS emulator (src/dev/gpsSim)
-  if (leg.mode === 'metrobus') return []; // #209 wires MetroBus Estimations; the EMT SAE endpoint knows no MetroBus stop
   let rows;
   if (leg.mode === 'metro') {
     if (metroLiveId(leg.from) == null) return [];
     const trains = await arrivalStore.getStationArrivals({ name: leg.from.name });
     rows = trains.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   } else {
-    const buses = await fetchStopArrivals(leg.from.id);
+    // MetroBus has its own service (own cache and refusal tracker); an outage answers [] there, so the Leg keeps its timetable.
+    const buses = await (leg.mode === 'metrobus' ? fetchMetrobusArrivals(leg.from.id, { lines: leg.lines }) : fetchStopArrivals(leg.from.id));
     rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp, seenMs: a.seenAt }));
   }
   return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign, targetMs: r.wallMs, ...(r.seenMs != null && { seenMs: r.seenMs }) }));
