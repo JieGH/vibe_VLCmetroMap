@@ -62,13 +62,19 @@ export const buildNetwork = ({ metro, bus, metrobus, transfers }) => {
     return out;
   };
 
+  /** A MetroBus stop and its EMT twin: the same code, listed as a Shared Stop (ADR-0019), so changing between them needs no walk. */
+  const isSharedPair = (a, b) => {
+    const [x, y] = [stops[a], stops[b]];
+    const oneEachMode = (x.mode === 'bus' && y.mode === 'metrobus') || (x.mode === 'metrobus' && y.mode === 'bus');
+    return oneEachMode && x.id === y.id && !!metrobus?.shared?.has(x.id);
+  };
+
   /** Walking metres between two stops along the walk graph, or undefined (the caller estimates from the straight line). */
   const transferMetres = (a, b) => {
+    if (isSharedPair(a, b)) return 0;
     const [ka, kb] = [stops[a].key, stops[b].key];
-    if (stops[a].id === stops[b].id && stops[a].mode !== stops[b].mode && metrobus?.shared?.has(stops[a].id)
-      && [stops[a].mode, stops[b].mode].sort().join() === 'bus,metrobus') return 0; // a Shared Stop and its EMT twin: no walk (ADR-0019)
     return ka < kb ? transfers?.[ka]?.[kb] : transfers?.[kb]?.[ka];
   };
 
-  return { stops, patterns, calendars, near, transferMetres, dayRoutes: new Map(), footpaths: new Map() };
+  return { stops, patterns, calendars, near, transferMetres, isSharedPair, dayRoutes: new Map(), footpaths: new Map() };
 };

@@ -16,9 +16,12 @@ const BUS_LINES = lineIds(import.meta.glob('../../data/stop-timetables/L*.json')
 const METROBUS_LINES = lineIds(import.meta.glob('../../data/metrobus-timetables/L*.json'));
 
 let network = null;
-const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
+/** `metrobus` defaults to the ?metrobusRoute=1 flag; the walk-transfer build script passes true. */
+const getNetwork = ({ metrobus = metrobusRouteOn() } = {}) => { network ??= loadNetwork({ metrobus }).catch((err) => { network = null; throw err; }); return network; };
 
-const loadNetwork = async () => {
+const toPlaces = (stops) => Object.fromEntries(stops.map((s) => [s.stopCode, { name: s.stopName, coordinates: s.coordinates }]));
+
+const loadNetwork = async ({ metrobus: withMetrobus }) => {
   const [metro, bus, gtfs, emt, transfers] = await Promise.all([
     loadStationTimetable(METRO_LINES),
     loadStopTimetable(BUS_LINES),
@@ -31,20 +34,15 @@ const loadNetwork = async () => {
   for (const f of gtfs.default.features) {
     if (f.geometry.type === 'Point' && f.properties.stop_id != null) metroPlaces[f.properties.stop_id] = { name: f.properties.name, coordinates: f.geometry.coordinates };
   }
-  const busPlaces = {};
-  for (const s of emt.default) busPlaces[s.stopCode] = { name: s.stopName, coordinates: s.coordinates };
-  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces }, metrobus: await loadMetrobus(emt.default), transfers });
+  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: toPlaces(emt.default) }, metrobus: withMetrobus ? await loadMetrobus(emt.default) : null, transfers });
 };
 
-/** MetroBus (#206): only with ?metrobusRoute=1, so with the flag off none of its chunks load. */
+/** MetroBus (#206): loaded only when the flag is on, so with it off none of its chunks load. */
 const loadMetrobus = async (emtStops) => {
-  if (!metrobusRouteOn()) return null;
   const [timetable, { default: stops }, { findSharedStops }] = await Promise.all([
     loadMetrobusTimetable(METROBUS_LINES), import('../../data/metrobus/stops.json'), import('../../data/metrobusData'),
   ]);
-  const places = {};
-  for (const s of stops) places[s.stopCode] = { name: s.stopName, coordinates: s.coordinates };
-  return { ...timetable, places, shared: findSharedStops(stops, emtStops) };
+  return { ...timetable, places: toPlaces(stops), shared: findSharedStops(stops, emtStops) };
 };
 
 /** The loaded network index (exposed for tests that check id spaces). */

@@ -1,6 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { buildNetwork } from './buildNetwork';
 import { plan } from './plan';
+
+// The MetroBus modules the planner loads lazily (#206), counted to prove the flag gates them.
+const loaded = vi.hoisted(() => ({ timetable: vi.fn(async () => ({ calendar: { feedEnd: '20261231', dates: {} }, lines: [] })), stops: vi.fn(), data: vi.fn() }));
+vi.mock('../stationTimetableData', async (orig) => ({ ...(await orig()), loadMetrobusTimetable: loaded.timetable }));
+vi.mock('../../data/metrobus/stops.json', () => { loaded.stops(); return { default: [] }; });
+vi.mock('../../data/metrobusData', () => { loaded.data(); return { findSharedStops: () => new Set() }; });
 
 // EMT bus 9 runs X(100) > Y(101). MetroBus 150 runs Y'(101, a Shared Stop: same code, same place) > Z(200).
 // MetroBus 160 and EMT bus 9 both run X > W(300): the separate-legs test.
@@ -65,5 +71,50 @@ describe('MetroBus in the planner', () => {
     expect(off.calendars.metrobus).toBeUndefined();
     const p = plan(off, near(-0.38, 39.48), near(-0.4, 39.52), at(8, 55));
     expect(p.journeys.every((j) => !rides(j).length)).toBe(true);
+  });
+});
+
+describe('a walk of 0 m between ordinary stops', () => {
+  // Two EMT stops 22 m apart with a walk graph length of 0 m: the transfer still shows its Walk Leg (only a Shared Stop change has none).
+  const bus = (line, s, o, start) => ({ line, patterns: [{ h: 'H', s, o }], starts: { S: { 0: [start] } } });
+  const twin = buildNetwork({
+    bus: {
+      calendar: emtCal,
+      lines: [bus('9', '100 101', '0 10', 540), bus('8', '102 200', '0 10', 555)],
+      places: {
+        100: { name: 'Xenon', coordinates: [-0.38, 39.46] }, 101: { name: 'Ypsilon', coordinates: [-0.38, 39.48] },
+        102: { name: 'Ypsilon 2', coordinates: [-0.38, 39.4802] }, 200: { name: 'Town', coordinates: [-0.4, 39.52] },
+      },
+    },
+    transfers: { 'bus:101': { 'bus:102': 0 } },
+  });
+
+  it('still yields its Walk Leg', () => {
+    const j = plan(twin, near(-0.38, 39.46), near(-0.4, 39.52), at(8, 55)).journeys.find((x) => rides(x).length === 2);
+    expect(j.legs.map((l) => l.type)).toEqual(['walk', 'ride', 'walk', 'ride', 'walk']);
+    expect(j.legs[2].metres).toBe(0);
+  });
+});
+
+describe('loading the MetroBus network', () => {
+  const freshNetwork = async (opts) => { vi.resetModules(); return (await import('./index')).getNetwork(opts); };
+  afterEach(() => { vi.clearAllMocks(); delete globalThis.location; });
+
+  it('imports no MetroBus module with the flag off', async () => {
+    const n = await freshNetwork();
+    expect(n.stops.some((s) => s.mode === 'metrobus')).toBe(false);
+    expect([loaded.timetable, loaded.stops, loaded.data].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('imports them with ?metrobusRoute=1, and with the explicit option', async () => {
+    globalThis.location = { search: '?metrobusRoute=1' };
+    await freshNetwork();
+    expect(loaded.timetable).toHaveBeenCalledTimes(1);
+    expect(loaded.stops).toHaveBeenCalledTimes(1);
+    expect(loaded.data).toHaveBeenCalledTimes(1);
+    delete globalThis.location;
+    vi.clearAllMocks();
+    await freshNetwork({ metrobus: true });
+    expect(loaded.timetable).toHaveBeenCalledTimes(1);
   });
 });

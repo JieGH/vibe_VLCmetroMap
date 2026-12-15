@@ -72,7 +72,7 @@ const footpathsOf = (net, stop, pace) => {
     net.footpaths.set(key, here.coordinates
       ? net.near(here.coordinates, TRANSFER_MAX_METRES)
         .filter((n) => n.stop !== stop)
-        .map((n) => ({ stop: n.stop, ...walkOf(metresOf(n.metres, net.transferMetres(stop, n.stop)), net.stops[n.stop], pace) }))
+        .map((n) => ({ stop: n.stop, ...walkOf(metresOf(n.metres, net.transferMetres(stop, n.stop)), net.stops[n.stop], pace), shared: net.isSharedPair(stop, n.stop) }))
       : []);
   }
   return net.footpaths.get(key);
@@ -231,7 +231,7 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
       const leg = rideLeg(net, day, l);
       legs.push(leg);
       prev = leg.to;
-    } else if (l.kind !== 'walk' || l.metres > 0) { // a 0 m walk is a Shared Stop change: no leg
+    } else if (!l.shared) { // a Shared Stop change has no Walk Leg
       legs.push(walkLeg(prev, placeOf(stop), l));
       prev = legs.at(-1).to;
     }

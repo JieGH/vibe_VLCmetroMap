@@ -11,14 +11,11 @@ import { createServer } from 'vite';
 const TRANSFER_MAX_M = 400; // plan.js TRANSFER_MAX_METRES
 const MAX_PATH_M = 800; // walkRouteOk allows at most max(2 x 400, 400 + 400)
 
-// MetroBus stops (#206) load only with the planner flag, so switch it on for the build.
-globalThis.location = { search: '?metrobusRoute=1' };
-
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 try {
   const { getNetwork } = await vite.ssrLoadModule('/src/services/journeyPlanner/index.js');
   const { walkLengths } = await vite.ssrLoadModule('/src/services/journeyPlanner/walkRoute.js');
-  const net = await getNetwork();
+  const net = await getNetwork({ metrobus: true }); // MetroBus (#206) is behind a URL flag in the app, so ask for it here
   const out = {};
   let pairs = 0;
   let straight = 0;
