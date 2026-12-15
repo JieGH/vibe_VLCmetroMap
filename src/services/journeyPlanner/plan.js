@@ -42,7 +42,7 @@ const walkOf = (metres, toStop, pace) => {
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
-const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates });
+const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(stop.mode === 'metrobus' && { network: 'metrobus' }) });
 
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {
