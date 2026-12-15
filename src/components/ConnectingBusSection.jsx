@@ -219,6 +219,21 @@ export const ConnectingBusSection = ({
           >
             EMT
           </span>
+          {/* the bus side lists both networks, so both marks lead it */}
+          <span
+            style={{
+              fontSize: compact ? SPLIT_HEADER.emtBadge.fontSize : '0.58rem',
+              fontWeight: 900,
+              background: METROBUS_COLOR,
+              color: '#1a1a1a',
+              padding: compact ? SPLIT_HEADER.emtBadge.padding : '1px 4px',
+              borderRadius: 3,
+              letterSpacing: '0.04em',
+              lineHeight: 1.2,
+            }}
+          >
+            MB
+          </span>
           <span>{t('bus.heading')}</span>
         </span>
         {showDistance && (

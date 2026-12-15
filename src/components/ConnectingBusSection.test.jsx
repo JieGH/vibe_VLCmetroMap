@@ -60,6 +60,7 @@ describe('ConnectingBusSection component', () => {
 
     expect(html).toContain('connecting-bus-feeder-section');
     expect(html).toContain('EMT');
+    expect(html).toContain('>MB<'); // the bus side covers both networks
     expect(html).toContain('>Bus<');
     expect(html).toContain('2 stops');
 
