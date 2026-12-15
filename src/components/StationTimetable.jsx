@@ -183,7 +183,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     if (i < 0) { host.scrollTop = host.scrollHeight; return; }
     const row = host.querySelector(`[data-tt-row="${i}"]`);
     if (row) host.scrollTop += row.getBoundingClientRect().top - topRef.current.getBoundingClientRect().bottom;
-  }, [pick, picked, host, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);

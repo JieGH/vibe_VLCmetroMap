@@ -36,7 +36,8 @@ export const getMetrobusLineDetail = async (lineId) => {
 
 let sharedPromise = null;
 export const getSharedStops = () => {
-  sharedPromise ||= getMetrobusStops().then((mb) => findSharedStops(mb, emtStops));
+  sharedPromise ||= getMetrobusStops().then((mb) => findSharedStops(mb, emtStops))
+    .catch((err) => { sharedPromise = null; throw err; }); // a failed load is retried on the next call
   return sharedPromise;
 };
 

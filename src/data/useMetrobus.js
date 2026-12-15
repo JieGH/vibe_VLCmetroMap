@@ -6,7 +6,8 @@ import { getMetrobusStops, getMetrobusLines, getSharedStops, splitMetrobusStops 
 let loading = null;
 const load = () => {
   loading ||= Promise.all([getMetrobusStops(), getSharedStops(), getMetrobusLines()])
-    .then(([stops, shared, lines]) => ({ split: splitMetrobusStops(stops, shared), lines }));
+    .then(([stops, shared, lines]) => ({ split: splitMetrobusStops(stops, shared), lines }))
+    .catch((err) => { loading = null; throw err; }); // a failed load is retried on the next mount
   return loading;
 };
 

@@ -37,6 +37,7 @@ import {
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
 
+const emptyMb = (id) => ({ id, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
 
 const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
@@ -99,10 +100,8 @@ export const BusStopBoard = ({
   const cleanCode = normalizeStopCode(rawCode);
   // MetroBus-only stop (#197), or a Shared Stop carrying its MetroBus lines; a Shared Stop has one code in both networks.
   const isMetrobusOnly = stop?.network === 'metrobus';
-  const mbLines = useMemo(
-    () => (isMetrobusOnly ? stop.lines : stop?.metrobusLines || []).map((l) => String(l?.line ?? l)),
-    [isMetrobusOnly, stop],
-  );
+  const mbLineKey = (isMetrobusOnly ? stop.lines : stop?.metrobusLines || []).map((l) => String(l?.line ?? l)).join(',');
+  const mbLines = useMemo(() => (mbLineKey ? mbLineKey.split(',') : []), [mbLineKey]); // keyed on the text so a new stop object keeps the effect and its interval
   const hasMetrobus = mbLines.length > 0;
   const hasEmt = Boolean(stop) && !isMetrobusOnly;
 
@@ -140,7 +139,7 @@ export const BusStopBoard = ({
   const [liveResult, setLiveResult] = useState({ id: null, failed: false });
   const [now, setNow] = useState(Date.now);
   // MetroBus side (#197): estimations and the stop timetable, each with its own failure, fetched in parallel with EMT's.
-  const [mb, setMb] = useState({ id: null, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
+  const [mb, setMb] = useState(() => emptyMb(null));
   // Ticks like StationPanel's clock, so Leave now and the 2 h fill window stay current between fetches.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -193,7 +192,7 @@ export const BusStopBoard = ({
     if (!hasMetrobus || !cleanCode) return undefined;
     let isMounted = true;
     // Each call lands on its own: the timetable can take seconds, and the live rows must not wait for it.
-    const merge = (patch) => setMb((prev) => ({ ...(prev.id === cleanCode ? prev : { id: cleanCode, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false }), ...patch }));
+    const merge = (patch) => setMb((prev) => ({ ...(prev.id === cleanCode ? prev : emptyMb(cleanCode)), ...patch }));
     const load = (force = false) => {
       fetchMetrobusArrivals(cleanCode, { lines: mbLines, forceRefresh: force }).catch(() => null).then((arrivals) => {
         if (isMounted) merge({ arrivals: arrivals ?? [], estFailed: arrivals === null || Boolean(getMetrobusLastFailure(cleanCode, 'est')), estDone: true });
@@ -658,7 +657,7 @@ export const BusStopBoard = ({
             </tbody>
           </table>
         )}
-        {!isLoading && arrivals.length === 0 && (
+        {(!hasMetrobus || !isLoading) && arrivals.length === 0 && ( // EMT-only stops show the fill while loading, as before
           <TimetableFill kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} />
         )}
           </>
