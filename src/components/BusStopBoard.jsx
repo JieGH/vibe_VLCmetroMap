@@ -32,6 +32,7 @@ import {
   fetchMetrobusTimetable,
   getMetrobusLastFailure,
   metrobusTimetableFill,
+  metrobusServiceEnded,
   matchMetrobusLine,
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
@@ -275,7 +276,9 @@ export const BusStopBoard = ({
   const emtFailed = emtSettled && liveResult.failed;
   const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed; // either call alone is covered by the other
   const settled = (!hasEmt || emtSettled) && (!hasMetrobus || mbDone);
-  const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
+  const emtOver = !hasEmt || timetableEnded;
+  const mbOver = !hasMetrobus || (mbDone && !mb.timesFailed && metrobusServiceEnded(mb.times, new Date(now)));
+  const serviceOver = settled && emtOver && mbOver && arrivals.length === 0; // a slow live answer is not declared ended early
   // A Shared Stop is down only when both networks are; one failing leaves the other's rows useful.
   const netFailed = hasEmt && hasMetrobus ? emtFailed && mbFailed : emtFailed || mbFailed;
   const liveFailure = serviceOver ? null : netFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);

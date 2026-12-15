@@ -189,4 +189,11 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     fireEvent.click(container.querySelector('.station-arrival-row'));
     expect(onSelectLine).toHaveBeenCalledWith('161', 'metrobus');
   });
+
+  it('a MetroBus-only stop after its last departure says End of service (#202)', async () => {
+    h.mbTimes.mockResolvedValue([dep('161', 'Valencia', '11:30'), dep('170', 'Lliria', '11:45')]);
+    const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).toContain('End of service');
+  });
 });

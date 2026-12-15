@@ -187,3 +187,9 @@ export function metrobusTimetableFill(departures, arrivals, lines = [], now = ne
   const live = new Set(arrivals.map((a) => a.line));
   return departures.filter((d) => d.min >= minutes && d.min <= minutes + FILL_WINDOW_MIN && !live.has(matchMetrobusLine(d.line, lines)));
 }
+
+// True once every scheduled departure is past; empty could be a night-only stop or a failed load, so it is not "ended".
+export function metrobusServiceEnded(departures, now = new Date()) {
+  const { minutes } = serviceDayOf(now);
+  return departures.length > 0 && !departures.some((d) => d.min >= minutes);
+}

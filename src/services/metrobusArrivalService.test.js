@@ -11,6 +11,7 @@ import {
   METROBUS_CACHE_TTL_MS,
   METROBUS_BASE_URL,
   METROBUS_TIMETABLE_TIMEOUT_MS,
+  metrobusServiceEnded,
 } from './metrobusArrivalService';
 import { projectEmtArrivals } from './emtArrivalService';
 import { getApiDiagnostics } from '../utils/diagnostics';
@@ -188,4 +189,13 @@ describe('timetable', () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe('metrobusServiceEnded (#202)', () => {
+  const d = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return { line: '161', min: h * 60 + m }; };
+  const at = (h, m) => new Date(2026, 5, 15, h, m);
+  it('is true after the last departure', () => expect(metrobusServiceEnded([d('22:10'), d('23:30')], at(23, 45))).toBe(true));
+  it('is false while a departure is still ahead', () => expect(metrobusServiceEnded([d('22:10'), d('23:30')], at(23, 0))).toBe(false));
+  it('is false for no departures', () => expect(metrobusServiceEnded([], at(3, 51))).toBe(false));
+  it('counts hour keys past 24 as still ahead at 00:30', () => expect(metrobusServiceEnded([d('23:30'), d('25:10')], at(0, 30))).toBe(false));
 });
