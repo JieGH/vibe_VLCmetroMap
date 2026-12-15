@@ -3,12 +3,16 @@
 // tiles from build_walk_graph.cjs. Each pair is stored once, under the smaller stop key; a pair the router rejects
 // or cannot route is left out and the planner estimates it.
 //
+// MetroBus stops are keyed metrobus:<code>; run it after build:metrobus-timetables, because only stops on a bundled line are included.
 // Usage: npm run build:walk-graph   (runs after the tiles)
 import fs from 'fs';
 import { createServer } from 'vite';
 
 const TRANSFER_MAX_M = 400; // plan.js TRANSFER_MAX_METRES
 const MAX_PATH_M = 800; // walkRouteOk allows at most max(2 x 400, 400 + 400)
+
+// MetroBus stops (#206) load only with the planner flag, so switch it on for the build.
+globalThis.location = { search: '?metrobusRoute=1' };
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 try {

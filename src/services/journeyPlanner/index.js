@@ -1,10 +1,11 @@
 // The one public entry point of the journey planner (#171). Planning is on the device and makes no network requests (ADR-0014).
 // Timetables load lazily on the first plan; the network index is built once and kept in memory.
-import { loadStationTimetable, loadStopTimetable } from '../stationTimetableData';
+import { loadStationTimetable, loadStopTimetable, loadMetrobusTimetable } from '../stationTimetableData';
 import { buildNetwork } from './buildNetwork';
 import { plan, ACCESS_MAX_METRES } from './plan';
 import { routeWalk, walkLengths, pathLength } from './walkRoute';
 import { getDistance } from '../../utils/geoUtils';
+import { metrobusRouteOn } from '../../utils/metrobusRouteSwitch';
 
 const ACCESS_PATH_MAX_METRES = 2 * ACCESS_MAX_METRES; // a street walk up to twice the straight reach
 const DIRECT_MAX_METRES = 3000; // straight line: farther than this, a walk-only Journey is not worth routing
@@ -12,6 +13,7 @@ const DIRECT_MAX_METRES = 3000; // straight line: farther than this, a walk-only
 const lineIds = (glob) => Object.keys(glob).map((p) => p.match(/\/L([^/]+)\.json$/)[1]);
 const METRO_LINES = lineIds(import.meta.glob('../../data/station-timetables/L*.json'));
 const BUS_LINES = lineIds(import.meta.glob('../../data/stop-timetables/L*.json'));
+const METROBUS_LINES = lineIds(import.meta.glob('../../data/metrobus-timetables/L*.json'));
 
 let network = null;
 const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
@@ -31,7 +33,18 @@ const loadNetwork = async () => {
   }
   const busPlaces = {};
   for (const s of emt.default) busPlaces[s.stopCode] = { name: s.stopName, coordinates: s.coordinates };
-  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces }, transfers });
+  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: busPlaces }, metrobus: await loadMetrobus(emt.default), transfers });
+};
+
+/** MetroBus (#206): only with ?metrobusRoute=1, so with the flag off none of its chunks load. */
+const loadMetrobus = async (emtStops) => {
+  if (!metrobusRouteOn()) return null;
+  const [timetable, { default: stops }, { findSharedStops }] = await Promise.all([
+    loadMetrobusTimetable(METROBUS_LINES), import('../../data/metrobus/stops.json'), import('../../data/metrobusData'),
+  ]);
+  const places = {};
+  for (const s of stops) places[s.stopCode] = { name: s.stopName, coordinates: s.coordinates };
+  return { ...timetable, places, shared: findSharedStops(stops, emtStops) };
 };
 
 /** The loaded network index (exposed for tests that check id spaces). */

@@ -20,6 +20,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const dayDate = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
 const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 const dashed = (key) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}`;
+// MetroBus's bundled calendar (#204) has a build week of dates, then a service list per weekday.
+const servicesOn = (cal, dayKey) => cal?.dates[dayKey] ?? cal?.weekdays?.[dayDate(dayKey).getDay()] ?? [];
 const nextKey = (key) => { const d = dayDate(key); d.setDate(d.getDate() + 1); return keyOf(d); };
 
 const lowerBound = (arr, x) => {
@@ -49,7 +51,7 @@ const routesFor = (net, dayKey) => {
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
     const runs = []; // [start minute, service id]
-    for (const sid of net.calendars[p.mode]?.dates[dayKey] || []) {
+    for (const sid of servicesOn(net.calendars[p.mode], dayKey)) {
       let t = 0;
       for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; runs.push([t, sid]); }
     }
@@ -229,7 +231,7 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
       const leg = rideLeg(net, day, l);
       legs.push(leg);
       prev = leg.to;
-    } else {
+    } else if (l.kind !== 'walk' || l.metres > 0) { // a 0 m walk is a Shared Stop change: no leg
       legs.push(walkLeg(prev, placeOf(stop), l));
       prev = legs.at(-1).to;
     }
