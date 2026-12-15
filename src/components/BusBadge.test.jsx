@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import BusBadge from './BusBadge';
 import { MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
+import { FONT_SIZE_CONFIG, applyFontSize } from '../utils/fontSize';
 
 describe('BusBadge component', () => {
   it('sizes a 4-character MetroBus name from its text: min-width only, never a fixed width, never shrunk', () => {
@@ -55,5 +56,19 @@ describe('BusBadge component', () => {
     const html = renderToStaticMarkup(<MetrobusMark size={14} />);
     expect(html).toContain('width:28px');
     expect(html.toLowerCase()).toContain(`background:${METROBUS_COLOR.toLowerCase()}`);
+  });
+  it('sizes a 4-character name to its text at the largest Text Size (1.5, #202)', () => {
+    expect(FONT_SIZE_CONFIG.xxlarge.scale).toBe(1.5);
+    applyFontSize('xxlarge');
+    for (const size of ['sm', 'md', 'lg']) {
+      const long = renderToStaticMarkup(<BusBadge line="112A" network="metrobus" size={size} />);
+      const short = renderToStaticMarkup(<BusBadge line="12" size={size} />);
+      // No fixed width and no shrinking: the box grows with its text from the same min-width and padding as EMT.
+      expect(long).not.toMatch(/[;"\s]width:/);
+      expect(long).toContain('flex-shrink:0');
+      expect(long.match(/min-width:\d+px/)[0]).toBe(short.match(/min-width:\d+px/)[0]);
+      expect(long.match(/padding:[^;"]+/)[0]).toBe(short.match(/padding:[^;"]+/)[0]);
+    }
+    applyFontSize('default');
   });
 });
