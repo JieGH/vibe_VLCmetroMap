@@ -74,6 +74,18 @@ describe('MetroBus in the planner', () => {
   });
 });
 
+describe('Get me here at a MetroBus stop (#207)', () => {
+  it('plans to a MetroBus-only stop, and to a Shared Stop by either network', () => {
+    const toTown = plan(net, near(-0.38, 39.48), { kind: 'busStop', id: '200', name: 'Town', coordinates: [-0.4, 39.52] }, at(8, 55));
+    expect(toTown.status).toBe('ok');
+    expect(rides(toTown.journeys.find((x) => rides(x).length))[0].mode).toBe('metrobus');
+    const toShared = plan(net, near(-0.38, 39.46), { kind: 'busStop', id: '101', name: 'Ypsilon', coordinates: [-0.38, 39.48] }, at(8, 55));
+    expect(toShared.journeys.some((j) => rides(j).some((l) => l.mode === 'bus'))).toBe(true);
+    const fromMb = plan(net, near(-0.38, 39.48), { kind: 'busStop', id: '101', name: 'Ypsilon', coordinates: [-0.38, 39.48] }, at(8, 55));
+    expect(fromMb.status).toBe('walkOnly');
+  });
+});
+
 describe('a walk of 0 m between ordinary stops', () => {
   // Two EMT stops 22 m apart with a walk graph length of 0 m: the transfer still shows its Walk Leg (only a Shared Stop change has none).
   const bus = (line, s, o, start) => ({ line, patterns: [{ h: 'H', s, o }], starts: { S: { 0: [start] } } });
