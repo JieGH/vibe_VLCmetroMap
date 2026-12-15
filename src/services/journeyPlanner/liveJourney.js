@@ -15,7 +15,7 @@ export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 export const LOCK_MATCH_MIN = 3;
 
 // A timetable row this close after live coverage is the same vehicle: live drifts off the timetable, buses more than trains.
-const MERGE_MARGIN_MIN = { metro: 2, bus: 3 };
+const MERGE_MARGIN_MIN = { metro: 2, bus: 3, metrobus: 3 };
 const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this close are one vehicle
 export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
 

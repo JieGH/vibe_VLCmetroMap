@@ -4,6 +4,15 @@
 import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
 import { fetchMetrobusArrivals } from '../metrobusArrivalService';
+import { getMetrobusStops } from '../../data/metrobusData';
+import { networkOf } from './legMode';
+
+// The stop's own MetroBus lines from the snapshot: the service caches parsed rows for 20 s, so they must fit every Leg boarding there, not one Leg's lines.
+let stopLines;
+const metrobusLinesAt = async (leg) => {
+  stopLines ||= getMetrobusStops().then((all) => new Map(all.map((s) => [s.stopCode, s.lines.map(String)]))).catch((e) => { stopLines = null; throw e; });
+  return (await stopLines.catch(() => null))?.get(String(leg.from.id)) ?? leg.lines;
+};
 
 /**
  * The FGV live id of a Metro stop. The router's Metro ids are GTFS stop_id (122 is Ayora); live Metro uses the
@@ -28,7 +37,7 @@ export const fetchLegArrivals = async (leg, toMin) => {
     rows = trains.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   } else {
     // MetroBus has its own service (own cache and refusal tracker); an outage answers [] there, so the Leg keeps its timetable.
-    const buses = await (leg.mode === 'metrobus' ? fetchMetrobusArrivals(leg.from.id, { lines: leg.lines }) : fetchStopArrivals(leg.from.id));
+    const buses = await (networkOf(leg) === 'metrobus' ? fetchMetrobusArrivals(leg.from.id, { lines: await metrobusLinesAt(leg) }) : fetchStopArrivals(leg.from.id));
     rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp, seenMs: a.seenAt }));
   }
   return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign, targetMs: r.wallMs, ...(r.seenMs != null && { seenMs: r.seenMs }) }));

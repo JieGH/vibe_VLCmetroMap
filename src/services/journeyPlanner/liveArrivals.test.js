@@ -3,8 +3,9 @@ import gtfs from '../../data/gtfs_expanded.json';
 import paradas from '../../data/paradas_api.json';
 
 vi.mock('../emtArrivalService', () => ({ fetchStopArrivals: vi.fn() }));
-const { fetchSpy } = vi.hoisted(() => ({ fetchSpy: vi.fn() }));
-vi.mock('../metrobusArrivalService', async (importOriginal) => ({ ...(await importOriginal()), fetchMetrobusArrivals: fetchSpy }));
+const { fetchMetrobusMock } = vi.hoisted(() => ({ fetchMetrobusMock: vi.fn() }));
+vi.mock('../metrobusArrivalService', async (importOriginal) => ({ ...(await importOriginal()), fetchMetrobusArrivals: fetchMetrobusMock }));
+vi.mock('../../data/metrobusData', async (importOriginal) => ({ ...(await importOriginal()), getMetrobusStops: async () => [{ stopCode: '777', lines: ['150', '161'] }] }));
 vi.mock('../arrivalStore', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, default: Object.assign(Object.create(real.default), { getStationArrivals: vi.fn() }) };
@@ -32,11 +33,20 @@ describe('Metro id mapping (GTFS stop_id -> paradas_api id, by station name)', (
 
 describe('fetchLegArrivals', () => {
   it('MetroBus: asks the MetroBus service (not EMT SAE) with the leg lines, rows keep the leg line name (161A -> 161)', async () => {
-    fetchSpy.mockResolvedValue([{ line: '161', destination: 'Torrent', targetTimestamp: 5 * 60000, seenAt: 1 }]);
+    fetchMetrobusMock.mockResolvedValue([{ line: '161', destination: 'Torrent', targetTimestamp: 5 * 60000, seenAt: 1 }]);
     const out = await fetchLegArrivals({ mode: 'metrobus', lines: ['161'], from: { id: '3460', name: 'Blasco' }, departures: [] }, (ms) => ms / 60000);
-    expect(fetchSpy).toHaveBeenCalledWith('3460', { lines: ['161'] });
+    expect(fetchMetrobusMock).toHaveBeenCalledWith('3460', { lines: ['161'] }); // stop 3460 is not in the snapshot with 161: falls back to the leg lines
     expect(fetchStopArrivals).not.toHaveBeenCalled();
     expect(out).toEqual([{ atMin: 5, line: '161', headsign: 'Torrent', targetMs: 5 * 60000, seenMs: 1 }]);
+  });
+
+  it('MetroBus: parses against the stop\'s full line list, so two Legs boarding one stop (150 and 161) are both re-timed', async () => {
+    fetchMetrobusMock.mockResolvedValue([]);
+    const at = (lines) => ({ mode: 'metrobus', lines, from: { id: '777', name: 'X' }, departures: [] });
+    await fetchLegArrivals(at(['161']), (ms) => ms);
+    await fetchLegArrivals(at(['150']), (ms) => ms);
+    expect(fetchMetrobusMock).toHaveBeenNthCalledWith(1, '777', { lines: ['150', '161'] });
+    expect(fetchMetrobusMock).toHaveBeenNthCalledWith(2, '777', { lines: ['150', '161'] });
   });
 
   const toMin = (ms) => ms / 60000;

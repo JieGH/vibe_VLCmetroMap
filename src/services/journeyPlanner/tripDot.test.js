@@ -25,6 +25,9 @@ describe('tripDot', () => {
     expect(dot({ position: [0.01, 0.0015] })).toEqual({ index: 0.5, weak: true }); // 167 m
     expect(dot({ position: [0.01, 0.0015] }, { ...leg, mode: 'bus' }).weak).toBe(false);
   });
+  it('MetroBus legs share the bus tolerance', () => {
+    expect(dot({ position: [0.01, 0.0015] }, { ...leg, mode: 'metrobus' }).weak).toBe(false);
+  });
   it('keeps indices when a stop has no coordinates', () => {
     expect(dot({ position: [0.015, 0], stopXY: [XY[0], null, XY[2]] }).index).toBeCloseTo(1.5, 2);
   });
