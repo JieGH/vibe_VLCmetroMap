@@ -38,3 +38,19 @@ export const loadStopTimetable = async (lineIds) => {
   ]);
   return { calendar, lines };
 };
+
+// MetroBus (#204): same shape, own folder (scripts/build_metrobus_timetables.cjs). Keyed by the snapshot's line short name.
+const metrobusLineLoaders = import.meta.glob('../data/metrobus-timetables/L*.json');
+const loadMetrobusCalendar = () => import('../data/metrobus-timetables/calendar.json');
+
+/** Resolves { calendar, lines } for the given MetroBus short names. Unknown lines are skipped. */
+export const loadMetrobusTimetable = async (lineIds) => {
+  const wanted = lineIds
+    .map((id) => metrobusLineLoaders[`../data/metrobus-timetables/L${id}.json`] && [id, metrobusLineLoaders[`../data/metrobus-timetables/L${id}.json`]])
+    .filter(Boolean);
+  const [calendar, ...lines] = await Promise.all([
+    once('metrobus:calendar', loadMetrobusCalendar),
+    ...wanted.map(([id, load]) => once(`metrobus:L${id}`, load)),
+  ]);
+  return { calendar, lines };
+};
