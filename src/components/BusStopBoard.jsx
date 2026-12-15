@@ -221,8 +221,9 @@ export const BusStopBoard = ({
     return () => { isMounted = false; };
   }, [cleanCode, hasMetrobus, mbLines]);
   const bundled = bundle.id === cleanCode ? bundle.times : [];
-  const apiTimes = mb.id === cleanCode && mb.timesDone && !mb.timesFailed;
-  const mbTimes = apiTimes ? mb.times : bundled;
+  const apiTimesReady = mb.id === cleanCode && mb.timesDone && !mb.timesFailed;
+  const hasBundle = bundled.length > 0;
+  const mbTimes = apiTimesReady ? mb.times : bundled;
 
   const mbReady = mb.id === cleanCode && mb.estDone; // live rows are in
   const mbDone = mbReady && mb.timesDone; // both calls answered
@@ -264,7 +265,7 @@ export const BusStopBoard = ({
     ? [...emtArrivals, ...mbArrivals].sort((a, b) => dueOf(a) - dueOf(b))
     : emtArrivals;
   // Loading only while every network on this board is still waiting for its first answer.
-  const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || (!mbReady && bundled.length === 0)); // a bundled timetable ends the wait
+  const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || (!mbReady && !hasBundle)); // a bundled timetable ends the wait
   const headerLines = [
     ...(hasEmt ? stopLines.map((l) => [l, 'emt']) : []),
     ...mbLines.map((l) => [l, 'metrobus']),
@@ -289,17 +290,17 @@ export const BusStopBoard = ({
   // Nothing while the first fetch for this stop is still loading.
   const emtSettled = hasEmt && liveResult.id === cleanCode;
   const emtFailed = emtSettled && liveResult.failed;
-  const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && bundled.length === 0; // either call alone is covered by the other
+  const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
   const settled = (!hasEmt || emtSettled) && (!hasMetrobus || mbDone);
   const emtOver = !hasEmt || timetableEnded;
-  const mbOver = !hasMetrobus || (mbDone && (!mb.timesFailed || bundled.length > 0) && metrobusServiceEnded(mbTimes, new Date(now)));
+  const mbOver = !hasMetrobus || (mbDone && (!mb.timesFailed || hasBundle) && metrobusServiceEnded(mbTimes, new Date(now)));
   const serviceOver = settled && emtOver && mbOver && arrivals.length === 0; // a slow live answer is not declared ended early
   // A Shared Stop is down only when both networks are; one failing leaves the other's rows useful.
   const netFailed = hasEmt && hasMetrobus ? emtFailed && mbFailed : emtFailed || mbFailed;
   const liveFailure = serviceOver ? null : netFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
   const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: dueOf(a) }));
 
-  const mbFill = hasMetrobus && (mbDone || bundled.length > 0)
+  const mbFill = hasMetrobus && (mbDone || hasBundle)
     ? metrobusTimetableFill(mbTimes, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: 'metrobus' }))
     : [];
 

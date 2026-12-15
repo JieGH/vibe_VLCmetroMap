@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import sample4083 from '../../docs/research/metrobus-samples/times-stop-4083-20261215.json';
+import sample760 from '../../docs/research/metrobus-samples/times-stop-760-20261214.json';
+import { bundledMetrobusDepartures } from '../services/metrobusArrivalService';
 
-const { parseTimes, chainLine, groupDays, buildLineFile } = createRequire(import.meta.url)('../../scripts/build_metrobus_timetables.cjs');
+const { parseTimes, chainLine, groupDays, buildLineFile, pickSample } = createRequire(import.meta.url)('../../scripts/build_metrobus_timetables.cjs');
 
 const rows = (...mins) => mins.map((m) => (Array.isArray(m) ? { min: m[0], headsign: 'X', last: true } : { min: m, headsign: 'X', last: false }));
 
@@ -53,5 +55,56 @@ describe('groupDays and buildLineFile (#204)', () => {
     const trip = (start) => ({ start, headsign: 'V', stops: ['A', 'B'], offsets: [0, 4] });
     const file = buildLineFile('161', { 0: [trip(660), trip(600), trip(630)], 1: [trip(700)] });
     expect(file).toEqual({ line: '161', patterns: [{ h: 'V', s: 'A B', o: '0 4' }], starts: { 0: { 0: [600, 30, 30] }, 1: { 0: [700] } } });
+  });
+});
+
+describe('pattern keys and day sample (#204)', () => {
+  it('many trips with jittery offsets on one stop sequence make one pattern with median offsets', () => {
+    const trips = [[0, 4, 9], [0, 5, 10], [0, 5, 11], [0, 6, 10], [0, 4, 12]].map((offsets, i) => ({ start: 600 + i * 10, headsign: 'V', stops: ['A', 'B', 'C'], offsets }));
+    const file = buildLineFile('161', { 0: trips });
+    expect(file.patterns).toEqual([{ h: 'V', s: 'A B C', o: '0 5 10' }]);
+    expect(file.starts[0][0]).toEqual([600, 10, 10, 10, 10]);
+  });
+
+  it('a different headsign or stop sequence is a different pattern, and medians never decrease', () => {
+    const t = (headsign, stops, offsets) => ({ start: 600, headsign, stops, offsets });
+    const file = buildLineFile('X', { 0: [t('V', ['A', 'B'], [0, 3]), t('Q', ['A', 'B'], [0, 3]), t('V', ['A', 'C'], [0, 3]), t('V', ['A', 'B'], [0, 3])] });
+    expect(file.patterns.map((p) => `${p.h}:${p.s}`)).toEqual(['V:A B', 'Q:A B', 'V:A C']);
+    const jitter = buildLineFile('X', { 0: [t('V', ['A', 'B', 'C'], [0, 8, 8]), t('V', ['A', 'B', 'C'], [0, 2, 5]), t('V', ['A', 'B', 'C'], [0, 8, 5])] });
+    expect(jitter.patterns[0].o).toBe('0 8 8');
+  });
+
+  it('samples one stop per line, once each', () => {
+    const first = { a: '1', b: '1', c: '2', d: undefined };
+    expect(pickSample([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }], (l) => first[l.id])).toEqual(['1', '2']);
+  });
+});
+
+describe('end to end from saved API answers (#204)', () => {
+  const line = (data) => {
+    const rows = (code, d) => parseTimes(d).filter((r) => r.line === '161' && r.dir === 0);
+    const byStop = new Map([['760', rows('760', sample760)], ['4083', rows('4083', data)]]);
+    const { trips } = chainLine(['760', '4083'], byStop);
+    return buildLineFile('161', { 0: trips });
+  };
+
+  it('parse, chain and build give the line file shape the app reads', () => {
+    const file = line(sample4083);
+    expect(file.line).toBe('161');
+    expect(file.patterns.length).toBeGreaterThan(0);
+    for (const p of file.patterns) {
+      expect(p.s).toBe('760 4083');
+      expect(p.o.split(' ')).toHaveLength(2);
+    }
+    const calendar = { feedEnd: '20261221', dates: { 20261215: ['0'] }, weekdays: { 2: ['0'] } };
+    const deps = bundledMetrobusDepartures({ calendar, lines: [file] }, '760', new Date(2026, 11, 15, 12, 0));
+    expect(deps.length).toBeGreaterThan(0);
+    expect(deps.every((d) => d.line === '161')).toBe(true);
+  });
+
+  it('a successful but empty answer (no service today) gives a line file with no trips', () => {
+    expect(parseTimes({})).toEqual([]);
+    const file = buildLineFile('161', { 0: chainLine(['760', '4083'], new Map()).trips });
+    expect(file).toEqual({ line: '161', patterns: [], starts: {} });
   });
 });

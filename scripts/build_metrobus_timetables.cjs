@@ -9,13 +9,19 @@
 // later stop takes the first unused row at or after the previous time (at most HOP_MAX minutes later; up to MAX_SKIP stops may
 // be missing). A trip of one row cannot be placed and is dropped; the log counts them.
 //
-// Load on the API (one request per stop and day, sequential, PAUSE_MS between, browser User-Agent, one retry, 20 s timeout):
-//   1. Sample: 7 consecutive Service Days from today at a small sample of stops (the 5 busiest, then more until every line
-//      is covered), and compare the days. Days with identical samples share one timetable (a service).
-//   2. Sweep: every stop once per distinct service, on one representative date each (sample responses are reused).
-// So a 7-day, 1,141-stop build costs about (7 x sample) + (services x 1,141) requests, not 7 x 1,141. One-off, not polling.
+// Patterns are keyed on headsign + stop sequence. Trips of one pattern differ by a minute or two at the stops, so each
+// pattern keeps the median offset per stop (whole minutes, never decreasing); starts stay per trip at the first stop.
 //
-// Usage: node scripts/build_metrobus_timetables.cjs [--lines=161,160B] [--days=7]
+// Load on the API (one request per stop and day, sequential, PAUSE_MS between, browser User-Agent, one retry, 20 s timeout):
+//   1. Sample: 7 consecutive Service Days from today at one stop per line (the first stop of its first direction), and
+//      compare the days. Days with identical samples share one timetable (a service), so a day that differs on any line
+//      is its own service. About 7 x (lines) requests, about 7 x 150 for the full network.
+//   2. Sweep: every stop once per distinct service, on one representative date each (sample responses are reused).
+// So a 7-day, 1,141-stop build costs about (7 x lines) + (services x 1,141) requests, not 7 x 1,141. One-off, not polling.
+// Every raw answer is saved to .cache/metrobus-times/<YYYYMMDD>/<code>.json (gitignored) as it arrives and read back on a
+// rerun, so a crash or a rebuild never refetches. --refetch ignores the cache. The output folder is replaced only at the end.
+//
+// Usage: node scripts/build_metrobus_timetables.cjs [--lines=161,160B] [--days=7] [--refetch] [--cache=dir]
 //   npm run build:metrobus-timetables              (full run, hours)
 //   npm run build:metrobus-timetables -- --lines=161,150,170A   (small run to check the format)
 
@@ -23,15 +29,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const API = 'https://api.softoursistemas.com/metrobus';
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
-const PAUSE_MS = 300;
-const TIMEOUT_MS = 20000; // busy stops answer in 5-8 s (#203)
+const { PAUSE_MS, sleep, get } = require('./lib/metrobusApi.cjs');
+
 const HOP_MAX = 20; // minutes between two consecutive stops of one trip
 const MAX_SKIP = 2; // stops of a trip that may have no row
-const SAMPLE_BUSIEST = 5;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Rows of one /times response: min = minutes of the Service Day (hour keys run 04..30), last = terminus row. */
 const parseTimes = (data) => {
@@ -91,52 +92,48 @@ const groupDays = (days) => {
   return groups.map(({ id, rep, keys }) => ({ id, rep, keys }));
 };
 
-/** Patterns and delta-coded starts for one line. perService: { service: [{ start, headsign, stops, offsets }] } */
+const median = (v) => {
+  const a = [...v].sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+};
+
+/**
+ * Patterns and delta-coded starts for one line. perService: { service: [{ start, headsign, stops, offsets }] }.
+ * A pattern is a headsign + stop sequence; its offsets are the median per stop over all its trips.
+ */
 const buildLineFile = (line, perService) => {
   const patterns = [];
   const index = new Map();
+  const samples = []; // per pattern: offsets of every trip
   const starts = {};
   for (const [service, trips] of Object.entries(perService)) {
     const lists = {};
     for (const t of trips) {
-      const p = { h: t.headsign, s: t.stops.join(' '), o: t.offsets.join(' ') };
-      const key = JSON.stringify(p);
-      if (!index.has(key)) { index.set(key, patterns.length); patterns.push(p); }
-      (lists[index.get(key)] ||= []).push(t.start);
+      const key = `${t.headsign}|${t.stops.join(' ')}`;
+      if (!index.has(key)) { index.set(key, patterns.length); patterns.push({ h: t.headsign, s: t.stops.join(' ') }); samples.push([]); }
+      const idx = index.get(key);
+      samples[idx].push(t.offsets);
+      (lists[idx] ||= []).push(t.start);
     }
     for (const [idx, list] of Object.entries(lists)) {
-      list.sort((a, b) => a - b);
+      list.sort((x, y) => x - y);
       (starts[service] ||= {})[idx] = list.map((v, i) => (i ? v - list[i - 1] : v));
     }
   }
+  patterns.forEach((p, i) => {
+    let prev = 0;
+    p.o = samples[i][0].map((_, j) => (prev = Math.max(prev, Math.round(median(samples[i].map((o) => o[j])))))).join(' ');
+  });
   return { line, patterns, starts };
 };
 
-const keyOf = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-const consecutiveDays = (from, n) => Array.from({ length: n }, (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
-
-/** Sample stops: the busiest by line count, then stops added until every line is covered. */
-const pickSample = (stops) => {
-  const sorted = [...stops].sort((a, b) => b.lines.length - a.lines.length || a.stopCode.localeCompare(b.stopCode));
-  const picked = sorted.slice(0, SAMPLE_BUSIEST);
-  const covered = new Set(picked.flatMap((s) => s.lines));
-  for (const s of sorted) if (s.lines.some((l) => !covered.has(l))) { picked.push(s); s.lines.forEach((l) => covered.add(l)); }
-  return picked;
-};
-
-const get = async (p, retry = true) => {
-  try {
-    const res = await fetch(`${API}${p}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(String(res.status));
-    return await res.json();
-  } catch {
-    if (!retry) return null;
-    await sleep(1000);
-    return get(p, false);
-  }
-};
+/** Sample stops: the first stop of the first direction of each line, once each. firstStopOf: line -> code. */
+const pickSample = (lines, firstStopOf) => [...new Set(lines.map(firstStopOf).filter(Boolean))];
 
 const main = async () => {
+  const { keyOf, dateOfKey } = await import('../src/utils/dayKey.js');
+  const consecutiveDays = (from, n) => Array.from({ length: n }, (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
   const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
   const only = arg('lines')?.split(',');
   const nDays = Number(arg('days') || 7);
@@ -147,11 +144,20 @@ const main = async () => {
   const stops = require('../src/data/metrobus/stops.json').map((s) => ({ ...s, lines: s.lines.filter((l) => wanted.has(l)) })).filter((s) => s.lines.length);
   const failed = new Set();
   const cache = new Map();
+  const refetch = process.argv.includes('--refetch');
+  const cacheDir = path.resolve(root, arg('cache') || '.cache/metrobus-times');
   const times = async (code, key) => {
     const id = `${key}|${code}`;
     if (!cache.has(id)) {
-      const body = await get(`/stops/code/${encodeURIComponent(code)}/times?date=${key}`);
-      await sleep(PAUSE_MS);
+      const file = path.join(cacheDir, key, `${code}.json`);
+      let body = null;
+      if (!refetch && fs.existsSync(file)) body = JSON.parse(fs.readFileSync(file, 'utf8'));
+      else {
+        const res = await get(`/stops/code/${encodeURIComponent(code)}/times?date=${key}`);
+        await sleep(PAUSE_MS);
+        try { if (res.status === 200) body = JSON.parse(res.body); } catch { /* not JSON: counts as a failure */ }
+        if (body !== null) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(body)); }
+      }
       if (body === null) failed.add(id);
       cache.set(id, body === null ? null : parseTimes(body));
     }
@@ -159,8 +165,8 @@ const main = async () => {
   };
 
   const days = consecutiveDays(new Date(), nDays);
-  const sample = pickSample(stops);
-  console.log(`Sample: ${sample.length} stops x ${nDays} days`);
+  const sample = pickSample(lines, (l) => { const d = require(`../src/data/metrobus/lines/${l.id}.json`); return d.stops[l.directions[0]]?.[0]; }).map((stopCode) => ({ stopCode }));
+  console.log(`Sample: ${sample.length} stops (one per line) x ${nDays} days`);
   const daySigs = [];
   for (const d of days) {
     const key = keyOf(d);
@@ -204,11 +210,11 @@ const main = async () => {
   const dates = {}; const weekdays = {};
   for (const g of groups) for (const key of g.keys) {
     dates[key] = [g.id];
-    weekdays[new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8))).getDay()] = [g.id];
+    weekdays[dateOfKey(key).getDay()] = [g.id];
   }
   write('calendar.json', { feedEnd: daySigs.at(-1).key, built: daySigs.map((d) => d.key), dates, weekdays });
   console.log(`Wrote ${outDir}: ${lines.length} lines, ${tripCount} trips, ${rowCount} rows chained, ${dropped} rows dropped (unchainable)`);
 };
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { parseTimes, chainLine, groupDays, buildLineFile, pickSample };
+module.exports = { parseTimes, chainLine, groupDays, buildLineFile, pickSample, median };

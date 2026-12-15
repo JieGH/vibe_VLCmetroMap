@@ -63,6 +63,13 @@ describe('BusStopBoard bundled MetroBus timetable (#204)', () => {
     expect(container.textContent).not.toContain('Bundled Town');
   });
 
+  it('an empty but successful API answer (no service today) replaces the bundle with no rows', async () => {
+    h.mbTimes.mockResolvedValue([]);
+    const { container } = render(<BusStopBoard stop={stop} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).not.toContain('Bundled Town');
+  });
+
   it('keeps the bundle when the API call fails', async () => {
     h.mbTimes.mockResolvedValue([]);
     h.mbFail.mockImplementation((code, call) => (call === 'times' ? 'network' : null));

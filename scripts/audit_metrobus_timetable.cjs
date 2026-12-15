@@ -6,23 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const API = 'https://api.softoursistemas.com/metrobus';
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
-const PAUSE_MS = 300;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const get = async (p, retry = true) => {
-  try {
-    const res = await fetch(`${API}${p}`, { headers: { 'User-Agent': UA } });
-    const body = await res.text();
-    if (!res.ok && retry && res.status >= 500) throw new Error(String(res.status));
-    return { status: res.status, body };
-  } catch (e) {
-    if (!retry) return { status: 0, body: String(e) };
-    await sleep(1000);
-    return get(p, false);
-  }
-};
+const { PAUSE_MS, sleep, get } = require('./lib/metrobusApi.cjs');
 
 /** Shape, row count, hour keys and line names of a timetable body. */
 const describe = (body) => {
