@@ -1,0 +1,65 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1797415558"
+ },
+ "entity": [
+  {
+   "id": "TUUPDATE_0414312026-12-16",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0414312026-12-16",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 420,
+       "time": "1797411140"
+      },
+      "stopId": "60600"
+     }
+    ],
+    "delay": 420
+   }
+  },
+  {
+   "id": "TUUPDATE_1245112026-12-15",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1245112026-12-15",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1797411600"
+      },
+      "stopId": "23011"
+     }
+    ],
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_1440412026-12-15",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1440412026-12-15",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 1320,
+       "time": "1797408780"
+      },
+      "stopId": "60800"
+     }
+    ],
+    "delay": 1320
+   }
+  }
+ ]
+}

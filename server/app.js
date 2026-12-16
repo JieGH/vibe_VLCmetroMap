@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { createPrevisionClient } from './prevision.js';
+import { createRenfeProxy } from '../netlify/functions/renfe-proxy.js';
 import telemetry from '../netlify/functions/telemetry.js';
 
 const TYPES = {
@@ -97,6 +98,21 @@ const sendText = (res, status, body, type = 'application/json') => {
 export function createApp({ root, fetch, now = () => Date.now() } = {}) {
   const assets = loadAssets(root);
   const getPrevision = createPrevisionClient({ fetch, now });
+
+  // No CDN sits in front of this server, so the 30 s the Renfe proxy allows is kept here (good answers only).
+  const renfeProxy = createRenfeProxy((...a) => (fetch ?? globalThis.fetch)(...a));
+  const renfeCache = new Map();
+  async function proxyRenfe(req, res, pathname) {
+    const hit = renfeCache.get(pathname);
+    let answer = hit && req.method === 'GET' && now() - hit.at < 30000 ? hit : null;
+    if (!answer) {
+      const upstream = await renfeProxy(new Request(`http://localhost${pathname}`, { method: req.method }));
+      answer = { at: now(), status: upstream.status, headers: Object.fromEntries(upstream.headers), body: Buffer.from(await upstream.arrayBuffer()) };
+      if (upstream.status === 200 && req.method === 'GET') renfeCache.set(pathname, answer);
+    }
+    res.writeHead(answer.status, { ...answer.headers, 'Content-Length': answer.body.length });
+    res.end(req.method === 'HEAD' ? undefined : answer.body);
+  }
 
   async function proxyPrevision(req, res, stationId) {
     if (req.method !== 'GET') return sendText(res, 405, '{"error":"method not allowed"}');
@@ -301,6 +317,12 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
       }
       if (pathname === '/api/telemetry') {
         return void handleTelemetry(req, res);
+      }
+      if (pathname.startsWith('/api/renfe/')) {
+        return void proxyRenfe(req, res, pathname).catch(() => {
+          if (res.headersSent) res.destroy();
+          else sendText(res, 502, '{"error":"proxy failed"}');
+        });
       }
       const id = STATION_ROUTE.exec(pathname)?.[1];
       if (!id) return sendText(res, 404, '{"error":"not found"}');

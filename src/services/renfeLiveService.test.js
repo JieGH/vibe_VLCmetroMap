@@ -1,0 +1,139 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import vp from './fixtures/renfe/vehicle_positions.json';
+import tu from './fixtures/renfe/trip_updates.json';
+import vpLd from './fixtures/renfe/vehicle_positions_LD.json';
+import tuLd from './fixtures/renfe/trip_updates_LD.json';
+import salidas from './fixtures/renfe/salidas_65000.json';
+import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX } from './renfeLiveService';
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const feeds = { 'vehicle_positions.json': vp, 'trip_updates.json': tu, 'vehicle_positions_LD.json': vpLd, 'trip_updates_LD.json': tuLd };
+const stubFeeds = (override = {}) => {
+  const fetchMock = vi.fn(async (url) => {
+    const name = String(url).split('/').pop();
+    const body = override[name] ?? feeds[name];
+    return body instanceof Response ? body : json(body);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+// Header timestamp of the national feed, plus a few seconds, as "now".
+const NOW_MS = (Number(vp.header.timestamp) + 15) * 1000;
+
+beforeEach(() => {
+  clearRenfeCache();
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW_MS);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('fetchRenfeTrains', () => {
+  it('keeps only trains inside the Valencia box, joined to their trip update', async () => {
+    stubFeeds();
+    const trains = await fetchRenfeTrains();
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15', '4049X24036C2', '4049X24037C2']);
+    expect(VALENCIA_BOX.minLat).toBeLessThan(39.47);
+    expect(VALENCIA_BOX.maxLat).toBeGreaterThan(39.47);
+  });
+
+  it('returns the line, position, next stop, delay and platform of a Cercanias train', async () => {
+    stubFeeds();
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24037C2');
+    expect(t).toEqual({
+      tripId: '4049X24037C2', line: 'C2', lat: 39.466305, lon: -0.37739235,
+      ts: 1797415549000, nextStop: 'renfe:64203', delaySec: 0, platform: '8',
+    });
+  });
+
+  it('leaves the platform out when the label has none', async () => {
+    stubFeeds();
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24036C2');
+    expect(t).not.toHaveProperty('platform');
+    expect(t.line).toBe('C2');
+  });
+
+  it('corrects the LD header timestamp that runs about an hour behind', async () => {
+    stubFeeds();
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '0414312026-12-16');
+    expect(t.line).toBe('Regional');
+    expect(t.ts).toBe((Number(vpLd.header.timestamp) + 3600) * 1000);
+    expect(t.delaySec).toBe(420);
+    expect(t.nextStop).toBe('renfe:60600');
+  });
+
+  it('does not shift the LD timestamp once Renfe fixes its clock', async () => {
+    stubFeeds({ 'vehicle_positions_LD.json': { ...vpLd, header: { ...vpLd.header, timestamp: String(NOW_MS / 1000 - 5) } } });
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '0414312026-12-16');
+    expect(t.ts).toBe(NOW_MS - 5000);
+  });
+
+  it('gives delaySec null for a train with no trip update', async () => {
+    stubFeeds({ 'trip_updates.json': { ...tu, entity: [] } });
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24036C2');
+    expect(t.delaySec).toBeNull();
+    expect(t.nextStop).toBe('renfe:64006');
+  });
+
+  it('serves repeats inside 30 s from one set of requests, and refetches after', async () => {
+    const fetchMock = stubFeeds();
+    await Promise.all([fetchRenfeTrains(), fetchRenfeTrains()]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await fetchRenfeTrains();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
+    await fetchRenfeTrains();
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+  });
+
+  it('keeps the trains of a feed that works when another fails', async () => {
+    stubFeeds({ 'vehicle_positions_LD.json': new Response('nope', { status: 503 }) });
+    const trains = await fetchRenfeTrains();
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['4049X24036C2', '4049X24037C2']);
+  });
+
+  it('resolves to an empty list when every feed fails, without caching the failure', async () => {
+    const fetchMock = vi.fn(async () => { throw new TypeError('fetch failed'); });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchRenfeTrains()).toEqual([]);
+    stubFeeds();
+    expect((await fetchRenfeTrains()).length).toBe(4);
+  });
+
+  it('ignores an HTML or malformed answer', async () => {
+    stubFeeds({ 'vehicle_positions.json': new Response('<html>blocked</html>', { status: 200 }) });
+    const trains = await fetchRenfeTrains();
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15']);
+  });
+
+  it('calls the same-origin /api/renfe route in the browser', async () => {
+    const fetchMock = stubFeeds();
+    await fetchRenfeTrains();
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
+      '/api/renfe/trip_updates.json', '/api/renfe/trip_updates_LD.json',
+      '/api/renfe/vehicle_positions.json', '/api/renfe/vehicle_positions_LD.json',
+    ]);
+  });
+});
+
+describe('fetchRenfeSalidas', () => {
+  it('returns the departures of a station with their platform and delay, on demand', async () => {
+    const fetchMock = vi.fn(async () => json(salidas));
+    vi.stubGlobal('fetch', fetchMock);
+    const rows = await fetchRenfeSalidas('renfe:65000');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/renfe/renfe-json-cutter/write/salidas/estacion/65000.json');
+    expect(rows[0]).toMatchObject({ tripId: '4049X24035C2', line: 'C2', destination: 'Xàtiva', platform: '8', delaySec: 0 });
+    expect(rows[2]).not.toHaveProperty('platform');
+  });
+
+  it('resolves to an empty list when the feed fails or the id is not a digit string', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    expect(await fetchRenfeSalidas('65000')).toEqual([]);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchRenfeSalidas('../x')).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

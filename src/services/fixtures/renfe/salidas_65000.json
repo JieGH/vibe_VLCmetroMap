@@ -1,0 +1,64 @@
+{
+ "estacion": {
+  "stopId": "65000",
+  "nombre": "València-Estació del Nord",
+  "nucleo": "40",
+  "salidas": [
+   {
+    "trenId": "24035",
+    "tripId": "4049X24035C2",
+    "routeId": "40T0005C2",
+    "destino": "64100",
+    "destinoNombre": "Xàtiva",
+    "horaSalida": "16-12-2026 11:30:00",
+    "horaSalidaReal": "16-12-2026 11:30:00",
+    "horaSalidaPlanificada": "16-12-2026 11:30:00",
+    "accesible": 2,
+    "linea": "C2",
+    "via": "8",
+    "locEstacion": "65000",
+    "position": "A",
+    "localizacion": {
+     "latitud": 39.4663047515467,
+     "longitud": -0.37739233699142
+    }
+   },
+   {
+    "trenId": "24037",
+    "tripId": "4049X24037C2",
+    "routeId": "40T0005C2",
+    "destino": "64006",
+    "destinoNombre": "L'Alcúdia de Crespins",
+    "horaSalida": "16-12-2026 12:00:00",
+    "horaSalidaReal": "16-12-2026 12:00:00",
+    "horaSalidaPlanificada": "16-12-2026 12:00:00",
+    "accesible": 2,
+    "linea": "C2",
+    "via": "8",
+    "locEstacion": "65000",
+    "position": "A",
+    "localizacion": {
+     "latitud": 39.4663047515467,
+     "longitud": -0.37739233699142
+    }
+   },
+   {
+    "trenId": "24039",
+    "tripId": "4049X24039C2",
+    "routeId": "40T0005C2",
+    "destino": "64006",
+    "destinoNombre": "L'Alcúdia de Crespins",
+    "horaSalida": "16-12-2026 12:30:00",
+    "horaSalidaPlanificada": "16-12-2026 12:30:00",
+    "accesible": 1,
+    "linea": "C2",
+    "locEstacion": "65000",
+    "localizacion": {
+     "latitud": 39.4669305,
+     "longitud": -0.3772239
+    }
+   }
+  ]
+ },
+ "fechaActualizacion": "16-12-2026 11:06:15"
+}

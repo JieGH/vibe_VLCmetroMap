@@ -4,6 +4,7 @@
 // FGV answers Cloudflare's edge (tested from the Madrid colo), so METRO_SOURCE
 // is `fgv` in wrangler.jsonc: FGV only, hedged against its hung requests.
 import proxy from '../netlify/functions/metro-proxy.js';
+import renfe from '../netlify/functions/renfe-proxy.js';
 import feedback from '../netlify/functions/feedback.js';
 import telemetry from '../netlify/functions/telemetry.js';
 import region from '../netlify/functions/region.js';
@@ -12,6 +13,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/metro/')) return proxy(request);
+    if (pathname.startsWith('/api/renfe/')) return renfe(request);
     if (pathname === '/api/feedback') return feedback(request, env);
     if (pathname === '/api/telemetry') return telemetry(request, env);
     if (pathname === '/api/region') return region(request);

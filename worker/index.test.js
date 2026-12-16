@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../netlify/functions/metro-proxy.js', () => ({ default: vi.fn(async () => new Response('proxied')) }));
+vi.mock('../netlify/functions/renfe-proxy.js', () => ({ default: vi.fn(async () => new Response('renfe-ok')) }));
 vi.mock('../netlify/functions/feedback.js', () => ({ default: vi.fn(async () => new Response('feedback-ok')) }));
 vi.mock('../netlify/functions/telemetry.js', () => ({ default: vi.fn(async () => new Response('telemetry-ok')) }));
 const { default: worker } = await import('./index.js');
@@ -11,6 +12,10 @@ describe('worker routing', () => {
   it('sends /api/metro/* to the prevision proxy', async () => {
     const res = await worker.fetch(new Request('https://x.dev/api/metro/horarios-prevision-3/7'), env);
     expect(await res.text()).toBe('proxied');
+  });
+  it('sends /api/renfe/* to the Renfe proxy', async () => {
+    const res = await worker.fetch(new Request('https://x.dev/api/renfe/vehicle_positions.json'), env);
+    expect(await res.text()).toBe('renfe-ok');
   });
   it('sends /api/feedback to the feedback handler', async () => {
     const res = await worker.fetch(new Request('https://x.dev/api/feedback', { method: 'POST' }), env);

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { renfeUpstreamUrl, RENFE_USER_AGENT } from './netlify/functions/renfe-proxy.js'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -22,6 +23,19 @@ const gitSha = (() => {
 })();
 
 // https://vite.dev/config/
+const renfeDevProxy = (target) => ({
+  target,
+  changeOrigin: true,
+  headers: { 'User-Agent': RENFE_USER_AGENT },
+  bypass: (req, res) => {
+    if (renfeUpstreamUrl(req.url.split('?')[0])) return undefined;
+    res.statusCode = 404;
+    res.end('{"error":"Not found"}');
+    return false;
+  },
+  rewrite: (p) => p.replace(/^\/api\/renfe/, '').split('?')[0],
+});
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(buildDate),
@@ -159,6 +173,10 @@ export default defineConfig({
     // netlify/functions/metro-proxy.js does the same forwarding; keep the two
     // targets in sync. See ADR-0005.
     proxy: {
+      // Renfe sends no CORS header either (#214). Same allow-list as netlify/functions/renfe-proxy.js; the rest is a 404.
+      // tiempo-real.renfe.com first: its paths are a subset of what the /api/renfe entry below would send to gtfsrt.
+      '^/api/renfe/(renfe-visor|renfe-json-cutter)/': { ...renfeDevProxy('https://tiempo-real.renfe.com') },
+      '/api/renfe': { ...renfeDevProxy('https://gtfsrt.renfe.com') },
       '/api/metro': {
         target: 'https://www.fgv.es',
         changeOrigin: true,

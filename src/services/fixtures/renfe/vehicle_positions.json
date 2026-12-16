@@ -1,0 +1,80 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1797415554"
+ },
+ "entity": [
+  {
+   "id": "VP_C2-24036",
+   "vehicle": {
+    "trip": {
+     "tripId": "4049X24036C2"
+    },
+    "position": {
+     "latitude": 38.96917,
+     "longitude": -0.5866923
+    },
+    "currentStatus": "STOPPED_AT",
+    "timestamp": "1797415549",
+    "stopId": "64006",
+    "vehicle": {
+     "id": "24036",
+     "label": "C2-24036"
+    }
+   }
+  },
+  {
+   "id": "VP_C2-24037",
+   "vehicle": {
+    "trip": {
+     "tripId": "4049X24037C2"
+    },
+    "position": {
+     "latitude": 39.466305,
+     "longitude": -0.37739235
+    },
+    "currentStatus": "INCOMING_AT",
+    "timestamp": "1797415549",
+    "stopId": "65000",
+    "vehicle": {
+     "id": "24037",
+     "label": "C2-24037-PLATF.(8)"
+    }
+   }
+  },
+  {
+   "id": "VP_C1-23533",
+   "vehicle": {
+    "trip": {
+     "tripId": "3049X23533C1"
+    },
+    "position": {
+     "latitude": 37.239204,
+     "longitude": -5.855858
+    },
+    "currentStatus": "IN_TRANSIT_TO",
+    "timestamp": "1797415549",
+    "stopId": "51200",
+    "vehicle": {
+     "id": "23533",
+     "label": "C1-23533"
+    }
+   }
+  },
+  {
+   "id": "VP_R4-77524",
+   "vehicle": {
+    "trip": {
+     "tripId": "5149X77524R4"
+    },
+    "currentStatus": "IN_TRANSIT_TO",
+    "timestamp": "1797415550",
+    "stopId": "78708",
+    "vehicle": {
+     "id": "77524",
+     "label": "R4-77524"
+    }
+   }
+  }
+ ]
+}

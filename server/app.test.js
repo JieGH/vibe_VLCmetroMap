@@ -345,6 +345,30 @@ describe('FGV prevision proxy', () => {
   });
 });
 
+describe('Renfe proxy', () => {
+  const renfeOk = () => new Response('{"entity":[]}', { status: 200, headers: { 'content-type': 'application/json' } });
+
+  it('forwards an allow-listed path with a browser User-Agent and answers repeats from its 30 s cache', async () => {
+    upstream.mockClear();
+    upstream.mockImplementation(async () => renfeOk());
+    const first = await get('/api/renfe/trip_updates.json');
+    const second = await get('/api/renfe/trip_updates.json');
+    expect(first.status).toBe(200);
+    expect(await second.text()).toBe('{"entity":[]}');
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(upstream.mock.calls[0][0]).toBe('https://gtfsrt.renfe.com/trip_updates.json');
+    expect(upstream.mock.calls[0][1].headers['User-Agent']).toMatch(/^Mozilla\/5\.0/);
+  });
+
+  it('rejects other paths and writes without calling Renfe', async () => {
+    upstream.mockClear();
+    expect((await get('/api/renfe/secret.json')).status).toBe(404);
+    expect((await get('/api/renfe/renfe-visor/other.json')).status).toBe(404);
+    expect((await get('/api/renfe/alerts.json', {}, 'POST')).status).toBe(405);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+});
+
 describe('feedback API', () => {
   it('accepts POST /api/feedback with a valid message and returns 200', async () => {
     const res = await fetch(`${base}/api/feedback`, {
