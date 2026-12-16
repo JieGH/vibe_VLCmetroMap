@@ -56,7 +56,7 @@ export const resolveStopId = (calendar, props) => {
 export const departuresFor = (lines, calendar, stopId, dayKey) => {
   const services = calendar.dates[dayKey] || [];
   const out = [];
-  for (const { line, patterns, starts } of lines) {
+  for (const { line, patterns, starts, numbers } of lines) {
     // Latest trip start of the line anywhere on this day, for lastDepartures.
     const lineLast = Math.max(...patterns.flatMap((_, idx) => services.map((sid) => (starts[sid]?.[idx] || []).reduce((a, b) => a + b, 0))));
     patterns.forEach((p, idx) => {
@@ -66,10 +66,11 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
       const offset = Number(p.o.split(' ')[at]);
       for (const sid of services) {
         let t = 0;
-        for (const delta of starts[sid]?.[idx] || []) {
+        (starts[sid]?.[idx] || []).forEach((delta, k) => {
           t += delta;
-          out.push({ min: t + offset, line, headsign: p.h, start: t, lineLast, next: stops[at + 1] });
-        }
+          // number, stops, at: only Renfe timetables carry `numbers` (#216); they let a live train find its row.
+          out.push({ min: t + offset, line, headsign: p.h, start: t, lineLast, next: stops[at + 1], number: numbers?.[sid]?.[idx]?.[k], stops, at });
+        });
       }
     });
   }

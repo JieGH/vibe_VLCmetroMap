@@ -470,6 +470,12 @@ export default {
     stopResult: 'Stop {{code}} · lines {{lines}}',
     searchQuery: 'Bus {{line}} · {{name}}',
   },
+  renfe: {
+    stationAria: 'Renfe station {{name}}',
+    scheduled: 'scheduled',
+    platform: 'Platform {{platform}}',
+    delayed: '+{{min}} min',
+  },
   arrivals: {
     errors: {
       refreshedRecently: 'Refreshed recently. Showing countdown from memory.',

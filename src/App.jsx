@@ -54,6 +54,7 @@ import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileR
 import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
+import RenfeStationBoard from './components/RenfeStationBoard';
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -88,7 +89,7 @@ function App() {
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(null);
-  const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215: only a ring on the map; the board comes in #216
+  const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215 ring on the map, #216 its board
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -225,7 +226,7 @@ function App() {
     setSelectedRenfeStation(null);
   };
 
-  // A Renfe Station (#215) shows only a ring for now; picking it makes the other sheets and the pin make way, like a bus stop does.
+  // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
   const handleSelectRenfeStation = (renfe) => {
     if (renfe) {
       registerPick();
@@ -1160,6 +1161,10 @@ function App() {
             if (found) handleSelectBusLine(found);
           }}
         />
+      )}
+
+      {selectedRenfeStation && (
+        <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} />
       )}
 
       {rationale && (

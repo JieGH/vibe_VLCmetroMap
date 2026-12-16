@@ -5,7 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
-import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { useIsLandscape } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -44,22 +44,6 @@ const emptyMb = (id) => ({ id, arrivals: [], times: [], estFailed: false, timesF
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
 
 const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
-
-const useIsLandscape = () => {
-  const [landscape, setLandscape] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth >= LANDSCAPE_BREAKPOINT_PX
-  );
-  useEffect(() => {
-    const onResize = () => setLandscape(window.innerWidth >= LANDSCAPE_BREAKPOINT_PX);
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
-    };
-  }, []);
-  return landscape;
-};
 
 export const BusStopBoard = ({
   stop,

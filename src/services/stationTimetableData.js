@@ -35,3 +35,8 @@ export const loadStopTimetable = makeLoader(
 export const loadMetrobusTimetable = makeLoader(
   '../data/metrobus-timetables', import.meta.glob('../data/metrobus-timetables/L*.json'), () => import('../data/metrobus-timetables/calendar.json'), 'metrobus:',
 );
+
+// Renfe Cercanias (#216): same shape, own folder (scripts/build_renfe_timetables.cjs). Line ids are C1, C2, ...
+export const loadRenfeTimetable = makeLoader(
+  '../data/renfe', import.meta.glob('../data/renfe/LC*.json'), () => import('../data/renfe/calendar.json'), 'renfe:',
+);

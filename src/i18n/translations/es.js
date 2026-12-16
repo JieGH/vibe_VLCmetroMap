@@ -466,6 +466,12 @@ export default {
     stopResult: 'Parada {{code}} · líneas {{lines}}',
     searchQuery: 'Bus {{line}} · {{name}}',
   },
+  renfe: {
+    stationAria: 'Estación de Renfe {{name}}',
+    scheduled: 'programado',
+    platform: 'Vía {{platform}}',
+    delayed: '+{{min}} min',
+  },
   arrivals: {
     errors: {
       refreshedRecently: 'Actualizado hace poco. Mostrando la cuenta atrás de la memoria.',

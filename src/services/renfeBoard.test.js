@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { renfeBoardRows } from './renfeBoard';
+
+// One line, one pattern 65001 -> 65002 -> 65003, trains 10001 (10:00 at 65001) and 10002 (11:00).
+const timetable = {
+  calendar: { feedEnd: '20261231', dates: { '20261216': ['0'] } },
+  lines: [{
+    line: 'C1',
+    patterns: [{ h: 'Gandia', s: '65001 65002 65003', o: '0 10 20' }],
+    starts: { 0: { 0: [600, 60] } },
+    numbers: { 0: { 0: ['10001', '10002'] } },
+  }],
+};
+const now = new Date(2026, 11, 16, 9, 55); // 09:55
+const rows = (extra = {}) => renfeBoardRows({ timetable, stationId: '65002', now, trains: [], salidas: [], ...extra });
+const train = (number, nextStop, delaySec) => ({ tripId: `4049X${number}C1`, line: 'C1', nextStop, delaySec });
+
+describe('renfeBoardRows', () => {
+  it('lists the next departures of the station from the timetable, labelled scheduled', () => {
+    expect(rows().map((r) => [r.line, r.destination, r.min, r.live])).toEqual([
+      ['C1', 'Gandia', 610, false],
+      ['C1', 'Gandia', 670, false],
+    ]);
+  });
+
+  it('drops departures that already left and the terminus', () => {
+    expect(rows({ now: new Date(2026, 11, 16, 10, 30) }).map((r) => r.min)).toEqual([670]);
+    expect(renfeBoardRows({ timetable, stationId: '65003', now, trains: [], salidas: [] }).length).toBe(0);
+  });
+
+  it('shifts the departure of a train whose next stop is at or before this station', () => {
+    const [first, second] = rows({ trains: [train('10001', 'renfe:65001', 300), train('10002', 'renfe:65002', 120)] });
+    expect(first).toMatchObject({ min: 615, scheduledMin: 610, delayMin: 5, live: true });
+    expect(second).toMatchObject({ min: 672, delayMin: 2, live: true });
+  });
+
+  it('leaves a train that already passed this station unaffected', () => {
+    const [first] = rows({ trains: [train('10001', 'renfe:65003', 600)] });
+    expect(first).toMatchObject({ min: 610, delayMin: 0, live: false });
+  });
+
+  it('stays scheduled for a train with no delay, an unknown next stop, or another number', () => {
+    const live = rows({ trains: [train('10001', 'renfe:65001', null), train('10002', 'renfe:99999', 300), train('55555', 'renfe:65001', 300)] });
+    expect(live.map((r) => [r.min, r.live])).toEqual([[610, false], [670, false]]);
+  });
+
+  it('adds the platform from salidas by train number, none when salidas is empty (404)', () => {
+    expect(rows({ salidas: [{ tripId: '4049X10002C1', platform: '3' }] }).map((r) => r.platform)).toEqual([undefined, '3']);
+    expect(rows({ salidas: [] }).every((r) => r.platform === undefined)).toBe(true);
+  });
+});
