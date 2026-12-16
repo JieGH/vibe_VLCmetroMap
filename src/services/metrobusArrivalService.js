@@ -4,7 +4,8 @@
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 import { projectEmtArrivals } from './emtArrivalService';
-import { FILL_WINDOW_MIN, dateOfKey, departuresFor, serviceDayOf } from './stationTimetable';
+import { FILL_WINDOW_MIN, departuresFor, serviceDayOf } from './stationTimetable';
+import { servicesOnDay } from '../utils/dayKey';
 
 export const METROBUS_CACHE_TTL_MS = 20000;
 export const METROBUS_TIMEOUT_MS = 4500;
@@ -200,8 +201,6 @@ export function metrobusServiceEnded(departures, now = new Date()) {
  */
 export function bundledMetrobusDepartures({ calendar, lines }, stopCode, now = new Date()) {
   const { key } = serviceDayOf(now);
-  const weekday = dateOfKey(key).getDay();
-  const services = calendar.dates[key] ?? calendar.weekdays[weekday] ?? [];
-  return departuresFor(lines, { dates: { [key]: services } }, String(stopCode), key)
+  return departuresFor(lines, { dates: { [key]: servicesOnDay(calendar, key) } }, String(stopCode), key)
     .map(({ min, line, headsign, start, lineLast }) => ({ min, line, headsign, start, lineLast }));
 }

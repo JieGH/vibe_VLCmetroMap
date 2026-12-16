@@ -75,6 +75,18 @@ describe('MetroBus in the planner', () => {
   });
 });
 
+describe('flag off (#206 acceptance)', () => {
+  it('plans a bus trip exactly as a network that never heard of MetroBus, and names no MetroBus ride', () => {
+    const from = near(-0.38, 39.46);
+    const to = near(-0.38, 39.48);
+    const withoutData = plan(buildNetwork({ bus: emt }), from, to, at(8, 55));
+    const flagOff = plan(buildNetwork({ bus: emt, metrobus: null }), from, to, at(8, 55));
+    expect(rides(withoutData.journeys.find((j) => rides(j).length))[0].mode).toBe('bus');
+    expect(flagOff).toEqual(withoutData);
+    expect(JSON.stringify(flagOff)).not.toContain('metrobus');
+  });
+});
+
 describe('Get me here at a MetroBus stop (#207)', () => {
   it('plans to a MetroBus-only stop, and to a Shared Stop by either network', () => {
     const toTown = plan(net, near(-0.38, 39.48), { kind: 'busStop', id: '200', name: 'Town', coordinates: [-0.4, 39.52] }, at(8, 55));

@@ -22,17 +22,18 @@ import { getAllBusStops } from '../data/emtData';
 import { fetchMetrobusArrivals } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
+import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 
-const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: 'metrobus' }));
+const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: METROBUS }));
 /** Arrivals for a feeder stop: EMT for EMT stops, MetroBus for MetroBus-only ones, both merged for a Shared Stop. */
 const feederFetcher = (feeders) => {
   const byCode = new Map(feeders.map((s) => [normalizeStopCode(s.stopCode || s.code || s.id), s]));
   return async (code, options) => {
     const stop = byCode.get(code);
-    const mbLines = stop?.network === 'metrobus' ? stop.lines : stop?.metrobusLines;
+    const mbLines = isMetrobus(stop?.network) ? stop.lines : stop?.metrobusLines;
     if (!mbLines?.length) return fetchStopArrivals(code, options);
     const mbRows = fetchMetrobusArrivals(code, { lines: mbLines.map(String) }).then(asMetrobus, () => []);
-    if (stop.network === 'metrobus') return mbRows;
+    if (isMetrobus(stop.network)) return mbRows;
     const [emt, mb] = await Promise.all([fetchStopArrivals(code, options), mbRows]);
     return [...emt, ...mb].sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
   };
@@ -308,8 +309,8 @@ export const ConnectingBusSection = ({
                     alignItems: 'center',
                     fontSize: compact ? '0.58rem' : '0.72rem',
                     fontWeight: 800,
-                    background: stop.network === 'metrobus' ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
-                    color: stop.network === 'metrobus' ? '#1a1a1a' : '#ff6369',
+                    background: isMetrobus(stop.network) ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
+                    color: isMetrobus(stop.network) ? '#1a1a1a' : '#ff6369',
                     padding: compact ? '2px 4px' : '2px 6px',
                     borderRadius: 4,
                     flexShrink: 0,

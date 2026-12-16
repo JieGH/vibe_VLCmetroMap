@@ -38,8 +38,9 @@ export async function searchAddresses(q, { signal } = {}) {
     if (!res.ok) throw new Error(`geocoder ${res.status}`);
     return res.json();
   };
-  const metrobusPoints = mb ? (await getMetrobusStops()).map((s) => s.coordinates) : []; // #207: MetroBus counts for the 1 km rule
-  const lists = await Promise.all(FILTERS.map(ask));
+  // #207: MetroBus counts for the 1 km rule; its stops load in parallel with the geocoder request.
+  const [mbStops, ...lists] = await Promise.all([mb ? getMetrobusStops() : [], ...FILTERS.map(ask)]);
+  const metrobusPoints = mbStops.map((s) => s.coordinates);
   const seen = new Set();
   const places = lists.flat()
     .filter((i) => Number.isFinite(i.lat) && Number.isFinite(i.lng) && (i.lat || i.lng) && nearNetwork([i.lng, i.lat], metrobusPoints))

@@ -5,7 +5,7 @@ import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
 import { fetchMetrobusArrivals } from '../metrobusArrivalService';
 import { getMetrobusStops } from '../../data/metrobusData';
-import { networkOf } from './legMode';
+import { isMetrobus, networkOf } from './legMode';
 
 // The stop's own MetroBus lines from the snapshot: the service caches parsed rows for 20 s, so they must fit every Leg boarding there, not one Leg's lines.
 let stopLines;
@@ -37,7 +37,7 @@ export const fetchLegArrivals = async (leg, toMin) => {
     rows = trains.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp }));
   } else {
     // MetroBus has its own service (own cache and refusal tracker); an outage answers [] there, so the Leg keeps its timetable.
-    const buses = await (networkOf(leg) === 'metrobus' ? fetchMetrobusArrivals(leg.from.id, { lines: await metrobusLinesAt(leg) }) : fetchStopArrivals(leg.from.id));
+    const buses = await (isMetrobus(networkOf(leg)) ? fetchMetrobusArrivals(leg.from.id, { lines: await metrobusLinesAt(leg) }) : fetchStopArrivals(leg.from.id));
     rows = buses.map((a) => ({ line: String(a.line), headsign: a.destination, wallMs: a.targetTimestamp, seenMs: a.seenAt, ...(a.latitude != null && { lonLat: [a.longitude, a.latitude] }) }));
   }
   return rows.map((r) => ({ atMin: toMin(r.wallMs), line: r.line, headsign: r.headsign, targetMs: r.wallMs, ...(r.seenMs != null && { seenMs: r.seenMs }), ...(r.lonLat && { lonLat: r.lonLat }) }));

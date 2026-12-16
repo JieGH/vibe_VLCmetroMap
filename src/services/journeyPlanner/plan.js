@@ -4,6 +4,7 @@ import { getDistance } from '../../utils/geoUtils';
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
+import { dateOfKey, keyOf, servicesOnDay } from '../../utils/dayKey';
 import { DETOUR } from './walkPace';
 import { networkOf } from './legMode';
 import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from './journeyScore';
@@ -17,13 +18,9 @@ const MAX_JOURNEYS = 5;
 export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the earliest one
 const MAX_ACCESS_STOPS = 12; // one RAPTOR run per access stop, so a bus 32 option is not hidden by a faster Metro one
 
-const pad = (n) => String(n).padStart(2, '0');
-const dayDate = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
-const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 const dashed = (key) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}`;
 // MetroBus's bundled calendar (#204) has a build week of dates, then a service list per weekday.
-const servicesOn = (cal, dayKey) => cal?.dates[dayKey] ?? cal?.weekdays?.[dayDate(dayKey).getDay()] ?? [];
-const nextKey = (key) => { const d = dayDate(key); d.setDate(d.getDate() + 1); return keyOf(d); };
+const nextKey = (key) => { const d = dateOfKey(key); d.setDate(d.getDate() + 1); return keyOf(d); };
 
 const lowerBound = (arr, x) => {
   let lo = 0;
@@ -52,7 +49,7 @@ const routesFor = (net, dayKey) => {
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
     const runs = []; // [start minute, service id]
-    for (const sid of servicesOn(net.calendars[p.mode], dayKey)) {
+    for (const sid of servicesOnDay(net.calendars[p.mode], dayKey)) {
       let t = 0;
       for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; runs.push([t, sid]); }
     }

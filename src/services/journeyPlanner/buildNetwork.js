@@ -9,6 +9,7 @@
 //
 // Stops are keyed by mode + id, because the Metro and EMT id spaces overlap.
 import { getDistance } from '../../utils/geoUtils';
+import { METROBUS, isMetrobus } from './legMode';
 
 const CELL_DEG = 0.01; // ~0.9-1.1 km: a 3x3 cell sweep covers any radius up to 800 m
 const cellOf = ([lng, lat]) => [Math.floor(lng / CELL_DEG), Math.floor(lat / CELL_DEG)];
@@ -35,7 +36,7 @@ export const buildNetwork = ({ metro, bus, metrobus, transfers }) => {
 
   const patterns = [];
   const calendars = {};
-  for (const [mode, src] of [['metro', metro], ['bus', bus], ['metrobus', metrobus]]) {
+  for (const [mode, src] of [['metro', metro], ['bus', bus], [METROBUS, metrobus]]) {
     if (!src) continue;
     calendars[mode] = src.calendar;
     for (const { line, patterns: ps, starts } of src.lines) {
@@ -65,7 +66,7 @@ export const buildNetwork = ({ metro, bus, metrobus, transfers }) => {
   /** A MetroBus stop and its EMT twin: the same code, listed as a Shared Stop (ADR-0019), so changing between them needs no walk. */
   const isSharedPair = (a, b) => {
     const [x, y] = [stops[a], stops[b]];
-    const oneEachMode = (x.mode === 'bus' && y.mode === 'metrobus') || (x.mode === 'metrobus' && y.mode === 'bus');
+    const oneEachMode = (x.mode === 'bus' && isMetrobus(y.mode)) || (isMetrobus(x.mode) && y.mode === 'bus');
     return oneEachMode && x.id === y.id && !!metrobus?.shared?.has(x.id);
   };
 

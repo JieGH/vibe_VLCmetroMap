@@ -8,7 +8,7 @@ import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countd
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
-import { isBusLeg, networkOf } from '../../services/journeyPlanner/legMode';
+import { isBusLeg, isMetrobus, networkOf } from '../../services/journeyPlanner/legMode';
 
 // Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
 export function Live({ on }) {
@@ -43,7 +43,7 @@ const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-pri
 
 // EMT and MetroBus legs are drawn alike; MetroBus only changes the brand (mark, badge, colour).
 
-export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? (place.network === 'metrobus' ? <MetrobusMark /> : <EmtMark />) : null);
+export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? (isMetrobus(place.network) ? <MetrobusMark /> : <EmtMark />) : null);
 
 // "Walk to [m] Ayora", led by "Transfer" between two rides.
 export function WalkText({ leg, transfer }) {

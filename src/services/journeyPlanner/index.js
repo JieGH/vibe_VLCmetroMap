@@ -21,7 +21,7 @@ const getNetwork = ({ metrobus = metrobusRouteOn() } = {}) => { network ??= load
 
 const toPlaces = (stops) => Object.fromEntries(stops.map((s) => [s.stopCode, { name: s.stopName, coordinates: s.coordinates }]));
 
-const loadNetwork = async ({ metrobus: withMetrobus }) => {
+const loadNetwork = async ({ metrobus }) => {
   const [metro, bus, gtfs, emt, transfers] = await Promise.all([
     loadStationTimetable(METRO_LINES),
     loadStopTimetable(BUS_LINES),
@@ -34,7 +34,7 @@ const loadNetwork = async ({ metrobus: withMetrobus }) => {
   for (const f of gtfs.default.features) {
     if (f.geometry.type === 'Point' && f.properties.stop_id != null) metroPlaces[f.properties.stop_id] = { name: f.properties.name, coordinates: f.geometry.coordinates };
   }
-  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: toPlaces(emt.default) }, metrobus: withMetrobus ? await loadMetrobus(emt.default) : null, transfers });
+  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: toPlaces(emt.default) }, metrobus: metrobus ? await loadMetrobus(emt.default) : null, transfers });
 };
 
 /** MetroBus (#206): loaded only when the flag is on, so with it off none of its chunks load. */

@@ -19,7 +19,7 @@ Each question below was raised in a grilling pass and answered with the recommen
 7. **Calendar.** The bundled build week is used; after it, the matching weekday. Holidays can be wrong until live data re-times the first Ride Leg.
 8. **No merged Ride Legs across networks.** An EMT line and a MetroBus line between the same two Shared Stops stay separate Ride Legs, because each has its own live source.
 9. **Overlay and Bus marker.** A MetroBus Ride Leg is drawn in MetroBus yellow in the bus line style, from the snapshot shapes. The Bus marker uses the estimation's `almex` coordinates as GPS and falls back to the timetable walk (ADR-0017).
-10. **Rollout.** Behind `?metrobusRoute=1` for a local field test; the default only when the user says so.
+10. **Rollout.** Behind `?metrobusRoute=1` for a local field test; the default only when the user says so. The bundled MetroBus stop timetable on the board (#204) is not behind the flag; only routing, Get me here at MetroBus stops, MetroBus Destinations and landmarks are.
 
 ## Consequences
 

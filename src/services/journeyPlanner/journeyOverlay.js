@@ -3,7 +3,7 @@ import gtfs from '../../data/gtfs_expanded.json';
 import emt from '../../data/emt_stops.json';
 import { lineColor } from '../../utils/lineColor';
 import { plannedDeparture } from './journeyShape';
-import { isBusLeg, networkOf } from './legMode';
+import { isBusLeg, isMetrobus, networkOf } from './legMode';
 import { routeWalk } from './walkRoute';
 import { loadBusShapes, sliceBusShape } from './busShape';
 import { sliceMetroTrack, loadLine4Osm } from './metroShape';
@@ -106,7 +106,7 @@ const loadMetrobusStops = async () => {
   try { (await getMetrobusStops()).forEach((s) => metrobusXY.set(String(s.stopCode), s.coordinates)); } catch { /* legStopXY falls back to the Leg's ends */ }
 };
 // The snapshot shapes of a MetroBus line (one per direction) feed the same cutting code as EMT's GTFS shapes.
-const shapesOf = async (leg, line) => (networkOf(leg) === 'metrobus' ? Object.values((await getMetrobusLineDetail(line))?.shapes ?? {}) : loadBusShapes(line));
+const shapesOf = async (leg, line) => (isMetrobus(networkOf(leg)) ? Object.values((await getMetrobusLineDetail(line))?.shapes ?? {}) : loadBusShapes(line));
 
 /** Street / track coords for one Leg, or null (the caller draws stop-to-stop or a straight line). */
 export const resolveLegShape = async (leg, { from } = {}) => {
