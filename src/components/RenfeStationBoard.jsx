@@ -1,6 +1,6 @@
 // Renfe Station board (#216, ADR-0020 decisions 12, 13, 16): the BusStopBoard sheet and table without its journey, EMT and
 // timetable-tab parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
@@ -10,9 +10,7 @@ import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import { RENFE_COLORS, RENFE_DARK_TEXT_LINES } from '../utils/renfeMapLayers';
-import { renfeBoardRows } from '../services/renfeBoard';
-import { fetchRenfeTrains, fetchRenfeSalidas, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
-import { loadRenfeTimetable } from '../services/stationTimetableData';
+import { useRenfeBoard } from '../utils/useRenfeBoard';
 
 const ROW_HEIGHT_PX = 41; // as BusStopBoard
 const LineBadge = ({ line, size, style }) => (
@@ -38,31 +36,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
   });
 
   const stationId = station.id.replace('renfe:', '');
-  const lineKey = (station.lines ?? []).join(',');
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 10000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Each source lands on its own. Failures leave the empty answer, so rows stay "scheduled" with no error UI (decision 16).
-  const [timetable, setTimetable] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    loadRenfeTimetable(lineKey ? lineKey.split(',') : []).then((d) => { if (alive) setTimetable(d); }).catch(() => {});
-    return () => { alive = false; };
-  }, [lineKey]);
-  const [live, setLive] = useState({ trains: [], salidas: [] });
-  useEffect(() => {
-    let alive = true;
-    const load = () => {
-      fetchRenfeTrains().then((trains) => alive && setLive((p) => ({ ...p, trains })));
-      fetchRenfeSalidas(stationId).then((salidas) => alive && setLive((p) => ({ ...p, salidas })));
-    };
-    load();
-    const id = setInterval(load, RENFE_CACHE_TTL_MS); // only while the board is open
-    return () => { alive = false; clearInterval(id); };
-  }, [stationId]);
+  const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -74,13 +48,6 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [triggerDismiss]);
-
-  const rows = useMemo(
-    () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas }) : null),
-    [timetable, stationId, now, live],
-  );
-  const nowDate = new Date(now);
-  const nowSec = ((nowDate.getHours() < 4 ? nowDate.getHours() + 24 : nowDate.getHours()) * 60 + nowDate.getMinutes()) * 60 + nowDate.getSeconds();
 
   return (
     <aside

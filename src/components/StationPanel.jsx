@@ -732,7 +732,7 @@ const StationPanel = ({
                 onSelectStation={onSelectStation}
                 isPinMode={isMultimodal}
               />
-              {renfeOn() && (
+              {renfeOn() && activeTab !== 'bus' && (
                 <RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} />
               )}
             </div>
