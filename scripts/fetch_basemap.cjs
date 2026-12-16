@@ -23,7 +23,13 @@ const { execFileSync } = require('node:child_process');
 // The region the app shows (#118) lives in one file, read here and by the camera limits in
 // src/utils/mapRegion.js. The network's own box is lon -0.596..-0.325, lat 39.080..39.623, and the
 // region pads it so panning off the end of a line does not run off the edge of the map.
-const BBOX = require('../src/data/map_region.json').bbox.join(',');
+// The basemap also covers every Renfe Cercanias stop (#212: Vinaròs north, Moixent south, Utiel west) plus 0.1 degrees,
+// so the ?renfe=1 view is not blank past the Metro region. Camera limits for a plain visit stay the Metro region.
+const basemapBbox = (region, stations, margin = 0.1) => [
+  Math.min(region[0], ...stations.map((s) => s.lon - margin)), Math.min(region[1], ...stations.map((s) => s.lat - margin)),
+  Math.max(region[2], ...stations.map((s) => s.lon + margin)), Math.max(region[3], ...stations.map((s) => s.lat + margin)),
+].map((v) => Math.round(v * 1000) / 1000);
+const BBOX = basemapBbox(require('../src/data/map_region.json').bbox, require('../src/data/renfe/stations.json')).join(',');
 
 // BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 13 gives an 8.2 MB archive (down from 36 MB)
 // and MapLibre overzooms vector tiles cleanly past it without needing heavy building-level tile data.
@@ -117,9 +123,13 @@ const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
   fs.mkdirSync(cacheDir, { recursive: true });
 
   const archive = path.join(outDir, 'valencia.pmtiles');
-  const cachedArchive = path.join(cacheDir, MAXZOOM ? `valencia-z${MAXZOOM}.pmtiles` : 'valencia.pmtiles');
+  // The box is part of the cache key, so a wider region re-extracts instead of reusing the old archive.
+  const boxKey = BBOX.replace(/[^0-9.-]+/g, '_');
+  const cachedArchive = path.join(cacheDir, `valencia-z${MAXZOOM}-${boxKey}.pmtiles`);
+  const stamp = path.join(outDir, 'valencia.pmtiles.bbox');
+  const archiveMatches = fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === BBOX;
 
-  if (fs.existsSync(archive) && fs.statSync(archive).size > MIN_BYTES) {
+  if (archiveMatches && fs.existsSync(archive) && fs.statSync(archive).size > MIN_BYTES) {
     console.log(`  reusing existing ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
   } else if (fs.existsSync(cachedArchive) && fs.statSync(cachedArchive).size > MIN_BYTES) {
     fs.copyFileSync(cachedArchive, archive);
@@ -144,11 +154,10 @@ const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
       }
     }
     if (!extracted) throw lastError || new Error('pmtiles extract failed');
-    if (process.env.WORKERS_CI && fs.statSync(archive).size >= 25 * 1048576) {
-      throw new Error(`basemap is ${mb(fs.statSync(archive).size)}; Workers assets allow 25 MiB per file. Lower BASEMAP_MAXZOOM.`);
-    }
+    // No size cap: on Workers the archive ships as 512 KiB parts (split_basemap below), under the 25 MiB per-file limit.
     console.log(`  ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
   }
+  fs.writeFileSync(stamp, BBOX);
 
   let glyphBytes = 0;
   for (const fontstack of FONTSTACKS) {
