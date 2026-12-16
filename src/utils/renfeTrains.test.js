@@ -127,17 +127,23 @@ describe('the flag off', () => {
 });
 
 describe('which trains show for a selected station', () => {
+  // C3 runs on the same trunk as C1, 10 m north of it (nearer to a fix just north of both).
+  const trunk = { ...shapes, '40_C3': { line: 'C3', coords: east.map(([x, y]) => [x, y + 0.0001]) } };
   it('shows none without a station', () => {
-    expect(trainShownFor(fix(), null, 'C1')).toBe(false);
+    expect(trainShownFor(fix(), null, shapes)).toBe(false);
   });
   it('shows a train of one of the station lines only', () => {
-    expect(trainShownFor(fix({ line: 'C1' }), ['C1', 'C2'], 'C1')).toBe(true);
-    expect(trainShownFor(fix({ line: 'C5' }), ['C1', 'C2'], 'C5')).toBe(false);
+    expect(trainShownFor(fix({ line: 'C1' }), ['C1', 'C2'], shapes)).toBe(true);
+    expect(trainShownFor(fix({ line: 'C5' }), ['C1', 'C2'], shapes)).toBe(false);
   });
-  it('shows a Regional train when the track it runs on belongs to a station line', () => {
-    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], 'C1')).toBe(true);
-    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], 'C6')).toBe(false);
-    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], null)).toBe(false);
+  it('shows a Regional train when a station line runs within the snap window of it', () => {
+    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], shapes)).toBe(true);
+    expect(trainShownFor(fix({ line: 'Regional', lat: 39.5002 }), ['C1'], trunk)).toBe(true); // C3 is nearer, C1 within the window
+    expect(trainShownFor(fix({ line: 'Regional', lat: 39.5002 }), ['C3'], trunk)).toBe(true);
+  });
+  it('hides a Regional train that is only near lines the station lacks, or near none', () => {
+    expect(trainShownFor(fix({ line: 'Regional' }), ['C2'], shapes)).toBe(false);
+    expect(trainShownFor(fix({ line: 'Regional', lat: 39.9 }), ['C1'], shapes)).toBe(false);
   });
 });
 

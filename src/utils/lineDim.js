@@ -33,14 +33,14 @@ export const lineServesStation = (lineId, selectedStation) => {
  * and highlights any Line in the selected Station's Station Chain to `fullOpacity`
  * once one is, dropping unserved lines to `unselectedOpacity * DIM_FACTOR`.
  *
- * @param {{ properties?: { lines?: (string|number)[] } }|null} selectedStation
+ * @param {{ properties?: { lines?: (string|number)[] } }|(string|number)[]|null} selectedStation a Station, or just its Lines
  * @param {number} fullOpacity
  * @param {number} [unselectedOpacity=fullOpacity]
  * @returns {number|Array} a plain number, or a MapLibre expression
  */
 export const lineOpacityExpression = (selectedStation, fullOpacity, unselectedOpacity = fullOpacity) => {
   if (!selectedStation) return unselectedOpacity;
-  const served = ((selectedStation.properties && selectedStation.properties.lines) || []).map(String);
+  const served = (Array.isArray(selectedStation) ? selectedStation : (selectedStation.properties && selectedStation.properties.lines) || []).map(String);
   return ['case', ['in', ['get', 'line'], ['literal', served]], fullOpacity, unselectedOpacity * DIM_FACTOR];
 };
 
@@ -106,14 +106,23 @@ export const withMapLines = (station, mapStation) => {
  * @param {() => ({ properties?: { lines?: (string|number)[] } }|null)} getStation the Station in focus now
  * @returns {boolean} whether it painted straight away
  */
-export const paintLineDim = (map, getStation) => {
+export const paintLineDim = (map, getStation) => paintOpacity(map, [
+  ['metro-fill', (s) => lineOpacityExpression(s, 1, UNSELECTED_LINE_OPACITY)],
+  ['metro-casing', (s) => lineOpacityExpression(s, 0.35, UNSELECTED_CASING_OPACITY)],
+], getStation);
+
+/**
+ * Paints `line-opacity` on each `[layerId, (selection) => expression]` now if all the layers exist, else once on the next idle.
+ * The selection is read at paint time, so a deferred paint never applies a stale one.
+ * @returns {boolean} whether it painted straight away
+ */
+const paintOpacity = (map, layers, getSelection) => {
   if (!map) return false;
   const paint = () => {
     try {
-      if (!map.style || !map.getLayer('metro-fill') || !map.getLayer('metro-casing')) return false;
-      const station = getStation();
-      map.setPaintProperty('metro-fill', 'line-opacity', lineOpacityExpression(station, 1, UNSELECTED_LINE_OPACITY));
-      map.setPaintProperty('metro-casing', 'line-opacity', lineOpacityExpression(station, 0.35, UNSELECTED_CASING_OPACITY));
+      if (!map.style || !layers.every(([id]) => map.getLayer(id))) return false;
+      const sel = getSelection();
+      for (const [id, expr] of layers) map.setPaintProperty(id, 'line-opacity', expr(sel));
       return true;
     } catch (err) {
       console.warn('paintLineDim suppressed error during style transition:', err);
@@ -132,26 +141,12 @@ export const paintLineDim = (map, getStation) => {
  * @param {{ renfeLines?: string[]|null, metroSelected?: boolean }} sel
  */
 export const renfeOpacityExpression = ({ renfeLines = null, metroSelected = false }, fullOpacity, unselectedOpacity) => {
-  if (renfeLines) return lineOpacityExpression({ properties: { lines: renfeLines } }, fullOpacity, unselectedOpacity);
+  if (renfeLines) return lineOpacityExpression(renfeLines, fullOpacity, unselectedOpacity);
   return metroSelected ? unselectedOpacity * DIM_FACTOR : unselectedOpacity;
 };
 
-/** Paints the Renfe line highlight like paintLineDim does for Metro: now if the layers exist, else on the next idle. */
-export const paintRenfeDim = (map, getSelection) => {
-  if (!map) return false;
-  const paint = () => {
-    try {
-      if (!map.style || !map.getLayer('renfe-fill') || !map.getLayer('renfe-casing')) return false;
-      const sel = getSelection();
-      map.setPaintProperty('renfe-fill', 'line-opacity', renfeOpacityExpression(sel, 1, UNSELECTED_LINE_OPACITY));
-      map.setPaintProperty('renfe-casing', 'line-opacity', renfeOpacityExpression(sel, 0.35, UNSELECTED_CASING_OPACITY));
-      return true;
-    } catch (err) {
-      console.warn('paintRenfeDim suppressed error during style transition:', err);
-      return false;
-    }
-  };
-  if (paint()) return true;
-  map.once('idle', paint);
-  return false;
-};
+/** Paints the Renfe line highlight like paintLineDim does for Metro. */
+export const paintRenfeDim = (map, getSelection) => paintOpacity(map, [
+  ['renfe-fill', (s) => renfeOpacityExpression(s, 1, UNSELECTED_LINE_OPACITY)],
+  ['renfe-casing', (s) => renfeOpacityExpression(s, 0.35, UNSELECTED_CASING_OPACITY)],
+], getSelection);

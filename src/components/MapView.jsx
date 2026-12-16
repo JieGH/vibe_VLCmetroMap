@@ -2003,7 +2003,7 @@ const MapView = ({
   }, [readyMap]);
 
   // Live Renfe trains (#218): only for the selected Renfe station, so nothing is polled without one; a no-op without ?renfe=1.
-  // MapView unmounts under the dashboard. A train panel left open on deselect keeps its last data (faded), as when a train leaves the feed.
+  // MapView unmounts under the dashboard. Deselecting the station stops the polling; App closes the train panel at the same time, and a panel left open when the feed stops answering shows its last data faded.
   const renfeLinesKey = selectedRenfeStation ? selectedRenfeStation.lines.join(',') : null;
   useEffect(() => {
     if (!readyMap || !renfeOn() || renfeLinesKey == null) return undefined;

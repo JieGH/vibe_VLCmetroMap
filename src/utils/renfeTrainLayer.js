@@ -96,7 +96,7 @@ export const startRenfeTrains = (map, { enabled = renfeOn(), stationLines = null
       for (const train of trains) {
         const e = entries.get(train.tripId);
         const snap = snapTrain(shapes, train, e?.snap ?? undefined);
-        if (trainShownFor(train, stationLines, snap && shapes[snap.key].line)) shown.set(train.tripId, { train, snap });
+        if (trainShownFor(train, stationLines, shapes)) shown.set(train.tripId, { train, snap });
       }
       for (const [id, e] of entries) if (!shown.has(id)) { e.marker.remove(); entries.delete(id); }
       for (const { train, snap } of shown.values()) {
