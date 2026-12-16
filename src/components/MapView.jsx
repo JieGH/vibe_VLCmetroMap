@@ -1201,19 +1201,20 @@ const MapView = ({
             ? nearestFeature(drawnStationsRef.current, [lng, lat])
             : null;
 
-        if (nearest && nearest.distance <= radiusM) {
+        // A tapped Renfe Station (only drawn behind ?renfe=1); nearest-wins against the Metro target, like nearestFeature.
+        const renfeHit = map.getLayer(RENFE_STATIONS_LAYER)
+          ? map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0]
+          : null;
+        const metroHit = nearest && nearest.distance <= radiusM;
+        if (metroHit && !(renfeHit && getDistance([lng, lat], renfeHit.geometry.coordinates) < nearest.distance)) {
           selectStRef.current(nearest.feature);
           return;
         }
 
-        // A tapped Renfe Station (only drawn behind ?renfe=1) selects it and nothing else.
-        if (map.getLayer(RENFE_STATIONS_LAYER)) {
-          const hit = map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0];
-          if (hit && onSelectRenfeRef.current) {
-            const props = hit.properties;
-            onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: hit.geometry.coordinates });
-            return;
-          }
+        if (renfeHit && onSelectRenfeRef.current) {
+          const props = renfeHit.properties;
+          onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: renfeHit.geometry.coordinates });
+          return;
         }
 
         // Multimodal Walk Radius click on the map:
