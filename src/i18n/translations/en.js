@@ -476,6 +476,7 @@ export default {
     scheduled: 'scheduled',
     platform: 'Platform {{platform}}',
     delayed: '+{{min}} min',
+    train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time' },
   },
   arrivals: {
     errors: {

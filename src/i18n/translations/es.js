@@ -472,6 +472,7 @@ export default {
     scheduled: 'programado',
     platform: 'Vía {{platform}}',
     delayed: '+{{min}} min',
+    train: { aria: 'Tren Renfe {{line}}', towards: 'Dirección {{destination}}', next: 'Próxima estación', due: 'llegando', onTime: 'Puntual' },
   },
   arrivals: {
     errors: {

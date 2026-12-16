@@ -1,0 +1,120 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { snapToShape, pointAlong, snapTrain, trainMarkerProps, mergeTrains, createRenfePoller, trainAtPoint, STALE_MS, POLL_MS, SNAP_MAX_M } from './renfeTrains';
+import { startRenfeTrains } from './renfeTrainLayer';
+
+// A straight track east along lat 39.5 (about 860 m a 0.01 deg) and its return shape.
+const east = [[-0.40, 39.5], [-0.39, 39.5], [-0.38, 39.5]];
+const shapes = {
+  '40_C1': { line: 'C1', coords: east },
+  '40_C1_INV': { line: 'C1', coords: [...east].reverse() },
+  '40_C2': { line: 'C2', coords: [[-0.40, 39.6], [-0.38, 39.6]] },
+};
+const fix = (over = {}) => ({ tripId: 't1', line: 'C1', lat: 39.5004, lon: -0.39, ts: 1_000_000, nextStop: null, delaySec: 0, ...over });
+
+describe('snapping a fix onto the line shape', () => {
+  it('measures along and distance', () => {
+    const s = snapToShape(east, [-0.39, 39.5004]);
+    expect(s.distance).toBeGreaterThan(40);
+    expect(s.distance).toBeLessThan(50);
+    expect(s.along).toBeGreaterThan(800);
+    expect(s.along).toBeLessThan(900);
+  });
+  it('pointAlong returns a point on the shape', () => {
+    const [lon, lat] = pointAlong(east, snapToShape(east, [-0.39, 39.5004]).along);
+    expect(lat).toBeCloseTo(39.5, 6);
+    expect(lon).toBeCloseTo(-0.39, 4);
+  });
+  it('uses only shapes of the train line', () => {
+    expect(snapTrain(shapes, fix({ line: 'C2' }))).toBeNull(); // 11 km from the C2 shape
+    expect(snapTrain(shapes, fix({ line: 'C5' }))).toBeNull();
+  });
+  it('leaves a fix far from the line unsnapped', () => {
+    expect(snapTrain(shapes, fix({ lat: 39.5 + (SNAP_MAX_M + 50) / 110540 }))).toBeNull();
+  });
+  it('keeps the direction the train moves in, never going back on a shape', () => {
+    const first = snapTrain(shapes, fix({ lon: -0.39 }));
+    const later = snapTrain(shapes, fix({ lon: -0.385 }), first);
+    // moving east: the forward shape is the outbound one, whichever the first fix picked
+    expect(later.key).toBe('40_C1');
+    expect(later.along).toBeGreaterThan(snapTrain(shapes, fix({ lon: -0.39 })).along);
+  });
+});
+
+describe('marker props', () => {
+  const now = 1_000_000 + 60_000;
+  it('shows the line label in its colour, with a delay badge from 5 min', () => {
+    expect(trainMarkerProps(fix({ line: 'C2', delaySec: 299 }), now)).toMatchObject({ label: 'C2', color: '#F8C431', darkText: true, badge: '' });
+    expect(trainMarkerProps(fix({ delaySec: 300 }), now)).toMatchObject({ label: 'C1', badge: '+5', darkText: false });
+  });
+  it('labels a regional train R', () => {
+    expect(trainMarkerProps(fix({ line: 'Regional' }), now).label).toBe('R');
+  });
+  it('fades a fix older than 3 minutes', () => {
+    expect(trainMarkerProps(fix(), 1_000_000 + STALE_MS).faded).toBe(false);
+    expect(trainMarkerProps(fix(), 1_000_000 + STALE_MS + 1).faded).toBe(true);
+  });
+});
+
+describe('a failing feed', () => {
+  it('keeps the last fixes so they age and fade, with no error', () => {
+    const last = [fix()];
+    const kept = mergeTrains(last, [], 1_000_000 + STALE_MS + 1000);
+    expect(kept).toEqual(last);
+    expect(trainMarkerProps(kept[0], 1_000_000 + STALE_MS + 1000).faded).toBe(true);
+  });
+  it('takes a long-dead train off the map', () => {
+    expect(mergeTrains([fix()], [], 1_000_000 + 20 * 60000)).toEqual([]);
+  });
+});
+
+describe('the poll', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('fetches now and every 30 s', async () => {
+    const fetchTrains = vi.fn(async () => [fix()]);
+    const p = createRenfePoller({ fetchTrains, onTrains: () => {}, doc: { hidden: false, addEventListener() {}, removeEventListener() {} } });
+    p.start();
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(POLL_MS * 2);
+    expect(fetchTrains).toHaveBeenCalledTimes(3);
+    p.stop();
+    vi.advanceTimersByTime(POLL_MS * 2);
+    expect(fetchTrains).toHaveBeenCalledTimes(3);
+  });
+  it('pauses while the page is hidden and fetches at once when it is back', () => {
+    const fetchTrains = vi.fn(async () => []);
+    const live = { hidden: false, listener: null, addEventListener: (_, f) => { live.listener = f; }, removeEventListener: () => {} };
+    const p = createRenfePoller({ fetchTrains, onTrains: () => {}, doc: live });
+    p.start();
+    live.hidden = true; live.listener();
+    vi.advanceTimersByTime(POLL_MS * 4);
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
+    live.hidden = false; live.listener();
+    expect(fetchTrains).toHaveBeenCalledTimes(2);
+    p.stop();
+  });
+  it('does not start hidden', () => {
+    const fetchTrains = vi.fn(async () => []);
+    createRenfePoller({ fetchTrains, onTrains: () => {}, doc: { hidden: true, addEventListener() {}, removeEventListener() {} } }).start();
+    expect(fetchTrains).not.toHaveBeenCalled();
+  });
+});
+
+describe('tap priority', () => {
+  it('picks the nearest train inside the radius, none outside', () => {
+    const drawn = [{ id: 'a', x: 10, y: 10 }, { id: 'b', x: 14, y: 10 }];
+    expect(trainAtPoint(drawn, { x: 13, y: 10 }, 18)).toBe('b');
+    expect(trainAtPoint(drawn, { x: 100, y: 100 }, 18)).toBeNull();
+  });
+});
+
+describe('the flag off', () => {
+  it('does nothing: no fetch, no marker, no listener', () => {
+    const fetchTrains = vi.fn();
+    const map = new Proxy({}, { get: () => { throw new Error('the map must not be touched'); } });
+    const layer = startRenfeTrains(map, { enabled: false, fetchTrains, onSelect: () => {} });
+    layer.stop();
+    expect(fetchTrains).not.toHaveBeenCalled();
+  });
+});

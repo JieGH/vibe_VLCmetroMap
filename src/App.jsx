@@ -55,6 +55,7 @@ import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
 import RenfeStationBoard from './components/RenfeStationBoard';
+import RenfeTrainPanel from './components/RenfeTrainPanel';
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -92,6 +93,7 @@ function App() {
   const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215 ring on the map, #216 its board
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
+  const [selectedRenfeTrain, setSelectedRenfeTrain] = useState(null); // #218 a tapped live train and its panel
   const selectedRenfeStationRef = useRef(null);
   selectedRenfeStationRef.current = selectedRenfeStation;
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -145,6 +147,8 @@ function App() {
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
   useEffect(() => { if (journeyOpen) setSelectedRenfeStation(null); }, [journeyOpen]);
+  // The train panel makes way for any other pick, as the Renfe board does.
+  useEffect(() => { if (journeyOpen || selectedStation || selectedBusStop || selectedRenfeStation || activeBusLine) setSelectedRenfeTrain(null); }, [journeyOpen, selectedStation, selectedBusStop, selectedRenfeStation, activeBusLine]);
   const onTrip = Boolean(journeyOverlay?.onTrip);
   // Read by locate callbacks that outlive the render that made them.
   const onTripRef = useRef(false);
@@ -229,6 +233,18 @@ function App() {
   };
 
   // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
+  const handleSelectRenfeTrain = (train) => {
+    if (train) {
+      registerPick();
+      setReturnCtx(null);
+      setSelectedStation(null);
+      setSelectedBusStop(null);
+      setSelectedRenfeStation(null);
+      setActiveBusLine(null);
+      if (userLocationRef.current?.isMapClick) clearPin();
+    }
+    setSelectedRenfeTrain(train);
+  };
   const handleSelectRenfeStation = (renfe) => {
     if (renfe) {
       registerPick();
@@ -808,6 +824,7 @@ function App() {
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
     renfeOpen: Boolean(selectedRenfeStation),
+    renfeTrainOpen: Boolean(selectedRenfeTrain),
     busLineOpen: Boolean(activeBusLine),
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
@@ -864,6 +881,7 @@ function App() {
         case 'close-bus-stop': case 'close-station':
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
+        case 'close-renfe-train': setSelectedRenfeTrain(null); break;
         case 'close-renfe': setSelectedRenfeStation(null); break; // no End your trip? ask: a Renfe board cannot be open on a trip
         case 'close-bus-line': setActiveBusLine(null); break;
         case 'clear-filter': setActiveLineFilter([]); break;
@@ -953,6 +971,7 @@ function App() {
           onSelectBusStop={guarded('map', handleSelectBusStop)}
           selectedRenfeStation={selectedRenfeStation}
           onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
+          onSelectRenfeTrain={guarded('map', handleSelectRenfeTrain)}
           busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>
@@ -1168,6 +1187,7 @@ function App() {
         />
       )}
 
+      {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain.tripId} train={selectedRenfeTrain} onClose={() => setSelectedRenfeTrain(null)} />}
       {selectedRenfeStation && (
         <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} />
       )}

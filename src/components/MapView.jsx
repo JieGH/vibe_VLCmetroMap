@@ -55,6 +55,7 @@ import {
   setFeederWalkLinks,
   createFeederStopMarker,
 } from '../utils/busMapLayers';
+import { startRenfeTrains } from '../utils/renfeTrainLayer';
 import { renfeOn, ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER } from '../utils/renfeMapLayers';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
@@ -652,6 +653,7 @@ const MapView = ({
   onSelectBusStop = null,
   selectedRenfeStation = null,
   onSelectRenfeStation = null,
+  onSelectRenfeTrain = null,
   busLineRoutes = null,
   liveFixChannel = null,
   following = false,
@@ -700,6 +702,9 @@ const MapView = ({
   useEffect(() => { onSelectBusStopRef.current = onSelectBusStop; }, [onSelectBusStop]);
   const onSelectRenfeRef = useRef(onSelectRenfeStation);
   useEffect(() => { onSelectRenfeRef.current = onSelectRenfeStation; }, [onSelectRenfeStation]);
+  const onSelectTrainRef = useRef(onSelectRenfeTrain);
+  useEffect(() => { onSelectTrainRef.current = onSelectRenfeTrain; }, [onSelectRenfeTrain]);
+  const renfeTrainsRef = useRef(null);
   const renfeSelectedRef = useRef(selectedRenfeStation?.id ?? null);
   // What the camera is centring on and the padding it was centred under, so a resized sheet or window
   // can re-centre the same target (see the usable-area effect below).
@@ -1219,6 +1224,13 @@ const MapView = ({
         if (renfeHit && onSelectRenfeRef.current) {
           const props = renfeHit.properties;
           onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: renfeHit.geometry.coordinates });
+          return;
+        }
+
+        // A live Renfe train (#218) only when no station was hit, so a train marker never swallows a station tap.
+        const trainHit = renfeTrainsRef.current?.trainAt(event.point);
+        if (trainHit && onSelectTrainRef.current) {
+          onSelectTrainRef.current(trainHit);
           return;
         }
 
@@ -1980,6 +1992,14 @@ const MapView = ({
       map.on('style.load', draw); // a theme swap drops the layers
     });
     return () => { live = false; if (draw) { map.off('style.load', draw); map.off('idle', draw); } };
+  }, [readyMap]);
+
+  // Live Renfe trains (#218): polls while the page is visible; a no-op without ?renfe=1. MapView unmounts under the dashboard.
+  useEffect(() => {
+    if (!readyMap || !renfeOn()) return undefined;
+    const layer = startRenfeTrains(readyMap);
+    renfeTrainsRef.current = layer;
+    return () => { layer.stop(); renfeTrainsRef.current = null; };
   }, [readyMap]);
 
   useEffect(() => {
