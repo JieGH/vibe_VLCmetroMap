@@ -70,6 +70,18 @@ export const snapTrain = (shapes, train, prev) => {
   return { key, along };
 };
 
+/**
+ * Whether a train shows while a Renfe station is selected: its line is one of the station's lines. A Regional train has no line of
+ * its own, so it shows when the track shape it snapped to (`snappedLine`) belongs to one of them. Without a station nothing shows.
+ * @param {{line: string|null}} train
+ * @param {string[]|null} stationLines
+ * @param {string|null} snappedLine line of the shape the train snapped to
+ */
+export const trainShownFor = (train, stationLines, snappedLine) => {
+  if (!stationLines) return false;
+  return stationLines.includes(train.line === REGIONAL ? snappedLine : train.line);
+};
+
 /** Whole minutes of delay, as the board rows show them; the badge and the panel both read this. */
 export const delayMinutes = (delaySec) => Math.max(0, Math.round((delaySec ?? 0) / 60));
 /** What one marker shows. `faded`: its fix is older than STALE_MS, which also covers a feed that stopped answering. */

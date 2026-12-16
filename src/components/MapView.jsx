@@ -47,7 +47,7 @@ import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '.
 import returnTrackData from '../data/return_tracks.json';
 import { emtStage, EMT_MARKER_MIN_ZOOM, thinStopsForZoom } from '../utils/emtDotMode';
 import { markerSyncPlan } from '../utils/markerSync';
-import { dimmedVehicleOpacity, vehicleShouldPulse, withMapLines, paintLineDim } from '../utils/lineDim';
+import { dimmedVehicleOpacity, vehicleShouldPulse, withMapLines, paintLineDim, paintRenfeDim } from '../utils/lineDim';
 import { applyLineFilter as applyLineFilterToMap } from '../utils/lineFilter';
 import {
   ensureBusLayers,
@@ -709,6 +709,7 @@ const MapView = ({
   useEffect(() => { onRenfeTrainsRef.current = onRenfeTrains; }, [onRenfeTrains]);
   const renfeTrainsRef = useRef(null);
   const renfeSelectedRef = useRef(selectedRenfeStation?.id ?? null);
+  const renfeLinesRef = useRef(selectedRenfeStation?.lines ?? null);
   // What the camera is centring on and the padding it was centred under, so a resized sheet or window
   // can re-centre the same target (see the usable-area effect below).
   const focusCoordsRef  = useRef(null);
@@ -1131,6 +1132,10 @@ const MapView = ({
   // has already let through, via a `line-opacity` paint expression, so the
   // two can never fight over the same Line.
   const applyLineDim = (map) => paintLineDim(map, () => selectedStationRef.current);
+  const applyRenfeDim = (map) => paintRenfeDim(map, () => {
+    const metro = selectedStationRef.current;
+    return { renfeLines: renfeLinesRef.current, metroSelected: Boolean(metro && !metro.isPin && !metro.properties?.isPin) };
+  });
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -1989,6 +1994,7 @@ const MapView = ({
         if (!map.isStyleLoaded()) { map.once('idle', draw); return; }
         ensureRenfeLayers(map, { shapes: sh.default, stations: st.default });
         setRenfeSelected(map, renfeSelectedRef.current);
+        applyRenfeDim(map);
       };
       draw();
       map.on('style.load', draw); // a theme swap drops the layers
@@ -1996,18 +2002,27 @@ const MapView = ({
     return () => { live = false; if (draw) { map.off('style.load', draw); map.off('idle', draw); } };
   }, [readyMap]);
 
-  // Live Renfe trains (#218): polls while the page is visible; a no-op without ?renfe=1. MapView unmounts under the dashboard.
+  // Live Renfe trains (#218): only for the selected Renfe station, so nothing is polled without one; a no-op without ?renfe=1.
+  // MapView unmounts under the dashboard. A train panel left open on deselect keeps its last data (faded), as when a train leaves the feed.
+  const renfeLinesKey = selectedRenfeStation ? selectedRenfeStation.lines.join(',') : null;
   useEffect(() => {
-    if (!readyMap || !renfeOn()) return undefined;
-    const layer = startRenfeTrains(readyMap, { onTrains: (trains) => onRenfeTrainsRef.current?.(trains) });
+    if (!readyMap || !renfeOn() || renfeLinesKey == null) return undefined;
+    const layer = startRenfeTrains(readyMap, { stationLines: renfeLinesKey.split(','), onTrains: (trains) => onRenfeTrainsRef.current?.(trains) });
     renfeTrainsRef.current = layer;
     return () => { layer.stop(); renfeTrainsRef.current = null; };
-  }, [readyMap]);
+  }, [readyMap, renfeLinesKey]);
 
   useEffect(() => {
     renfeSelectedRef.current = selectedRenfeStation?.id ?? null;
+    renfeLinesRef.current = selectedRenfeStation?.lines ?? null;
     if (readyMap) setRenfeSelected(readyMap, renfeSelectedRef.current);
   }, [selectedRenfeStation, readyMap]);
+
+  // Renfe line highlight: the selected station's lines bright, the rest dimmed; dimmed too under a Metro station (not a pin).
+  useEffect(() => {
+    if (readyMap && renfeOn()) applyRenfeDim(readyMap);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyMap, selectedRenfeStation, selectedStation]);
 
   const hasPin = Boolean(
     userLocation?.isMapClick ||

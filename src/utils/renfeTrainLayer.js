@@ -5,7 +5,7 @@ import { fetchRenfeTrains } from '../services/renfeLiveService';
 import { stepMotion, newMotion, frameDtMs } from './busMarkerMotion';
 import { reducedMotion } from './reducedMotion';
 import { renfeOn } from './renfeMapLayers';
-import { createRenfePoller, mergeTrains, snapTrain, pointAlong, trainMarkerProps, trainAtPoint } from './renfeTrains';
+import { createRenfePoller, mergeTrains, snapTrain, trainShownFor, pointAlong, trainMarkerProps, trainAtPoint } from './renfeTrains';
 
 export const TRAIN_TAP_RADIUS_PX = 22;
 const TICK_MS = 1000;
@@ -22,11 +22,12 @@ const buildElement = () => {
 
 /**
  * @param {import('maplibre-gl').Map} map
- * @param {{enabled?: boolean, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
+ * @param {{enabled?: boolean, stationLines?: string[]|null, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
  * @returns {{stop: () => void, trainAt: (point: {x: number, y: number}) => object|null}}
  */
-export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
-  if (!enabled) return { stop: () => {}, trainAt: () => null };
+// `stationLines`: the lines of the selected Renfe station. Without them nothing is polled or drawn; the caller restarts the layer on a new selection.
+export const startRenfeTrains = (map, { enabled = renfeOn(), stationLines = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
+  if (!enabled || !stationLines) return { stop: () => {}, trainAt: () => null };
   let alive = true;
   let shapes = null;
   let Marker = null;
@@ -91,9 +92,14 @@ export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetch
     trains = mergeTrains(trains, answer, nowMs);
     onTrainsChange?.(trains);
     if (shapes && Marker) {
-      const ids = new Set(trains.map((t) => t.tripId));
-      for (const [id, e] of entries) if (!ids.has(id)) { e.marker.remove(); entries.delete(id); }
+      const shown = new Map();
       for (const train of trains) {
+        const e = entries.get(train.tripId);
+        const snap = snapTrain(shapes, train, e?.snap ?? undefined);
+        if (trainShownFor(train, stationLines, snap && shapes[snap.key].line)) shown.set(train.tripId, { train, snap });
+      }
+      for (const [id, e] of entries) if (!shown.has(id)) { e.marker.remove(); entries.delete(id); }
+      for (const { train, snap } of shown.values()) {
         let e = entries.get(train.tripId);
         if (!e) {
           const built = buildElement();
@@ -101,7 +107,7 @@ export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetch
           entries.set(train.tripId, e);
         }
         e.train = train;
-        e.snap = snapTrain(shapes, train, e.snap ?? undefined);
+        e.snap = snap;
       }
       restyle(nowMs);
     }

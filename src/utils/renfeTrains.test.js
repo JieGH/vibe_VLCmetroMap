@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { snapToShape, pointAlong, snapTrain, trainMarkerProps, delayMinutes, mergeTrains, createRenfePoller, trainAtPoint, STALE_MS, POLL_MS, SNAP_MAX_M } from './renfeTrains';
+import { snapToShape, pointAlong, snapTrain, trainMarkerProps, delayMinutes, mergeTrains, createRenfePoller, trainAtPoint, trainShownFor, STALE_MS, POLL_MS, SNAP_MAX_M } from './renfeTrains';
 import { startRenfeTrains } from './renfeTrainLayer';
 
 // A straight track east along lat 39.5 (about 860 m a 0.01 deg) and its return shape.
@@ -123,5 +123,41 @@ describe('the flag off', () => {
     const layer = startRenfeTrains(map, { enabled: false, fetchTrains, onSelect: () => {} });
     layer.stop();
     expect(fetchTrains).not.toHaveBeenCalled();
+  });
+});
+
+describe('which trains show for a selected station', () => {
+  it('shows none without a station', () => {
+    expect(trainShownFor(fix(), null, 'C1')).toBe(false);
+  });
+  it('shows a train of one of the station lines only', () => {
+    expect(trainShownFor(fix({ line: 'C1' }), ['C1', 'C2'], 'C1')).toBe(true);
+    expect(trainShownFor(fix({ line: 'C5' }), ['C1', 'C2'], 'C5')).toBe(false);
+  });
+  it('shows a Regional train when the track it runs on belongs to a station line', () => {
+    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], 'C1')).toBe(true);
+    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], 'C6')).toBe(false);
+    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], null)).toBe(false);
+  });
+});
+
+describe('the train layer follows the station selection', () => {
+  const doc = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  const flush = () => new Promise((r) => setTimeout(r, 100)); // the layer imports maplibre-gl before it polls
+  it('fetches nothing without a station', async () => {
+    const fetchTrains = vi.fn(async () => []);
+    const layer = startRenfeTrains({}, { enabled: true, stationLines: null, fetchTrains, loadShapes: async () => shapes, doc });
+    await flush();
+    expect(fetchTrains).not.toHaveBeenCalled();
+    layer.stop();
+  });
+  it('fetches at once with a station, and no more after stop', async () => {
+    const fetchTrains = vi.fn(async () => []);
+    const layer = startRenfeTrains({}, { enabled: true, stationLines: ['C1'], fetchTrains, loadShapes: async () => shapes, doc });
+    await flush();
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
+    layer.stop();
+    await flush();
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
   });
 });

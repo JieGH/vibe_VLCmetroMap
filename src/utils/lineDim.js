@@ -124,3 +124,34 @@ export const paintLineDim = (map, getStation) => {
   map.once('idle', paint);
   return false;
 };
+
+/**
+ * The Renfe line-opacity: unselected with nothing in focus, the selected Renfe station's lines at full (the rest dimmed), and
+ * every Renfe line dimmed while a Metro station is in focus, as unserved Metro lines are. The shapes carry their line as `line`.
+ *
+ * @param {{ renfeLines?: string[]|null, metroSelected?: boolean }} sel
+ */
+export const renfeOpacityExpression = ({ renfeLines = null, metroSelected = false }, fullOpacity, unselectedOpacity) => {
+  if (renfeLines) return lineOpacityExpression({ properties: { lines: renfeLines } }, fullOpacity, unselectedOpacity);
+  return metroSelected ? unselectedOpacity * DIM_FACTOR : unselectedOpacity;
+};
+
+/** Paints the Renfe line highlight like paintLineDim does for Metro: now if the layers exist, else on the next idle. */
+export const paintRenfeDim = (map, getSelection) => {
+  if (!map) return false;
+  const paint = () => {
+    try {
+      if (!map.style || !map.getLayer('renfe-fill') || !map.getLayer('renfe-casing')) return false;
+      const sel = getSelection();
+      map.setPaintProperty('renfe-fill', 'line-opacity', renfeOpacityExpression(sel, 1, UNSELECTED_LINE_OPACITY));
+      map.setPaintProperty('renfe-casing', 'line-opacity', renfeOpacityExpression(sel, 0.35, UNSELECTED_CASING_OPACITY));
+      return true;
+    } catch (err) {
+      console.warn('paintRenfeDim suppressed error during style transition:', err);
+      return false;
+    }
+  };
+  if (paint()) return true;
+  map.once('idle', paint);
+  return false;
+};

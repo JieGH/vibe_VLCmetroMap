@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   paintLineDim,
+  paintRenfeDim,
+  renfeOpacityExpression,
   withMapLines,
   lineServesStation,
   lineOpacityExpression,
@@ -160,5 +162,29 @@ describe('paintLineDim (#143)', () => {
     idle.forEach((fn) => fn());
     const fill = map.setPaintProperty.mock.calls.find(([id]) => id === 'metro-fill');
     expect(fill[2]).toBe(0.35);
+  });
+});
+
+describe('Renfe line highlight', () => {
+  it('keeps the unselected look with nothing selected', () => {
+    expect(renfeOpacityExpression({}, 1, 0.35)).toBe(0.35);
+  });
+  it('lights the lines of a selected Renfe station and dims the others', () => {
+    expect(renfeOpacityExpression({ renfeLines: ['C1', 'C2'] }, 1, 0.35))
+      .toEqual(['case', ['in', ['get', 'line'], ['literal', ['C1', 'C2']]], 1, 0.35 * 0.2]);
+  });
+  it('dims every Renfe line while a Metro station is selected', () => {
+    expect(renfeOpacityExpression({ metroSelected: true }, 0.35, 0.15)).toBe(0.15 * 0.2);
+  });
+  it('paints renfe-fill and renfe-casing, and waits for idle when they are not there yet', () => {
+    const calls = [];
+    const idle = [];
+    let ready = false;
+    const map = { style: {}, getLayer: () => ready, setPaintProperty: (...a) => calls.push(a), once: (_, f) => idle.push(f) };
+    expect(paintRenfeDim(map, () => ({ renfeLines: ['C3'] }))).toBe(false);
+    ready = true;
+    idle.forEach((f) => f());
+    expect(calls.map((c) => c[0])).toEqual(['renfe-fill', 'renfe-casing']);
+    expect(calls[1][2]).toEqual(['case', ['in', ['get', 'line'], ['literal', ['C3']]], 0.35, 0.15 * 0.2]);
   });
 });
