@@ -1,0 +1,73 @@
+import { describe, it, expect, vi } from 'vitest';
+import {
+  renfeOn, RENFE_COLORS, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
+} from './renfeMapLayers';
+
+const shapes = {
+  '40_C1': { line: 'C1', coords: [[0, 1], [1, 2]] },
+  '40_C1_INV': { line: 'C1', coords: [[1, 2], [0, 1]] },
+  '40_C5': { line: 'C5', coords: [[0, 1], [2, 3]] },
+};
+const stations = [
+  { id: 'renfe:65000', name: 'Valencia-Nord', lat: 39.46, lon: -0.37, lines: ['C1', 'C5'] },
+  { id: 'renfe:65001', name: 'Xirivella', lat: 39.47, lon: -0.43, lines: ['C1'] },
+];
+
+const fakeMap = ({ ready = true, layers = ['metro-casing'] } = {}) => {
+  const have = new Set(layers); const sources = new Set(); const images = new Set(); const added = [];
+  return {
+    isStyleLoaded: () => ready,
+    getContainer: () => ({ classList: { contains: () => false } }),
+    getLayer: (id) => have.has(id), getSource: (id) => sources.has(id),
+    hasImage: (id) => images.has(id), addImage: vi.fn((id) => images.add(id)),
+    addSource: vi.fn((id) => sources.add(id)),
+    addLayer: vi.fn((layer, before) => { have.add(layer.id); added.push([layer.id, before]); }),
+    added,
+  };
+};
+
+describe('the Renfe switch', () => {
+  it('is on only for ?renfe=1', () => {
+    expect(renfeOn('?renfe=1')).toBe(true);
+    expect(renfeOn('?variant=A&renfe=1')).toBe(true);
+    expect(renfeOn('')).toBe(false);
+    expect(renfeOn('?renfe=0')).toBe(false);
+  });
+});
+
+describe('Renfe features', () => {
+  it('draws each track once, in its line colour (the INV twin is the same track)', () => {
+    const fc = renfeShapesGeoJSON(shapes);
+    expect(fc.features.map((f) => f.properties.line)).toEqual(['C1', 'C5']);
+    expect(fc.features[0].properties.color).toBe(RENFE_COLORS.C1);
+    expect(fc.features[0].geometry).toEqual({ type: 'LineString', coordinates: [[0, 1], [1, 2]] });
+  });
+
+  it('makes one point per Renfe Station, [lon, lat], coloured by its first line', () => {
+    const fc = renfeStationsGeoJSON(stations);
+    expect(fc.features).toHaveLength(2);
+    expect(fc.features[0].geometry.coordinates).toEqual([-0.37, 39.46]);
+    expect(fc.features[0].properties).toMatchObject({ id: 'renfe:65000', name: 'Valencia-Nord', color: RENFE_COLORS.C1 });
+  });
+});
+
+describe('ensureRenfeLayers', () => {
+  it('puts the tracks directly beneath the Metro lines and the stations on top', () => {
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations });
+    expect(map.added.map(([id]) => id)).toEqual(RENFE_LAYER_IDS);
+    expect(map.added.find(([id]) => id === 'renfe-casing')[1]).toBe('metro-casing');
+    expect(map.added.find(([id]) => id === 'renfe-fill')[1]).toBe('metro-casing');
+    expect(map.added.find(([id]) => id === 'renfe-stations')[1]).toBeUndefined();
+  });
+
+  it('adds nothing twice, and nothing while the style is loading', () => {
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations });
+    ensureRenfeLayers(map, { shapes, stations });
+    expect(map.addLayer).toHaveBeenCalledTimes(RENFE_LAYER_IDS.length);
+    const busy = fakeMap({ ready: false });
+    ensureRenfeLayers(busy, { shapes, stations });
+    expect(busy.addLayer).not.toHaveBeenCalled();
+  });
+});

@@ -55,6 +55,7 @@ import {
   setFeederWalkLinks,
   createFeederStopMarker,
 } from '../utils/busMapLayers';
+import { renfeOn, ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER } from '../utils/renfeMapLayers';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
@@ -644,6 +645,8 @@ const MapView = ({
   onUserInteract,
   selectedBusStop = null,
   onSelectBusStop = null,
+  selectedRenfeStation = null,
+  onSelectRenfeStation = null,
   busLineRoutes = null,
   liveFixChannel = null,
   following = false,
@@ -690,6 +693,9 @@ const MapView = ({
   useEffect(() => { selectedBusStopRef.current = selectedBusStop; }, [selectedBusStop]);
   const onSelectBusStopRef = useRef(onSelectBusStop);
   useEffect(() => { onSelectBusStopRef.current = onSelectBusStop; }, [onSelectBusStop]);
+  const onSelectRenfeRef = useRef(onSelectRenfeStation);
+  useEffect(() => { onSelectRenfeRef.current = onSelectRenfeStation; }, [onSelectRenfeStation]);
+  const renfeSelectedRef = useRef(selectedRenfeStation?.id ?? null);
   // What the camera is centring on and the padding it was centred under, so a resized sheet or window
   // can re-centre the same target (see the usable-area effect below).
   const focusCoordsRef  = useRef(null);
@@ -1187,6 +1193,16 @@ const MapView = ({
         if (wasDraggedRef.current) return;
 
         const { lng, lat } = event.lngLat;
+
+        // A tapped Renfe Station (only drawn behind ?renfe=1) selects it and nothing else.
+        if (map.getLayer(RENFE_STATIONS_LAYER)) {
+          const hit = map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0];
+          if (hit && onSelectRenfeRef.current) {
+            const props = hit.properties;
+            onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: hit.geometry.coordinates });
+            return;
+          }
+        }
         const currentZoom = map.getZoom();
         const radiusM = TAP_RADIUS_PX * metresPerPixel(lat, currentZoom);
         const nearest =
@@ -1936,6 +1952,30 @@ const MapView = ({
     // The click handler reads onSelectBusStop through its ref, so a new callback identity must not rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap, metrobus, busLineRoutes]);
+
+  // ── Renfe tracks and stations (#215), behind ?renfe=1; the data loads only then ──
+  useEffect(() => {
+    const map = readyMap;
+    if (!map || !renfeOn()) return undefined;
+    let draw = null;
+    let live = true;
+    Promise.all([import('../data/renfe/shapes.json'), import('../data/renfe/stations.json')]).then(([sh, st]) => {
+      if (!live) return;
+      draw = () => {
+        if (!map.isStyleLoaded()) { map.once('idle', draw); return; }
+        ensureRenfeLayers(map, { shapes: sh.default, stations: st.default });
+        setRenfeSelected(map, renfeSelectedRef.current);
+      };
+      draw();
+      map.on('style.load', draw); // a theme swap drops the layers
+    });
+    return () => { live = false; if (draw) { map.off('style.load', draw); map.off('idle', draw); } };
+  }, [readyMap]);
+
+  useEffect(() => {
+    renfeSelectedRef.current = selectedRenfeStation?.id ?? null;
+    if (readyMap) setRenfeSelected(readyMap, renfeSelectedRef.current);
+  }, [selectedRenfeStation, readyMap]);
 
   const hasPin = Boolean(
     userLocation?.isMapClick ||

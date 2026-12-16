@@ -88,6 +88,7 @@ function App() {
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(null);
+  const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215: only a ring on the map; the board comes in #216
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -926,6 +927,8 @@ function App() {
           journeyRecenter={journeyRecenter}
           selectedBusStop={selectedBusStop}
           onSelectBusStop={guarded('map', handleSelectBusStop)}
+          selectedRenfeStation={selectedRenfeStation}
+          onSelectRenfeStation={guarded('map', setSelectedRenfeStation)}
           busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>
