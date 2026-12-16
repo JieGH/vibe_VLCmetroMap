@@ -1194,15 +1194,6 @@ const MapView = ({
 
         const { lng, lat } = event.lngLat;
 
-        // A tapped Renfe Station (only drawn behind ?renfe=1) selects it and nothing else.
-        if (map.getLayer(RENFE_STATIONS_LAYER)) {
-          const hit = map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0];
-          if (hit && onSelectRenfeRef.current) {
-            const props = hit.properties;
-            onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: hit.geometry.coordinates });
-            return;
-          }
-        }
         const currentZoom = map.getZoom();
         const radiusM = TAP_RADIUS_PX * metresPerPixel(lat, currentZoom);
         const nearest =
@@ -1213,6 +1204,16 @@ const MapView = ({
         if (nearest && nearest.distance <= radiusM) {
           selectStRef.current(nearest.feature);
           return;
+        }
+
+        // A tapped Renfe Station (only drawn behind ?renfe=1) selects it and nothing else.
+        if (map.getLayer(RENFE_STATIONS_LAYER)) {
+          const hit = map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0];
+          if (hit && onSelectRenfeRef.current) {
+            const props = hit.properties;
+            onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: hit.geometry.coordinates });
+            return;
+          }
         }
 
         // Multimodal Walk Radius click on the map:
@@ -1252,6 +1253,9 @@ const MapView = ({
         }
         if (selectedBusStopRef.current && onSelectBusStopRef.current) {
           onSelectBusStopRef.current(null);
+        }
+        if (renfeSelectedRef.current && onSelectRenfeRef.current) {
+          onSelectRenfeRef.current(null);
         }
       });
 

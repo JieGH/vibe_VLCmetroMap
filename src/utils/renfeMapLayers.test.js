@@ -14,15 +14,15 @@ const stations = [
 ];
 
 const fakeMap = ({ ready = true, layers = ['metro-casing'] } = {}) => {
-  const have = new Set(layers); const sources = new Set(); const images = new Set(); const added = [];
+  const layerDefs = {}; const have = new Set(layers); const sources = new Set(); const images = new Set(); const added = [];
   return {
     isStyleLoaded: () => ready,
     getContainer: () => ({ classList: { contains: () => false } }),
     getLayer: (id) => have.has(id), getSource: (id) => sources.has(id),
     hasImage: (id) => images.has(id), addImage: vi.fn((id) => images.add(id)),
     addSource: vi.fn((id) => sources.add(id)),
-    addLayer: vi.fn((layer, before) => { have.add(layer.id); added.push([layer.id, before]); }),
-    added,
+    addLayer: vi.fn((layer, before) => { have.add(layer.id); added.push([layer.id, before]); layerDefs[layer.id] = layer; }),
+    added, layerDefs,
   };
 };
 
@@ -59,6 +59,14 @@ describe('ensureRenfeLayers', () => {
     expect(map.added.find(([id]) => id === 'renfe-casing')[1]).toBe('metro-casing');
     expect(map.added.find(([id]) => id === 'renfe-fill')[1]).toBe('metro-casing');
     expect(map.added.find(([id]) => id === 'renfe-stations')[1]).toBeUndefined();
+  });
+
+  it('draws as a peer under the Metro: same opacity as the Metro, and stations that do not hide labels', () => {
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations });
+    expect(map.layerDefs['renfe-casing'].paint['line-opacity']).toBe(0.15);
+    expect(map.layerDefs['renfe-fill'].paint['line-opacity']).toBe(0.35);
+    expect(map.layerDefs['renfe-stations'].layout['icon-ignore-placement']).toBe(true);
   });
 
   it('adds nothing twice, and nothing while the style is loading', () => {

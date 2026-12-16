@@ -141,6 +141,7 @@ function App() {
   const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
+  useEffect(() => { if (journeyOpen) setSelectedRenfeStation(null); }, [journeyOpen]);
   const onTrip = Boolean(journeyOverlay?.onTrip);
   // Read by locate callbacks that outlive the render that made them.
   const onTripRef = useRef(false);
@@ -221,6 +222,20 @@ function App() {
     registerPick();
     setActiveBusLine(busLine);
     setSelectedStation(null);
+    setSelectedRenfeStation(null);
+  };
+
+  // A Renfe Station (#215) shows only a ring for now; picking it makes the other sheets and the pin make way, like a bus stop does.
+  const handleSelectRenfeStation = (renfe) => {
+    if (renfe) {
+      registerPick();
+      setReturnCtx(null);
+      setSelectedStation(null);
+      setSelectedBusStop(null);
+      setActiveBusLine(null);
+      if (userLocationRef.current?.isMapClick) clearPin();
+    }
+    setSelectedRenfeStation(renfe);
   };
 
   // Only the latest MetroBus line request may open; any other pick bumps the token.
@@ -259,6 +274,7 @@ function App() {
     setSelectedBusStop(busStop);
     if (busStop) {
       setSelectedStation(null);
+      setSelectedRenfeStation(null);
       if (!ctx && userLocationRef.current?.isMapClick) {
         clearPin();
       }
@@ -337,6 +353,7 @@ function App() {
       }
     } else {
       setSelectedBusStop(null);
+      setSelectedRenfeStation(null);
     }
     // A map tap (Map Ping) enters centre mode without needing a GPS fix (no blue dot to keep); the centre pin's
     // own republish (options.centrePin) leaves it as it is.
@@ -451,6 +468,7 @@ function App() {
       if (targetStation) {
         // The hub is the one sheet: a bus stop, its return context and the line inspector make way.
         setSelectedBusStop(null);
+        setSelectedRenfeStation(null);
         setReturnCtx(null);
         setActiveBusLine(null);
         setSelectedStation(targetStation);
@@ -928,7 +946,7 @@ function App() {
           selectedBusStop={selectedBusStop}
           onSelectBusStop={guarded('map', handleSelectBusStop)}
           selectedRenfeStation={selectedRenfeStation}
-          onSelectRenfeStation={guarded('map', setSelectedRenfeStation)}
+          onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
           busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>

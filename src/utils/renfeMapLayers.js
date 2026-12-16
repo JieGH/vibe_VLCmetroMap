@@ -8,7 +8,7 @@ const FALLBACK = '#6b6b6b';
 const SHAPES_SOURCE = 'renfe-shapes';
 const STATIONS_SOURCE = 'renfe-stations-source';
 const SELECTED_LAYER = 'renfe-stations-selected';
-const TRAIN_IMAGE = 'renfe-train';
+const trainImage = (colour) => `renfe-train-${colour}`;
 export const RENFE_STATIONS_LAYER = 'renfe-stations';
 export const RENFE_LAYER_IDS = ['renfe-casing', 'renfe-fill', RENFE_STATIONS_LAYER, SELECTED_LAYER];
 
@@ -38,19 +38,19 @@ export const renfeStationsGeoJSON = (stations) => ({
   })),
 });
 
-// Our own train glyph (no Renfe logo): a white disc with a small train, drawn once as an image the symbol layer reuses.
-const drawTrainImage = () => {
+// Our own train glyph (no Renfe logo): a white disc with a small train in the line colour, one image per colour.
+const drawTrainImage = (colour) => {
   if (typeof document === 'undefined') return null; // unit tests have no canvas
   const size = 48;
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const c = canvas.getContext('2d');
   c.fillStyle = '#ffffff'; c.beginPath(); c.arc(24, 24, 22, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = '#444444'; c.lineWidth = 3; c.stroke();
-  c.fillStyle = '#444444';
+  c.strokeStyle = colour; c.lineWidth = 3; c.stroke();
+  c.fillStyle = colour;
   c.beginPath(); c.roundRect(14, 12, 20, 20, 5); c.fill(); // body
   c.fillStyle = '#ffffff'; c.fillRect(17, 16, 14, 7); // window
-  c.fillStyle = '#444444';
+  c.fillStyle = colour;
   c.beginPath(); c.arc(19, 28, 1.8, 0, Math.PI * 2); c.arc(29, 28, 1.8, 0, Math.PI * 2); c.fill(); // lights
   c.fillRect(15, 34, 4, 3); c.fillRect(29, 34, 4, 3); // wheels
   return c.getImageData(0, 0, size, size);
@@ -67,17 +67,20 @@ export const ensureRenfeLayers = (map, { shapes, stations }) => {
 
   map.addSource(SHAPES_SOURCE, { type: 'geojson', data: renfeShapesGeoJSON(shapes) });
   map.addSource(STATIONS_SOURCE, { type: 'geojson', data: renfeStationsGeoJSON(stations) });
-  const glyph = map.hasImage(TRAIN_IMAGE) ? null : drawTrainImage();
-  if (glyph) map.addImage(TRAIN_IMAGE, glyph, { pixelRatio: 2 });
+  [...new Set([...Object.values(RENFE_COLORS), FALLBACK])].forEach((colour) => {
+    const glyph = map.hasImage(trainImage(colour)) ? null : drawTrainImage(colour);
+    if (glyph) map.addImage(trainImage(colour), glyph, { pixelRatio: 2 });
+  });
 
-  const width = (...v) => ['interpolate', ['linear'], ['zoom'], 8, v[0], 12, v[1], 15, v[2], 18, v[3]];
+  // Opacity and widths are the Metro layers' (metroLayers in MapView.jsx), so Renfe reads as a peer under them.
+  const stops = (v) => ['interpolate', ['linear'], ['zoom'], 6, v[0], 8, v[1], 10, v[2], 11.5, v[3], 13, v[4], 15, v[5], 17, v[6], 19, v[7]];
   const lineLayout = { 'line-cap': 'round', 'line-join': 'round' };
   add({ id: 'renfe-casing', type: 'line', source: SHAPES_SOURCE, layout: lineLayout,
-    paint: { 'line-color': '#000000', 'line-opacity': 0.25, 'line-width': width(2.2, 4.4, 7, 10) } }, beneath);
+    paint: { 'line-color': '#000000', 'line-opacity': 0.15, 'line-width': stops([1.2, 1.8, 2.6, 3.4, 4.6, 6.2, 8.5, 11.0]) } }, beneath);
   add({ id: 'renfe-fill', type: 'line', source: SHAPES_SOURCE, layout: lineLayout,
-    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.9, 'line-width': width(1.4, 2.8, 4.6, 7) } }, beneath);
+    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.35, 'line-width': stops([0.75, 1.2, 1.8, 2.4, 3.4, 4.8, 6.8, 9.0]) } }, beneath);
   add({ id: RENFE_STATIONS_LAYER, type: 'symbol', source: STATIONS_SOURCE, minzoom: 10,
-    layout: { 'icon-image': TRAIN_IMAGE, 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.45, 14, 0.7, 17, 0.95], 'icon-allow-overlap': true } });
+    layout: { 'icon-image': ['concat', 'renfe-train-', ['get', 'color']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.45, 14, 0.7, 17, 0.95], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   // The tapped station gets a ring in its line colour.
   add({ id: SELECTED_LAYER, type: 'circle', source: STATIONS_SOURCE, minzoom: 10, filter: ['==', ['get', 'id'], ''],
     paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': ['get', 'color'] } });

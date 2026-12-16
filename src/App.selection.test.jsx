@@ -338,3 +338,36 @@ describe('End your trip? clears the pin (review 6)', () => {
     expect(pin()).toBe('no');
   });
 });
+
+describe('Renfe Station selection (#215)', () => {
+  const RENFE = { id: 'renfe:65000', name: 'Valencia-Nord', lines: ['C1'], coordinates: [-0.37, 39.46] };
+  const ringed = () => h.map.selectedRenfeStation?.id ?? null;
+  it('selecting it closes the other sheets', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.map.onSelectRenfeStation(RENFE));
+    expect(ringed()).toBe(RENFE.id);
+    expect(sheets()).toEqual({ station: false, stop: false, line: false });
+  });
+  it('a Metro station, a bus stop, a map ping or a locate fix clears the ring', async () => {
+    await renderApp();
+    for (const pick of [
+      () => h.map.onSelectStation(STATION),
+      () => h.map.onSelectBusStop(STOP),
+      () => h.map.onSelectStation({ properties: { name: 'Map Ping', isPin: true, lines: [] }, isPin: true, geometry: STATION.geometry }, { userLocation: { coordinates: [-0.36, 39.48], isMapClick: true, status: 'located' } }),
+      () => h.auto.onFix(fix(), 1),
+    ]) {
+      await act0(() => h.map.onSelectRenfeStation(RENFE));
+      expect(ringed()).toBe(RENFE.id);
+      await act0(pick);
+      expect(ringed()).toBe(null);
+      await act0(() => h.map.onSelectBusStop(null));
+    }
+  });
+  it('clearing it from the map leaves the ring off', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectRenfeStation(RENFE));
+    await act0(() => h.map.onSelectRenfeStation(null));
+    expect(ringed()).toBe(null);
+  });
+});
