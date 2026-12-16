@@ -242,6 +242,7 @@ function App() {
       setSelectedRenfeStation(null);
       setActiveBusLine(null);
       if (userLocationRef.current?.isMapClick) clearPin();
+      setRenfeTrains([train]); // seeds the panel; later polls replace it
     }
     setSelectedRenfeTrain(train?.tripId ?? null);
   };
@@ -973,7 +974,7 @@ function App() {
           selectedRenfeStation={selectedRenfeStation}
           onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
           onSelectRenfeTrain={guarded('map', handleSelectRenfeTrain)}
-          onRenfeTrains={setRenfeTrains}
+          onRenfeTrains={selectedRenfeTrain ? setRenfeTrains : null /* polls reach App only while a train panel is open: no App re-render every 30 s */}
           busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>
