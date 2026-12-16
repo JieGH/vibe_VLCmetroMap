@@ -30,7 +30,7 @@ import { pinMarkup, pinWrapperStyle } from '../utils/pinIcon';
 
 // Safety net if `moveend` never arrives before the pin's drop (ease is CAMERA_EASE_MS).
 const PIN_DROP_FALLBACK_MS = 900;
-import { MAP_REGION_BBOX, bboxWithStations, boundsOf, regionMinZoom } from '../utils/mapRegion';
+import { NETWORK_BBOX, boundsOf, regionMinZoom } from '../utils/mapRegion';
 import { zoomCurve, dotScale, trainScale } from '../utils/zoomCurve';
 import { lineRanks, allowedRank } from '../utils/lineReveal';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
@@ -339,7 +339,7 @@ const initBasemapPromise = (typeof window !== 'undefined')
   : Promise.resolve();
 
 // The camera limits cover the whole Cercanias network (#215); they fall back to the Metro region if the station data fails to load.
-const regionBboxPromise = import('../data/renfe/stations.json').then((m) => bboxWithStations(m.default)).catch(() => MAP_REGION_BBOX);
+const regionBboxPromise = Promise.resolve(NETWORK_BBOX); // the same box as the basemap extract, so the edges are never blank
 
 // Snapped positions are what the map draws, so a Station handed in from
 // somewhere that has not snapped it — userLocation's Nearest Station, say —

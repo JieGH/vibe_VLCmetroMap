@@ -8,14 +8,8 @@ export const MAP_REGION_BOUNDS = [
   [region.bbox[2], region.bbox[3]],
 ];
 
-/** The region box widened to also hold every station of `stations` (`{ lat, lon }`) plus `margin` degrees: the Renfe view (#215). */
-export const bboxWithStations = (stations, margin = 0.1) => {
-  const lons = stations.map((s) => s.lon); const lats = stations.map((s) => s.lat);
-  return [
-    Math.min(MAP_REGION_BBOX[0], Math.min(...lons) - margin), Math.min(MAP_REGION_BBOX[1], Math.min(...lats) - margin),
-    Math.max(MAP_REGION_BBOX[2], Math.max(...lons) + margin), Math.max(MAP_REGION_BBOX[3], Math.max(...lats) + margin),
-  ];
-};
+/** [west, south, east, north] of the Renfe Cercanias view (#212): the drawn track plus 0.05 degrees, holding the Metro region. The basemap extract and the camera limits both use it. */
+export const NETWORK_BBOX = region.networkBbox;
 /** A [west, south, east, north] box as MapLibre `maxBounds`. */
 export const boundsOf = ([west, south, east, north]) => [[west, south], [east, north]];
 

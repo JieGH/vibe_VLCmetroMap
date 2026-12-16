@@ -23,13 +23,8 @@ const { execFileSync } = require('node:child_process');
 // The region the app shows (#118) lives in one file, read here and by the camera limits in
 // src/utils/mapRegion.js. The network's own box is lon -0.596..-0.325, lat 39.080..39.623, and the
 // region pads it so panning off the end of a line does not run off the edge of the map.
-// The basemap also covers every Renfe Cercanias stop (#212: Vinaròs north, Moixent south, Utiel west) plus 0.1 degrees,
-// so the ?renfe=1 view is not blank past the Metro region. Camera limits for a plain visit stay the Metro region.
-const basemapBbox = (region, stations, margin = 0.1) => [
-  Math.min(region[0], ...stations.map((s) => s.lon - margin)), Math.min(region[1], ...stations.map((s) => s.lat - margin)),
-  Math.max(region[2], ...stations.map((s) => s.lon + margin)), Math.max(region[3], ...stations.map((s) => s.lat + margin)),
-].map((v) => Math.round(v * 1000) / 1000);
-const BBOX = basemapBbox(require('../src/data/map_region.json').bbox, require('../src/data/renfe/stations.json')).join(',');
+// The basemap covers the Renfe Cercanias view (networkBbox: the drawn track plus 0.05 degrees, #212), which holds the Metro region.
+const BBOX = require('../src/data/map_region.json').networkBbox.join(',');
 
 // BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 13 gives an 8.2 MB archive (down from 36 MB)
 // and MapLibre overzooms vector tiles cleanly past it without needing heavy building-level tile data.

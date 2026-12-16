@@ -1,4 +1,16 @@
 {
   "note": "The one region the app shows: the Metrovalencia network with Valencia in the middle, Llíria and Bétera to the north-west, Sagunto and Puçol to the north-east, Alberic and Alzira to the south, widened (#201) to hold every MetroBus stop (lon -0.938 to -0.204, lat 39.227 to 39.821) plus about 0.03 degrees of margin. The south edge stays at the Metrovalencia box. Read by src/utils/mapRegion.js (camera limits) and scripts/fetch_basemap.cjs (basemap extract), so the two cannot drift apart.",
-  "bbox": [-0.97, 39.02, -0.17, 39.86]
+  "bbox": [
+    -0.97,
+    39.02,
+    -0.17,
+    39.86
+  ],
+  "networkNote": "The Renfe Cercanias view (#212): every drawn Renfe track point (src/data/renfe/shapes.json: Castelló north, Moixent south, Utiel west) plus 0.05 degrees, and the Metro region. Stations past the drawn track (Vinaròs, Teruel) are left out on purpose. Read by scripts/fetch_basemap.cjs (basemap extract) and the map camera limits; src/utils/mapRegion.test.js checks it still covers the track.",
+  "networkBbox": [
+    -1.253,
+    38.828,
+    -0.002,
+    40.039
+  ]
 }

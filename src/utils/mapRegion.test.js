@@ -1,4 +1,4 @@
-import renfeStations from '../data/renfe/stations.json';
+import renfeShapes from '../data/renfe/shapes.json';
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
@@ -8,7 +8,7 @@ import {
   regionMinZoom,
   isInRegion,
   pointsOutsideRegion,
-  bboxWithStations,
+  NETWORK_BBOX,
 } from './mapRegion';
 import { DEFAULT_MAP_ZOOM, DEFAULT_MAP_CENTER } from './mapCamera';
 import emtStops from '../data/emt_stops.json';
@@ -130,25 +130,31 @@ describe('map region', () => {
 });
 
 describe('the Renfe view limits (#215)', () => {
-  it('widens the region to hold every Renfe station and keeps the Metro region inside', () => {
-    const box = bboxWithStations(renfeStations);
-    const [w, s, e, n] = MAP_REGION_BBOX;
-    expect(box[0]).toBeLessThanOrEqual(Math.min(w, ...renfeStations.map((x) => x.lon)));
-    expect(box[1]).toBeLessThanOrEqual(Math.min(s, ...renfeStations.map((x) => x.lat)));
-    expect(box[2]).toBeGreaterThanOrEqual(Math.max(e, ...renfeStations.map((x) => x.lon)));
-    expect(box[3]).toBeGreaterThanOrEqual(Math.max(n, ...renfeStations.map((x) => x.lat)));
+  const trackPoints = [];
+  const walk = (x) => { if (Array.isArray(x) && typeof x[0] === 'number') trackPoints.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  walk(renfeShapes);
+  it('holds every drawn Renfe track point with margin, and the Metro region', () => {
+    const [w, s, e, n] = NETWORK_BBOX;
+    expect(trackPoints.length).toBeGreaterThan(1000);
+    for (const [lon, lat] of trackPoints) {
+      expect(lon).toBeGreaterThanOrEqual(w + 0.04);
+      expect(lon).toBeLessThanOrEqual(e - 0.04);
+      expect(lat).toBeGreaterThanOrEqual(s + 0.04);
+      expect(lat).toBeLessThanOrEqual(n - 0.04);
+    }
+    const [mw, ms, me, mn] = MAP_REGION_BBOX;
+    expect(w <= mw && s <= ms && e >= me && n >= mn).toBe(true);
   });
-  it('lets the viewport zoom out further, and leaves the default minimum zoom alone', () => {
+  it('lets the viewport zoom out further than the Metro region', () => {
     const view = { width: 390, height: 844 };
-    expect(regionMinZoom(view, bboxWithStations(renfeStations))).toBeLessThan(regionMinZoom(view));
-    expect(regionMinZoom(view)).toBe(regionMinZoom(view, MAP_REGION_BBOX));
+    expect(regionMinZoom(view, NETWORK_BBOX)).toBeLessThan(regionMinZoom(view));
   });
-  it('applies on a plain URL: the map draws the Renfe layers and uses the full-network bounds without any query', () => {
+  it('is the box both the camera and the basemap extract use', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../components/MapView.jsx'), 'utf8');
     expect(src).not.toMatch(/renfe=|renfeOn/);
     expect(src).toContain('ensureRenfeLayers(map');
-    expect(src).toMatch(/regionBboxPromise = import\('\.\.\/data\/renfe\/stations\.json'\)\.then\(\(m\) => bboxWithStations/);
-    const [w, s, e, n] = bboxWithStations(renfeStations);
-    expect([w, s, e, n]).not.toEqual(MAP_REGION_BBOX);
+    expect(src).toContain('regionBboxPromise = Promise.resolve(NETWORK_BBOX)');
+    const script = fs.readFileSync(path.resolve(__dirname, '../../scripts/fetch_basemap.cjs'), 'utf8');
+    expect(script).toContain('networkBbox');
   });
 });
