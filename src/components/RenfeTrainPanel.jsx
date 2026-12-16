@@ -1,24 +1,34 @@
 // Tap panel of a live Renfe train (#218): destination, next station with its ETA, delay and platform. A compact card; the
 // next-station row comes from the same board data as the station board (useRenfeBoard), so it works from the bundled timetable
-// and the live delay alike. Regional trains are not in the Cercanias timetable: they show what the feed gives.
-import React, { useEffect } from 'react';
+// and the live delay alike. Regional trips are bundled too, under the Cercanias corridor line they share most stops with, so a
+// Regional train loads every Cercanias line. The panel reads its train from the latest poll (`trains`) by tripId; when the train
+// leaves the feed it keeps the last data, faded.
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
 import { trainNumber } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
-import { trainMarkerProps } from '../utils/renfeTrains';
+import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
+import { RENFE_COLORS } from '../utils/renfeMapLayers';
 
 const nameOf = new Map(stations.map((s) => [s.id, s.name]));
 
-export const RenfeTrainPanel = ({ train, onClose }) => {
+const CERCANIAS_LINES = Object.keys(RENFE_COLORS);
+
+export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const { t } = useTranslation();
-  const nextId = train.nextStop?.replace('renfe:', '') ?? '';
-  const { rows, nowSec } = useRenfeBoard(nextId, train.line && train.line !== 'Regional' ? [train.line] : []);
-  const row = rows?.find((r) => r.number === trainNumber(train.tripId));
-  const p = trainMarkerProps(train, train.ts);
-  const delayMin = row?.live ? row.delayMin : Math.max(0, Math.round((train.delaySec ?? 0) / 60));
-  const platform = row?.platform ?? train.platform;
+  const found = trains.find((x) => x.tripId === tripId);
+  const last = useRef(found);
+  if (found) last.current = found;
+  const train = found ?? last.current;
+  const nextId = train?.nextStop?.replace('renfe:', '') ?? '';
+  const { rows, nowSec } = useRenfeBoard(nextId, train?.line === 'Regional' ? CERCANIAS_LINES : [train?.line].filter(Boolean));
+  const number = trainNumber(tripId);
+  const row = rows?.find((r) => r.numbers?.includes(number));
+  const p = train ? trainMarkerProps(train, Date.now()) : null;
+  const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
+  const platform = row?.platform ?? train?.platform;
   const dueMin = row ? Math.max(0, Math.ceil((row.min * 60 - nowSec) / 60)) : null;
 
   useEffect(() => {
@@ -27,11 +37,12 @@ export const RenfeTrainPanel = ({ train, onClose }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  if (!train) return null;
   return (
     <aside
       className="glass-panel station-panel renfe-train-panel"
       aria-label={t('renfe.train.aria', { line: p.label })}
-      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
+      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420, opacity: found && !p.faded ? 1 : 0.6 }}
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>

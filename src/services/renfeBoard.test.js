@@ -44,6 +44,12 @@ describe('renfeBoardRows', () => {
     expect(first).toMatchObject({ min: 615, live: true, platform: '2' });
   });
 
+  it('lists every number of a merged trip on its row', () => {
+    const t2 = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['10001|20001', '10002'] } } }] };
+    const [first] = renfeBoardRows({ timetable: t2, stationId: '65002', now, trains: [], salidas: [] });
+    expect(first.numbers).toEqual(['10001', '20001']);
+  });
+
   it('fills from the next Service Day late in the evening', () => {
     const t2 = { ...timetable, calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } } };
     const late = renfeBoardRows({ timetable: t2, stationId: '65002', now: new Date(2026, 11, 16, 23, 0), trains: [], salidas: [] });

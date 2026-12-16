@@ -654,6 +654,7 @@ const MapView = ({
   selectedRenfeStation = null,
   onSelectRenfeStation = null,
   onSelectRenfeTrain = null,
+  onRenfeTrains = null,
   busLineRoutes = null,
   liveFixChannel = null,
   following = false,
@@ -704,6 +705,8 @@ const MapView = ({
   useEffect(() => { onSelectRenfeRef.current = onSelectRenfeStation; }, [onSelectRenfeStation]);
   const onSelectTrainRef = useRef(onSelectRenfeTrain);
   useEffect(() => { onSelectTrainRef.current = onSelectRenfeTrain; }, [onSelectRenfeTrain]);
+  const onRenfeTrainsRef = useRef(onRenfeTrains);
+  useEffect(() => { onRenfeTrainsRef.current = onRenfeTrains; }, [onRenfeTrains]);
   const renfeTrainsRef = useRef(null);
   const renfeSelectedRef = useRef(selectedRenfeStation?.id ?? null);
   // What the camera is centring on and the padding it was centred under, so a resized sheet or window
@@ -1997,7 +2000,7 @@ const MapView = ({
   // Live Renfe trains (#218): polls while the page is visible; a no-op without ?renfe=1. MapView unmounts under the dashboard.
   useEffect(() => {
     if (!readyMap || !renfeOn()) return undefined;
-    const layer = startRenfeTrains(readyMap);
+    const layer = startRenfeTrains(readyMap, { onTrains: (trains) => onRenfeTrainsRef.current?.(trains) });
     renfeTrainsRef.current = layer;
     return () => { layer.stop(); renfeTrainsRef.current = null; };
   }, [readyMap]);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { snapToShape, pointAlong, snapTrain, trainMarkerProps, mergeTrains, createRenfePoller, trainAtPoint, STALE_MS, POLL_MS, SNAP_MAX_M } from './renfeTrains';
+import { snapToShape, pointAlong, snapTrain, trainMarkerProps, delayMinutes, mergeTrains, createRenfePoller, trainAtPoint, STALE_MS, POLL_MS, SNAP_MAX_M } from './renfeTrains';
 import { startRenfeTrains } from './renfeTrainLayer';
 
 // A straight track east along lat 39.5 (about 860 m a 0.01 deg) and its return shape.
@@ -43,7 +43,7 @@ describe('snapping a fix onto the line shape', () => {
 describe('marker props', () => {
   const now = 1_000_000 + 60_000;
   it('shows the line label in its colour, with a delay badge from 5 min', () => {
-    expect(trainMarkerProps(fix({ line: 'C2', delaySec: 299 }), now)).toMatchObject({ label: 'C2', color: '#F8C431', darkText: true, badge: '' });
+    expect(trainMarkerProps(fix({ line: 'C2', delaySec: 269 }), now)).toMatchObject({ label: 'C2', color: '#F8C431', darkText: true, badge: '' });
     expect(trainMarkerProps(fix({ delaySec: 300 }), now)).toMatchObject({ label: 'C1', badge: '+5', darkText: false });
   });
   it('labels a regional train R', () => {
@@ -98,6 +98,13 @@ describe('the poll', () => {
     const fetchTrains = vi.fn(async () => []);
     createRenfePoller({ fetchTrains, onTrains: () => {}, doc: { hidden: true, addEventListener() {}, removeEventListener() {} } }).start();
     expect(fetchTrains).not.toHaveBeenCalled();
+  });
+});
+
+describe('delayMinutes', () => {
+  it('rounds to whole minutes, never below 0, so the badge and the panel agree', () => {
+    expect([undefined, null, -90, 269, 270, 299].map(delayMinutes)).toEqual([0, 0, 0, 4, 5, 5]);
+    expect(trainMarkerProps(fix({ delaySec: 299 }), 1_000_000).badge).toBe('+5');
   });
 });
 

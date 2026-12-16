@@ -3,28 +3,29 @@
 // pointer events, MapView asks `trainAt` only after a station tap found nothing, so a station is never swallowed by a train.
 import { fetchRenfeTrains } from '../services/renfeLiveService';
 import { stepMotion, newMotion, frameDtMs } from './busMarkerMotion';
+import { reducedMotion } from './reducedMotion';
 import { renfeOn } from './renfeMapLayers';
 import { createRenfePoller, mergeTrains, snapTrain, pointAlong, trainMarkerProps, trainAtPoint } from './renfeTrains';
 
 export const TRAIN_TAP_RADIUS_PX = 22;
 const TICK_MS = 1000;
 const FADED_OPACITY = 0.4;
-const reducedMotion = () => { try { return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 
 const buildElement = () => {
   const el = document.createElement('div');
   el.className = 'renfe-train-marker';
   el.style.cssText = 'width:28px;height:28px;overflow:visible;pointer-events:none;z-index:900;';
   el.innerHTML = '<div class="ml-vehicle-marker-inner renfe-train-disc" style="width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;box-sizing:border-box;position:relative"><span class="renfe-train-label"></span><span class="renfe-train-badge" hidden style="position:absolute;top:-9px;right:-14px;background:#D62828;color:#fff;border-radius:8px;padding:0 4px;font-size:9px;line-height:14px"></span></div>';
-  return el;
+  const disc = el.firstChild;
+  return { el, disc, label: disc.firstChild, badge: disc.lastChild };
 };
 
 /**
  * @param {import('maplibre-gl').Map} map
- * @param {{enabled?: boolean, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: Function, doc?: Document}} [o]
+ * @param {{enabled?: boolean, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
  * @returns {{stop: () => void, trainAt: (point: {x: number, y: number}) => object|null}}
  */
-export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetchRenfeTrains, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
+export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
   if (!enabled) return { stop: () => {}, trainAt: () => null };
   let alive = true;
   let shapes = null;
@@ -34,9 +35,8 @@ export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetch
   let moving = false;
   let timer = null;
   let frameId = null;
-  const entries = new Map(); // tripId -> { train, el, marker, lngLat }
-  const snaps = new Map(); // tripId -> where the trip sits on its shape
-  const motions = new Map(); // tripId -> its glide memory
+  const entries = new Map(); // tripId -> { train, el, disc, label, badge, marker, lngLat, snap, motion, sig }
+  let styledAt = 0;
 
   const cancel = () => { clearTimeout(timer); timer = null; if (frameId != null) { globalThis.cancelAnimationFrame?.(frameId); frameId = null; } };
   const schedule = () => {
@@ -46,49 +46,64 @@ export const startRenfeTrains = (map, { enabled = renfeOn(), fetchTrains = fetch
     else timer = setTimeout(draw, TICK_MS);
   };
 
+  // The look of a marker changes with a poll, a fix going stale or the journey overlay: not every frame. `sig` skips the DOM writes of an unchanged look.
+  const restyle = (nowMs) => {
+    const hiddenByJourney = map.getContainer?.().classList.contains('journey-overlay-on');
+    for (const e of entries.values()) {
+      const p = trainMarkerProps(e.train, nowMs);
+      const opacity = hiddenByJourney ? '0' : String(p.faded ? FADED_OPACITY : 1);
+      const sig = `${p.color}|${p.darkText}|${p.label}|${p.badge}|${opacity}`;
+      if (sig === e.sig) continue;
+      e.sig = sig;
+      e.disc.style.background = p.color;
+      e.disc.style.color = p.darkText ? '#1a1a1a' : '#fff';
+      e.label.textContent = p.label;
+      e.badge.hidden = !p.badge;
+      e.badge.textContent = p.badge;
+      e.el.style.opacity = opacity;
+    }
+    styledAt = nowMs;
+  };
+
   const draw = () => {
     if (!alive || doc.hidden || !shapes || !Marker) { schedule(); return; }
     const nowMs = Date.now();
     const dtMs = frameDtMs(lastAt == null ? null : nowMs - lastAt, moving);
     lastAt = nowMs;
-    const hiddenByJourney = map.getContainer?.().classList.contains('journey-overlay-on');
-    const ids = new Set(trains.map((t) => t.tripId));
-    for (const [id, e] of entries) if (!ids.has(id)) { e.marker.remove(); entries.delete(id); snaps.delete(id); motions.delete(id); }
     moving = false;
-    for (const train of trains) {
-      let e = entries.get(train.tripId);
-      if (!e) {
-        const el = buildElement();
-        e = { el, marker: new Marker({ element: el, anchor: 'center' }).setLngLat([train.lon, train.lat]).addTo(map) };
-        entries.set(train.tripId, e);
-      }
-      e.train = train;
-      let lngLat = [train.lon, train.lat];
-      const snap = snaps.get(train.tripId);
-      if (snap) {
-        const step = stepMotion(motions.get(train.tripId) ?? newMotion(), { depId: train.tripId, along: snap.along, held: false, kind: 'dot', stretch: null }, { nowMs, dtMs, boardAlong: Infinity, reduced: reducedMotion() });
-        motions.set(train.tripId, step.mem);
+    for (const e of entries.values()) {
+      let lngLat = [e.train.lon, e.train.lat];
+      if (e.snap) {
+        const step = stepMotion(e.motion ?? newMotion(), { depId: e.train.tripId, along: e.snap.along, held: false, kind: 'dot', stretch: null }, { nowMs, dtMs, boardAlong: Infinity, reduced: reducedMotion() });
+        e.motion = step.mem;
         moving ||= step.view.moving;
-        lngLat = pointAlong(shapes[snap.key].coords, step.view.along);
+        lngLat = pointAlong(shapes[e.snap.key].coords, step.view.along);
       }
       e.lngLat = lngLat;
       e.marker.setLngLat(lngLat);
-      const p = trainMarkerProps(train, nowMs);
-      const disc = e.el.firstChild;
-      disc.style.background = p.color;
-      disc.style.color = p.darkText ? '#1a1a1a' : '#fff';
-      disc.firstChild.textContent = p.label;
-      disc.lastChild.hidden = !p.badge;
-      disc.lastChild.textContent = p.badge;
-      e.el.style.opacity = hiddenByJourney ? '0' : String(p.faded ? FADED_OPACITY : 1);
     }
+    if (nowMs - styledAt >= TICK_MS) restyle(nowMs);
     schedule();
   };
 
   const onTrains = (answer) => {
-    trains = mergeTrains(trains, answer, Date.now());
-    if (shapes) {
-      for (const t of trains) snaps.set(t.tripId, snapTrain(shapes, t, snaps.get(t.tripId) ?? undefined));
+    const nowMs = Date.now();
+    trains = mergeTrains(trains, answer, nowMs);
+    onTrainsChange?.(trains);
+    if (shapes && Marker) {
+      const ids = new Set(trains.map((t) => t.tripId));
+      for (const [id, e] of entries) if (!ids.has(id)) { e.marker.remove(); entries.delete(id); }
+      for (const train of trains) {
+        let e = entries.get(train.tripId);
+        if (!e) {
+          const built = buildElement();
+          e = { ...built, marker: new Marker({ element: built.el, anchor: 'center' }).setLngLat([train.lon, train.lat]).addTo(map) };
+          entries.set(train.tripId, e);
+        }
+        e.train = train;
+        e.snap = snapTrain(shapes, train, e.snap ?? undefined);
+      }
+      restyle(nowMs);
     }
     draw();
   };

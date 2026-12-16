@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
 import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
+import { reducedMotion } from '../../utils/reducedMotion';
 import { shouldFitJourney } from '../../utils/journeyFollow';
 import { createRevealFlow } from '../../utils/routeReveal/revealFlow';
 import { createRouteReveal } from '../../utils/routeReveal/routeReveal';
@@ -10,7 +11,6 @@ import { frameInPaddedView, setJourneyData, setNetworkHidden, fitJourneyFrame } 
 export const REVEAL_MS = 400;
 export const ZOOM_MS = 200;
 const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
-const reducedMotion = () => { try { return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 const canDrawCanvas = () => { try { return Boolean(document.createElement('canvas').getContext('2d')); } catch { return false; } };
 
 /** What decides a Leg's drawn shape: its Lines, planned Line, ends and stops. A live tick changes none of it. */

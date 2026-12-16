@@ -8,13 +8,13 @@ import { createBusMarkerLayer } from '../../utils/busMarkerLayer';
 import { stepMotion, newMotion, frameDtMs } from '../../utils/busMarkerMotion';
 import { busMarkerLabel, busMarkerAria } from '../../utils/busMarkerText';
 import { busMarkerOn } from '../../utils/busMarkerSwitch';
+import { reducedMotion } from '../../utils/reducedMotion';
 
 const GPS_EVERY_MS = 30000; // the city layer is rewritten about every 30 s; busGps itself caps at 2 requests a minute
 const ROUTE_RETRY_MS = 30000; // a route load that failed (not one that found no route)
 const TICK_MS = 1000; // when nothing glides, once a second is enough
 const MAX_ROWS = 5;
 const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
-const reducedMotion = () => { try { return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 const hidden = () => typeof document !== 'undefined' && document.hidden;
 
 // Everything the marker does for one followed bus (one target id). Made when it starts, gone when `stop` runs: after that no

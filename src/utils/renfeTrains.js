@@ -71,11 +71,13 @@ export const snapTrain = (shapes, train, prev) => {
   return { key, along };
 };
 
+/** Whole minutes of delay, as the board rows show them; the badge and the panel both read this. */
+export const delayMinutes = (delaySec) => Math.max(0, Math.round((delaySec ?? 0) / 60));
 /** What one marker shows. `faded`: its fix is older than STALE_MS, which also covers a feed that stopped answering. */
 export const trainMarkerProps = (train, nowMs) => {
   const regional = train.line === REGIONAL;
   const line = regional ? null : train.line;
-  const delayMin = train.delaySec == null ? 0 : Math.floor(train.delaySec / 60);
+  const delayMin = delayMinutes(train.delaySec);
   return {
     label: regional ? 'R' : (line ?? 'C'),
     color: regional ? REGIONAL_COLOR : (RENFE_COLORS[line] ?? '#6b6b6b'),

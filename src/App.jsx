@@ -91,9 +91,10 @@ function App() {
   activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(null);
   const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215 ring on the map, #216 its board
+  const [selectedRenfeTrain, setSelectedRenfeTrain] = useState(null); // #218 tripId of a tapped live train; its panel reads the live data from renfeTrains
+  const [renfeTrains, setRenfeTrains] = useState([]);
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
-  const [selectedRenfeTrain, setSelectedRenfeTrain] = useState(null); // #218 a tapped live train and its panel
   const selectedRenfeStationRef = useRef(null);
   selectedRenfeStationRef.current = selectedRenfeStation;
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -232,7 +233,6 @@ function App() {
     setSelectedRenfeStation(null);
   };
 
-  // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
   const handleSelectRenfeTrain = (train) => {
     if (train) {
       registerPick();
@@ -243,8 +243,9 @@ function App() {
       setActiveBusLine(null);
       if (userLocationRef.current?.isMapClick) clearPin();
     }
-    setSelectedRenfeTrain(train);
+    setSelectedRenfeTrain(train?.tripId ?? null);
   };
+  // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
   const handleSelectRenfeStation = (renfe) => {
     if (renfe) {
       registerPick();
@@ -972,6 +973,7 @@ function App() {
           selectedRenfeStation={selectedRenfeStation}
           onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
           onSelectRenfeTrain={guarded('map', handleSelectRenfeTrain)}
+          onRenfeTrains={setRenfeTrains}
           busLineRoutes={activeBusLine?.routes}
         />
       </Suspense>
@@ -1187,7 +1189,7 @@ function App() {
         />
       )}
 
-      {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain.tripId} train={selectedRenfeTrain} onClose={() => setSelectedRenfeTrain(null)} />}
+      {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} />}
       {selectedRenfeStation && (
         <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} />
       )}

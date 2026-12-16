@@ -34,7 +34,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
       const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean);
       return {
-        key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination: d.headsign, number: numbers[0],
+        key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination: d.headsign, number: numbers[0], numbers,
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, ...(platform && { platform }),
       };
     })
