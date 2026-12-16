@@ -5,7 +5,7 @@ import { METROBUS_COLOR } from '../../utils/metrobusColor';
 // A straight east-west line along lat 39.5, direction 0; stops A, B, C every ~0.01 deg.
 const shape = Array.from({ length: 31 }, (_, i) => [-0.4 + i * 0.001, 39.5]);
 vi.mock('../../data/metrobusData', () => ({
-  getMetrobusLineDetail: vi.fn(async () => ({ shapes: { 0: shape } })),
+  getMetrobusShapes: vi.fn(async () => [shape]),
   getMetrobusStops: vi.fn(async () => [
     { stopCode: 'A', coordinates: [-0.4, 39.5] }, { stopCode: 'B', coordinates: [-0.39, 39.5] },
     { stopCode: 'C', coordinates: [-0.38, 39.5] }, { stopCode: 'D', coordinates: [-0.37, 39.5] },

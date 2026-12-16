@@ -3,7 +3,7 @@
 // Pure apart from loading data; the estimator (busPosition.js) works on this and never on coordinates.
 import emtStops from '../../data/emt_stops.json';
 import { loadStopTimetable, loadMetrobusTimetable } from '../stationTimetableData';
-import { getMetrobusStops, getMetrobusLineDetail } from '../../data/metrobusData';
+import { getMetrobusStops, getMetrobusShapes } from '../../data/metrobusData';
 import { loadBusShapes, fitShape, cutShape, metreFrame, toMetres, passes } from './busShape';
 import { sameTerminus } from './terminusName';
 import { matchesDirection } from '../busGps';
@@ -90,7 +90,7 @@ export const loadBusRoute = async (leg, departure) => {
   const metrobus = isMetrobus(leg.network);
   const { lines } = await (metrobus ? loadMetrobusTimetable : loadStopTimetable)([departure.line]);
   const data = lines[0];
-  const shapes = metrobus ? Object.values((await getMetrobusLineDetail(departure.line))?.shapes ?? {}) : await loadBusShapes(departure.line);
+  const shapes = metrobus ? await getMetrobusShapes(departure.line) : await loadBusShapes(departure.line);
   if (!data || !shapes?.length) return null;
   const coords = metrobus ? await metrobusCoordOf() : coordOf;
   for (const c of candidates(data, leg, departure)) {

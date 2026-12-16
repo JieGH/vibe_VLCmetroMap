@@ -34,6 +34,12 @@ export const getMetrobusLineDetail = async (lineId) => {
   return load ? (await load()).default : null;
 };
 
+/** The road shapes (one per direction) of a line by its public name ("161"); the files are named by the operator's route id. */
+export const getMetrobusShapes = async (shortName) => {
+  const meta = (await getMetrobusLines()).find((l) => l.shortName === shortName);
+  return Object.values((meta && (await getMetrobusLineDetail(meta.id))?.shapes) ?? {});
+};
+
 let sharedPromise = null;
 export const getSharedStops = () => {
   sharedPromise ||= getMetrobusStops().then((mb) => findSharedStops(mb, emtStops))
