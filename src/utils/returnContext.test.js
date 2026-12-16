@@ -144,7 +144,7 @@ describe('autoLocateMayAct (#189 N1, N5)', () => {
     expect(autoLocateMayAct({ ...base, ownHub: hub, selectedStation: hub })).toBe(true);
   });
   it('stands down for a bus stop, the line inspector, a journey screen or a trip', () => {
-    for (const k of ['busStopOpen', 'lineOpen', 'journeyOpen', 'onTrip']) {
+    for (const k of ['busStopOpen', 'renfeOpen', 'lineOpen', 'journeyOpen', 'onTrip']) {
       expect(autoLocateMayAct({ ...base, [k]: true })).toBe(false);
     }
   });

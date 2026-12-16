@@ -92,6 +92,8 @@ function App() {
   const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215 ring on the map, #216 its board
   const selectedBusStopRef = useRef(null);
   selectedBusStopRef.current = selectedBusStop;
+  const selectedRenfeStationRef = useRef(null);
+  selectedRenfeStationRef.current = selectedRenfeStation;
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
     getInitialSidebarOpen(getWindowScreenPreset(), { isNative: Capacitor.isNativePlatform() }),
   );
@@ -589,6 +591,7 @@ function App() {
         }
         if (!autoLocateMayAct({
           busStopOpen: Boolean(selectedBusStopRef.current),
+          renfeOpen: Boolean(selectedRenfeStationRef.current),
           lineOpen: Boolean(activeBusLineRef.current),
           journeyOpen: journeyOpenRef.current,
           onTrip: onTripRef.current,

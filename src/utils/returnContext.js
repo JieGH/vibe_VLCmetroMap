@@ -90,8 +90,8 @@ export const mayApplyLocateHub = ({ onTrip, journeyOpen = false, picked, ownHub,
   !onTrip && !journeyOpen && !picked && (!ownHub || selectedStation === ownHub);
 
 /**
- * May the launch/resume auto-locate act? Never over a bus stop, line inspector, journey screen or trip, and
+ * May the launch/resume auto-locate act? Never over a bus stop, Renfe board, line inspector, journey screen or trip, and
  * never over a Station the viewer chose; a refinement updates only the hub it opened.
  */
-export const autoLocateMayAct = ({ busStopOpen, lineOpen, journeyOpen, onTrip, selectedStation, ownHub }) =>
-  !busStopOpen && !lineOpen && !journeyOpen && !onTrip && (ownHub ? selectedStation === ownHub : !selectedStation);
+export const autoLocateMayAct = ({ busStopOpen, renfeOpen = false, lineOpen, journeyOpen, onTrip, selectedStation, ownHub }) =>
+  !busStopOpen && !renfeOpen && !lineOpen && !journeyOpen && !onTrip && (ownHub ? selectedStation === ownHub : !selectedStation);
