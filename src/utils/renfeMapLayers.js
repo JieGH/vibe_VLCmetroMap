@@ -41,16 +41,16 @@ export const renfeStationsGeoJSON = (stations) => ({
   })),
 });
 
-// Our own station glyph (not the Renfe logo file): a Cercanias red rounded square with a bold white "C".
+// Our own station glyph (not the Renfe logo file): a white rounded square with a bold Cercanias red "C" (owner, 2026-12-16).
 const drawStationImage = () => {
   if (typeof document === 'undefined') return null; // unit tests have no canvas
   const size = 48;
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const c = canvas.getContext('2d');
-  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(2, 2, 44, 44, 12); c.fill(); // thin white edge keeps it legible on any basemap
-  c.fillStyle = CERCANIAS_RED; c.beginPath(); c.roundRect(5, 5, 38, 38, 9); c.fill();
-  c.fillStyle = '#ffffff'; c.font = '900 30px Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = CERCANIAS_RED; c.beginPath(); c.roundRect(2, 2, 44, 44, 12); c.fill(); // red edge keeps the white square visible on the light basemap
+  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(5, 5, 38, 38, 9); c.fill();
+  c.fillStyle = CERCANIAS_RED; c.font = '900 30px Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText('C', 24, 26);
   return c.getImageData(0, 0, size, size);
 };
