@@ -12,9 +12,9 @@
         <a href="https://github.com/JieGH/vibe_VLCmetroMap/commits/main"><img src="https://img.shields.io/github/check-runs/JieGH/vibe_VLCmetroMap/main?nameFilter=Workers%20Builds%3A%20vibe-vlcmetromap&label=Cloudflare%20build" alt="Cloudflare build status of the website"></a>
       </p>
       <p>
-        <i>EN</i> · Where every Valencia metro train is, right now, and when the next one reaches you, with live city-bus arrivals beside it. Honest by design: trains are drawn from live predictions and fade when their position becomes a guess.<br>
-        <i>ES</i> · Dónde está cada tren del metro de Valencia, ahora mismo, y cuándo llega el próximo hasta ti, con las llegadas del autobús urbano en directo a su lado. Honesto por diseño: los trenes se dibujan con predicciones en directo y se difuminan cuando su posición pasa a ser una suposición.<br>
-        <i>VA</i> · On està cada tren del metro de València, ara mateix, i quan t'arriba el pròxim, amb les arribades de l'autobús urbà en directe al costat. Honest per disseny: els trens es dibuixen amb prediccions en directe i es difuminen quan la posició passa a ser una suposició.
+        <i>EN</i> · Where every Valencia metro train is, right now, and when the next one reaches you, with live city-bus arrivals and Renfe trains beside it. Honest by design: trains are drawn from live predictions and fade when their position becomes a guess.<br>
+        <i>ES</i> · Dónde está cada tren del metro de Valencia, ahora mismo, y cuándo llega el próximo hasta ti, con las llegadas del autobús urbano y los trenes de Renfe en directo a su lado. Honesto por diseño: los trenes se dibujan con predicciones en directo y se difuminan cuando su posición pasa a ser una suposición.<br>
+        <i>VA</i> · On està cada tren del metro de València, ara mateix, i quan t'arriba el pròxim, amb les arribades de l'autobús urbà i els trens de Renfe en directe al costat. Honest per disseny: els trens es dibuixen amb prediccions en directe i es difuminen quan la posició passa a ser una suposició.
       </p>
     </td>
     <td valign="middle" align="center" width="45%">
@@ -29,7 +29,8 @@
 
 - **Trains move live** on the real track, with a live countdown for every station.
 - **City buses too:** live EMT València arrivals at any stop, loaded when you tap it.
-- **MetroBus (yellow ATMV buses):** the metropolitan buses are on the map as yellow stops. Tap one for a board with live times and a timetable, open a line to see its yellow route and stops, and find them in search, nearby and as Connecting buses. Where a stop is shared with EMT, one board lists both. The map covers every MetroBus stop, and a stop's timetable is bundled with the app so it opens at once; live times replace it when they arrive.
+- **Renfe Cercanías and Regional trains:** lines C1, C2, C3, C5 and C6 are on the map in the official Renfe colours, with a red C on a white square at each station. Like Metro, the lines stay soft until you tap a station: then its lines light up and the live trains on them appear, with a delay badge from 5 minutes. Tap a train for its destination, next station with arrival time, delay and platform. A station opens a departure board from the bundled timetable plus the live delay and platform, and Renfe trains from stations within 450 m show as Connecting trains. Renfe live data is best-effort: when the feed fails, markers fade and boards fall back to the timetable.
+- **MetroBus (yellow ATMV buses):** the metropolitan buses are on the map as yellow stops. Tap one for a board with live times and a timetable, open a line to see its yellow route and stops, and find them in search, nearby and as Connecting buses. Where a stop is shared with EMT, one board lists both. The offline map covers every MetroBus stop and the whole Renfe network except the C5 beyond Barracas and the C6 beyond Castelló, and a stop's timetable is bundled with the app so it opens at once; live times replace it when they arrive.
 - **Metro and bus side by side:** drop a pin or find yourself to see trains within 450 m and buses within 300 m.
 - **Nearest station in one tap**, with the walk time. While the app is open, your position follows you; nothing runs in the background.
 - **Timetable for every Metro station and bus stop:** switch between Now and Timetable, pick any of the next 8 days and an hour, jump to the first or last departures, or show one line only.
@@ -79,7 +80,7 @@ Metrovalencia publishes when a train is due at a station, but not where it is. X
 
 ## Questions
 
-- **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València or ATMV (MetroBus), whose public bus arrival times it shows.
+- **Is it official?** No. It is an independent project, not affiliated with or endorsed by [FGV](https://www.fgv.es), which owns the Metrovalencia name, brand and data, nor by EMT València, ATMV (MetroBus) or Renfe, whose public arrival times it shows.
 - **How does it get the bus times?** Only when you ask: tapping a stop, or opening a pin or your own location, fetches that stop's arrivals from EMT València's public service, briefly cached. The same holds for MetroBus stops. Xarxa never polls all stops in the background.
 - **What about my privacy?** No accounts, ads or cookies. The app does send usage events to the developer through Telegram: visits and stations opened (with your IP address, approximate location and device details), the exact coordinates of pins you drop on the map, routes you open or start (stops and lines; your own location is rounded to about 100 m), error reports, and feedback when you send it. The Android app asks GitHub for the newest version at most once a day, so GitHub sees your IP address. See the [privacy policy](docs/capacitor/privacy-policy.md).
 - **Something is wrong or missing?** [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the menu inside the app.
