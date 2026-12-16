@@ -5,7 +5,8 @@ import { WalkMark } from './ModeMarks';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
-import { RENFE_COLORS, RENFE_DARK_TEXT_LINES } from '../utils/renfeMapLayers';
+import { renfeLineStyle } from '../utils/renfeMapLayers';
+import { renfeRawId } from '../utils/renfeTrainNumber';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 
@@ -13,7 +14,7 @@ const MAX_ROWS = 4;
 
 const StationCard = ({ station, theme, compact }) => {
   const { t } = useTranslation();
-  const stationId = station.id.replace('renfe:', '');
+  const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
   const rows = all ? all.slice(0, MAX_ROWS) : [];
 
@@ -33,7 +34,7 @@ const StationCard = ({ station, theme, compact }) => {
           <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span
               className="station-line-badge"
-              style={{ minWidth: 22, padding: '1px 3px', textAlign: 'center', borderRadius: 5, fontSize: '0.7rem', fontWeight: 900, lineHeight: 1.3, flexShrink: 0, background: RENFE_COLORS[r.line] ?? '#666', color: RENFE_DARK_TEXT_LINES.has(r.line) ? '#1a1a1a' : '#fff' }}
+              style={{ minWidth: 22, padding: '1px 3px', textAlign: 'center', borderRadius: 5, fontSize: '0.7rem', fontWeight: 900, lineHeight: 1.3, flexShrink: 0, ...renfeLineStyle(r.line) }}
             >
               {r.line}
             </span>

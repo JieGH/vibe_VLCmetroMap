@@ -448,31 +448,18 @@ describe('StationPanel component', () => {
     });
   });
 
+  // The flag-on cases live in StationPanel.renfeBusTab.test.jsx: the section is lazy-loaded, which static markup cannot wait for.
   describe('Connecting Trains (#217)', () => {
     afterEach(() => vi.unstubAllGlobals());
     const render = (coordinates) => renderToStaticMarkup(
       <StationPanel station={{ ...sampleStation, geometry: { type: 'Point', coordinates } }} theme="dark" variant="A" isPin={true} onClose={() => {}} />,
     );
     const XATIVA = [-0.377375, 39.467186];
-    const FAR = [-0.3382369876, 39.4649391174]; // Marítim: no Renfe station within 450 m
 
     it('is absent with the flag off', () => {
       vi.stubGlobal('location', { search: '' });
       expect(render(XATIVA)).not.toContain('renfe-connecting-trains');
     });
 
-    it('sits below the Metro section in the Metro column with ?renfe=1 at a matched station', () => {
-      vi.stubGlobal('location', { search: '?renfe=1' });
-      const html = render(XATIVA);
-      expect(html).toContain('renfe-connecting-trains');
-      expect(html).toContain('Connecting Trains');
-      expect(html).toContain('València-Estació del Nord');
-      expect(html.indexOf('compact-metro-section')).toBeLessThan(html.indexOf('renfe-connecting-trains'));
-    });
-
-    it('renders nothing with the flag on where no Renfe station is in range', () => {
-      vi.stubGlobal('location', { search: '?renfe=1' });
-      expect(render(FAR)).not.toContain('renfe-connecting-trains');
-    });
   });
 });

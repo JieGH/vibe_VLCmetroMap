@@ -3,20 +3,15 @@
 // dedup (the emtArrivalService pattern) keeps repeated asks to one set of requests. A failing feed gives an empty
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
-import stations from '../data/renfe/stations.json';
+import { renfeStopId, renfeRawId } from '../utils/renfeTrainNumber.js';
 
 export { trainNumber } from '../utils/renfeTrainNumber.js';
 
 export const RENFE_CACHE_TTL_MS = 30000;
 const FETCH_TIMEOUT_MS = 8000;
-const BOX_MARGIN_DEG = 0.02;
-// The service area is the box around the Valencia Cercanias stations (#213), so it follows the bundled data.
-export const VALENCIA_BOX = {
-  minLat: Math.min(...stations.map((s) => s.lat)) - BOX_MARGIN_DEG,
-  maxLat: Math.max(...stations.map((s) => s.lat)) + BOX_MARGIN_DEG,
-  minLon: Math.min(...stations.map((s) => s.lon)) - BOX_MARGIN_DEG,
-  maxLon: Math.max(...stations.map((s) => s.lon)) + BOX_MARGIN_DEG,
-};
+// The service area: the box around the Valencia Cercanias stations (#213) plus a margin; a test keeps it in step with stations.json,
+// which is not imported here so a visit without ?renfe=1 never loads it.
+export const VALENCIA_BOX = { minLat: 38.8577, maxLat: 40.4917, minLon: -1.2225, maxLon: 0.4758 };
 // The LD feed's header timestamp runs about an hour behind (observed 2026-12-16). Only a lag near that is corrected,
 // so the fix does nothing once Renfe repairs its clock.
 const LD_OFFSET_S = 3600;
@@ -69,7 +64,7 @@ function trainsOf(positions, updates, isLd) {
       lat: v.position.latitude,
       lon: v.position.longitude,
       ts,
-      nextStop: (next?.stopId ?? v.stopId) ? `renfe:${next?.stopId ?? v.stopId}` : null,
+      nextStop: (next?.stopId ?? v.stopId) ? renfeStopId(next?.stopId ?? v.stopId) : null,
       delaySec: update?.delay ?? next?.arrival?.delay ?? null,
       ...(platform && { platform }),
     });
@@ -119,7 +114,7 @@ const salidaMs = (s) => {
 
 /** Departures of one station (`renfe:65000` or `65000`), on demand. Empty when the feed fails. */
 export async function fetchRenfeSalidas(stationId) {
-  const id = String(stationId).replace(/^renfe:/, '');
+  const id = renfeRawId(stationId);
   if (!/^\d{5}$/.test(id)) return []; // Renfe stop ids are 5 digits
   const data = await getJson(`${BASE.realtime}/renfe-json-cutter/write/salidas/estacion/${id}.json`);
   return (data?.estacion?.salidas ?? []).map((s) => {

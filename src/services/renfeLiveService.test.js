@@ -172,3 +172,14 @@ describe('trainNumber', () => {
     }
   });
 });
+
+describe('VALENCIA_BOX', () => {
+  it('stays the Cercanias stations box plus the 0.02 degree margin', async () => {
+    const { default: stations } = await import('../data/renfe/stations.json');
+    const near = (a, b) => expect(Math.abs(a - b)).toBeLessThan(0.001);
+    near(VALENCIA_BOX.minLat, Math.min(...stations.map((s) => s.lat)) - 0.02);
+    near(VALENCIA_BOX.maxLat, Math.max(...stations.map((s) => s.lat)) + 0.02);
+    near(VALENCIA_BOX.minLon, Math.min(...stations.map((s) => s.lon)) - 0.02);
+    near(VALENCIA_BOX.maxLon, Math.max(...stations.map((s) => s.lon)) + 0.02);
+  });
+});

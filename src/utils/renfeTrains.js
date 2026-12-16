@@ -1,6 +1,6 @@
 // Live Renfe train markers (#218, ADR-0020), pure parts: snapping a fix onto the line shape, what a marker shows, when a fix
 // is stale, the 30 s poll that pauses while the page is hidden, and which train a tap hit. No DOM, no map.
-import { RENFE_COLORS, RENFE_DARK_TEXT_LINES } from './renfeMapLayers';
+import { CERCANIAS_RED, RENFE_DARK_TEXT_LINES, renfeLineStyle } from './renfeMapLayers';
 
 export const POLL_MS = 30000;
 export const STALE_MS = 180000; // a fix older than this fades
@@ -8,7 +8,6 @@ export const DROP_MS = 900000; // and a train not heard of for this long is take
 export const DELAY_BADGE_MIN = 5;
 export const SNAP_MAX_M = 200; // a fix further from every shape of its line is drawn where the feed puts it
 const REGIONAL = 'Regional';
-const REGIONAL_COLOR = '#D93139';
 const AMBIGUOUS_M = 25; // two shapes this close to equally near are the two directions of one track
 const BACK_SLACK_M = 10;
 
@@ -80,7 +79,7 @@ export const trainMarkerProps = (train, nowMs) => {
   const delayMin = delayMinutes(train.delaySec);
   return {
     label: regional ? 'R' : (line ?? 'C'),
-    color: regional ? REGIONAL_COLOR : (RENFE_COLORS[line] ?? '#6b6b6b'),
+    color: regional ? CERCANIAS_RED : renfeLineStyle(line).background,
     darkText: RENFE_DARK_TEXT_LINES.has(line),
     badge: delayMin >= DELAY_BADGE_MIN ? `+${delayMin}` : '',
     faded: nowMs - train.ts > STALE_MS,

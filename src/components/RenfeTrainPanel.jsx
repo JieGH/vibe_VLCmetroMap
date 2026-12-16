@@ -7,7 +7,7 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
-import { trainNumber } from '../utils/renfeTrainNumber';
+import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
 import { RENFE_COLORS } from '../utils/renfeMapLayers';
@@ -22,7 +22,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const last = useRef(found);
   if (found) last.current = found;
   const train = found ?? last.current;
-  const nextId = train?.nextStop?.replace('renfe:', '') ?? '';
+  const nextId = train?.nextStop ? renfeRawId(train.nextStop) : '';
   const { rows, nowSec } = useRenfeBoard(nextId, train?.line === 'Regional' ? CERCANIAS_LINES : [train?.line].filter(Boolean));
   const number = trainNumber(tripId);
   const row = rows?.find((r) => r.numbers?.includes(number));

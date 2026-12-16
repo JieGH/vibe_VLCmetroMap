@@ -5,7 +5,7 @@
 // Docked right in landscape and bottom in portrait. Right, because on a held
 // tablet that is where a thumb rests; bottom in portrait, because on a phone it
 // is the only place a thumb reaches at all.
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, lazy, Suspense } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
@@ -21,7 +21,7 @@ import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
-import RenfeConnectingTrains from './RenfeConnectingTrains';
+const RenfeConnectingTrains = lazy(() => import('./RenfeConnectingTrains')); // ?renfe=1 only
 import { renfeOn } from '../utils/renfeMapLayers';
 import { getDistance, nearbyFeatures } from '../utils/geoUtils';
 import { walkingMinutes } from '../utils/walking';
@@ -733,7 +733,7 @@ const StationPanel = ({
                 isPinMode={isMultimodal}
               />
               {renfeOn() && activeTab !== 'bus' && (
-                <RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} />
+                <Suspense fallback={null}><RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} /></Suspense>
               )}
             </div>
 

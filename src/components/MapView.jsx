@@ -1206,7 +1206,6 @@ const MapView = ({
         if (wasDraggedRef.current) return;
 
         const { lng, lat } = event.lngLat;
-
         const currentZoom = map.getZoom();
         const radiusM = TAP_RADIUS_PX * metresPerPixel(lat, currentZoom);
         const nearest =

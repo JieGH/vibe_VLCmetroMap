@@ -4,8 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { renfeBoardRows } from '../services/renfeBoard';
 import { fetchRenfeTrains, fetchRenfeSalidas, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
 import { loadRenfeTimetable } from '../services/stationTimetableData';
-
-export const secondsOfDay = (d) => ((d.getHours() < 4 ? d.getHours() + 24 : d.getHours()) * 60 + d.getMinutes()) * 60 + d.getSeconds();
+import { secondsOfDay } from './renfeBoardTime';
 
 // rows is null until the timetable has loaded.
 export const useRenfeBoard = (stationId, lines) => {

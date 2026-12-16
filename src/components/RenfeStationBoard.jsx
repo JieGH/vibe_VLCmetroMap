@@ -9,7 +9,8 @@ import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdown
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
-import { RENFE_COLORS, RENFE_DARK_TEXT_LINES } from '../utils/renfeMapLayers';
+import { renfeLineStyle } from '../utils/renfeMapLayers';
+import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 
 const ROW_HEIGHT_PX = 41; // as BusStopBoard
@@ -18,7 +19,7 @@ const LineBadge = ({ line, size, style }) => (
     className="station-line-badge"
     style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...busBadgeBox(size), borderRadius: size > 20 ? 8 : 5,
-      background: RENFE_COLORS[line] ?? '#666', color: RENFE_DARK_TEXT_LINES.has(line) ? '#1a1a1a' : '#fff', fontWeight: 900, lineHeight: 1, flexShrink: 0, ...style,
+      ...renfeLineStyle(line), fontWeight: 900, lineHeight: 1, flexShrink: 0, ...style,
     }}
   >
     {line}
@@ -35,7 +36,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
     isExpanded, enabled: Boolean(station), landscape, threshold: 70,
   });
 
-  const stationId = station.id.replace('renfe:', '');
+  const stationId = renfeRawId(station.id);
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
 
   useEffect(() => {

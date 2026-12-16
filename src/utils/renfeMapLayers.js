@@ -5,7 +5,8 @@
 export const RENFE_COLORS = { C1: '#5EAFE4', C2: '#F8C431', C3: '#813380', C5: '#00934B', C6: '#27317C' };
 /** Lines whose badge takes dark text on the official map (the light yellow one). */
 export const RENFE_DARK_TEXT_LINES = new Set(['C2']);
-const CERCANIAS_RED = '#D93139';
+/** Cercanias red; also the colour of the Regional trains. */
+export const CERCANIAS_RED = '#D93139';
 const FALLBACK = '#6b6b6b';
 
 const SHAPES_SOURCE = 'renfe-shapes';
@@ -19,6 +20,8 @@ export const RENFE_LAYER_IDS = ['renfe-casing', 'renfe-fill', RENFE_STATIONS_LAY
 export const renfeOn = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('renfe') === '1';
 
 const colourOf = (line) => RENFE_COLORS[line] || FALLBACK;
+/** The badge look of one line: its map colour, with dark text on the light yellow one. */
+export const renfeLineStyle = (line) => ({ background: colourOf(line), color: RENFE_DARK_TEXT_LINES.has(line) ? '#1a1a1a' : '#fff' });
 
 // The INV shapes retrace the same track, so only the outbound one is drawn.
 export const renfeShapesGeoJSON = (shapes) => ({

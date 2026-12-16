@@ -54,8 +54,8 @@ import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileR
 import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
-import RenfeStationBoard from './components/RenfeStationBoard';
-import RenfeTrainPanel from './components/RenfeTrainPanel';
+const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // ?renfe=1 only: a plain visit never loads them
+const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -1190,9 +1190,9 @@ function App() {
         />
       )}
 
-      {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} />}
+      {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
       {selectedRenfeStation && (
-        <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} />
+        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} /></Suspense>
       )}
 
       {rationale && (

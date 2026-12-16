@@ -2,7 +2,7 @@
 // re-timed by the live delay, with the platform from `salidas` where it answers. Pure: the caller fetches and passes in.
 import { departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
-import { trainNumber } from '../utils/renfeTrainNumber';
+import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 
 export const BOARD_ROWS = 14;
 const DWELL_MIN = 1; // a train stays on the board for a minute after its time
@@ -28,7 +28,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const numbers = d.number ? d.number.split('|') : [];
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
-      const nextAt = train?.nextStop ? d.stops.indexOf(train.nextStop.replace('renfe:', '')) : -1;
+      const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;
       const live = nextAt !== -1 && nextAt <= d.at;
       if (nextAt > d.at) return null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
