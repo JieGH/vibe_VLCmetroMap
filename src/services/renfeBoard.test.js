@@ -34,9 +34,20 @@ describe('renfeBoardRows', () => {
     expect(second).toMatchObject({ min: 672, delayMin: 2, live: true });
   });
 
-  it('leaves a train that already passed this station unaffected', () => {
-    const [first] = rows({ trains: [train('10001', 'renfe:65003', 600)] });
-    expect(first).toMatchObject({ min: 610, delayMin: 0, live: false });
+  it('drops a train whose next stop is after this station, it already left', () => {
+    expect(rows({ trains: [train('10001', 'renfe:65003', 600)] }).map((r) => r.min)).toEqual([670]);
+  });
+
+  it('joins a live train under any of its numbers "a|b"', () => {
+    const t2 = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['10001|20001', '10002'] } } }] };
+    const [first] = renfeBoardRows({ timetable: t2, stationId: '65002', now, trains: [train('20001', 'renfe:65001', 300)], salidas: [{ tripId: '4049X20001C1', platform: '2' }] });
+    expect(first).toMatchObject({ min: 615, live: true, platform: '2' });
+  });
+
+  it('fills from the next Service Day late in the evening', () => {
+    const t2 = { ...timetable, calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } } };
+    const late = renfeBoardRows({ timetable: t2, stationId: '65002', now: new Date(2026, 11, 16, 23, 0), trains: [], salidas: [] });
+    expect(late.map((r) => r.min)).toEqual([2050, 2110]);
   });
 
   it('stays scheduled for a train with no delay, an unknown next stop, or another number', () => {

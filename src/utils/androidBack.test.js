@@ -22,6 +22,8 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ sidebarOpen: true })).toBe('close-sidebar');
     expect(resolveBackAction({ stationOpen: true })).toBe('close-station');
     expect(resolveBackAction({ busStopOpen: true, stationOpen: true })).toBe('close-bus-stop');
+    expect(resolveBackAction({ renfeOpen: true })).toBe('close-renfe');
+    expect(resolveBackAction({ renfeOpen: true, stationOpen: true })).toBe('close-renfe');
     expect(resolveBackAction({ lineFilterActive: true })).toBe('clear-filter');
     expect(resolveBackAction({ busLineOpen: true })).toBe('close-bus-line');
   });

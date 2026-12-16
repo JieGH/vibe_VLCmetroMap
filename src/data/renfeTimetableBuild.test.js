@@ -41,7 +41,7 @@ describe('Renfe data (#213)', () => {
   it('keeps one train number per departure, parallel to starts', () => {
     for (const l of lines) for (const [svc, byPattern] of Object.entries(l.starts)) for (const [idx, list] of Object.entries(byPattern)) {
       expect(l.numbers[svc][idx]).toHaveLength(list.length);
-      expect(l.numbers[svc][idx].every((n) => /^\d{5}$/.test(n))).toBe(true);
+      expect(l.numbers[svc][idx].every((n) => /^\d{5}(\|\d{5})*$/.test(n))).toBe(true);
     }
   });
   it('keeps regional-only stops (Teruel, C5 corridor) and only calendar services that exist', () => {

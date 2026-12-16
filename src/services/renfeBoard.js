@@ -1,7 +1,7 @@
 // Rows of a Renfe Station board (#216, ADR-0020 decisions 12 and 13): the static timetable of today's Service Day,
 // re-timed by the live delay, with the platform from `salidas` where it answers. Pure: the caller fetches and passes in.
 import { departuresFor, serviceDayOf } from './stationTimetable';
-import { servicesOnDay } from '../utils/dayKey';
+import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
 import { trainNumber } from '../utils/renfeTrainNumber';
 
 export const BOARD_ROWS = 14;
@@ -14,23 +14,31 @@ const DWELL_MIN = 1; // a train stays on the board for a minute after its time
  */
 export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [] }) {
   const { key, minutes } = serviceDayOf(now);
-  const deps = departuresFor(timetable.lines, { dates: { [key]: servicesOnDay(timetable.calendar, key) } }, String(stationId), key);
+  // Late in the evening the board fills from the next Service Day, as the Metro and MetroBus Now tab does (timetableFill).
+  const nextDate = dateOfKey(key);
+  nextDate.setDate(nextDate.getDate() + 1);
+  const nextKey = keyOf(nextDate);
+  const on = (k, add) => departuresFor(timetable.lines, { dates: { [k]: servicesOnDay(timetable.calendar, k) } }, String(stationId), k).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
+  const deps = [...on(key, 0), ...on(nextKey, 1440)];
   const liveByNumber = new Map(trains.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   const platformByNumber = new Map(salidas.filter((s) => s.platform).map((s) => [trainNumber(s.tripId), s.platform]));
   return deps
     .map((d) => {
-      const train = d.number ? liveByNumber.get(d.number) : null;
+      // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
+      const numbers = d.number ? d.number.split('|') : [];
+      const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(train.nextStop.replace('renfe:', '')) : -1;
       const live = nextAt !== -1 && nextAt <= d.at;
+      if (nextAt > d.at) return null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
-      const platform = platformByNumber.get(d.number);
+      const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean);
       return {
         key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination: d.headsign,
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, ...(platform && { platform }),
       };
     })
-    .filter((r) => r.min >= minutes - DWELL_MIN)
+    .filter((r) => r && r.min >= minutes - DWELL_MIN)
     .sort((a, b) => a.min - b.min)
     .slice(0, BOARD_ROWS);
 }

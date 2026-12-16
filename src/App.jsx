@@ -786,7 +786,7 @@ function App() {
     enabled: android,
     idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
-      && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !activeBusLine,
+      && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
   });
   const backStateRef = useRef({});
   backStateRef.current = {
@@ -804,6 +804,7 @@ function App() {
     dashboardMode: mode === 'dashboard',
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
+    renfeOpen: Boolean(selectedRenfeStation),
     busLineOpen: Boolean(activeBusLine),
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
@@ -860,6 +861,7 @@ function App() {
         case 'close-bus-stop': case 'close-station':
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
+        case 'close-renfe': setSelectedRenfeStation(null); break; // no End your trip? ask: a Renfe board cannot be open on a trip
         case 'close-bus-line': setActiveBusLine(null); break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();

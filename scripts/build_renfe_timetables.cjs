@@ -55,6 +55,39 @@ const corridorFor = (stopIds, lineSets) => {
   return best;
 };
 
+/**
+ * One physical train can appear twice on a line and day: as a Cercanias trip and as a Regional trip mapped onto the same
+ * line, or as an exact copy. Keeps the Cercanias trip and records the dropped one's number as an alternate ("35419|14419")
+ * so a live train reporting under either number still joins. A Regional trip is a duplicate when it has the Cercanias
+ * trip's headsign, 2 or more shared stops, the first shared stop within 1 minute, the last within 2 and every other
+ * within 5 (the feeds book dwell times differently, e.g. 18093 vs 30722 at 65300, 14415 vs 35415 at 69002).
+ * Of two Regional trips the one with more stops is kept, so no station falls off the map; a Cercanias trip always wins.
+ */
+const dedupeTrips = (trips) => {
+  const at = (t) => new Map(t.stops.map((id, i) => [id, t.start + t.offsets[i]]));
+  const within = (a, b) => a.stops.every((id) => b.stops.includes(id));
+  const out = []; const times = new Map();
+  for (const t of [...trips].sort((a, b) => Number(b.service.startsWith('c:')) - Number(a.service.startsWith('c:')))) {
+    const mine = at(t);
+    const same = out.find((o) => {
+      if (o.line !== t.line || o.headsign !== t.headsign) return false;
+      if (o.start === t.start && o.stops.join(' ') === t.stops.join(' ') && o.offsets.join(' ') === t.offsets.join(' ')) return true;
+      if (!t.service.startsWith('r:')) return false;
+      if (!o.service.startsWith('c:') && !within(t, o) && !within(o, t)) return false;
+      const theirs = times.get(o);
+      const shared = [...mine].filter(([id]) => theirs.has(id));
+      const gap = ([id, m]) => Math.abs(m - theirs.get(id));
+      return shared.length >= 2 && gap(shared[0]) <= 1 && gap(shared.at(-1)) <= 2 && shared.every((x) => gap(x) <= 5);
+    });
+    if (!same) { out.push(t); times.set(t, mine); continue; }
+    const keep = same.service.startsWith('c:') || within(t, same) ? same : t;
+    const other = keep === t ? same : t;
+    keep.number = [...new Set([...String(keep.number ?? '').split('|'), ...String(other.number ?? '').split('|')].filter(Boolean))].join('|');
+    if (keep === t) { out[out.indexOf(same)] = t; times.set(t, mine); }
+  }
+  return out;
+};
+
 /** Streams a GTFS table: calls onRow(rowObject) per line. */
 const eachRow = async (file, onRow) => {
   let head = null;
@@ -191,10 +224,14 @@ const main = async () => {
     if (r.del.has(key)) return false;
     return r.add.has(key) || (key >= r.start_date && key <= r.end_date && r[days[keyDate(key).getDay()]] === '1');
   };
+  const deduped = new Map();
   const sigs = []; const sigOf = new Map(); const dates = {}; const built = []; const repOf = {};
   for (let d = keyDate(first); dayKey(d) <= last; d.setDate(d.getDate() + 1)) {
     const key = dayKey(d);
-    const trips = [...byService].filter(([svc]) => runs(svc, key)).flatMap(([, t]) => t);
+    const running = [...byService].filter(([svc]) => runs(svc, key));
+    const runKey = running.map(([svc]) => svc).sort().join();
+    if (!deduped.has(runKey)) deduped.set(runKey, dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x })))));
+    const trips = deduped.get(runKey);
     const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.number]).sort())).digest('hex');
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }
     dates[key] = [sigOf.get(sig)]; built.push(key);
@@ -240,5 +277,5 @@ const main = async () => {
   for (const f of fs.readdirSync(OUT)) console.log(`  ${f} ${size(f)}`);
 };
 
-module.exports = { corridorFor, parseCsvLine, toMinutes };
+module.exports = { dedupeTrips, corridorFor, parseCsvLine, toMinutes };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
