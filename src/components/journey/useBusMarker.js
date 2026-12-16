@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import { busMarkerTarget } from '../../services/journeyPlanner/busMarkerTarget';
-import { loadBusRoute, fixesOnRoute, slice } from '../../services/journeyPlanner/busRoute';
+import { loadBusRoute, fixesOnRoute, fixesOfRow, slice } from '../../services/journeyPlanner/busRoute';
 import { estimateBus } from '../../services/journeyPlanner/busPosition';
 import { getLineGps } from '../../services/busGps';
 import { createBusMarkerLayer } from '../../utils/busMarkerLayer';
@@ -55,6 +55,7 @@ const createRunner = ({ map, input, deps, camera }) => {
     const nowMs = Date.now();
     if (target.row && rows.at(-1)?.seenMs !== target.row.seenMs) rows.push(target.row);
     if (rows.length > MAX_ROWS) rows.shift();
+    if (target.network) fixes = fixesOfRow(route, target.row); // MetroBus: the estimation's own GPS, no city layer
     est = estimateBus({ route, departure: { id: target.id, scheduledMs: target.scheduledMs }, rows, fixes, nowMs, prev: est });
     const step = stepMotion(motion, est, { nowMs, dtMs: frameDtMs(lastAt == null ? null : nowMs - lastAt, moving), boardAlong: route.boardAlong, reduced: reducedMotion() });
     motion = step.mem;
@@ -86,7 +87,8 @@ const createRunner = ({ map, input, deps, camera }) => {
       tick();
     }, () => { gpsAnswered = true; if (alive) tick(); });
   };
-  const startGps = () => { if (gpsTimer == null) { pollGps(); gpsTimer = setInterval(pollGps, GPS_EVERY_MS); } };
+  // MetroBus has no fleet layer (ADR-0019): its rows bring the position, so nothing is polled here.
+  const startGps = () => { if (input.current.target?.network) gpsAnswered = true; else if (gpsTimer == null) { pollGps(); gpsTimer = setInterval(pollGps, GPS_EVERY_MS); } };
   const stopGps = () => { clearInterval(gpsTimer); gpsTimer = null; };
 
   const load = () => {
@@ -94,7 +96,7 @@ const createRunner = ({ map, input, deps, camera }) => {
     const { target } = input.current;
     if (!target) return;
     loading = true;
-    deps.loadBusRoute({ stopIds: target.stopIds }, { line: target.line, headsign: target.headsign, atMin: target.atMin }).then((r) => {
+    deps.loadBusRoute({ stopIds: target.stopIds, network: target.network }, { line: target.line, headsign: target.headsign, atMin: target.atMin }).then((r) => {
       loading = false;
       if (!alive || !r) return; // closed, or no street shape fits: no marker
       route = r;

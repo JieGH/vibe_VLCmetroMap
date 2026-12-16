@@ -2,7 +2,8 @@
 // Ride Leg rides, with minutes at distances, so a position can be told in metres along the street and in minutes.
 // Pure apart from loading data; the estimator (busPosition.js) works on this and never on coordinates.
 import emtStops from '../../data/emt_stops.json';
-import { loadStopTimetable } from '../stationTimetableData';
+import { loadStopTimetable, loadMetrobusTimetable } from '../stationTimetableData';
+import { getMetrobusStops, getMetrobusLineDetail } from '../../data/metrobusData';
 import { loadBusShapes, fitShape, cutShape, metreFrame, toMetres, passes } from './busShape';
 import { sameTerminus } from './terminusName';
 import { matchesDirection } from '../busGps';
@@ -56,7 +57,7 @@ const candidates = (data, leg, departure) => {
   return out.sort((x, y) => Number(y.whole) - Number(x.whole) || x.off - y.off || y.stops.length - x.stops.length);
 };
 
-const build = (shapes, line, headsign, { stops, mins, b }) => {
+const build = (shapes, line, headsign, { stops, mins, b }, coordOf) => {
   const kept = stops.map((id, k) => ({ id, k, min: mins[k], coord: coordOf.get(id) })).filter((s) => s.coord);
   const board = kept.findIndex((s) => s.k === b); // a stop with no coordinates is left out of the route
   if (board < 0 || kept.length < 2) return null;
@@ -75,16 +76,18 @@ const build = (shapes, line, headsign, { stops, mins, b }) => {
 
 /**
  * The route of `departure` ({ line, headsign, atMin }) along the Ride Leg's boarding stop, or null when no pattern or no
- * street shape fits (the caller then has no bus marker).
+ * street shape fits (the caller then has no bus marker). `leg.network === 'metrobus'` reads the MetroBus data instead of EMT's.
  */
 export const loadBusRoute = async (leg, departure) => {
   if (!leg?.stopIds?.length || !departure?.line) return null;
-  const { lines } = await loadStopTimetable([departure.line]);
+  const metrobus = leg.network === 'metrobus';
+  const { lines } = await (metrobus ? loadMetrobusTimetable : loadStopTimetable)([departure.line]);
   const data = lines[0];
-  const shapes = await loadBusShapes(departure.line);
-  if (!data || !shapes) return null;
+  const shapes = metrobus ? Object.values((await getMetrobusLineDetail(departure.line))?.shapes ?? {}) : await loadBusShapes(departure.line);
+  if (!data || !shapes?.length) return null;
+  const coords = metrobus ? new Map((await getMetrobusStops()).map((s) => [String(s.stopCode), s.coordinates])) : coordOf;
   for (const c of candidates(data, leg, departure)) {
-    const route = build(shapes, departure.line, departure.headsign, c);
+    const route = build(shapes, departure.line, departure.headsign, c, coords);
     if (route) return route;
   }
   return null;
@@ -130,3 +133,6 @@ const fixCandidates = (route, lonLat) => {
 export const fixesOnRoute = (route, gps) => gps
   .filter((g) => matchesDirection(g.trayecto, route.headsign, route.line))
   .flatMap((g) => fixCandidates(route, g.lonLat).map((c) => ({ along: c.along, fixTimeMs: g.fixTimeMs })));
+
+/** The fix of a MetroBus row (its estimation's own GPS position), as fixesOnRoute gives for EMT: [] when the row has none. */
+export const fixesOfRow = (route, row) => (row?.lonLat ? fixCandidates(route, row.lonLat).map((c) => ({ along: c.along, fixTimeMs: row.seenMs })) : []);

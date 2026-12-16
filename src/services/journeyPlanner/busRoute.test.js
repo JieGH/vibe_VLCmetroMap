@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loadBusRoute, pointAt, slice, fixesOnRoute } from './busRoute';
+import { loadBusRoute, pointAt, slice, fixesOnRoute, fixesOfRow } from './busRoute';
 import line16 from '../../data/stop-timetables/L16.json';
 import line24 from '../../data/stop-timetables/L24.json';
 import emtStops from '../../data/emt_stops.json';
@@ -144,5 +144,26 @@ describe('a loop: line 24 passes stop 2203 twice', () => {
     const found = fixesOnRoute(route, [{ lonLat: coordOf('2203'), trayecto: 'Pta.de la Mar - El Palmar', fixTimeMs: 1 }]);
     expect(found.some((f) => Math.abs(f.along - first.along) < 30)).toBe(true);
     expect(found.some((f) => Math.abs(f.along - second.along) < 30)).toBe(true);
+  });
+});
+
+describe('MetroBus route (#210)', () => {
+  const leg = { network: 'metrobus', stopIds: ['760', '4083', '2290'] };
+  const load = () => loadBusRoute(leg, { line: '150', headsign: 'València', atMin: 1300 });
+
+  it('builds the route from the MetroBus timetable, stops and snapshot shape', async () => {
+    const route = await load();
+    expect(route).toMatchObject({ line: '150', headsign: 'València' });
+    expect(route.stops.find((s) => s.id === '760').along).toBe(route.boardAlong); // the whole pattern, boarding at 760
+  });
+
+  it('places the estimation\'s GPS position on the street, and gives no fix without one', async () => {
+    const route = await load();
+    const fix = fixesOfRow(route, { seenMs: 5000, lonLat: [-0.3878, 39.46652] }); // at stop 760
+    expect(fix).toHaveLength(1);
+    expect(fix[0]).toMatchObject({ fixTimeMs: 5000 });
+    expect(Math.abs(fix[0].along - route.boardAlong)).toBeLessThan(60);
+    expect(fixesOfRow(route, { seenMs: 5000 })).toEqual([]);
+    expect(fixesOfRow(route, null)).toEqual([]);
   });
 });

@@ -40,6 +40,12 @@ describe('fetchLegArrivals', () => {
     expect(out).toEqual([{ atMin: 5, line: '161', headsign: 'Torrent', targetMs: 5 * 60000, seenMs: 1 }]);
   });
 
+  it('MetroBus: a row with the estimation\'s GPS position keeps it as lonLat (#210)', async () => {
+    fetchMetrobusMock.mockResolvedValue([{ line: '161', destination: 'Torrent', targetTimestamp: 5 * 60000, seenAt: 1, latitude: 39.4, longitude: -0.4 }, { line: '161', destination: 'Torrent', targetTimestamp: 9 * 60000, seenAt: 1 }]);
+    const out = await fetchLegArrivals({ mode: 'metrobus', lines: ['161'], from: { id: '3460', name: 'Blasco' }, departures: [] }, (ms) => ms / 60000);
+    expect(out.map((r) => r.lonLat)).toEqual([[-0.4, 39.4], undefined]);
+  });
+
   it('MetroBus: parses against the stop\'s full line list, so two Legs boarding one stop (150 and 161) are both re-timed', async () => {
     fetchMetrobusMock.mockResolvedValue([]);
     const at = (lines) => ({ mode: 'metrobus', lines, from: { id: '777', name: 'X' }, departures: [] });

@@ -14,11 +14,12 @@
 //    departure (the card moves on once a newer answer lacks the bus) takes over from it.
 import { plannedDeparture } from './journeyShape';
 import { LOCK_MATCH_MIN, followRow, sameBus } from './liveJourney';
+import { isBusLeg, networkOf } from './legMode';
 
 const ROW_ENDED_MS = 20000; // the same limit as estimateBus
 const SAME_ROW_MIN = 0.01; // the Journey's departure is the followed row when it is at this minute
 
-const isEmtRide = (leg) => leg?.type === 'ride' && leg.mode === 'bus';
+const isBusRide = (leg) => leg?.type === 'ride' && isBusLeg(leg);
 
 // The Ride Leg whose bus is wanted at this moment: its index in the Journey, or -1.
 const legIndexOf = (live, view, step) => {
@@ -29,7 +30,7 @@ const legIndexOf = (live, view, step) => {
     if (step.kind === 'walk') i = legs[step.legIndex + 1]?.type === 'ride' ? step.legIndex + 1 : -1;
     else if (step.kind === 'board') i = step.legIndex;
   }
-  return isEmtRide(legs[i]) ? i : -1;
+  return isBusRide(legs[i]) ? i : -1;
 };
 
 const nearest = (list, min) => list.reduce((best, d) => (!best || Math.abs(d.atMin - min) < Math.abs(best.atMin - min) ? d : best), null);
@@ -45,7 +46,7 @@ const nearest = (list, min) => list.reduce((best, d) => (!best || Math.abs(d.atM
  * @param {string|null} p.choiceKey the user's explicit choice of departure; a different key is a different departure
  * @param {object|null} p.prev the last result of this function
  * @returns {{id: string, gone?: true, journeyId: string, legIndex: number, line: string, headsign: string, atMin: number,
- *   stopId: string, stopIds: string[], scheduledMs: number|null, row: {seenMs: number, targetMs: number}|null,
+ *   stopId: string, stopIds: string[], scheduledMs: number|null, row: {seenMs: number, targetMs: number, lonLat?: number[]}|null, network?: 'metrobus',
  *   siblings: number[], choiceKey: string|null, seq: number}|null} `gone`: the followed bus is over and nothing replaces it
  */
 export const busMarkerTarget = ({ live, planned = null, view, step = null, nowMs, toWall, choiceKey = null, prev = null }) => {
@@ -54,7 +55,8 @@ export const busMarkerTarget = ({ live, planned = null, view, step = null, nowMs
   if (legIndex < 0) return null;
   const leg = live.legs[legIndex];
   const chosen = plannedDeparture(leg) ?? { atMin: leg.departMin, line: leg.departLine, headsign: leg.departHeadsign, live: false };
-  const rowOf = (d) => (d.live && d.seenMs != null ? { seenMs: d.seenMs, targetMs: d.targetMs ?? toWall(d.atMin) } : null);
+  // MetroBus rows may carry the estimation's own GPS position (`lonLat`, from almex); a row without it is minutes only.
+  const rowOf = (d) => (d.live && d.seenMs != null ? { seenMs: d.seenMs, targetMs: d.targetMs ?? toWall(d.atMin), ...(d.lonLat && { lonLat: d.lonLat }) } : null);
   const answerOf = (like) => leg.departures.filter((d) => d.live && d.seenMs != null && sameBus(d, like));
   const before = prev && prev.journeyId === live.id && prev.legIndex === legIndex && prev.choiceKey === choiceKey ? prev : null;
 
@@ -63,7 +65,7 @@ export const busMarkerTarget = ({ live, planned = null, view, step = null, nowMs
       .filter((d) => !d.live && sameBus(d, follow) && Math.abs(d.atMin - follow.atMin) <= LOCK_MATCH_MIN);
     const scheduled = nearest(timetable ?? [], follow.atMin);
     return {
-      id: `${live.id}|${legIndex}|${seq}`, ...(gone && { gone: true }), journeyId: live.id, legIndex,
+      id: `${live.id}|${legIndex}|${seq}`, ...(gone && { gone: true }), journeyId: live.id, legIndex, ...(networkOf(leg) && { network: networkOf(leg) }),
       line: String(follow.line), headsign: follow.headsign, atMin: follow.atMin, stopId: String(leg.stopIds[0]), stopIds: leg.stopIds,
       scheduledMs: scheduled ? toWall(scheduled.atMin) : null, row, siblings, choiceKey, seq,
     };
