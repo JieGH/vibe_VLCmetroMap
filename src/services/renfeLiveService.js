@@ -120,7 +120,7 @@ const salidaMs = (s) => {
 /** Departures of one station (`renfe:65000` or `65000`), on demand. Empty when the feed fails. */
 export async function fetchRenfeSalidas(stationId) {
   const id = String(stationId).replace(/^renfe:/, '');
-  if (!/^\d+$/.test(id)) return [];
+  if (!/^\d{5}$/.test(id)) return []; // Renfe stop ids are 5 digits
   const data = await getJson(`${BASE.realtime}/renfe-json-cutter/write/salidas/estacion/${id}.json`);
   return (data?.estacion?.salidas ?? []).map((s) => {
     const planned = salidaMs(s.horaSalidaPlanificada ?? s.horaSalida);

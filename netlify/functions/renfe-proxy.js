@@ -4,7 +4,7 @@
 const GTFSRT = 'https://gtfsrt.renfe.com';
 const TIEMPO_REAL = 'https://tiempo-real.renfe.com';
 const GTFSRT_PATH = /^\/(?:vehicle_positions|trip_updates)(?:_LD)?\.json$|^\/alerts\.json$/;
-const TIEMPO_REAL_PATH = /^\/renfe-visor\/flota\.json$|^\/renfe-json-cutter\/write\/salidas\/estacion\/\d+\.json$/;
+const TIEMPO_REAL_PATH = /^\/renfe-visor\/flota\.json$|^\/renfe-json-cutter\/write\/salidas\/estacion\/\d{5}\.json$/;
 export const CACHE_SECONDS = 30;
 const TIMEOUT_MS = 8000;
 // Renfe answers a bare scripted client differently from a browser.

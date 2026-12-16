@@ -21,7 +21,7 @@ describe('renfe-proxy allow-list', () => {
 
   it.each([
     '/', '/other.json', '/vehicle_positions.json/../x', '/renfe-json-cutter/write/salidas/estacion/abc.json',
-    '/renfe-json-cutter/write/salidas/estacion/65000.json/x', '/renfe-visor/other.json', '//evil.test/vehicle_positions.json',
+    '/renfe-json-cutter/write/salidas/estacion/65000.json/x', '/renfe-visor/other.json', '/renfe-json-cutter/write/salidas/estacion/6500012345.json', '//evil.test/vehicle_positions.json',
   ])('answers 404 for %s without calling upstream', async (path) => {
     const fetchImpl = vi.fn(async () => ok());
     const res = await createRenfeProxy(fetchImpl)(req(path));
