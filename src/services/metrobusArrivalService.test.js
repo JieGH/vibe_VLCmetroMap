@@ -143,6 +143,12 @@ describe('timetable', () => {
     expect(typeof deps[0].lineLast).toBe('number');
   });
 
+  it('renames headsigns to the live spelling (#211)', async () => {
+    const data = { 9: [{ minute: '00', route_short_name: '112A', stop_headsign: 'València (Ricardo Micó)' }, { minute: '05', route_short_name: '112A', stop_headsign: 'Other' }] };
+    const deps = await fetchMetrobusTimetable('112', { fetchFn: vi.fn().mockResolvedValue(ok(JSON.stringify(data))), now: NOW });
+    expect(deps.map((d) => d.headsign)).toEqual(['València', 'Other']);
+  });
+
   it('ignores pickup_type (it is 1 at ordinary boarding stops)', async () => {
     const deps = await fetchMetrobusTimetable('760', { fetchFn: vi.fn().mockResolvedValue(ok(times)), now: NOW });
     const total = Object.values(JSON.parse(times)).flat().filter((r) => !r.isLastStop).length;

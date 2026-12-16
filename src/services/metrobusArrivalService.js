@@ -6,6 +6,7 @@ import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/d
 import { projectEmtArrivals } from './emtArrivalService';
 import { FILL_WINDOW_MIN, departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay } from '../utils/dayKey';
+import liveNames from '../data/metrobus-live-destinations.json';
 
 export const METROBUS_CACHE_TTL_MS = 20000;
 export const METROBUS_TIMEOUT_MS = 4500;
@@ -87,7 +88,8 @@ export function parseMetrobusTimetable(data) {
       if (r.isLastStop) continue;
       const min = Number(hour) * 60 + Number(r.minute);
       if (Number.isNaN(min)) continue;
-      out.push({ min, line: r.route_short_name, headsign: r.stop_headsign || r.direction || '', start: min });
+      const headsign = r.stop_headsign || r.direction || '';
+      out.push({ min, line: r.route_short_name, headsign: liveNames[r.route_short_name]?.[headsign] ?? headsign, start: min });
     }
   }
   const lineLast = {};

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import sample4083 from '../../docs/research/metrobus-samples/times-stop-4083-20261215.json';
 import sample760 from '../../docs/research/metrobus-samples/times-stop-760-20261214.json';
+import require112A from './metrobus-timetables/L112A.json';
+import { sameTerminus } from '../services/journeyPlanner/terminusName';
 import { bundledMetrobusDepartures } from '../services/metrobusArrivalService';
 
 const { parseTimes, chainLine, groupDays, buildLineFile, pickSample } = createRequire(import.meta.url)('../../scripts/build_metrobus_timetables.cjs');
@@ -42,6 +44,19 @@ describe('parseTimes (#204)', () => {
     expect(r).toMatchObject({ headsign: 'Xirivella' });
     expect(parseTimes({ 29: [{ minute: '05', route_short_name: '1', direction_id: 0, stop_headsign: 'V', isLastStop: false }] })[0].min).toBe(29 * 60 + 5);
     expect(parseTimes([])).toEqual([]);
+  });
+});
+
+describe('live destination names (#211)', () => {
+  const row = (line, stop_headsign) => ({ 9: [{ minute: '00', route_short_name: line, direction_id: 0, stop_headsign, isLastStop: false }] });
+  it('parseTimes maps a timetable headsign to the live name of its line only', () => {
+    expect(parseTimes(row('112A', 'València (Ricardo Micó)'))[0].headsign).toBe('València');
+    expect(parseTimes(row('161', 'València (Ricardo Micó)'))[0].headsign).toBe('València (Ricardo Micó)');
+  });
+  it('a live "València" is the same terminus as every bundled 112A headsign that names València', () => {
+    const heads = require112A.patterns.map((p) => p.h).filter((h) => h.startsWith('València'));
+    expect(heads).toContain('València');
+    expect(heads.every((h) => sameTerminus('València', h, '112A'))).toBe(true);
   });
 });
 

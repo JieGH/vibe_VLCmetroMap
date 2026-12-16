@@ -9,6 +9,10 @@
 // later stop takes the first unused row at or after the previous time (at most HOP_MAX minutes later; up to MAX_SKIP stops may
 // be missing). A trip of one row cannot be placed and is dropped; the log counts them.
 //
+// Headsigns follow the LIVE spelling (src/data/metrobus-live-destinations.json, { line: { timetableHeadsign: liveName } }), so
+// sameTerminus matches live estimations. Deliberately unmapped: 164 (live names both directions alike) and 110B (live "Hospital
+// de Sagunt" may be a short-turn, not proven to be "Port de Sagunt").
+//
 // Patterns are keyed on headsign + stop sequence. Trips of one pattern differ by a minute or two at the stops, so each
 // pattern keeps the median offset per stop (whole minutes, never decreasing); starts stay per trip at the first stop.
 //
@@ -31,6 +35,9 @@ const crypto = require('crypto');
 
 const { PAUSE_MS, sleep, get } = require('./lib/metrobusApi.cjs');
 
+const liveNames = require('../src/data/metrobus-live-destinations.json');
+const liveHeadsign = (line, h) => liveNames[line]?.[h] ?? h;
+
 const HOP_MAX = 20; // minutes between two consecutive stops of one trip
 const MAX_SKIP = 2; // stops of a trip that may have no row
 
@@ -42,7 +49,7 @@ const parseTimes = (data) => {
     for (const r of Array.isArray(list) ? list : []) {
       const min = Number(hour) * 60 + Number(r.minute);
       if (Number.isNaN(min)) continue;
-      out.push({ min, line: r.route_short_name, dir: r.direction_id, headsign: r.stop_headsign || r.direction || '', last: Boolean(r.isLastStop) });
+      out.push({ min, line: r.route_short_name, dir: r.direction_id, headsign: liveHeadsign(r.route_short_name, r.stop_headsign || r.direction || ''), last: Boolean(r.isLastStop) });
     }
   }
   return out.sort((a, b) => a.min - b.min);
