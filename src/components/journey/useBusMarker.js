@@ -87,7 +87,8 @@ const createRunner = ({ map, input, deps, camera }) => {
       tick();
     }, () => { gpsAnswered = true; if (alive) tick(); });
   };
-  // MetroBus has no fleet layer (ADR-0019): its rows bring the position, so nothing is polled here.
+  // MetroBus has no fleet layer (ADR-0019): its rows bring the position, so nothing is polled and there is no GPS answer to wait
+  // for: `gpsAnswered` is set at once so the first draw is not held back.
   const startGps = () => { if (input.current.target?.network) gpsAnswered = true; else if (gpsTimer == null) { pollGps(); gpsTimer = setInterval(pollGps, GPS_EVERY_MS); } };
   const stopGps = () => { clearInterval(gpsTimer); gpsTimer = null; };
 

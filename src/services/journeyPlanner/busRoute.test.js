@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { estimateBus } from './busPosition';
+import samplePlaces from '../../../docs/research/metrobus-samples/route-150-dir0-stops.json';
 import { loadBusRoute, pointAt, slice, fixesOnRoute, fixesOfRow } from './busRoute';
 import line16 from '../../data/stop-timetables/L16.json';
 import line24 from '../../data/stop-timetables/L24.json';
@@ -159,11 +161,23 @@ describe('MetroBus route (#210)', () => {
 
   it('places the estimation\'s GPS position on the street, and gives no fix without one', async () => {
     const route = await load();
-    const fix = fixesOfRow(route, { seenMs: 5000, lonLat: [-0.3878, 39.46652] }); // at stop 760
+    const at760 = samplePlaces.stops.find((s) => s.stop_code === '760'); // the saved sample of line 150, direction 0
+    const fix = fixesOfRow(route, { seenMs: 5000, lonLat: [at760.stop_lon, at760.stop_lat] });
     expect(fix).toHaveLength(1);
     expect(fix[0]).toMatchObject({ fixTimeMs: 5000 });
     expect(Math.abs(fix[0].along - route.boardAlong)).toBeLessThan(60);
     expect(fixesOfRow(route, { seenMs: 5000 })).toEqual([]);
     expect(fixesOfRow(route, null)).toEqual([]);
+  });
+
+  it('without a live row, the timetable puts the bus on the line before the stop', async () => {
+    const route = await load();
+    const est = estimateBus({ route, departure: { id: 'd', scheduledMs: 3 * 60000 }, nowMs: 0 });
+    expect(est.source).toBe('timetable');
+    expect(est.along).toBeGreaterThan(0);
+    expect(est.along).toBeLessThan(route.boardAlong);
+    const [lng, lat] = pointAt(route, est.along);
+    const at760 = samplePlaces.stops.find((s) => s.stop_code === '760');
+    expect(Math.hypot((lng - at760.stop_lon) * 85000, (lat - at760.stop_lat) * 111000)).toBeLessThan(3000); // on the line, near the stop
   });
 });

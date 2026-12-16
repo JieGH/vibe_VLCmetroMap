@@ -252,6 +252,15 @@ describe('late answers', () => {
 });
 
 describe('requests', () => {
+  it('a MetroBus target does not poll the fleet layer and takes its fix from the row', async () => {
+    const leg = legOf(toVinalesa, '324', '250', [DAY0 + 8], { mode: 'metrobus' });
+    leg.departures[0].lonLat = pointAt(route, route.boardAlong - 500); // the row's own GPS, 500 m before the stop
+    const { map } = setup(overlayOf([walk, leg]));
+    await flush(1000);
+    expect(gpsCalls()).toBe(0);
+    expect(marker(map)).not.toBeNull();
+  });
+
   it('sends at most 2 GPS requests in any minute, over 5 minutes, and none while the page is hidden', async () => {
     const { map } = setup(preview());
     void map;
