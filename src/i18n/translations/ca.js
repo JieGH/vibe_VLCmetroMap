@@ -467,6 +467,7 @@ export default {
     searchQuery: 'Bus {{line}} · {{name}}',
   },
   renfe: {
+    connectingTrains: 'Trens de connexió',
     stationAria: 'Estació de Renfe {{name}}',
     scheduled: 'programat',
     platform: 'Via {{platform}}',

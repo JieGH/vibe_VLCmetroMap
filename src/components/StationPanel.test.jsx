@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
@@ -445,6 +445,34 @@ describe('StationPanel component', () => {
       };
       findButton(el).props.onClick();
       expect(opened).toBe(1);
+    });
+  });
+
+  describe('Connecting Trains (#217)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const render = (coordinates) => renderToStaticMarkup(
+      <StationPanel station={{ ...sampleStation, geometry: { type: 'Point', coordinates } }} theme="dark" variant="A" isPin={true} onClose={() => {}} />,
+    );
+    const XATIVA = [-0.377375, 39.467186];
+    const FAR = [-0.3382369876, 39.4649391174]; // Marítim: no Renfe station within 450 m
+
+    it('is absent with the flag off', () => {
+      vi.stubGlobal('location', { search: '' });
+      expect(render(XATIVA)).not.toContain('renfe-connecting-trains');
+    });
+
+    it('sits below the Metro section in the Metro column with ?renfe=1 at a matched station', () => {
+      vi.stubGlobal('location', { search: '?renfe=1' });
+      const html = render(XATIVA);
+      expect(html).toContain('renfe-connecting-trains');
+      expect(html).toContain('Connecting Trains');
+      expect(html).toContain('València-Estació del Nord');
+      expect(html.indexOf('compact-metro-section')).toBeLessThan(html.indexOf('renfe-connecting-trains'));
+    });
+
+    it('renders nothing with the flag on where no Renfe station is in range', () => {
+      vi.stubGlobal('location', { search: '?renfe=1' });
+      expect(render(FAR)).not.toContain('renfe-connecting-trains');
     });
   });
 });

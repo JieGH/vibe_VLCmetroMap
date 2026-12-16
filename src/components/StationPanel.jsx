@@ -21,6 +21,8 @@ import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
+import RenfeConnectingTrains from './RenfeConnectingTrains';
+import { renfeOn } from '../utils/renfeMapLayers';
 import { getDistance, nearbyFeatures } from '../utils/geoUtils';
 import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
@@ -730,6 +732,9 @@ const StationPanel = ({
                 onSelectStation={onSelectStation}
                 isPinMode={isMultimodal}
               />
+              {renfeOn() && (
+                <RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} />
+              )}
             </div>
 
             <div
