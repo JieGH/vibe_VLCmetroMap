@@ -8,6 +8,17 @@ export const MAP_REGION_BOUNDS = [
   [region.bbox[2], region.bbox[3]],
 ];
 
+/** The region box widened to also hold every station of `stations` (`{ lat, lon }`) plus `margin` degrees: the ?renfe=1 view (#215). */
+export const bboxWithStations = (stations, margin = 0.1) => {
+  const lons = stations.map((s) => s.lon); const lats = stations.map((s) => s.lat);
+  return [
+    Math.min(MAP_REGION_BBOX[0], Math.min(...lons) - margin), Math.min(MAP_REGION_BBOX[1], Math.min(...lats) - margin),
+    Math.max(MAP_REGION_BBOX[2], Math.max(...lons) + margin), Math.max(MAP_REGION_BBOX[3], Math.max(...lats) + margin),
+  ];
+};
+/** A [west, south, east, north] box as MapLibre `maxBounds`. */
+export const boundsOf = ([west, south, east, north]) => [[west, south], [east, north]];
+
 /** MapLibre's vector tile size: the world is this many px wide at zoom 0. */
 const TILE_SIZE = 512;
 /** Phone portrait, used until the container has been measured. */
@@ -22,12 +33,13 @@ const mercatorY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI)
  * axis. Recompute on resize and orientation change.
  *
  * @param {{ width?: number, height?: number }} [viewport] - Map container size in CSS px
+ * @param {number[]} [bbox] - [west, south, east, north]; the Metro region unless given
  * @returns {number}
  */
-export const regionMinZoom = ({ width, height } = {}) => {
+export const regionMinZoom = ({ width, height } = {}, bbox = MAP_REGION_BBOX) => {
   const w = width > 0 ? width : FALLBACK_VIEWPORT.width;
   const h = height > 0 ? height : FALLBACK_VIEWPORT.height;
-  const [west, south, east, north] = MAP_REGION_BBOX;
+  const [west, south, east, north] = bbox;
   const regionWidth = ((east - west) / 360) * TILE_SIZE;
   const regionHeight = (mercatorY(south) - mercatorY(north)) * TILE_SIZE;
   return Math.log2(Math.max(w / regionWidth, h / regionHeight));

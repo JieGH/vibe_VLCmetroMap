@@ -1,3 +1,4 @@
+import renfeStations from '../data/renfe/stations.json';
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
@@ -7,6 +8,7 @@ import {
   regionMinZoom,
   isInRegion,
   pointsOutsideRegion,
+  bboxWithStations,
 } from './mapRegion';
 import { DEFAULT_MAP_ZOOM, DEFAULT_MAP_CENTER } from './mapCamera';
 import emtStops from '../data/emt_stops.json';
@@ -124,5 +126,21 @@ describe('map region', () => {
     const script = fs.readFileSync(path.resolve(__dirname, '../../scripts/fetch_basemap.cjs'), 'utf8');
     expect(script).toContain('map_region.json');
     expect(script).not.toMatch(/BBOX\s*=\s*'-?\d/);
+  });
+});
+
+describe('the ?renfe=1 view limits (#215)', () => {
+  it('widens the region to hold every Renfe station and keeps the Metro region inside', () => {
+    const box = bboxWithStations(renfeStations);
+    const [w, s, e, n] = MAP_REGION_BBOX;
+    expect(box[0]).toBeLessThanOrEqual(Math.min(w, ...renfeStations.map((x) => x.lon)));
+    expect(box[1]).toBeLessThanOrEqual(Math.min(s, ...renfeStations.map((x) => x.lat)));
+    expect(box[2]).toBeGreaterThanOrEqual(Math.max(e, ...renfeStations.map((x) => x.lon)));
+    expect(box[3]).toBeGreaterThanOrEqual(Math.max(n, ...renfeStations.map((x) => x.lat)));
+  });
+  it('lets the viewport zoom out further, and leaves the default minimum zoom alone', () => {
+    const view = { width: 390, height: 844 };
+    expect(regionMinZoom(view, bboxWithStations(renfeStations))).toBeLessThan(regionMinZoom(view));
+    expect(regionMinZoom(view)).toBe(regionMinZoom(view, MAP_REGION_BBOX));
   });
 });

@@ -9,19 +9,18 @@ import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdown
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
-import { RENFE_COLORS } from '../utils/renfeMapLayers';
+import { RENFE_COLORS, RENFE_DARK_TEXT_LINES } from '../utils/renfeMapLayers';
 import { renfeBoardRows } from '../services/renfeBoard';
 import { fetchRenfeTrains, fetchRenfeSalidas, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
 import { loadRenfeTimetable } from '../services/stationTimetableData';
 
 const ROW_HEIGHT_PX = 41; // as BusStopBoard
-const DARK_TEXT_LINES = new Set(['C1', 'C2']); // light line colours
 const LineBadge = ({ line, size, style }) => (
   <span
     className="station-line-badge"
     style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...busBadgeBox(size), borderRadius: size > 20 ? 8 : 5,
-      background: RENFE_COLORS[line] ?? '#666', color: DARK_TEXT_LINES.has(line) ? '#1a1a1a' : '#fff', fontWeight: 900, lineHeight: 1, flexShrink: 0, ...style,
+      background: RENFE_COLORS[line] ?? '#666', color: RENFE_DARK_TEXT_LINES.has(line) ? '#1a1a1a' : '#fff', fontWeight: 900, lineHeight: 1, flexShrink: 0, ...style,
     }}
   >
     {line}

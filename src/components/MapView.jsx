@@ -30,7 +30,7 @@ import { pinMarkup, pinWrapperStyle } from '../utils/pinIcon';
 
 // Safety net if `moveend` never arrives before the pin's drop (ease is CAMERA_EASE_MS).
 const PIN_DROP_FALLBACK_MS = 900;
-import { MAP_REGION_BOUNDS, regionMinZoom } from '../utils/mapRegion';
+import { MAP_REGION_BBOX, bboxWithStations, boundsOf, regionMinZoom } from '../utils/mapRegion';
 import { zoomCurve, dotScale, trainScale } from '../utils/zoomCurve';
 import { lineRanks, allowedRank } from '../utils/lineReveal';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
@@ -336,6 +336,11 @@ const initBasemapPromise = (typeof window !== 'undefined')
       OFFLINE_BASEMAP_AVAILABLE = available;
     }).catch(() => {})
   : Promise.resolve();
+
+// Behind ?renfe=1 the camera limits widen to the whole Cercanias network (#215); otherwise they stay the Metro region.
+const regionBboxPromise = renfeOn()
+  ? import('../data/renfe/stations.json').then((m) => bboxWithStations(m.default)).catch(() => MAP_REGION_BBOX)
+  : Promise.resolve(MAP_REGION_BBOX);
 
 // Snapped positions are what the map draws, so a Station handed in from
 // somewhere that has not snapped it — userLocation's Nearest Station, say —
@@ -1124,7 +1129,7 @@ const MapView = ({
     let isCancelled = false;
     let teardown = null;
 
-    initBasemapPromise.then(() => {
+    Promise.all([initBasemapPromise, regionBboxPromise]).then(([, regionBbox]) => {
       if (isCancelled || !containerRef.current || mapRef.current) return;
 
       appliedThemeRef.current = themeRef.current;
@@ -1138,8 +1143,8 @@ const MapView = ({
         zoom: DEFAULT_MAP_ZOOM,
         // The map never shows anything beyond the Metrovalencia region (#118): MapLibre clamps pans to the
         // box, and the minimum zoom is the one at which this viewport still fits inside it.
-        maxBounds: MAP_REGION_BOUNDS,
-        minZoom: regionMinZoom({ width: containerRef.current.clientWidth, height: containerRef.current.clientHeight }),
+        maxBounds: boundsOf(regionBbox),
+        minZoom: regionMinZoom({ width: containerRef.current.clientWidth, height: containerRef.current.clientHeight }, regionBbox),
         // No (i) button on the map: OpenStreetMap, Protomaps and MapLibre are credited in About & Legal.
         attributionControl: false,
         maxTileCacheZoomLevels: 5,
@@ -1149,7 +1154,7 @@ const MapView = ({
       // A bigger or turned screen needs a higher minimum zoom to stay inside the region.
       map.on('resize', () => {
         const { clientWidth, clientHeight } = map.getContainer();
-        map.setMinZoom(regionMinZoom({ width: clientWidth, height: clientHeight }));
+        map.setMinZoom(regionMinZoom({ width: clientWidth, height: clientHeight }, regionBbox));
       });
 
       // `originalEvent` is set only when a hand moved the camera (drag, pinch,

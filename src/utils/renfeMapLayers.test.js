@@ -35,6 +35,12 @@ describe('the Renfe switch', () => {
   });
 });
 
+describe('Renfe line colours', () => {
+  it('are the ones on Renfe\'s official map', () => {
+    expect(RENFE_COLORS).toEqual({ C1: '#5EAFE4', C2: '#F8C431', C3: '#813380', C5: '#00934B', C6: '#27317C' });
+  });
+});
+
 describe('Renfe features', () => {
   it('draws each track once, in its line colour (the INV twin is the same track)', () => {
     const fc = renfeShapesGeoJSON(shapes);

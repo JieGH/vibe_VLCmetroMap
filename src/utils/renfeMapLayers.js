@@ -1,14 +1,17 @@
 // Renfe Cercanias tracks and Renfe Stations on the map (#215), behind ?renfe=1 (roadmap #212, decision 6).
 // Tracks are casing + fill line layers inserted beneath the Metro lines, so the Variant A look is unchanged.
 
-/** Renfe Cercanias Valencia line colours, from the Spanish Wikipedia article "Cercanías Valencia" (not checked against Renfe's own map). */
-export const RENFE_COLORS = { C1: '#69B3E7', C2: '#FFC72C', C3: '#BB29BB', C5: '#009739', C6: '#0032A0' };
+/** Renfe Cercanias Valencia line colours, read from Renfe's official map (Mapa_Valencia_Cercanias_junio_2025.pdf; badges and tracks agree). */
+export const RENFE_COLORS = { C1: '#5EAFE4', C2: '#F8C431', C3: '#813380', C5: '#00934B', C6: '#27317C' };
+/** Lines whose badge takes dark text on the official map (the light yellow one). */
+export const RENFE_DARK_TEXT_LINES = new Set(['C2']);
+const CERCANIAS_RED = '#D93139';
 const FALLBACK = '#6b6b6b';
 
 const SHAPES_SOURCE = 'renfe-shapes';
 const STATIONS_SOURCE = 'renfe-stations-source';
 const SELECTED_LAYER = 'renfe-stations-selected';
-const trainImage = (colour) => `renfe-train-${colour}`;
+const STATION_IMAGE = 'renfe-station';
 export const RENFE_STATIONS_LAYER = 'renfe-stations';
 export const RENFE_LAYER_IDS = ['renfe-casing', 'renfe-fill', RENFE_STATIONS_LAYER, SELECTED_LAYER];
 
@@ -38,21 +41,17 @@ export const renfeStationsGeoJSON = (stations) => ({
   })),
 });
 
-// Our own train glyph (no Renfe logo): a white disc with a small train in the line colour, one image per colour.
-const drawTrainImage = (colour) => {
+// Our own station glyph (not the Renfe logo file): a Cercanias red rounded square with a bold white "C".
+const drawStationImage = () => {
   if (typeof document === 'undefined') return null; // unit tests have no canvas
   const size = 48;
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const c = canvas.getContext('2d');
-  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(24, 24, 22, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = colour; c.lineWidth = 3; c.stroke();
-  c.fillStyle = colour;
-  c.beginPath(); c.roundRect(14, 12, 20, 20, 5); c.fill(); // body
-  c.fillStyle = '#ffffff'; c.fillRect(17, 16, 14, 7); // window
-  c.fillStyle = colour;
-  c.beginPath(); c.arc(19, 28, 1.8, 0, Math.PI * 2); c.arc(29, 28, 1.8, 0, Math.PI * 2); c.fill(); // lights
-  c.fillRect(15, 34, 4, 3); c.fillRect(29, 34, 4, 3); // wheels
+  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(2, 2, 44, 44, 12); c.fill(); // thin white edge keeps it legible on any basemap
+  c.fillStyle = CERCANIAS_RED; c.beginPath(); c.roundRect(5, 5, 38, 38, 9); c.fill();
+  c.fillStyle = '#ffffff'; c.font = '900 30px Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('C', 24, 26);
   return c.getImageData(0, 0, size, size);
 };
 
@@ -67,10 +66,8 @@ export const ensureRenfeLayers = (map, { shapes, stations }) => {
 
   map.addSource(SHAPES_SOURCE, { type: 'geojson', data: renfeShapesGeoJSON(shapes) });
   map.addSource(STATIONS_SOURCE, { type: 'geojson', data: renfeStationsGeoJSON(stations) });
-  [...new Set([...Object.values(RENFE_COLORS), FALLBACK])].forEach((colour) => {
-    const glyph = map.hasImage(trainImage(colour)) ? null : drawTrainImage(colour);
-    if (glyph) map.addImage(trainImage(colour), glyph, { pixelRatio: 2 });
-  });
+  const glyph = map.hasImage(STATION_IMAGE) ? null : drawStationImage();
+  if (glyph) map.addImage(STATION_IMAGE, glyph, { pixelRatio: 2 });
 
   // Opacity and widths are the Metro layers' (metroLayers in MapView.jsx), so Renfe reads as a peer under them.
   const stops = (v) => ['interpolate', ['linear'], ['zoom'], 6, v[0], 8, v[1], 10, v[2], 11.5, v[3], 13, v[4], 15, v[5], 17, v[6], 19, v[7]];
@@ -80,7 +77,7 @@ export const ensureRenfeLayers = (map, { shapes, stations }) => {
   add({ id: 'renfe-fill', type: 'line', source: SHAPES_SOURCE, layout: lineLayout,
     paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.35, 'line-width': stops([0.75, 1.2, 1.8, 2.4, 3.4, 4.8, 6.8, 9.0]) } }, beneath);
   add({ id: RENFE_STATIONS_LAYER, type: 'symbol', source: STATIONS_SOURCE, minzoom: 10,
-    layout: { 'icon-image': ['concat', 'renfe-train-', ['get', 'color']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.45, 14, 0.7, 17, 0.95], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    layout: { 'icon-image': STATION_IMAGE, 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.45, 14, 0.7, 17, 0.95], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   // The tapped station gets a ring in its line colour.
   add({ id: SELECTED_LAYER, type: 'circle', source: STATIONS_SOURCE, minzoom: 10, filter: ['==', ['get', 'id'], ''],
     paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': ['get', 'color'] } });
