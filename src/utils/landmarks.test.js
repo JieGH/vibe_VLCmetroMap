@@ -57,11 +57,8 @@ describe('loadLandmarks', () => {
 });
 
 describe('MetroBus-only places (#207)', () => {
-  afterEach(() => vi.unstubAllGlobals());
   const file = { categories: ['park'], items: [['Parc A', -0.3, 39.4, 0, 0], ['Parc Lluny', -0.5, 39.5, 0, 0, [], 1]] };
-  it('drops them with the flag off and keeps them with it on', () => {
-    expect(prepareLandmarks(file).map((p) => p.name)).toEqual(['Parc A']);
-    vi.stubGlobal('location', { search: '?metrobusRoute=1' });
+  it('keeps them', () => {
     expect(prepareLandmarks(file).map((p) => p.name)).toEqual(['Parc A', 'Parc Lluny']);
   });
 });

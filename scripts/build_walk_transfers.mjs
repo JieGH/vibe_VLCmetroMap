@@ -15,7 +15,7 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 try {
   const { getNetwork } = await vite.ssrLoadModule('/src/services/journeyPlanner/index.js');
   const { walkLengths } = await vite.ssrLoadModule('/src/services/journeyPlanner/walkRoute.js');
-  const net = await getNetwork({ metrobus: true }); // MetroBus (#206) is behind a URL flag in the app, so ask for it here
+  const net = await getNetwork();
   const out = {};
   let pairs = 0;
   let straight = 0;

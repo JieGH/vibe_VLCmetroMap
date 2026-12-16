@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { buildNetwork } from './buildNetwork';
 import { plan } from './plan';
 
-// The MetroBus modules the planner loads lazily (#206), counted to prove the flag gates them.
+// The MetroBus modules the planner loads lazily (#206), counted to prove they load.
 const loaded = vi.hoisted(() => ({ timetable: vi.fn(async () => ({ calendar: { feedEnd: '20261231', dates: {} }, lines: [] })), stops: vi.fn(), data: vi.fn() }));
 vi.mock('../stationTimetableData', async (orig) => ({ ...(await orig()), loadMetrobusTimetable: loaded.timetable }));
 vi.mock('../../data/metrobus/stops.json', () => { loaded.stops(); return { default: [] }; });
@@ -127,24 +127,11 @@ describe('a walk of 0 m between ordinary stops', () => {
 });
 
 describe('loading the MetroBus network', () => {
-  const freshNetwork = async (opts) => { vi.resetModules(); return (await import('./index')).getNetwork(opts); };
-  afterEach(() => { vi.clearAllMocks(); delete globalThis.location; });
-
-  it('imports no MetroBus module with the flag off', async () => {
-    const n = await freshNetwork();
-    expect(n.stops.some((s) => s.mode === 'metrobus')).toBe(false);
-    expect([loaded.timetable, loaded.stops, loaded.data].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
-  });
-
-  it('imports them with ?metrobusRoute=1, and with the explicit option', async () => {
-    globalThis.location = { search: '?metrobusRoute=1' };
-    await freshNetwork();
+  it('loads the MetroBus modules by default', async () => {
+    vi.resetModules();
+    await (await import('./index')).getNetwork();
     expect(loaded.timetable).toHaveBeenCalledTimes(1);
     expect(loaded.stops).toHaveBeenCalledTimes(1);
     expect(loaded.data).toHaveBeenCalledTimes(1);
-    delete globalThis.location;
-    vi.clearAllMocks();
-    await freshNetwork({ metrobus: true });
-    expect(loaded.timetable).toHaveBeenCalledTimes(1);
   });
 });

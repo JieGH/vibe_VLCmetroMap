@@ -5,7 +5,6 @@ import { buildNetwork } from './buildNetwork';
 import { plan, ACCESS_MAX_METRES } from './plan';
 import { routeWalk, walkLengths, pathLength } from './walkRoute';
 import { getDistance } from '../../utils/geoUtils';
-import { metrobusRouteOn } from '../../utils/metrobusRouteSwitch';
 
 const ACCESS_PATH_MAX_METRES = 2 * ACCESS_MAX_METRES; // a street walk up to twice the straight reach
 const DIRECT_MAX_METRES = 3000; // straight line: farther than this, a walk-only Journey is not worth routing
@@ -16,12 +15,11 @@ const BUS_LINES = lineIds(import.meta.glob('../../data/stop-timetables/L*.json')
 const METROBUS_LINES = lineIds(import.meta.glob('../../data/metrobus-timetables/L*.json'));
 
 let network = null;
-/** `metrobus` defaults to the ?metrobusRoute=1 flag; the walk-transfer build script passes true. */
-const getNetwork = ({ metrobus = metrobusRouteOn() } = {}) => { network ??= loadNetwork({ metrobus }).catch((err) => { network = null; throw err; }); return network; };
+const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
 
 const toPlaces = (stops) => Object.fromEntries(stops.map((s) => [s.stopCode, { name: s.stopName, coordinates: s.coordinates }]));
 
-const loadNetwork = async ({ metrobus }) => {
+const loadNetwork = async () => {
   const [metro, bus, gtfs, emt, transfers] = await Promise.all([
     loadStationTimetable(METRO_LINES),
     loadStopTimetable(BUS_LINES),
@@ -34,10 +32,10 @@ const loadNetwork = async ({ metrobus }) => {
   for (const f of gtfs.default.features) {
     if (f.geometry.type === 'Point' && f.properties.stop_id != null) metroPlaces[f.properties.stop_id] = { name: f.properties.name, coordinates: f.geometry.coordinates };
   }
-  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: toPlaces(emt.default) }, metrobus: metrobus ? await loadMetrobus(emt.default) : null, transfers });
+  return buildNetwork({ metro: { ...metro, places: metroPlaces }, bus: { ...bus, places: toPlaces(emt.default) }, metrobus: await loadMetrobus(emt.default), transfers });
 };
 
-/** MetroBus (#206): loaded only when the flag is on, so with it off none of its chunks load. */
+/** MetroBus (#206): its timetable, stops and Shared Stops. */
 const loadMetrobus = async (emtStops) => {
   const [timetable, { default: stops }, { findSharedStops }] = await Promise.all([
     loadMetrobusTimetable(METROBUS_LINES), import('../../data/metrobus/stops.json'), import('../../data/metrobusData'),

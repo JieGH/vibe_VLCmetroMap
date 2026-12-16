@@ -17,7 +17,6 @@ import JourneyUI from './journey/JourneyUI';
 import RowLive from './RowLive';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
-import { metrobusRouteOn } from '../utils/metrobusRouteSwitch';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
@@ -111,10 +110,9 @@ export const BusStopBoard = ({
 
   const stopCoords = stop?.coordinates;
   const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
-  // A MetroBus-only stop plans only behind ?metrobusRoute=1 (#207).
   const journeyDestination = useMemo(
-    () => (stopCoords && (!isMetrobusOnly || metrobusRouteOn()) ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
-    [stopCoords, cleanCode, stopName, isMetrobusOnly],
+    () => (stopCoords ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
+    [stopCoords, cleanCode, stopName],
   );
   const journey = useGetMeHere(cleanCode, userLocation, getFix);
   const journeyIsOpen = journey.open;

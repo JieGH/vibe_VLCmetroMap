@@ -6,15 +6,13 @@ const mockFetch = (items) => vi.fn(async () => ({ ok: true, json: async () => it
 afterEach(() => vi.unstubAllGlobals());
 
 describe('MetroBus and the 1 km rule (#207)', () => {
-  it('accepts an address near only a MetroBus stop with the flag on, rejects it with the flag off', async () => {
+  it('accepts an address near only a MetroBus stop', async () => {
     const { default: stops } = await import('../data/metrobus/stops.json');
     const lone = stops.find((s) => !nearNetwork(s.coordinates)); // a MetroBus stop with no Metro or EMT stop within 1 km
     expect(lone).toBeDefined();
     const [lng, lat] = lone.coordinates;
     vi.stubGlobal('fetch', mockFetch([item('CALLE X 1, València', lat, lng)]));
-    expect(await searchAddresses('calle x')).toHaveLength(0);
-    vi.stubGlobal('location', { search: '?metrobusRoute=1' });
-    expect(await searchAddresses('calle x')).toHaveLength(1); // same query: the cache is keyed per flag
+    expect(await searchAddresses('calle x')).toHaveLength(1);
   });
 });
 

@@ -2,7 +2,6 @@
 import gtfsData from '../data/gtfs_expanded.json';
 import { getAllBusStops } from '../data/emtData';
 import { getMetrobusStops } from '../data/metrobusData';
-import { metrobusRouteOn } from '../utils/metrobusRouteSwitch';
 import { getDistance } from '../utils/geoUtils';
 
 const ENDPOINT = 'https://www.cartociudad.es/geocoder/api/geocoder/candidates';
@@ -29,9 +28,7 @@ const cache = new Map();
  */
 export async function searchAddresses(q, { signal } = {}) {
   const key = q.trim().toLowerCase();
-  const mb = metrobusRouteOn();
-  const cacheKey = mb ? `mb:${key}` : key; // the flag changes which addresses pass, so it is part of the key
-  if (cache.has(cacheKey)) return cache.get(cacheKey);
+  if (cache.has(key)) return cache.get(key);
   // The unfiltered list is national and fills up with other towns' "Calle Colón 10": ask València first, then the province.
   const ask = async (filter) => {
     const res = await fetch(`${ENDPOINT}?q=${encodeURIComponent(q.trim())}&limit=10&${filter}`, { signal });
@@ -39,13 +36,13 @@ export async function searchAddresses(q, { signal } = {}) {
     return res.json();
   };
   // #207: MetroBus counts for the 1 km rule; its stops load in parallel with the geocoder request.
-  const [mbStops, ...lists] = await Promise.all([mb ? getMetrobusStops() : [], ...FILTERS.map(ask)]);
+  const [mbStops, ...lists] = await Promise.all([getMetrobusStops(), ...FILTERS.map(ask)]);
   const metrobusPoints = mbStops.map((s) => s.coordinates);
   const seen = new Set();
   const places = lists.flat()
     .filter((i) => Number.isFinite(i.lat) && Number.isFinite(i.lng) && (i.lat || i.lng) && nearNetwork([i.lng, i.lat], metrobusPoints))
     .filter((i) => !seen.has(i.address) && seen.add(i.address))
     .map((i) => ({ kind: 'pin', name: i.address, coordinates: [i.lng, i.lat] }));
-  cache.set(cacheKey, places);
+  cache.set(key, places);
   return places;
 }
