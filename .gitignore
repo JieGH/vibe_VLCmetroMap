@@ -68,3 +68,6 @@ data/walk_graph_raw/
 
 # Raw Overpass answers for `npm run build:landmarks`; refetch rather than commit.
 data/landmarks_raw/
+
+# Renfe GTFS downloads for `npm run build:renfe-timetables` (refetchable input, ADR-0003; stop_times is 277 MB)
+.cache/

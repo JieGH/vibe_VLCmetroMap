@@ -202,6 +202,20 @@ _Avoid_: Metro station, EMT stop (unless it is shared)
 One live prediction from the operator's API for one bus at one MetroBus Stop: line, whole minutes to arrival, and usually the bus's coordinates. Fetched On Demand, like the EMT SAE Feed. The stop timetable beside it loads from the same API with a 20 s timeout (busy stops answer in 5-8 s); live rows do not wait for it. The app also bundles a timetable built from one week (15–21 Dec 2026), shown at once until the API answer replaces it.
 _Avoid_: GPS stream, MetroBus GPS, ETA
 
+### Renfe Trains
+
+**Renfe Station**:
+A stop of Renfe Cercanias Valencia (nucleo 40: lines C1, C2, C3, C5, C6) or a stop that regional trains serve inside the same bounding box, keyed `renfe:<stop_id>` (ADR-0020). Built by `scripts/build_renfe_timetables.cjs` into `src/data/renfe/`. A Renfe Station is not a Metro Station, even when the two stand side by side.
+_Avoid_: Train stop, Cercanias station (it may be regional-only), Metro station
+
+**Renfe Train**:
+One Renfe Cercanias or regional (Media Distancia) train in service. It shows on the map from the GTFS-RT feed (real GPS fixes, polled every 30 s) in its line colour, and on the boards as a Scheduled Departure plus the feed's delay. Not a Vehicle of the Metro and not a Simulated Train.
+_Avoid_: Cercanias vehicle, Renfe bus, Vehicle
+
+**Connecting Trains**:
+The section of a Metro station board that lists Renfe Trains from Renfe Stations within the Metro walk radius (450 m, `src/utils/walkRadius.js`), as ConnectingBusSection does for buses.
+_Avoid_: Renfe board, transfer list
+
 ### Journey Planning
 
 **Journey**:
