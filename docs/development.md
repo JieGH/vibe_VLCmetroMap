@@ -152,6 +152,7 @@ npm run fetch:gtfs     # download the current feed into a dated directory
 npm run build:data     # regenerate gtfs_expanded.json + segment_times.json
 npm run fetch:basemap  # the offline basemap: tiles, glyphs and sprites
 npm run fetch:metrobus # the MetroBus network snapshot (lines, stops, shapes) in src/data
+npm run build:metrobus-timetables # bundle the stop timetable: 7 days from today, cached in .cache/metrobus-times
 npm run sweep          # sweep all 143 stations on FGV and measure vehicle coverage
 npm test               # confirm the network still looks sane
 ```

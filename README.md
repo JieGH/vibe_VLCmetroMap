@@ -29,7 +29,7 @@
 
 - **Trains move live** on the real track, with a live countdown for every station.
 - **City buses too:** live EMT València arrivals at any stop, loaded when you tap it.
-- **MetroBus (yellow ATMV buses):** the metropolitan buses are on the map as yellow stops. Tap one for a board with live times and a timetable, open a line to see its yellow route and stops, and find them in search, nearby and as Connecting buses. Where a stop is shared with EMT, one board lists both. The map now covers every MetroBus stop. Timetables load from the operator live, so a busy stop can take a few seconds. Journeys do not use MetroBus yet.
+- **MetroBus (yellow ATMV buses):** the metropolitan buses are on the map as yellow stops. Tap one for a board with live times and a timetable, open a line to see its yellow route and stops, and find them in search, nearby and as Connecting buses. Where a stop is shared with EMT, one board lists both. The map covers every MetroBus stop, and a stop's timetable is bundled with the app so it opens at once; live times replace it when they arrive.
 - **Metro and bus side by side:** drop a pin or find yourself to see trains within 450 m and buses within 300 m.
 - **Nearest station in one tap**, with the walk time. While the app is open, your position follows you; nothing runs in the background.
 - **Timetable for every Metro station and bus stop:** switch between Now and Timetable, pick any of the next 8 days and an hour, jump to the first or last departures, or show one line only.
@@ -37,9 +37,9 @@
 
 **Get there**
 
-- **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type.
-- **Compare journeys** by Metro, bus and on foot. They are ranked by arrival, changes, waiting and walking. The fastest and the best direct ride stay in the list, and walking is always offered.
-- **See the route on the map:** Metro on the real track, buses along the street, walks on streets and footpaths, with entry, exit and transfer signs.
+- **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type. MetroBus stops, and places near them, work as destinations.
+- **Compare journeys** by Metro, EMT bus, MetroBus and on foot, including towns that Metro and EMT do not reach. You change between EMT and MetroBus at Shared Stops, with no walk. They are ranked by arrival, changes, waiting and walking. The fastest and the best direct ride stay in the list, and walking is always offered.
+- **See the route on the map:** Metro on the real track, buses along the street (MetroBus in yellow, re-timed by its live times), walks on streets and footpaths, with entry, exit and transfer signs.
 - **The trip follows you:** tap Navigate, then Go. Steps and map follow your location and detect when you board and get off. Once you are at the second stop of the ride, the trip moves on by itself. When GPS is weak, the timetable takes over.
 - **See your bus coming:** while you plan, walk or wait, the map shows the bus you will board, by GPS or estimated from its arrival time, with the minutes left.
 
