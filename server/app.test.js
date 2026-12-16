@@ -360,6 +360,14 @@ describe('Renfe proxy', () => {
     expect(upstream.mock.calls[0][1].headers['User-Agent']).toMatch(/^Mozilla\/5\.0/);
   });
 
+  it('shares one cache entry between %3F query variants and keeps the cache bounded', async () => {
+    upstream.mockClear();
+    upstream.mockImplementation(async () => renfeOk());
+    for (let i = 0; i < 300; i++) await get(`/api/renfe/alerts.json%3Fa${i}`);
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(upstream.mock.calls[0][0]).toBe('https://gtfsrt.renfe.com/alerts.json');
+  });
+
   it('rejects other paths and writes without calling Renfe', async () => {
     upstream.mockClear();
     expect((await get('/api/renfe/secret.json')).status).toBe(404);

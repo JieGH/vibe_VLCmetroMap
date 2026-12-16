@@ -114,6 +114,7 @@ const buildLineFile = (line, perService) => {
   const index = new Map();
   const samples = []; // per pattern: offsets of every trip
   const starts = {};
+  const numbers = {};
   for (const [service, trips] of Object.entries(perService)) {
     const lists = {};
     for (const t of trips) {
@@ -121,18 +122,20 @@ const buildLineFile = (line, perService) => {
       if (!index.has(key)) { index.set(key, patterns.length); patterns.push({ h: t.headsign, s: t.stops.join(' ') }); samples.push([]); }
       const idx = index.get(key);
       samples[idx].push(t.offsets);
-      (lists[idx] ||= []).push(t.start);
+      (lists[idx] ||= []).push({ v: t.start, n: t.number });
     }
     for (const [idx, list] of Object.entries(lists)) {
-      list.sort((x, y) => x - y);
-      (starts[service] ||= {})[idx] = list.map((v, i) => (i ? v - list[i - 1] : v));
+      list.sort((x, y) => x.v - y.v);
+      (starts[service] ||= {})[idx] = list.map(({ v }, i) => (i ? v - list[i - 1].v : v));
+      // Optional train number per departure, parallel to starts (Renfe, #213); MetroBus trips carry none.
+      if (list.some((x) => x.n)) ((numbers[service] ||= {})[idx] = list.map((x) => x.n ?? ''));
     }
   }
   patterns.forEach((p, i) => {
     let prev = 0;
     p.o = samples[i][0].map((_, j) => (prev = Math.max(prev, Math.round(median(samples[i].map((o) => o[j])))))).join(' ');
   });
-  return { line, patterns, starts };
+  return { line, patterns, starts, ...(Object.keys(numbers).length && { numbers }) };
 };
 
 /** Sample stops: the first stop of the first direction of each line, once each. firstStopOf: line -> code. */

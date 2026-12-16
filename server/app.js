@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { createPrevisionClient } from './prevision.js';
-import { createRenfeProxy } from '../netlify/functions/renfe-proxy.js';
+import { createRenfeProxy, renfeUpstreamUrl, CACHE_SECONDS as RENFE_CACHE_SECONDS } from '../netlify/functions/renfe-proxy.js';
 import telemetry from '../netlify/functions/telemetry.js';
 
 const TYPES = {
@@ -103,12 +103,17 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
   const renfeProxy = createRenfeProxy((...a) => (fetch ?? globalThis.fetch)(...a));
   const renfeCache = new Map();
   async function proxyRenfe(req, res, pathname) {
-    const hit = renfeCache.get(pathname);
-    let answer = hit && req.method === 'GET' && now() - hit.at < 30000 ? hit : null;
+    // Keyed on the allow-listed upstream URL, so `alerts.json%3Fa1`, `%3Fa2`... share one entry.
+    const key = renfeUpstreamUrl(new URL(`http://localhost${pathname}`).pathname); // the proxy re-parses a decoded `?`, so the key must too
+    const hit = key && renfeCache.get(key);
+    let answer = hit && req.method === 'GET' && now() - hit.at < RENFE_CACHE_SECONDS * 1000 ? hit : null;
     if (!answer) {
       const upstream = await renfeProxy(new Request(`http://localhost${pathname}`, { method: req.method }));
       answer = { at: now(), status: upstream.status, headers: Object.fromEntries(upstream.headers), body: Buffer.from(await upstream.arrayBuffer()) };
-      if (upstream.status === 200 && req.method === 'GET') renfeCache.set(pathname, answer);
+      if (upstream.status === 200 && req.method === 'GET' && key) {
+        for (const [k, v] of renfeCache) if (now() - v.at >= RENFE_CACHE_SECONDS * 1000) renfeCache.delete(k);
+        renfeCache.set(key, answer);
+      }
     }
     res.writeHead(answer.status, { ...answer.headers, 'Content-Length': answer.body.length });
     res.end(req.method === 'HEAD' ? undefined : answer.body);

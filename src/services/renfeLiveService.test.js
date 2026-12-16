@@ -4,8 +4,9 @@ import tu from './fixtures/renfe/trip_updates.json';
 import vpLd from './fixtures/renfe/vehicle_positions_LD.json';
 import tuLd from './fixtures/renfe/trip_updates_LD.json';
 import salidas from './fixtures/renfe/salidas_65000.json';
-import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX } from './renfeLiveService';
+import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX, trainNumber } from './renfeLiveService';
 
+const timetables = import.meta.glob('../data/renfe/L*.json', { eager: true, import: 'default' });
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const feeds = { 'vehicle_positions.json': vp, 'trip_updates.json': tu, 'vehicle_positions_LD.json': vpLd, 'trip_updates_LD.json': tuLd };
 const stubFeeds = (override = {}) => {
@@ -77,6 +78,19 @@ describe('fetchRenfeTrains', () => {
     expect(t.nextStop).toBe('renfe:64006');
   });
 
+  it('skips a malformed entity and keeps the rest of the feed', async () => {
+    stubFeeds({ 'vehicle_positions.json': { ...vp, entity: [{ id: 'x', vehicle: { position: { latitude: 39.47, longitude: -0.37 } } }, { id: 'y' }, ...vp.entity] } });
+    const trains = await fetchRenfeTrains();
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15', '4049X24036C2', '4049X24037C2']);
+  });
+
+  it('gives nextStop null when no stop id is known', async () => {
+    const entity = vp.entity.map((e) => { const v = { ...e.vehicle }; delete v.stopId; return { ...e, vehicle: v }; });
+    stubFeeds({ 'vehicle_positions.json': { ...vp, entity }, 'trip_updates.json': { ...tu, entity: [] } });
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24036C2');
+    expect(t.nextStop).toBeNull();
+  });
+
   it('serves repeats inside 30 s from one set of requests, and refetches after', async () => {
     const fetchMock = stubFeeds();
     await Promise.all([fetchRenfeTrains(), fetchRenfeTrains()]);
@@ -135,5 +149,26 @@ describe('fetchRenfeSalidas', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await fetchRenfeSalidas('../x')).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('trainNumber', () => {
+  it('reads the train number of a Cercanias and of a regional tripId', () => {
+    expect(trainNumber('4049X24037C2')).toBe('24037');
+    expect(trainNumber('5149X77524R4')).toBe('77524');
+    expect(trainNumber('1440412026-12-15')).toBe('14404');
+    expect(trainNumber('nope')).toBeNull();
+    expect(trainNumber(undefined)).toBeNull();
+  });
+
+  it('joins live fixture trains to a bundled departure by train number', async () => {
+    stubFeeds();
+    const trains = await fetchRenfeTrains();
+    const bundled = new Set(Object.values(timetables).flatMap((l) => Object.values(l.numbers ?? {}).flatMap((m) => Object.values(m).flat())));
+    // 0414312026-12-16 (Albacete line) has one stop in the box, so the build drops it by design.
+    for (const id of ['4049X24037C2', '1440412026-12-15']) {
+      expect(trains.some((t) => t.tripId === id)).toBe(true);
+      expect(bundled.has(trainNumber(id))).toBe(true);
+    }
   });
 });

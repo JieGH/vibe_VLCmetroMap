@@ -5,6 +5,8 @@
 import { Capacitor } from '@capacitor/core';
 import stations from '../data/renfe/stations.json';
 
+export { trainNumber } from '../utils/renfeTrainNumber.js';
+
 export const RENFE_CACHE_TTL_MS = 30000;
 const FETCH_TIMEOUT_MS = 8000;
 const BOX_MARGIN_DEG = 0.02;
@@ -47,15 +49,15 @@ const inBox = (p) => p
 
 /** Trains of one feed pair, inside the box. `isLd`: no per-train timestamp, no line label, header clock to correct. */
 function trainsOf(positions, updates, isLd) {
-  const byTrip = new Map((updates?.entity ?? []).map((e) => [e.tripUpdate?.trip?.tripId, e.tripUpdate]));
+  const byTrip = new Map((updates?.entity ?? []).map((e) => [e?.tripUpdate?.trip?.tripId, e.tripUpdate]));
   let headerTs = Number(positions?.header?.timestamp);
   if (isLd) {
     const lag = Date.now() / 1000 - headerTs;
     if (lag > LD_LAG_RANGE_S[0] && lag < LD_LAG_RANGE_S[1]) headerTs += LD_OFFSET_S;
   }
   const out = [];
-  for (const { vehicle: v } of positions?.entity ?? []) {
-    if (!inBox(v?.position)) continue;
+  for (const { vehicle: v } of (positions?.entity ?? []).filter(Boolean)) {
+    if (!v?.trip?.tripId || !inBox(v.position)) continue; // a malformed entity is skipped, not fatal
     const update = byTrip.get(v.trip?.tripId);
     const next = update?.stopTimeUpdate?.[0];
     const label = v.vehicle?.label ?? '';
@@ -67,7 +69,7 @@ function trainsOf(positions, updates, isLd) {
       lat: v.position.latitude,
       lon: v.position.longitude,
       ts,
-      nextStop: `renfe:${next?.stopId ?? v.stopId}`,
+      nextStop: (next?.stopId ?? v.stopId) ? `renfe:${next?.stopId ?? v.stopId}` : null,
       delaySec: update?.delay ?? next?.arrival?.delay ?? null,
       ...(platform && { platform }),
     });

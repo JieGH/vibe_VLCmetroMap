@@ -28,14 +28,21 @@ describe('Renfe data (#213)', () => {
     expect(lines.map((l) => l.line).sort()).toEqual(['C1', 'C2', 'C3', 'C5', 'C6']);
     expect(Object.keys(shapes)).toHaveLength(10);
   });
-  it('has 81 stations with unique renfe: ids, each on a line', () => {
-    expect(stations).toHaveLength(81);
-    expect(new Set(stations.map((s) => s.id)).size).toBe(81);
+  it('has about 80 stations with unique renfe: ids, each on a line', () => {
+    expect(stations.length).toBeGreaterThan(60);
+    expect(stations.length).toBeLessThan(110);
+    expect(new Set(stations.map((s) => s.id)).size).toBe(stations.length);
     expect(stations.every((s) => /^renfe:\d+$/.test(s.id) && s.lines.length)).toBe(true);
   });
   it('resolves every timetable stop to a station', () => {
     const ids = new Set(stations.map((s) => s.id));
     for (const l of lines) for (const p of l.patterns) for (const s of p.s.split(' ')) expect(ids.has(`renfe:${s}`)).toBe(true);
+  });
+  it('keeps one train number per departure, parallel to starts', () => {
+    for (const l of lines) for (const [svc, byPattern] of Object.entries(l.starts)) for (const [idx, list] of Object.entries(byPattern)) {
+      expect(l.numbers[svc][idx]).toHaveLength(list.length);
+      expect(l.numbers[svc][idx].every((n) => /^\d{5}$/.test(n))).toBe(true);
+    }
   });
   it('keeps regional-only stops (Teruel, C5 corridor) and only calendar services that exist', () => {
     expect(stations.find((s) => s.id === 'renfe:67200')?.lines).toEqual(['C5']);

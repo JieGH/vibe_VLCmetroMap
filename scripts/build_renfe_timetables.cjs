@@ -114,6 +114,7 @@ const readStopTimes = async (file, tripInfo) => {
 };
 
 const main = async () => {
+  const { trainNumber } = await import('../src/utils/renfeTrainNumber.js');
   const refetch = process.argv.includes('--refetch');
   const cer = await fetchFeed('cer', refetch);
   const avld = await fetchFeed('avld', refetch);
@@ -150,14 +151,14 @@ const main = async () => {
 
   // One entry per kept trip: { service, line, headsign, stops: [ids], offsets }
   const kept = [];
-  const addTrip = (service, line, list) => {
+  const addTrip = (service, line, list, number) => {
     const first = list[0].min;
-    kept.push({ service, line, headsign: '', stops: list.map((x) => x.id), offsets: list.map((x) => Math.max(0, x.min - first)), start: first });
+    kept.push({ service, line, headsign: '', stops: list.map((x) => x.id), offsets: list.map((x) => Math.max(0, x.min - first)), start: first, number });
   };
   const terminus = (list) => stopInfo(list.at(-1).id)?.stop_name || '';
   for (const [id, list] of cerTimes) {
     if (list.length < 2) continue;
-    addTrip(cerTrips.get(id).service, cerTrips.get(id).line, list);
+    addTrip(cerTrips.get(id).service, cerTrips.get(id).line, list, trainNumber(id));
     kept.at(-1).headsign = terminus(list);
   }
   let regDropped = 0; let regKept = 0;
@@ -165,7 +166,7 @@ const main = async () => {
     const list = full.filter((x) => { const s = avldStops.get(x.id); return s && inBox(Number(s.stop_lat), Number(s.stop_lon)); });
     const line = list.length >= 2 ? corridorFor(list.map((x) => x.id), lineSets) : null;
     if (!line) { regDropped++; continue; }
-    addTrip(regTrips.get(id).service, line, list);
+    addTrip(regTrips.get(id).service, line, list, trainNumber(id));
     kept.at(-1).headsign = terminus(full);
     regKept++;
   }
@@ -194,7 +195,7 @@ const main = async () => {
   for (let d = keyDate(first); dayKey(d) <= last; d.setDate(d.getDate() + 1)) {
     const key = dayKey(d);
     const trips = [...byService].filter(([svc]) => runs(svc, key)).flatMap(([, t]) => t);
-    const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets]).sort())).digest('hex');
+    const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.number]).sort())).digest('hex');
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }
     dates[key] = [sigOf.get(sig)]; built.push(key);
   }
