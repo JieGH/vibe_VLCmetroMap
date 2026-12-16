@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { busMarkerTarget } from './busMarkerTarget';
+import { parseMetrobusEstimations } from '../metrobusArrivalService';
+import sample from '../../../docs/research/metrobus-samples/estimation-stop-760.json';
 
 const toWall = (min) => min * 60000;
 const dep = (atMin, extra = {}) => ({ atMin, line: '16', headsign: 'Vinalesa', live: false, ...extra });
@@ -230,5 +232,34 @@ describe('the identity of a followed departure', () => {
     const a = first(answer(599, 610));
     const other = busMarkerTarget({ live: { ...journey(ride(answer(599, 610))), id: 'j2' }, planned: null, view: 'detail', step: null, nowMs: toWall(600), toWall, prev: a });
     expect(other.id).not.toBe(a.id);
+  });
+});
+
+describe('MetroBus Ride Leg (#210)', () => {
+  // The saved Softour estimations of stop 760: parsed rows, as liveArrivals turns them into live departures.
+  const NOW = Date.UTC(2026, 11, 14, 21, 30);
+  const rows = parseMetrobusEstimations(sample, { lines: ['170B', '161A'], now: new Date(NOW) });
+  const asDep = (r) => ({ atMin: r.minutes, line: r.line, headsign: 'Val\u00e8ncia', live: true, seenMs: r.seenAt, targetMs: r.targetTimestamp, ...(r.latitude != null && { lonLat: [r.longitude, r.latitude] }) });
+  const mbRide = (departures) => ride(departures, { mode: 'metrobus', lines: ['170B'], headsign: 'Val\u00e8ncia' });
+  const mb = (departures, over) => ask(journey(walk(), mbRide(departures)), { nowMin: 0, ...over });
+  const gpsRow = rows.find((r) => r.line === '170B' && r.latitude != null);
+
+  it('GPS: the row carries the estimation\'s almex position, and the network', () => {
+    const t = mb([asDep(gpsRow)]);
+    expect(t).toMatchObject({ legIndex: 1, network: 'metrobus', row: { seenMs: NOW, lonLat: [gpsRow.longitude, gpsRow.latitude] } });
+    expect(t.row.lonLat).toEqual([-0.393229, 39.467492]);
+  });
+
+  it('minutes only: a row with no almex is a plain arrival row, not an error', () => {
+    const t = mb([asDep({ ...gpsRow, latitude: undefined, longitude: undefined })]);
+    expect(t.row).toEqual({ seenMs: NOW, targetMs: gpsRow.targetTimestamp });
+  });
+
+  it('timetable fallback: no estimation gives a marker with no row', () => {
+    expect(mb([dep(1, { headsign: 'Val\u00e8ncia' })])).toMatchObject({ network: 'metrobus', row: null });
+  });
+
+  it('EMT targets are unchanged: no network key', () => {
+    expect(ask(journey(walk(), ride([liveDep(610, 599)])))).not.toHaveProperty('network');
   });
 });

@@ -41,15 +41,22 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+describe('Get me here at a MetroBus-only stop (#207)', () => {
+  it('shows the button', async () => {
+    const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.querySelector('[data-testid="get-me-here"]')).not.toBeNull();
+  });
+});
+
 describe('BusStopBoard for MetroBus (#197)', () => {
-  it('shows live rows for a MetroBus-only stop, with the MetroBus mark and no Get me here or EMT fetch', async () => {
+  it('shows live rows for a MetroBus-only stop, with the MetroBus mark and no EMT fetch', async () => {
     h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
     await flush();
     expect(container.textContent).toContain('Valencia');
     expect(container.textContent).toContain('MB');
     expect(container.textContent).not.toContain('EMT');
-    expect(container.querySelector('[data-testid="get-me-here"]')).toBeNull();
     expect(h.emt).not.toHaveBeenCalled();
     expect(h.mb).toHaveBeenCalledWith('9001', expect.objectContaining({ lines: ['161', '170'] }));
   });

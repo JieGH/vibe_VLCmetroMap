@@ -11,30 +11,27 @@ const once = (key, load) => {
   return cache.get(key);
 };
 
-/** Resolves { calendar, lines } for the given Line ids. Unknown lines are skipped. */
-export const loadStationTimetable = async (lineIds) => {
+// One loader per data folder: lineLoaders is that folder's import.meta.glob, prefix keeps the cache keys apart.
+const makeLoader = (dir, lineLoaders, loadCalendar, prefix) => async (lineIds) => {
   const wanted = lineIds
-    .map((id) => lineLoaders[`../data/station-timetables/L${id}.json`] && [id, lineLoaders[`../data/station-timetables/L${id}.json`]])
+    .map((id) => lineLoaders[`${dir}/L${id}.json`] && [id, lineLoaders[`${dir}/L${id}.json`]])
     .filter(Boolean);
   const [calendar, ...lines] = await Promise.all([
-    once('calendar', loadCalendar),
-    ...wanted.map(([id, load]) => once(`L${id}`, load)),
+    once(`${prefix}calendar`, loadCalendar),
+    ...wanted.map(([id, load]) => once(`${prefix}L${id}`, load)),
   ]);
   return { calendar, lines };
 };
+
+/** Resolves { calendar, lines } for the given Line ids. Unknown lines are skipped. */
+export const loadStationTimetable = makeLoader('../data/station-timetables', lineLoaders, loadCalendar, '');
 
 // EMT bus stops (#166): same shape, own data folder (scripts/build_stop_timetables.cjs).
-const stopLineLoaders = import.meta.glob('../data/stop-timetables/L*.json');
-const loadStopCalendar = () => import('../data/stop-timetables/calendar.json');
+export const loadStopTimetable = makeLoader(
+  '../data/stop-timetables', import.meta.glob('../data/stop-timetables/L*.json'), () => import('../data/stop-timetables/calendar.json'), 'stop:',
+);
 
-/** Resolves { calendar, lines } for the given EMT line ids. Unknown lines are skipped. */
-export const loadStopTimetable = async (lineIds) => {
-  const wanted = lineIds
-    .map((id) => stopLineLoaders[`../data/stop-timetables/L${id}.json`] && [id, stopLineLoaders[`../data/stop-timetables/L${id}.json`]])
-    .filter(Boolean);
-  const [calendar, ...lines] = await Promise.all([
-    once('stop:calendar', loadStopCalendar),
-    ...wanted.map(([id, load]) => once(`stop:L${id}`, load)),
-  ]);
-  return { calendar, lines };
-};
+// MetroBus (#204): same shape, own folder (scripts/build_metrobus_timetables.cjs). Keyed by the snapshot's line short name.
+export const loadMetrobusTimetable = makeLoader(
+  '../data/metrobus-timetables', import.meta.glob('../data/metrobus-timetables/L*.json'), () => import('../data/metrobus-timetables/calendar.json'), 'metrobus:',
+);

@@ -4,7 +4,9 @@
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 import { projectEmtArrivals } from './emtArrivalService';
-import { FILL_WINDOW_MIN, serviceDayOf } from './stationTimetable';
+import { FILL_WINDOW_MIN, departuresFor, serviceDayOf } from './stationTimetable';
+import { servicesOnDay } from '../utils/dayKey';
+import liveNames from '../data/metrobus-live-destinations.json';
 
 export const METROBUS_CACHE_TTL_MS = 20000;
 export const METROBUS_TIMEOUT_MS = 4500;
@@ -86,7 +88,8 @@ export function parseMetrobusTimetable(data) {
       if (r.isLastStop) continue;
       const min = Number(hour) * 60 + Number(r.minute);
       if (Number.isNaN(min)) continue;
-      out.push({ min, line: r.route_short_name, headsign: r.stop_headsign || r.direction || '', start: min });
+      const headsign = r.stop_headsign || r.direction || '';
+      out.push({ min, line: r.route_short_name, headsign: liveNames[r.route_short_name]?.[headsign] ?? headsign, start: min });
     }
   }
   const lineLast = {};
@@ -192,4 +195,14 @@ export function metrobusTimetableFill(departures, arrivals, lines = [], now = ne
 export function metrobusServiceEnded(departures, now = new Date()) {
   const { minutes } = serviceDayOf(now);
   return departures.length > 0 && !departures.some((d) => d.min >= minutes);
+}
+
+/**
+ * Departures at a stop from the bundled timetable (#204), in the shape parseMetrobusTimetable returns. A day in the
+ * build week uses its own service; any other day uses the service of its weekday.
+ */
+export function bundledMetrobusDepartures({ calendar, lines }, stopCode, now = new Date()) {
+  const { key } = serviceDayOf(now);
+  return departuresFor(lines, { dates: { [key]: servicesOnDay(calendar, key) } }, String(stopCode), key)
+    .map(({ min, line, headsign, start, lineLast }) => ({ min, line, headsign, start, lineLast }));
 }

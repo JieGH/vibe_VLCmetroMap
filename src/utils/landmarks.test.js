@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { prepareLandmarks, searchLandmarks } from './landmarks';
 
 const index = prepareLandmarks({
@@ -53,5 +53,12 @@ describe('loadLandmarks', () => {
     const { loadLandmarks } = await import('./landmarks');
     expect(await loadLandmarks()).toEqual([]);
     vi.doUnmock('../data/landmarks.json');
+  });
+});
+
+describe('MetroBus-only places (#207)', () => {
+  const file = { categories: ['park'], items: [['Parc A', -0.3, 39.4, 0, 0], ['Parc Lluny', -0.5, 39.5, 0, 0, [], 1]] };
+  it('keeps them', () => {
+    expect(prepareLandmarks(file).map((p) => p.name)).toEqual(['Parc A', 'Parc Lluny']);
   });
 });

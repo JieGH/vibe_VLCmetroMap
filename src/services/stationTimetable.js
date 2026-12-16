@@ -6,13 +6,15 @@
 
 import { normalizeAccents } from '../utils/fuzzySearch';
 import { sameTerminus } from './journeyPlanner/terminusName';
+import { keyOf, dateOfKey } from '../utils/dayKey';
+
+export { keyOf, dateOfKey };
 
 export const SERVICE_DAY_START_MIN = 4 * 60; // before this, "today" is still yesterday's Service Day
 export const MAX_MINUTES = 28 * 60 - 1;      // latest time the stepper can reach
 export const DAYS_SHOWN = 8;
 
 const pad = (n) => String(n).padStart(2, '0');
-const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 
 /** The Service Day a moment belongs to, and minutes elapsed since its midnight. */
 export const serviceDayOf = (date) => {
@@ -22,7 +24,6 @@ export const serviceDayOf = (date) => {
   return { key: keyOf(prev), minutes: minutes + 1440 };
 };
 
-const dateOfKey = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
 
 /** Today's Service Day plus the next seven, never past the feed's last day. */
 export const listDays = (calendar, now) => {

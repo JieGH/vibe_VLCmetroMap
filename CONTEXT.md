@@ -191,7 +191,7 @@ _Avoid_: Bus timetable walk, GTFS bus estimate
 ### Metropolitan Buses (MetroBus)
 
 **MetroBus**:
-The yellow metropolitan bus network of ATMV, run by Met Go: 102 lines over 6 concessions linking Valencia with its metropolitan towns. Shown with the same features as EMT except routing (ADR-0018). Written as one word.
+The yellow metropolitan bus network of ATMV, run by Met Go: 102 lines over 6 concessions linking Valencia with its metropolitan towns. Shown with the same features as EMT (ADR-0018), and planned in Journeys (ADR-0019). Written as one word.
 _Avoid_: Metro bus, Met Go (the operator brand), interurban bus, EMT
 
 **MetroBus Stop**:
@@ -205,7 +205,7 @@ _Avoid_: GPS stream, MetroBus GPS, ETA
 ### Journey Planning
 
 **Journey**:
-One way to get from an Origin to a Destination, leaving now: a chain of Legs with a departure and an arrival time. Uses Metro, EMT buses and walking only; MetroBus is not planned yet (ADR-0018).
+One way to get from an Origin to a Destination, leaving now: a chain of Legs with a departure and an arrival time. Uses Metro, EMT buses, MetroBus and walking (ADR-0019).
 _Avoid_: Route (that is a Line), trip, itinerary, directions
 
 **Journey Option**:
@@ -233,7 +233,7 @@ Where a Journey starts: always the User Location.
 _Avoid_: Start point, from, departure point
 
 **Destination**:
-Where a Journey ends: a Station, an EMT Bus Stop, a dropped pin, or a geocoded street address or a named landmark within 1 km of a Station or EMT Bus Stop (ADR-0015, ADR-0016).
+Where a Journey ends: a Station, an EMT Bus Stop, a MetroBus Stop, a dropped pin, or a geocoded street address or a named landmark within 1 km of any of them (ADR-0015, ADR-0016, ADR-0019).
 _Avoid_: Place, target
 
 **Journey Overlay**:

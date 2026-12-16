@@ -6,6 +6,7 @@ export const MIN_LANDMARK_CHARS = 2;
 // Every query word present, or better; the weak subsequence match would flood results with bars.
 const MIN_SCORE = 400;
 
+// Row: [name, lng, lat, category, important, alts?, mb?]; mb = 1 marks a place within 1 km of only a MetroBus stop (#207).
 export const prepareLandmarks = ({ categories, items }) => items.map(([name, lng, lat, cat, important, alts = []]) => ({
   name,
   coordinates: [lng, lat],

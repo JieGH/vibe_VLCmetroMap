@@ -3,6 +3,7 @@
 // tiles from build_walk_graph.cjs. Each pair is stored once, under the smaller stop key; a pair the router rejects
 // or cannot route is left out and the planner estimates it.
 //
+// MetroBus stops are keyed metrobus:<code>; run it after build:metrobus-timetables, because only stops on a bundled line are included.
 // Usage: npm run build:walk-graph   (runs after the tiles)
 import fs from 'fs';
 import { createServer } from 'vite';

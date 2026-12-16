@@ -3,10 +3,13 @@ import gtfs from '../../data/gtfs_expanded.json';
 import emt from '../../data/emt_stops.json';
 import { lineColor } from '../../utils/lineColor';
 import { plannedDeparture } from './journeyShape';
+import { isBusLeg, isMetrobus, networkOf } from './legMode';
 import { routeWalk } from './walkRoute';
 import { loadBusShapes, sliceBusShape } from './busShape';
 import { sliceMetroTrack, loadLine4Osm } from './metroShape';
 import { getDistance } from '../../utils/geoUtils';
+import { METROBUS_COLOR } from '../../utils/metrobusColor';
+import { getMetrobusShapes, getMetrobusStops } from '../../data/metrobusData';
 
 export const EMT_RED = '#D62828';
 export const WALK_COLOR = '#64748b';
@@ -15,10 +18,11 @@ export const DEST_COLOR = '#2563eb';
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.
 const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.geometry.coordinates]));
 const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
+const metrobusXY = new Map(); // filled by resolveLegShape: the MetroBus snapshot is a lazy chunk, legStopXY stays sync
 
 /** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
 export const legStopXY = (leg) => {
-  const index = leg.mode === 'bus' ? busXY : metroXY;
+  const index = leg.mode === 'bus' ? busXY : networkOf(leg) ? metrobusXY : metroXY;
   const last = leg.stopIds.length - 1;
   return leg.stopIds.map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null));
 };
@@ -29,15 +33,15 @@ export const legCoords = (leg) => {
   return pts.length >= 2 ? pts : [leg.from.coordinates, leg.to.coordinates];
 };
 
-/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. */
-export const legColor = (leg) => (leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
+/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. */
+export const legColor = (leg) => (networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
 const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
 const MAX_BADGES = 3;
 const samePlace = (a, b) => a.id != null && a.kind === b.kind && String(a.id) === String(b.id);
 const dist = (a, b) => getDistance(a.coordinates, b.coordinates);
 // EMT stop names read "Street - Cross street": the text before " - " is enough, Metro names stay whole.
-const shortName = (leg) => (leg.mode === 'bus' ? leg.to.name.split(' - ')[0] : leg.to.name);
+const shortName = (leg) => (isBusLeg(leg) ? leg.to.name.split(' - ')[0] : leg.to.name);
 
 /** The point half way along a path, by length. */
 export const pathMidpoint = (path) => {
@@ -86,7 +90,7 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
   out.dest = { coord: destPlace.coordinates, name: destPlace.name };
   // Two stops that shorten to the same text keep their full names.
   const texts = out.names.map((n) => n.name);
-  out.names.forEach((n) => { const leg = legs[n.legIndex]; if (leg.mode === 'bus' && texts.filter((t) => t === n.name).length > 1) n.name = leg.to.name; });
+  out.names.forEach((n) => { const leg = legs[n.legIndex]; if (isBusLeg(leg) && texts.filter((t) => t === n.name).length > 1) n.name = leg.to.name; });
 
   const leg = legs[step?.legIndex];
   if (view !== 'trip' || !leg) out.frame = out.lines.flatMap((l) => l.coords);
@@ -97,6 +101,13 @@ export const buildJourneyOverlay = ({ journey, view, step, position }, shapes) =
   return out;
 };
 
+const loadMetrobusStops = async () => {
+  if (metrobusXY.size) return;
+  try { (await getMetrobusStops()).forEach((s) => metrobusXY.set(String(s.stopCode), s.coordinates)); } catch { /* legStopXY falls back to the Leg's ends */ }
+};
+// The snapshot shapes of a MetroBus line (one per direction) feed the same cutting code as EMT's GTFS shapes.
+const shapesOf = async (leg, line) => (isMetrobus(networkOf(leg)) ? await getMetrobusShapes(line) : loadBusShapes(line));
+
 /** Street / track coords for one Leg, or null (the caller draws stop-to-stop or a straight line). */
 export const resolveLegShape = async (leg, { from } = {}) => {
   if (leg.type === 'walk') {
@@ -106,13 +117,14 @@ export const resolveLegShape = async (leg, { from } = {}) => {
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
-  if (leg.mode !== 'bus') {
+  if (networkOf(leg)) await loadMetrobusStops();
+  if (!isBusLeg(leg)) {
     if (lines.includes('4')) { try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ } } // only L4 uses the OSM track
     return metroShape(lines, legCoords(leg));
   }
   for (const line of lines) {
     try {
-      const slice = sliceBusShape(await loadBusShapes(line), legCoords(leg));
+      const slice = sliceBusShape(await shapesOf(leg, line), legCoords(leg));
       if (slice) return slice;
     } catch { /* try the next line */ }
   }

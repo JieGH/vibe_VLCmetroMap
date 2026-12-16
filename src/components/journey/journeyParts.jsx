@@ -1,13 +1,14 @@
 // Pieces shared by the journey list, the detail and the On trip view (#172, #173).
 import React from 'react';
 import { TransferSign } from './EntryExitSigns';
-import { MetroMark, EmtMark, WalkMark } from '../ModeMarks';
+import { MetroMark, EmtMark, MetrobusMark, WalkMark } from '../ModeMarks';
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
+import { isBusLeg, isMetrobus, networkOf } from '../../services/journeyPlanner/legMode';
 
 // Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
 export function Live({ on }) {
@@ -40,7 +41,9 @@ export const WalkTile = ({ transfer = false }) => (
 
 const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-primary)' };
 
-export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? <EmtMark /> : null);
+// EMT and MetroBus legs are drawn alike; MetroBus only changes the brand (mark, badge, colour).
+
+export const PlaceMark = ({ place }) => (place.kind === 'station' ? <MetroMark /> : place.kind === 'busStop' ? (isMetrobus(place.network) ? <MetrobusMark /> : <EmtMark />) : null);
 
 // "Walk to [m] Ayora", led by "Transfer" between two rides.
 export function WalkText({ leg, transfer }) {
@@ -85,7 +88,7 @@ export const Badges = ({ leg }) => {
           : { display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }
       }
     >
-      {leg.lines.map((line) => (leg.mode === 'bus' ? <BusLineBadge key={line} line={line} size={size} /> : <MetroLineBadge key={line} line={line} size={size} />))}
+      {leg.lines.map((line) => (isBusLeg(leg) ? <BusLineBadge key={line} line={line} size={size} network={networkOf(leg)} /> : <MetroLineBadge key={line} line={line} size={size} />))}
     </span>
   );
 };
@@ -103,10 +106,10 @@ export const Mins = ({ value, live }) => {
 
 // One departure as a row body: line badge, headsign (one line), clock time, countdown.
 export function DepartureLine({ leg, d, nowMin, theme, state }) {
-  const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+  const Badge = isBusLeg(leg) ? BusLineBadge : MetroLineBadge;
   return (
     <>
-      <Badge line={d.line ?? leg.lines[0]} />
+      <Badge line={d.line ?? leg.lines[0]} network={networkOf(leg)} />
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
       <span style={quiet}>{formatClock(d.atMin)}</span>
       <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />

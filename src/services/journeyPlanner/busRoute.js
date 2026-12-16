@@ -2,15 +2,23 @@
 // Ride Leg rides, with minutes at distances, so a position can be told in metres along the street and in minutes.
 // Pure apart from loading data; the estimator (busPosition.js) works on this and never on coordinates.
 import emtStops from '../../data/emt_stops.json';
-import { loadStopTimetable } from '../stationTimetableData';
+import { loadStopTimetable, loadMetrobusTimetable } from '../stationTimetableData';
+import { getMetrobusStops, getMetrobusShapes } from '../../data/metrobusData';
 import { loadBusShapes, fitShape, cutShape, metreFrame, toMetres, passes } from './busShape';
 import { sameTerminus } from './terminusName';
 import { matchesDirection } from '../busGps';
+import { isMetrobus } from './legMode';
 
 const MAX_OFF_M = 60; // stops to the street, and a GPS fix to the street
 const MERGE_M = 50; // two minima this close along the street are one pass, not two
 
 const coordOf = new Map(emtStops.map((s) => [String(s.stopCode), s.coordinates]));
+let metrobusCoords = null; // the MetroBus map is built once, on the first MetroBus route
+const metrobusCoordOf = () => {
+  metrobusCoords ||= getMetrobusStops().then((all) => new Map(all.map((s) => [String(s.stopCode), s.coordinates])))
+    .catch((err) => { metrobusCoords = null; throw err; }); // a failed load is retried on the next call
+  return metrobusCoords;
+};
 
 // Minutes at distances: the first stop of each new minute is an anchor, so the stops that share a minute are spread by
 // distance. The last stop adds half a minute when it shares its minute with the one before.
@@ -56,8 +64,8 @@ const candidates = (data, leg, departure) => {
   return out.sort((x, y) => Number(y.whole) - Number(x.whole) || x.off - y.off || y.stops.length - x.stops.length);
 };
 
-const build = (shapes, line, headsign, { stops, mins, b }) => {
-  const kept = stops.map((id, k) => ({ id, k, min: mins[k], coord: coordOf.get(id) })).filter((s) => s.coord);
+const build = (shapes, line, headsign, { stops, mins, b }, coordsById) => {
+  const kept = stops.map((id, k) => ({ id, k, min: mins[k], coord: coordsById.get(id) })).filter((s) => s.coord);
   const board = kept.findIndex((s) => s.k === b); // a stop with no coordinates is left out of the route
   if (board < 0 || kept.length < 2) return null;
   const fit = fitShape(shapes, kept.map((s) => s.coord), MAX_OFF_M);
@@ -75,16 +83,18 @@ const build = (shapes, line, headsign, { stops, mins, b }) => {
 
 /**
  * The route of `departure` ({ line, headsign, atMin }) along the Ride Leg's boarding stop, or null when no pattern or no
- * street shape fits (the caller then has no bus marker).
+ * street shape fits (the caller then has no bus marker). a MetroBus leg (`leg.network`) reads the MetroBus data instead of EMT's.
  */
 export const loadBusRoute = async (leg, departure) => {
   if (!leg?.stopIds?.length || !departure?.line) return null;
-  const { lines } = await loadStopTimetable([departure.line]);
+  const metrobus = isMetrobus(leg.network);
+  const { lines } = await (metrobus ? loadMetrobusTimetable : loadStopTimetable)([departure.line]);
   const data = lines[0];
-  const shapes = await loadBusShapes(departure.line);
-  if (!data || !shapes) return null;
+  const shapes = metrobus ? await getMetrobusShapes(departure.line) : await loadBusShapes(departure.line);
+  if (!data || !shapes?.length) return null;
+  const coords = metrobus ? await metrobusCoordOf() : coordOf;
   for (const c of candidates(data, leg, departure)) {
-    const route = build(shapes, departure.line, departure.headsign, c);
+    const route = build(shapes, departure.line, departure.headsign, c, coords);
     if (route) return route;
   }
   return null;
@@ -130,3 +140,7 @@ const fixCandidates = (route, lonLat) => {
 export const fixesOnRoute = (route, gps) => gps
   .filter((g) => matchesDirection(g.trayecto, route.headsign, route.line))
   .flatMap((g) => fixCandidates(route, g.lonLat).map((c) => ({ along: c.along, fixTimeMs: g.fixTimeMs })));
+
+// shortcut: almex has no timestamp, so the fix time is our fetch time and a stale position can look fresh; the estimator's 800 m minutes-disagreement check bounds it, upgrade if a timestamp appears.
+/** The fix of a MetroBus row (its estimation's own GPS position), as fixesOnRoute gives for EMT: [] when the row has none. */
+export const fixesOfRow = (route, row) => (row?.lonLat ? fixCandidates(route, row.lonLat).map((c) => ({ along: c.along, fixTimeMs: row.seenMs })) : []);

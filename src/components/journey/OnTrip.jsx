@@ -4,9 +4,10 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatClock, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
+import { isBusLeg, networkOf } from '../../services/journeyPlanner/legMode';
 import { sameBus } from '../../services/journeyPlanner/liveJourney';
 import { tripDot, isGoodFix } from '../../services/journeyPlanner/tripDot';
-import { legStopXY } from '../../services/journeyPlanner/journeyOverlay';
+import { legStopXY, legColor } from '../../services/journeyPlanner/journeyOverlay';
 import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
@@ -14,7 +15,6 @@ import { Live, WalkTile, PlaceText, PlaceMark, WalkText, Badges, Countdown } fro
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
-import { lineColor } from '../../utils/lineColor';
 
 function StepCard({ status, children }) {
   return (
@@ -47,7 +47,7 @@ function StopList({ leg, gps }) {
   }, []);
   const lo = gps ? Math.floor(gps.index) : 0;
   const y = gps ? (centres[lo] ?? 0) + ((centres[Math.min(last, lo + 1)] ?? 0) - (centres[lo] ?? 0)) * (gps.index - lo) : 0;
-  const color = leg.mode === 'metro' ? lineColor(leg.lines[0]) : '#D62828';
+  const color = legColor(leg);
   return (
     <div data-testid="stop-list">
       <div ref={box} style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
@@ -161,7 +161,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
           }
           if (step.kind === 'board') {
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
-            const Badge = leg.mode === 'bus' ? BusLineBadge : MetroLineBadge;
+            const Badge = isBusLeg(leg) ? BusLineBadge : MetroLineBadge;
             // Same Line and headsign: the second time has no badge of its own.
             const following = leg.departures.find((d) => d.atMin > departure.atMin && sameBus(d, departure));
             return (
@@ -170,7 +170,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                   <div style={{ ...rowStyle, gap: 5, justifyContent: 'space-between' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
-                      <Badge line={departure.line ?? leg.lines[0]} />
+                      <Badge line={departure.line ?? leg.lines[0]} network={networkOf(leg)} />
                       <span data-testid="board-headsign" style={{ flex: 1, minWidth: 0, fontSize: '.76rem', lineHeight: 1.15, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
                     {status !== 'done' && (

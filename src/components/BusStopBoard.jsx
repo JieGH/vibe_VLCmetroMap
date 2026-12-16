@@ -18,6 +18,7 @@ import RowLive from './RowLive';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
+import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -33,9 +34,11 @@ import {
   getMetrobusLastFailure,
   metrobusTimetableFill,
   metrobusServiceEnded,
+  bundledMetrobusDepartures,
   matchMetrobusLine,
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
+import { loadMetrobusTimetable } from '../services/stationTimetableData';
 
 const emptyMb = (id) => ({ id, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
@@ -99,7 +102,7 @@ export const BusStopBoard = ({
   const rawCode = stop ? String(stop.stopCode || stop.code || stop.id || '') : '';
   const cleanCode = normalizeStopCode(rawCode);
   // MetroBus-only stop (#197), or a Shared Stop carrying its MetroBus lines; a Shared Stop has one code in both networks.
-  const isMetrobusOnly = stop?.network === 'metrobus';
+  const isMetrobusOnly = isMetrobus(stop?.network);
   const mbLineKey = (isMetrobusOnly ? stop.lines : stop?.metrobusLines || []).map((l) => String(l?.line ?? l)).join(',');
   const mbLines = useMemo(() => (mbLineKey ? mbLineKey.split(',') : []), [mbLineKey]); // keyed on the text so a new stop object keeps the effect and its interval
   const hasMetrobus = mbLines.length > 0;
@@ -108,8 +111,8 @@ export const BusStopBoard = ({
   const stopCoords = stop?.coordinates;
   const stopName = stop?.name || stop?.stopName || t('bus.stopFallback');
   const journeyDestination = useMemo(
-    () => (stopCoords && !isMetrobusOnly ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
-    [stopCoords, cleanCode, stopName, isMetrobusOnly],
+    () => (stopCoords ? { kind: 'busStop', id: cleanCode, name: stopName, coordinates: stopCoords } : null),
+    [stopCoords, cleanCode, stopName],
   );
   const journey = useGetMeHere(cleanCode, userLocation, getFix);
   const journeyIsOpen = journey.open;
@@ -208,11 +211,26 @@ export const BusStopBoard = ({
     return () => { isMounted = false; clearInterval(intervalId); };
   }, [cleanCode, hasMetrobus, mbLines]);
 
+  // Bundled timetable (#204): shows at once; the API's answer for today replaces it, and a failed call leaves it.
+  const [bundle, setBundle] = useState({ id: null, times: [] });
+  useEffect(() => {
+    if (!hasMetrobus || !cleanCode) return undefined;
+    let isMounted = true;
+    loadMetrobusTimetable(mbLines)
+      .then((data) => { if (isMounted) setBundle({ id: cleanCode, times: bundledMetrobusDepartures(data, cleanCode, new Date()).map((d) => ({ ...d, line: matchMetrobusLine(d.line, mbLines) })) }); })
+      .catch(() => {}); // no bundle: the API call covers it
+    return () => { isMounted = false; };
+  }, [cleanCode, hasMetrobus, mbLines]);
+  const bundled = bundle.id === cleanCode ? bundle.times : [];
+  const apiTimesReady = mb.id === cleanCode && mb.timesDone && !mb.timesFailed;
+  const hasBundle = bundled.length > 0;
+  const mbTimes = apiTimesReady ? mb.times : bundled;
+
   const mbReady = mb.id === cleanCode && mb.estDone; // live rows are in
   const mbDone = mbReady && mb.timesDone; // both calls answered
   const extra = useMemo(
-    () => (hasMetrobus ? { departures: mb.id === cleanCode ? mb.times.map((d) => ({ ...d, network: 'metrobus' })) : [], lines: mbLines } : undefined),
-    [hasMetrobus, cleanCode, mb.id, mb.times, mbLines],
+    () => (hasMetrobus ? { departures: mbTimes.map((d) => ({ ...d, network: METROBUS })), lines: mbLines } : undefined),
+    [hasMetrobus, mbTimes, mbLines],
   );
 
   useEffect(() => {
@@ -243,15 +261,15 @@ export const BusStopBoard = ({
       : null;
   // Counted to the clock tick, so rows expire even when every poll fails.
   const emtArrivals = !hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
-  const mbArrivals = hasMetrobus && mbReady ? projectEmtArrivals(mb.arrivals, now).map((a) => ({ ...a, network: 'metrobus' })) : [];
+  const mbArrivals = hasMetrobus && mbReady ? projectEmtArrivals(mb.arrivals, now).map((a) => ({ ...a, network: METROBUS })) : [];
   const arrivals = hasMetrobus
     ? [...emtArrivals, ...mbArrivals].sort((a, b) => dueOf(a) - dueOf(b))
     : emtArrivals;
   // Loading only while every network on this board is still waiting for its first answer.
-  const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || !mbReady);
+  const isLoading = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || (!mbReady && !hasBundle)); // a bundled timetable ends the wait
   const headerLines = [
     ...(hasEmt ? stopLines.map((l) => [l, 'emt']) : []),
-    ...mbLines.map((l) => [l, 'metrobus']),
+    ...mbLines.map((l) => [l, METROBUS]),
   ];
   const emtLineIds = hasEmt ? stopLines : [];
   // Nothing loads while live rows show: no lines are handed in.
@@ -273,18 +291,18 @@ export const BusStopBoard = ({
   // Nothing while the first fetch for this stop is still loading.
   const emtSettled = hasEmt && liveResult.id === cleanCode;
   const emtFailed = emtSettled && liveResult.failed;
-  const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed; // either call alone is covered by the other
+  const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
   const settled = (!hasEmt || emtSettled) && (!hasMetrobus || mbDone);
   const emtOver = !hasEmt || timetableEnded;
-  const mbOver = !hasMetrobus || (mbDone && !mb.timesFailed && metrobusServiceEnded(mb.times, new Date(now)));
+  const mbOver = !hasMetrobus || (mbDone && (!mb.timesFailed || hasBundle) && metrobusServiceEnded(mbTimes, new Date(now)));
   const serviceOver = settled && emtOver && mbOver && arrivals.length === 0; // a slow live answer is not declared ended early
   // A Shared Stop is down only when both networks are; one failing leaves the other's rows useful.
   const netFailed = hasEmt && hasMetrobus ? emtFailed && mbFailed : emtFailed || mbFailed;
   const liveFailure = serviceOver ? null : netFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
   const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: dueOf(a) }));
 
-  const mbFill = hasMetrobus && mbDone
-    ? metrobusTimetableFill(mb.times, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: 'metrobus' }))
+  const mbFill = hasMetrobus && (mbDone || hasBundle)
+    ? metrobusTimetableFill(mbTimes, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: METROBUS }))
     : [];
 
   return (
@@ -434,7 +452,7 @@ export const BusStopBoard = ({
                   style={{
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     ...busBadgeBox(20), borderRadius: 5,
-                    background: network === 'metrobus' ? METROBUS_COLOR : '#D62828', color: network === 'metrobus' ? '#1a1a1a' : '#fff',
+                    background: isMetrobus(network) ? METROBUS_COLOR : '#D62828', color: isMetrobus(network) ? '#1a1a1a' : '#fff',
                     fontSize: '.72rem', fontWeight: 900, lineHeight: 1, flexShrink: 0,
                   }}
                 >

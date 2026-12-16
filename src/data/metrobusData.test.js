@@ -5,6 +5,7 @@ import {
   getMetrobusStops,
   getMetrobusLines,
   getMetrobusLineDetail,
+  getMetrobusShapes,
   getSharedStops,
   splitMetrobusStops,
   mergeMetrobusStops,
@@ -70,6 +71,12 @@ describe('MetroBus snapshot loader (#194)', () => {
     expect(detail.stops[0].length).toBeGreaterThan(5);
     expect(detail.shapes[0].length).toBeGreaterThan(10);
     expect(await getMetrobusLineDetail('no-such-line')).toBeNull();
+  });
+
+  it('finds a line shapes by its public name, not by the operator id', async () => {
+    // "161" is route id 135; id "161" is a different line.
+    expect(await getMetrobusShapes('161')).toEqual(Object.values((await getMetrobusLineDetail('135')).shapes));
+    expect(await getMetrobusShapes('no-such-line')).toEqual([]);
   });
 
   it('shares real EMT stops, 2164 included', async () => {

@@ -4,7 +4,9 @@ import { getDistance } from '../../utils/geoUtils';
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/walkRadius';
 import { serviceDayOf } from '../stationTimetable';
+import { dateOfKey, keyOf, servicesOnDay } from '../../utils/dayKey';
 import { DETOUR } from './walkPace';
+import { networkOf } from './legMode';
 import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
@@ -16,11 +18,9 @@ const MAX_JOURNEYS = 5;
 export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the earliest one
 const MAX_ACCESS_STOPS = 12; // one RAPTOR run per access stop, so a bus 32 option is not hidden by a faster Metro one
 
-const pad = (n) => String(n).padStart(2, '0');
-const dayDate = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
-const keyOf = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 const dashed = (key) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}`;
-const nextKey = (key) => { const d = dayDate(key); d.setDate(d.getDate() + 1); return keyOf(d); };
+// MetroBus's bundled calendar (#204) has a build week of dates, then a service list per weekday.
+const nextKey = (key) => { const d = dateOfKey(key); d.setDate(d.getDate() + 1); return keyOf(d); };
 
 const lowerBound = (arr, x) => {
   let lo = 0;
@@ -40,7 +40,7 @@ const walkOf = (metres, toStop, pace) => {
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
-const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates });
+const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
 
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {
@@ -49,7 +49,7 @@ const routesFor = (net, dayKey) => {
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
     const runs = []; // [start minute, service id]
-    for (const sid of net.calendars[p.mode]?.dates[dayKey] || []) {
+    for (const sid of servicesOnDay(net.calendars[p.mode], dayKey)) {
       let t = 0;
       for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; runs.push([t, sid]); }
     }
@@ -70,7 +70,7 @@ const footpathsOf = (net, stop, pace) => {
     net.footpaths.set(key, here.coordinates
       ? net.near(here.coordinates, TRANSFER_MAX_METRES)
         .filter((n) => n.stop !== stop)
-        .map((n) => ({ stop: n.stop, ...walkOf(metresOf(n.metres, net.transferMetres(stop, n.stop)), net.stops[n.stop], pace) }))
+        .map((n) => ({ stop: n.stop, ...walkOf(metresOf(n.metres, net.transferMetres(stop, n.stop)), net.stops[n.stop], pace), shared: net.isSharedPair(stop, n.stop) }))
       : []);
   }
   return net.footpaths.get(key);
@@ -229,7 +229,7 @@ const toJourney = (net, day, origin, destination, { label, egress }, plannedAt, 
       const leg = rideLeg(net, day, l);
       legs.push(leg);
       prev = leg.to;
-    } else {
+    } else if (!l.shared) { // a Shared Stop change has no Walk Leg
       legs.push(walkLeg(prev, placeOf(stop), l));
       prev = legs.at(-1).to;
     }

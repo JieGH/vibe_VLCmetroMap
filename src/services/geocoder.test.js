@@ -1,9 +1,20 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { searchAddresses } from './geocoder';
+import { searchAddresses, nearNetwork } from './geocoder';
 
 const item = (address, lat, lng) => ({ address, type: 'portal', lat, lng });
 const mockFetch = (items) => vi.fn(async () => ({ ok: true, json: async () => items }));
 afterEach(() => vi.unstubAllGlobals());
+
+describe('MetroBus and the 1 km rule (#207)', () => {
+  it('accepts an address near only a MetroBus stop', async () => {
+    const { default: stops } = await import('../data/metrobus/stops.json');
+    const lone = stops.find((s) => !nearNetwork(s.coordinates)); // a MetroBus stop with no Metro or EMT stop within 1 km
+    expect(lone).toBeDefined();
+    const [lng, lat] = lone.coordinates;
+    vi.stubGlobal('fetch', mockFetch([item('CALLE X 1, València', lat, lng)]));
+    expect(await searchAddresses('calle x')).toHaveLength(1);
+  });
+});
 
 describe('searchAddresses', () => {
   it('keeps València addresses near the network as pins and drops far or coordinate-less ones', async () => {

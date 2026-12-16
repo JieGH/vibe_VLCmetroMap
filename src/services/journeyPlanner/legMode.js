@@ -1,0 +1,6 @@
+// What a Ride Leg's mode means for the UI: EMT and MetroBus legs are both bus-like; only MetroBus has its own network.
+export const isBusLeg = (leg) => leg.mode === 'bus' || leg.mode === 'metrobus';
+export const METROBUS = 'metrobus';
+/** True for a Ride Leg's mode or a leg's network when it is MetroBus. */
+export const isMetrobus = (x) => x === METROBUS;
+export const networkOf = (leg) => (leg.mode === METROBUS ? METROBUS : undefined);
