@@ -116,16 +116,6 @@ describe('tap priority', () => {
   });
 });
 
-describe('the flag off', () => {
-  it('does nothing: no fetch, no marker, no listener', () => {
-    const fetchTrains = vi.fn();
-    const map = new Proxy({}, { get: () => { throw new Error('the map must not be touched'); } });
-    const layer = startRenfeTrains(map, { enabled: false, fetchTrains, onSelect: () => {} });
-    layer.stop();
-    expect(fetchTrains).not.toHaveBeenCalled();
-  });
-});
-
 describe('which trains show for a selected station', () => {
   // C3 runs on the same trunk as C1, 10 m north of it (nearer to a fix just north of both).
   const trunk = { ...shapes, '40_C3': { line: 'C3', coords: east.map(([x, y]) => [x, y + 0.0001]) } };
@@ -152,14 +142,14 @@ describe('the train layer follows the station selection', () => {
   const flush = () => new Promise((r) => setTimeout(r, 100)); // the layer imports maplibre-gl before it polls
   it('fetches nothing without a station', async () => {
     const fetchTrains = vi.fn(async () => []);
-    const layer = startRenfeTrains({}, { enabled: true, stationLines: null, fetchTrains, loadShapes: async () => shapes, doc });
+    const layer = startRenfeTrains({}, { stationLines: null, fetchTrains, loadShapes: async () => shapes, doc });
     await flush();
     expect(fetchTrains).not.toHaveBeenCalled();
     layer.stop();
   });
   it('fetches at once with a station, and no more after stop', async () => {
     const fetchTrains = vi.fn(async () => []);
-    const layer = startRenfeTrains({}, { enabled: true, stationLines: ['C1'], fetchTrains, loadShapes: async () => shapes, doc });
+    const layer = startRenfeTrains({}, { stationLines: ['C1'], fetchTrains, loadShapes: async () => shapes, doc });
     await flush();
     expect(fetchTrains).toHaveBeenCalledTimes(1);
     layer.stop();

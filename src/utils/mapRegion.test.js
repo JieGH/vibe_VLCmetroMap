@@ -129,7 +129,7 @@ describe('map region', () => {
   });
 });
 
-describe('the ?renfe=1 view limits (#215)', () => {
+describe('the Renfe view limits (#215)', () => {
   it('widens the region to hold every Renfe station and keeps the Metro region inside', () => {
     const box = bboxWithStations(renfeStations);
     const [w, s, e, n] = MAP_REGION_BBOX;
@@ -142,5 +142,13 @@ describe('the ?renfe=1 view limits (#215)', () => {
     const view = { width: 390, height: 844 };
     expect(regionMinZoom(view, bboxWithStations(renfeStations))).toBeLessThan(regionMinZoom(view));
     expect(regionMinZoom(view)).toBe(regionMinZoom(view, MAP_REGION_BBOX));
+  });
+  it('applies on a plain URL: the map draws the Renfe layers and uses the full-network bounds without any query', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../components/MapView.jsx'), 'utf8');
+    expect(src).not.toMatch(/renfe=|renfeOn/);
+    expect(src).toContain('ensureRenfeLayers(map');
+    expect(src).toMatch(/regionBboxPromise = import\('\.\.\/data\/renfe\/stations\.json'\)\.then\(\(m\) => bboxWithStations/);
+    const [w, s, e, n] = bboxWithStations(renfeStations);
+    expect([w, s, e, n]).not.toEqual(MAP_REGION_BBOX);
   });
 });

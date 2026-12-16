@@ -56,7 +56,7 @@ import {
   createFeederStopMarker,
 } from '../utils/busMapLayers';
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
-import { renfeOn, ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER } from '../utils/renfeMapLayers';
+import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER } from '../utils/renfeMapLayers';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
@@ -338,10 +338,8 @@ const initBasemapPromise = (typeof window !== 'undefined')
     }).catch(() => {})
   : Promise.resolve();
 
-// Behind ?renfe=1 the camera limits widen to the whole Cercanias network (#215); otherwise they stay the Metro region.
-const regionBboxPromise = renfeOn()
-  ? import('../data/renfe/stations.json').then((m) => bboxWithStations(m.default)).catch(() => MAP_REGION_BBOX)
-  : Promise.resolve(MAP_REGION_BBOX);
+// The camera limits cover the whole Cercanias network (#215); they fall back to the Metro region if the station data fails to load.
+const regionBboxPromise = import('../data/renfe/stations.json').then((m) => bboxWithStations(m.default)).catch(() => MAP_REGION_BBOX);
 
 // Snapped positions are what the map draws, so a Station handed in from
 // somewhere that has not snapped it — userLocation's Nearest Station, say —
@@ -1218,7 +1216,7 @@ const MapView = ({
             ? nearestFeature(drawnStationsRef.current, [lng, lat])
             : null;
 
-        // A tapped Renfe Station (only drawn behind ?renfe=1); nearest-wins against the Metro target, like nearestFeature.
+        // A tapped Renfe Station ; nearest-wins against the Metro target, like nearestFeature.
         const renfeHit = map.getLayer(RENFE_STATIONS_LAYER)
           ? map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0]
           : null;
@@ -1982,10 +1980,10 @@ const MapView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedStation, theme, selectedBusStop, userLocation, language, readyMap, metrobus, busLineRoutes]);
 
-  // ── Renfe tracks and stations (#215), behind ?renfe=1; the data loads only then ──
+  // ── Renfe tracks and stations (#215); the data loads lazily ──
   useEffect(() => {
     const map = readyMap;
-    if (!map || !renfeOn()) return undefined;
+    if (!map) return undefined;
     let draw = null;
     let live = true;
     Promise.all([import('../data/renfe/shapes.json'), import('../data/renfe/stations.json')]).then(([sh, st]) => {
@@ -2002,11 +2000,11 @@ const MapView = ({
     return () => { live = false; if (draw) { map.off('style.load', draw); map.off('idle', draw); } };
   }, [readyMap]);
 
-  // Live Renfe trains (#218): only for the selected Renfe station, so nothing is polled without one; a no-op without ?renfe=1.
+  // Live Renfe trains (#218): only for the selected Renfe station, so nothing is polled without one.
   // MapView unmounts under the dashboard. Deselecting the station stops the polling; App closes the train panel at the same time, and a panel left open when the feed stops answering shows its last data faded.
   const renfeLinesKey = selectedRenfeStation ? selectedRenfeStation.lines.join(',') : null;
   useEffect(() => {
-    if (!readyMap || !renfeOn() || renfeLinesKey == null) return undefined;
+    if (!readyMap || renfeLinesKey == null) return undefined;
     const layer = startRenfeTrains(readyMap, { stationLines: renfeLinesKey.split(','), onTrains: (trains) => onRenfeTrainsRef.current?.(trains) });
     renfeTrainsRef.current = layer;
     return () => { layer.stop(); renfeTrainsRef.current = null; };
@@ -2020,7 +2018,7 @@ const MapView = ({
 
   // Renfe line highlight: the selected station's lines bright, the rest dimmed; dimmed too under a Metro station (not a pin).
   useEffect(() => {
-    if (readyMap && renfeOn()) applyRenfeDim(readyMap);
+    if (readyMap) applyRenfeDim(readyMap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readyMap, selectedRenfeStation, selectedStation]);
 

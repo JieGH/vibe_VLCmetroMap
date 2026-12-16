@@ -54,7 +54,7 @@ import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileR
 import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
-const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // ?renfe=1 only: a plain visit never loads them
+const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';

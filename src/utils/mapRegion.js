@@ -8,7 +8,7 @@ export const MAP_REGION_BOUNDS = [
   [region.bbox[2], region.bbox[3]],
 ];
 
-/** The region box widened to also hold every station of `stations` (`{ lat, lon }`) plus `margin` degrees: the ?renfe=1 view (#215). */
+/** The region box widened to also hold every station of `stations` (`{ lat, lon }`) plus `margin` degrees: the Renfe view (#215). */
 export const bboxWithStations = (stations, margin = 0.1) => {
   const lons = stations.map((s) => s.lon); const lats = stations.map((s) => s.lat);
   return [

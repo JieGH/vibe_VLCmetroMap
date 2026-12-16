@@ -10,7 +10,7 @@ export { trainNumber } from '../utils/renfeTrainNumber.js';
 export const RENFE_CACHE_TTL_MS = 30000;
 const FETCH_TIMEOUT_MS = 8000;
 // The service area: the box around the Valencia Cercanias stations (#213) plus a margin; a test keeps it in step with stations.json,
-// which is not imported here so a visit without ?renfe=1 never loads it.
+// which is not imported here so this service never loads it.
 export const VALENCIA_BOX = { minLat: 38.8577, maxLat: 40.4917, minLon: -1.2225, maxLon: 0.4758 };
 // The LD feed's header timestamp runs about an hour behind (observed 2026-12-16). Only a lag near that is corrected,
 // so the fix does nothing once Renfe repairs its clock.

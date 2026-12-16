@@ -14,7 +14,6 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Connecting Trains under the bus tab (#217)', () => {
   it('unmounts the Renfe section, so nothing polls, while the Bus tab is active', async () => {
-    vi.stubGlobal('location', { search: '?renfe=1' });
     const station = { properties: { name: 'Xàtiva', lines: ['3'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.377375, 39.467186] } };
     const { container } = render(<StationPanel station={station} theme="dark" variant="A" isPin={true} onClose={() => {}} />);
     await screen.findByText('Connecting Trains');
@@ -23,8 +22,7 @@ describe('Connecting Trains under the bus tab (#217)', () => {
     expect(container.querySelector('.renfe-connecting-trains')).toBeNull();
   });
 
-  it('sits below the Metro section with ?renfe=1 at a matched station, and is absent out of range', async () => {
-    vi.stubGlobal('location', { search: '?renfe=1' });
+  it('sits below the Metro section at a matched station, and is absent out of range', async () => {
     const at = (coordinates) => render(<StationPanel station={{ properties: { name: 'Xàtiva', lines: ['3'], apiId: 10 }, geometry: { type: 'Point', coordinates } }} theme="dark" variant="A" isPin={true} onClose={() => {}} />);
     const near = at([-0.377375, 39.467186]);
     await screen.findByText('Connecting Trains');

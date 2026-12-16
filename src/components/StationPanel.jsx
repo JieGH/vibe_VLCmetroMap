@@ -21,8 +21,7 @@ import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
-const RenfeConnectingTrains = lazy(() => import('./RenfeConnectingTrains')); // ?renfe=1 only
-import { renfeOn } from '../utils/renfeMapLayers';
+const RenfeConnectingTrains = lazy(() => import('./RenfeConnectingTrains')); // lazy
 import { getDistance, nearbyFeatures } from '../utils/geoUtils';
 import { walkingMinutes } from '../utils/walking';
 import { hubDisplayName } from '../utils/hubName';
@@ -732,7 +731,7 @@ const StationPanel = ({
                 onSelectStation={onSelectStation}
                 isPinMode={isMultimodal}
               />
-              {renfeOn() && activeTab !== 'bus' && (
+              {activeTab !== 'bus' && (
                 <Suspense fallback={null}><RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} /></Suspense>
               )}
             </div>

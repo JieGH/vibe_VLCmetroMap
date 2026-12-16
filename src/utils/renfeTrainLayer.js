@@ -1,10 +1,9 @@
-// The live Renfe train markers on the map (#218), behind ?renfe=1: polls the feed (renfeTrains), snaps each fix to its line shape and
+// The live Renfe train markers on the map (#218): polls the feed (renfeTrains), snaps each fix to its line shape and
 // glides the marker between fixes with the bus marker's motion (busMarkerMotion). DOM markers, as the Metro trains; they take no
 // pointer events, MapView asks `trainAt` only after a station tap found nothing, so a station is never swallowed by a train.
 import { fetchRenfeTrains } from '../services/renfeLiveService';
 import { stepMotion, newMotion, frameDtMs } from './busMarkerMotion';
 import { reducedMotion } from './reducedMotion';
-import { renfeOn } from './renfeMapLayers';
 import { createRenfePoller, mergeTrains, snapTrain, trainShownFor, pointAlong, trainMarkerProps, trainAtPoint } from './renfeTrains';
 
 export const TRAIN_TAP_RADIUS_PX = 22;
@@ -22,12 +21,12 @@ const buildElement = () => {
 
 /**
  * @param {import('maplibre-gl').Map} map
- * @param {{enabled?: boolean, stationLines?: string[]|null, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
+ * @param {{stationLines?: string[]|null, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
  * @returns {{stop: () => void, trainAt: (point: {x: number, y: number}) => object|null}}
  */
 // `stationLines`: the lines of the selected Renfe station. Without them nothing is polled or drawn; the caller restarts the layer on a new selection.
-export const startRenfeTrains = (map, { enabled = renfeOn(), stationLines = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
-  if (!enabled || !stationLines) return { stop: () => {}, trainAt: () => null };
+export const startRenfeTrains = (map, { stationLines = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
+  if (!stationLines) return { stop: () => {}, trainAt: () => null };
   let alive = true;
   let shapes = null;
   let Marker = null;

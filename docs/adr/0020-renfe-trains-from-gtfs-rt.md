@@ -6,6 +6,8 @@ Date: 2026-12-16
 
 Accepted for development. Roadmap: #212. This ADR covers roadmap decisions 7 to 18; decisions 1 to 6 (scope, area, order, look, the Connecting Trains section, the `?renfe=1` flag) are in the roadmap issue.
 
+The `?renfe=1` flag was removed on 2026-12-16 at the owner's request, before the field test; the Renfe view is on by default (#219).
+
 ## Context
 
 The app shows Metro, EMT and MetroBus. The user wants Renfe Cercanias (C1, C2, C3, C5, C6; Valencia has no C4) and Media Distancia regional trains, with live positions, live departure boards and tracks on the map.

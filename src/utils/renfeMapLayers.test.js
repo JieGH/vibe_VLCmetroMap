@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  renfeOn, RENFE_COLORS, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
+  RENFE_COLORS, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
 } from './renfeMapLayers';
 
 const shapes = {
@@ -25,15 +25,6 @@ const fakeMap = ({ ready = true, layers = ['metro-casing'] } = {}) => {
     added, layerDefs,
   };
 };
-
-describe('the Renfe switch', () => {
-  it('is on only for ?renfe=1', () => {
-    expect(renfeOn('?renfe=1')).toBe(true);
-    expect(renfeOn('?variant=A&renfe=1')).toBe(true);
-    expect(renfeOn('')).toBe(false);
-    expect(renfeOn('?renfe=0')).toBe(false);
-  });
-});
 
 describe('Renfe line colours', () => {
   it('are the ones on Renfe\'s official map', () => {

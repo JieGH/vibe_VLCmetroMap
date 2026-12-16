@@ -1,4 +1,4 @@
-// Renfe Cercanias tracks and Renfe Stations on the map (#215), behind ?renfe=1 (roadmap #212, decision 6).
+// Renfe Cercanias tracks and Renfe Stations on the map (#215) (roadmap #212).
 // Tracks are casing + fill line layers inserted beneath the Metro lines, so the Variant A look is unchanged.
 
 /** Renfe Cercanias Valencia line colours, read from Renfe's official map (Mapa_Valencia_Cercanias_junio_2025.pdf; badges and tracks agree). */
@@ -15,9 +15,6 @@ const SELECTED_LAYER = 'renfe-stations-selected';
 const STATION_IMAGE = 'renfe-station';
 export const RENFE_STATIONS_LAYER = 'renfe-stations';
 export const RENFE_LAYER_IDS = ['renfe-casing', 'renfe-fill', RENFE_STATIONS_LAYER, SELECTED_LAYER];
-
-/** The switch: only the URL parameter, so a plain visit never loads the Renfe data. */
-export const renfeOn = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('renfe') === '1';
 
 const colourOf = (line) => RENFE_COLORS[line] || FALLBACK;
 /** The badge look of one line: its map colour, with dark text on the light yellow one. */
