@@ -1,5 +1,5 @@
 // Rows of a Renfe Station board (#216, ADR-0020 decisions 12 and 13): the static timetable of today's Service Day,
-// re-timed by the live delay, with the platform from `salidas` where it answers. Pure: the caller fetches and passes in.
+// re-timed by the live delay, with the platform from `salidas` where it answers, else from the live train's label. Pure: the caller fetches and passes in.
 import { departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
@@ -34,7 +34,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const live = nextAt !== -1 && nextAt <= d.at;
       if (nextAt > d.at) return null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
-      const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean);
+      const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? train?.platform;
       const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
       return {
         key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination, number: numbers[0], numbers,

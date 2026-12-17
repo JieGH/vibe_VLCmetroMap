@@ -66,6 +66,12 @@ describe('renfeBoardRows', () => {
     expect(rows({ salidas: [] }).every((r) => r.platform === undefined)).toBe(true);
   });
 
+  it('falls back to the platform of the live train label, salidas wins when both answer (#226)', () => {
+    const live = { ...train('10001', 'renfe:65001', 60), platform: '5' };
+    expect(rows({ trains: [live] })[0].platform).toBe('5');
+    expect(rows({ trains: [live], salidas: [{ tripId: '4049X10001C1', platform: '2' }] })[0].platform).toBe('2');
+  });
+
   it('uses the live destination of a train found in salidas, and the headsign otherwise', () => {
     const salidas = [{ tripId: '4049X10001C1', destination: 'Tortosa' }];
     expect(rows({ salidas }).map((r) => r.destination)).toEqual(['Tortosa', 'Gandia']);
