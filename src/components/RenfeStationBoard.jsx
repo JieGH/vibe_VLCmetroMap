@@ -1,6 +1,6 @@
 // Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet, table parts and Now/Timetable tabs
 // without its journey and EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
@@ -12,20 +12,39 @@ import RenfeLineBadge from './RenfeLineBadge';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { useJourneySheet } from './journey/useJourneySheet';
+import EndTripDialog from './journey/EndTripDialog';
+import GetMeHereButton from './journey/GetMeHereButton';
+import JourneyUI from './journey/JourneyUI';
+import { useGetMeHere } from './journey/useGetMeHere';
 
-export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
+export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocation, getFix, liveFixChannel, onJourneyOverlayChange, onJourneyOpenChange }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
   const [isExpanded, setIsExpanded] = useState(false);
+  const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
+  const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
+  guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const { handleProps, cardStyle: dragStyle, isDragging, isDismissing, triggerDismiss } = useDragToDismiss({
     cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true), onCollapse: () => setIsExpanded(false),
-    isExpanded, enabled: Boolean(station), landscape, threshold: 70,
+    isExpanded, ...journeySheet.dragProps, enabled: Boolean(station), landscape, threshold: 70,
   });
 
   const [view, setView] = useState('now'); // opens on Now per station (the board remounts per station)
   const stationId = renfeRawId(station.id);
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  const stationCoords = station.coordinates;
+  const journeyDestination = useMemo(
+    () => (stationCoords ? { kind: 'pin', id: station.id, name: station.name, coordinates: stationCoords } : null),
+    [stationCoords, station.id, station.name],
+  );
+  const journey = useGetMeHere(station.id, userLocation, getFix);
+  const journeyIsOpen = journey.open;
+  useEffect(() => {
+    onJourneyOpenChange?.(journeyIsOpen);
+    return () => onJourneyOpenChange?.(false);
+  }, [journeyIsOpen, onJourneyOpenChange]);
   const pillRef = useRef(null);
   const [pillHeight, setPillHeight] = useState(0);
   useEffect(() => {
@@ -41,13 +60,14 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       e.preventDefault();
-      triggerDismiss();
+      guardRef.current(triggerDismiss);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [triggerDismiss]);
 
   return (
+    <>
     <aside
       ref={cardRef}
       className="glass-panel station-panel bus-stop-board"
@@ -73,11 +93,12 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
               transition: isDragging ? 'none' : 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), transform 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
             }),
         ...dragStyle,
+        ...(journeySheet.height && { height: journeySheet.height, maxHeight: journeySheet.height }),
         ...(isDismissing && { animation: 'none' }),
       }}
     >
       {!landscape && (
-        <div className="sheet-drag-handle-wrap" data-testid="station-drag-handle" data-drag-surface="true" style={{ padding: '6px 0 2px' }} {...handleProps}>
+        <div className="sheet-drag-handle-wrap" data-testid="station-drag-handle" data-drag-surface="true" style={{ padding: '6px 0 2px' }} onClick={journeySheet.handleClick} {...(journeySheet.snappable && { role: 'button', 'aria-label': t('journey.sheetToggle') })} {...handleProps}>
           <div className="sheet-drag-handle" />
         </div>
       )}
@@ -96,6 +117,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
@@ -108,7 +130,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
             {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
           <button
-            onClick={triggerDismiss}
+            onClick={() => journeySheet.guard(triggerDismiss)}
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close pressable"
             aria-label={t('stationPanel.closeAria')}
@@ -119,6 +141,9 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
         </div>
       </header>
 
+      {journey.open && journeyDestination ? (
+        <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} />
+      ) : (
       <div className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
           <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={setView} t={t} />} />
@@ -160,7 +185,10 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
           </>
         )}
       </div>
+      )}
     </aside>
+    {journeySheet.endDialog && <EndTripDialog {...journeySheet.endDialog} />}
+    </>
   );
 };
 

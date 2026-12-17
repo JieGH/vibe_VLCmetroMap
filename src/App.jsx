@@ -147,7 +147,6 @@ function App() {
   const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
   const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
-  useEffect(() => { if (journeyOpen) setSelectedRenfeStation(null); }, [journeyOpen]);
   // The train panel makes way for any other pick, as the Renfe board does.
   useEffect(() => { if (journeyOpen || selectedStation || selectedBusStop || selectedRenfeStation || activeBusLine) setSelectedRenfeTrain(null); }, [journeyOpen, selectedStation, selectedBusStop, selectedRenfeStation, activeBusLine]);
   const onTrip = Boolean(journeyOverlay?.onTrip);
@@ -1201,7 +1200,7 @@ function App() {
 
       {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
       {selectedRenfeStation && (
-        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} /></Suspense>
+        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} /></Suspense>
       )}
 
       {rationale && (

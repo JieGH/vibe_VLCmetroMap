@@ -18,6 +18,7 @@ const timetable = vi.hoisted(() => ({
   })),
 }));
 vi.mock('../services/stationTimetableData', () => timetable);
+vi.mock('./journey/JourneyUI', () => ({ default: ({ destination }) => <div data-testid="journey-ui">{JSON.stringify(destination)}</div> }));
 
 afterEach(() => cleanup());
 
@@ -65,5 +66,13 @@ describe('RenfeStationBoard (#232)', () => {
     openTimetable();
     await waitFor(() => expect(screen.getByText('Timetable out of date')).toBeTruthy());
     vi.useRealTimers();
+  });
+
+  it('Get me here opens a Journey to the Renfe Station coordinates (#234)', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
+    const located = { status: 'located', coordinates: [-0.37, 39.46] };
+    render(<RenfeStationBoard station={{ ...station, coordinates: [-0.3774, 39.4669] }} userLocation={located} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ name: 'Valencia Nord', coordinates: [-0.3774, 39.4669] });
   });
 });
