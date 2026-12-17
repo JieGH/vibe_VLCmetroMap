@@ -32,7 +32,8 @@ import RowLive from './RowLive';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { MetroMark, WalkMark } from './ModeMarks';
+import { MetroMark, RenfeMark, WalkMark } from './ModeMarks';
+import { renfeStationsNear } from '../utils/renfeStationsNear';
 import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -155,6 +156,7 @@ const StationPanel = ({
   const [now, setNow] = useState(Date.now);
   const landscape = useIsLandscape();
   const [activeTab, setActiveTab] = useState('split');
+  const hasRenfe = (station?.geometry?.coordinates ? renfeStationsNear(station.geometry.coordinates).length > 0 : false);
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
   // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.
@@ -471,6 +473,27 @@ const StationPanel = ({
           EMT
         </span>
       </button>
+
+      {/* Tab 4: Renfe Connecting Trains (#230), only where a Renfe station is within walk */}
+      {hasRenfe && (
+        <button
+          type="button"
+          role="tab"
+          className="pressable"
+          aria-label={t('stationPanel.tabTrainAria')}
+          aria-selected={activeTab === 'train'}
+          onClick={() => setActiveTab('train')}
+          title={t('stationPanel.tabTrainTitle')}
+          style={{
+            padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)',
+            background: activeTab === 'train' ? 'var(--accent-ui)' : 'transparent', color: 'var(--text-primary)',
+            fontWeight: 600, fontSize: '.84rem', cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex',
+            alignItems: 'center', gap: 6, boxShadow: 'none', transition: 'background-color 0.15s ease, color 0.15s ease',
+          }}
+        >
+          <RenfeMark size={16} />
+        </button>
+      )}
     </nav>
   );
 
@@ -716,6 +739,7 @@ const StationPanel = ({
                   : { padding: '8px 12px 10px' }),
               }}
             >
+              <div style={{ display: activeTab === 'train' ? 'none' : 'block' }}>
               <CompactMetroSection
                 arrivals={focus.arrivals}
                 stationName={focus.name}
@@ -731,7 +755,8 @@ const StationPanel = ({
                 onSelectStation={onSelectStation}
                 isPinMode={isMultimodal}
               />
-              {activeTab !== 'bus' && (
+              </div>
+              {(activeTab === 'split' || activeTab === 'train') && (
                 <Suspense fallback={null}><RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} /></Suspense>
               )}
             </div>
@@ -739,7 +764,7 @@ const StationPanel = ({
             <div
               className="independent-bus-scroll"
               style={{
-                display: activeTab === 'metro' ? 'none' : 'block',
+                display: (activeTab === 'metro' || activeTab === 'train') ? 'none' : 'block',
                 height: '100%',
                 minWidth: 0, // a 1fr column may shrink below its content: the cards wrap, nothing clips the sheet
                 overflowY: 'auto',
@@ -754,7 +779,7 @@ const StationPanel = ({
                 theme={theme}
                 showDistance={activeTab !== 'split'}
                 compact={activeTab === 'split'}
-                active={activeTab !== 'metro'}
+                active={activeTab === 'split' || activeTab === 'bus'}
                 onSelectFeederStop={onSelectFeederStop}
               />
             </div>

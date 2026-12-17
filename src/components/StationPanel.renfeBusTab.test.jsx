@@ -34,4 +34,20 @@ describe('Connecting Trains under the bus tab (#217)', () => {
     await new Promise((r) => setTimeout(r, 50)); // lets the lazy chunk settle
     expect(far.container.querySelector('.renfe-connecting-trains')).toBeNull();
   });
+
+  it('has a Train tab after EMT (#230): full-width Connecting Trains only, none on Metro, hidden out of range', async () => {
+    const at = (coordinates) => render(<StationPanel station={{ properties: { name: 'Xàtiva', lines: ['3'], apiId: 10 }, geometry: { type: 'Point', coordinates } }} theme="dark" variant="A" isPin={true} onClose={() => {}} />);
+    const { container } = at([-0.377375, 39.467186]);
+    await screen.findByText('Connecting Trains');
+    const tabs = screen.getAllByRole('tab').map((b) => b.getAttribute('aria-label'));
+    expect(tabs[tabs.length - 1]).toMatch(/renfe/i);
+    fireEvent.click(screen.getByRole('tab', { name: /metro/i }));
+    expect(container.querySelector('.renfe-connecting-trains')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /renfe/i }));
+    await screen.findByText('Connecting Trains');
+    expect(container.querySelector('.compact-metro-section')?.parentElement.style.display).toBe('none');
+    cleanup();
+    const far = at([-0.3382369876, 39.4649391174]);
+    expect(far.container.querySelector('[role="tab"][aria-label*="renfe" i]')).toBeNull();
+  });
 });

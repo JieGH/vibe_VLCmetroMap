@@ -31,6 +31,20 @@ export const EmtMark = ({ size = 14, fontSize, style, ...rest }) => (
   </span>
 );
 
+/** White rounded square with a bold Renfe-red "C", as the station glyph on the map. */
+export const RenfeMark = ({ size = 14, fontSize, style, ...rest }) => (
+  <span
+    {...rest}
+    style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      width: size, height: size, minWidth: size, borderRadius: size * 0.25,
+      background: '#FFFFFF', color: '#E2001A', boxShadow: 'none', flexShrink: 0, verticalAlign: 'middle', ...style,
+    }}
+  >
+    <span style={{ fontSize: fontSize ?? size * 0.75, fontWeight: 900, fontFamily: 'var(--font-ui)', lineHeight: 1, userSelect: 'none' }}>C</span>
+  </span>
+);
+
 /** Yellow "MetroBus" tag: the EmtMark box with dark text, one box and size scale. */
 export const MetrobusMark = ({ size = 14, fontSize, style, ...rest }) => (
   <span

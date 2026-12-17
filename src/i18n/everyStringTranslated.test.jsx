@@ -23,7 +23,7 @@ const NEW_KEYS = [
   'app.transitModeAria', 'app.emtTrunks', 'app.busNetworkTrunks',
   'hub.whereYoureAt', 'hub.mapPing',
   'stationPanel.tabsAria', 'stationPanel.tabAllTitle', 'stationPanel.tabMetroAria', 'stationPanel.tabMetroTitle',
-  'stationPanel.tabBusAria', 'stationPanel.tabBusTitle', 'stationPanel.toggleExpandAria',
+  'stationPanel.tabBusAria', 'stationPanel.tabBusTitle', 'stationPanel.tabTrainAria', 'stationPanel.tabTrainTitle', 'stationPanel.toggleExpandAria',
   'stationPanel.collapseView', 'stationPanel.expandView', 'stationPanel.collapsePanelAria',
   'stationPanel.expandPanelAria', 'stationPanel.minimizeTitle', 'stationPanel.maximizeTitle',
   'stationPanel.alsoWithinWalk', 'stationPanel.openStation', 'stationPanel.switchToStation',
