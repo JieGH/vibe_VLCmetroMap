@@ -360,6 +360,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemMetrobusTabTitle: "Pestanya MetroBus",
+    itemMetrobusTabDesc: "MetroBus té ara la seua pròpia pestanya en la fitxa de l'estació, després d'EMT. La pestanya EMT mostra només autobusos d'EMT i la de MetroBus només MetroBus, cadascuna amb el seu propi servei en directe. Una parada compartida apareix en les dues amb els seus propis horaris. La vista Tot continua mostrant-ne els dos.",
     itemRenfeTabTitle: "Pestanya Tren",
     itemRenfeTabDesc: "Al costat de Tot, Metro i EMT, la fitxa de l'estació té una pestanya Tren quan hi ha una estació de Renfe a poca distància a peu. Toca una targeta d'estació de Renfe per obrir-ne el panell d'eixides; Arrere et torna a la fitxa.",
     itemRenfeTimetableTitle: "Horari de Renfe i viatges",

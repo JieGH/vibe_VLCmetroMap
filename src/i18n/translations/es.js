@@ -360,6 +360,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemMetrobusTabTitle: "Pestaña MetroBus",
+    itemMetrobusTabDesc: "MetroBus tiene ahora su propia pestaña en la ficha de la estación, después de EMT. La pestaña EMT muestra solo autobuses de EMT y la de MetroBus solo MetroBus, cada una con su propio servicio en directo. Una parada que comparten aparece en las dos con sus propios horarios. La vista Todo sigue mostrando ambos.",
     itemRenfeTabTitle: "Pestaña Tren",
     itemRenfeTabDesc: "Junto a Todo, Metro y EMT, la ficha de la estación tiene una pestaña Tren cuando hay una estación de Renfe a poca distancia a pie. Toca una tarjeta de estación de Renfe para abrir su panel de salidas; Atrás te devuelve a la ficha.",
     itemRenfeTimetableTitle: "Horario de Renfe y viajes",

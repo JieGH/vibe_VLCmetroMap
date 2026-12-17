@@ -364,6 +364,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemMetrobusTabTitle: "MetroBus tab",
+    itemMetrobusTabDesc: "MetroBus now has its own tab in the station sheet, after EMT. The EMT tab lists only EMT buses and the MetroBus tab only MetroBus, each from its own live service. A stop served by both appears on both tabs with its own times. The All view still shows both.",
     itemRenfeTabTitle: "Train tab",
     itemRenfeTabDesc: "Next to All, Metro and EMT, the station sheet has a Train tab when a Renfe station is within walking distance. Tap a Renfe station card to open its departure board; Back brings you to the sheet.",
     itemRenfeTimetableTitle: "Renfe timetable and journeys",

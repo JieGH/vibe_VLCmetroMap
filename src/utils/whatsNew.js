@@ -1,5 +1,5 @@
 // Bump the version suffix every release so people who dismissed an older What's New see the new bullets.
-export const WHATS_NEW_STORAGE_KEY = 'xarxa_whats_new_seen_1.17.1';
+export const WHATS_NEW_STORAGE_KEY = 'xarxa_whats_new_seen_1.17.2';
 
 const defaultStorage = () => {
   try {
