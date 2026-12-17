@@ -33,7 +33,7 @@ A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never 
 _Avoid_: Timetabled arrival, planned time, static arrival
 
 **Station Timetable**:
-Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. The user can narrow it to a single Line, never to a chosen subset. An EMT Bus Stop has the same list, called a **Stop Timetable**.
+Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. The user can narrow it to a single Line, never to a chosen subset. An EMT Bus Stop has the same list, called a **Stop Timetable**. A Cercanias Renfe Station has one too, without Regional trips (ADR-0021).
 _Avoid_: Train timetable, schedule, horario, bus timetable
 
 **Service Day**:
@@ -214,6 +214,7 @@ _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
 **Connecting Trains**:
 The section of a Metro station board that lists Renfe Trains from Renfe Stations within the Metro walk radius (450 m, `src/utils/walkRadius.js`), as ConnectingBusSection does for buses.
+It also fills the station sheet's **Train tab** (ADR-0021), which appears only when the list is not empty; a card opens its Renfe Station board.
 _Avoid_: Renfe board, transfer list
 
 ### Journey Planning
