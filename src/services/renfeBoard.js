@@ -13,7 +13,7 @@ const DWELL_MIN = 1; // a train stays on the board for a minute after its time
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
  *   comes back as `{ passed: true, line, number, min }` and the list is not cut (the journey planner drops those trips, #237).
- * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, platform? }`, sorted by new time.
+ * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform? }`, sorted by new time.
  */
 export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], withPassed = false }) {
   const { key, minutes } = serviceDayOf(now);
@@ -41,7 +41,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
       return {
         key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination, number: numbers[0], numbers,
-        min: d.min + delayMin, scheduledMin: d.min, delayMin, live, ...(platform && { platform }),
+        min: d.min + delayMin, scheduledMin: d.min, delayMin, live, tomorrow: d.tomorrow, ...(platform && { platform }),
       };
     })
     .filter((r) => r && r.min >= minutes - DWELL_MIN)

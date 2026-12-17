@@ -166,6 +166,29 @@ describe('fetchRenfeSalidas', () => {
   });
 });
 
+describe('fetchRenfeSalidas cache', () => {
+  it('serves a station from a 30 s cache and shares one in-flight request', async () => {
+    const fetchMock = vi.fn(async () => json(salidas));
+    vi.stubGlobal('fetch', fetchMock);
+    await Promise.all([fetchRenfeSalidas('65000'), fetchRenfeSalidas('renfe:65000')]);
+    await fetchRenfeSalidas('65000');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await fetchRenfeSalidas('65001');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
+    await fetchRenfeSalidas('65000');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not cache a failed answer', async () => {
+    const fetchMock = vi.fn(async () => new Response('x', { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await fetchRenfeSalidas('65000');
+    await fetchRenfeSalidas('65000');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('trainNumber', () => {
   it('reads the train number of a Cercanias and of a regional tripId', () => {
     expect(trainNumber('4049X24037C2')).toBe('24037');

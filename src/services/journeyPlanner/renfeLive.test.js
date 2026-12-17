@@ -5,7 +5,7 @@ import { liveJourney, arrivalsKey } from './liveJourney';
 vi.mock('../renfeLiveService', () => ({ fetchRenfeTrains: vi.fn(), fetchRenfeSalidas: vi.fn() }));
 vi.mock('../stationTimetableData', () => ({
   loadRenfeTimetable: async () => ({
-    calendar: { feedEnd: '20261231', dates: { '20261216': ['0'] } },
+    calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } },
     lines: [{ line: 'C1', patterns: [{ h: 'Gandia', s: '65001 65002 65003', o: '0 10 20' }], starts: { 0: { 0: [600, 60] } }, numbers: { 0: { 0: ['10001', '10002'] } } }],
   }),
 }));
@@ -69,6 +69,15 @@ describe('fetchLegArrivals: Renfe', () => {
       expect.objectContaining({ number: '10001', line: 'C1', atMin: 615, platform: '2' }),
       { number: '10002', line: 'C1', passed: true },
     ]);
+  });
+
+  it('tomorrow\'s run of the same number does not replace today\'s delayed row', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 16, 9, 55), toFake: ['Date'] });
+    fetchRenfeTrains.mockResolvedValue([{ tripId: '4049X10001C1', nextStop: 'renfe:65001', delaySec: 300 }]);
+    fetchRenfeSalidas.mockResolvedValue([{ tripId: '4049X10001C1', platform: '2' }]); // the salidas platform also tags tomorrow's row
+    const out = await fetchLegArrivals(leg, (ms) => ms / 60000 - Date.now() / 60000 + 595);
+    vi.useRealTimers();
+    expect(out.filter((r) => r.number === '10001')).toEqual([expect.objectContaining({ atMin: 615, live: true })]);
   });
 
   it('unmatched trains give no row: they stay scheduled', async () => {

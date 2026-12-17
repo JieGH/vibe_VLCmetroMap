@@ -6,7 +6,7 @@ import { getDistance } from '../../utils/geoUtils';
 import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture } from './journeyShape';
 import { sameTerminus } from './terminusName';
-import { isBusLeg } from './legMode';
+import { isBusLeg, isRenfe } from './legMode';
 
 /** Key of a Ride Leg's boarding stop in the `arrivals` map. */
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
@@ -15,6 +15,7 @@ export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 export const LOCK_MATCH_MIN = 3;
 
 // A timetable row this close after live coverage is the same vehicle: live drifts off the timetable, buses more than trains.
+// renfe: the Renfe merge matches by train number (mergeRenfe), not this margin; #238's on-trip merge reads it.
 const MERGE_MARGIN_MIN = { metro: 2, bus: 3, metrobus: 3, renfe: 2 };
 const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this close are one vehicle
 export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
@@ -38,7 +39,7 @@ const mergeRenfe = (leg, live) => {
  * @param {{atMin: number, line?: string, headsign?: string}[]} [live]
  */
 export const mergeDepartures = (leg, live = []) => {
-  if (leg.mode === 'renfe') return mergeRenfe(leg, live);
+  if (isRenfe(leg.mode)) return mergeRenfe(leg, live);
   const margin = MERGE_MARGIN_MIN[leg.mode] ?? MERGE_MARGIN_MIN.bus;
   const rows = [];
   for (const d of live.filter((r) => leg.lines.includes(r.line)).sort((a, b) => a.atMin - b.atMin)) {
@@ -66,7 +67,7 @@ export const mergeDepartures = (leg, live = []) => {
 };
 
 // The stop's live rows of the Leg's own Lines, in the direction it rides.
-const rowsOf = (leg, rows = []) => rows.filter((r) => leg.lines.includes(r.line) && (leg.mode === 'renfe' // Renfe rows join by train number
+const rowsOf = (leg, rows = []) => rows.filter((r) => leg.lines.includes(r.line) && (isRenfe(leg.mode) // Renfe rows join by train number
   || [...leg.departures.filter((d) => d.line === r.line).map((d) => d.headsign), leg.headsign].some((h) => sameTerminus(h, r.headsign, r.line, leg.mode))));
 
 // Nearest to `min` within LOCK_MATCH_MIN, the first on a tie.

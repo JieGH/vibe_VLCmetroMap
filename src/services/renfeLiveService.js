@@ -79,6 +79,8 @@ let inFlight = null;
 export function clearRenfeCache() {
   cache = null;
   inFlight = null;
+  salidasCache.clear();
+  salidasInFlight.clear();
 }
 
 async function loadTrains() {
@@ -113,12 +115,12 @@ const salidaMs = (s) => {
   return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]) : null;
 };
 
-/** Departures of one station (`renfe:65000` or `65000`), on demand. Empty when the feed fails. */
-export async function fetchRenfeSalidas(stationId) {
-  const id = renfeRawId(stationId);
-  if (!/^\d{5}$/.test(id)) return []; // Renfe stop ids are 5 digits
+const salidasCache = new Map(); // station id -> { at, rows }
+const salidasInFlight = new Map();
+
+async function loadSalidas(id) {
   const data = await getJson(`${BASE.realtime}/renfe-json-cutter/write/salidas/estacion/${id}.json`);
-  return (data?.estacion?.salidas ?? []).map((s) => {
+  const rows = (data?.estacion?.salidas ?? []).map((s) => {
     const planned = salidaMs(s.horaSalidaPlanificada ?? s.horaSalida);
     const real = salidaMs(s.horaSalidaReal);
     return {
@@ -130,4 +132,21 @@ export async function fetchRenfeSalidas(stationId) {
       ...(s.via && { platform: String(s.via) }),
     };
   });
+  return { rows, ok: data != null };
+}
+
+/** Departures of one station (`renfe:65000` or `65000`), on demand, cached 30 s per station with in-flight dedup. Empty when the feed fails (not cached). */
+export function fetchRenfeSalidas(stationId) {
+  const id = renfeRawId(stationId);
+  if (!/^\d{5}$/.test(id)) return Promise.resolve([]); // Renfe stop ids are 5 digits
+  const hit = salidasCache.get(id);
+  if (hit && Date.now() - hit.at < RENFE_CACHE_TTL_MS) return Promise.resolve(hit.rows);
+  if (!salidasInFlight.has(id)) {
+    const startedAt = Date.now();
+    salidasInFlight.set(id, loadSalidas(id)
+      .then(({ rows, ok }) => { if (ok) salidasCache.set(id, { at: startedAt, rows }); return rows; })
+      .catch(() => [])
+      .finally(() => salidasInFlight.delete(id)));
+  }
+  return salidasInFlight.get(id);
 }
