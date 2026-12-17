@@ -41,6 +41,11 @@ describe('returnContext', () => {
   });
 
   describe('reconcileReturnContext', () => {
+    it('keeps the context while a Renfe Station board opened from a hub is showing (#231)', () => {
+      const ctx = { selectedStation: { id: 'hub' } };
+      expect(reconcileReturnContext(ctx, { selectedRenfeStation: { id: 'renfe-1' } })).toBe(ctx);
+      expect(reconcileReturnContext(ctx, {})).toBe(null);
+    });
     const ctx = { station: ping, userLocation: pingLoc };
     it('keeps it while the stop or metro station opened from the hub shows', () => {
       expect(reconcileReturnContext(ctx, { selectedBusStop: { stopCode: '1' } })).toBe(ctx);

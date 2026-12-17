@@ -157,7 +157,10 @@ const StationPanel = ({
   const [now, setNow] = useState(Date.now);
   const landscape = useIsLandscape();
   const [activeTab, setActiveTab] = useState('split');
-  const hasRenfe = (station?.geometry?.coordinates ? renfeStationsNear(station.geometry.coordinates).length > 0 : false);
+  const renfeCoords = station?.geometry?.coordinates;
+  const hasRenfe = useMemo(() => (renfeCoords ? renfeStationsNear(renfeCoords).length > 0 : false), [renfeCoords]);
+  // The GPS hub keeps its key while the viewer walks: leaving Renfe range drops a Train tab that no longer shows.
+  useEffect(() => { if (activeTab === 'train' && !hasRenfe) setActiveTab('split'); }, [activeTab, hasRenfe]);
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
   // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.

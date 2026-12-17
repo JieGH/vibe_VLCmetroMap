@@ -68,8 +68,9 @@ export const resolveReturn = (ctx, currentLocation = null) => {
  * the thing showing. Any other navigation (line inspector, sidebar, a new GPS
  * hub, a closed view) leaves it stale, so it is dropped.
  */
-export const reconcileReturnContext = (ctx, { selectedStation, selectedBusStop, activeBusLine } = {}) => {
+export const reconcileReturnContext = (ctx, { selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation } = {}) => {
   if (!ctx || activeBusLine) return null;
+  if (selectedRenfeStation && !selectedStation && !selectedBusStop) return ctx; // a Connecting Trains card (#231)
   if (selectedBusStop && !selectedStation) return ctx;
   if (selectedStation && !selectedBusStop && !isHubStation(selectedStation)) return ctx;
   return null;

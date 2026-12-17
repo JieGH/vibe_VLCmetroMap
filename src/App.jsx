@@ -285,8 +285,8 @@ function App() {
 
   // Drop the context once what it was opened from is no longer what is showing.
   useEffect(() => {
-    setReturnCtx(reconcileReturnContext(returnCtxRef.current, { selectedStation, selectedBusStop, activeBusLine }));
-  }, [selectedStation, selectedBusStop, activeBusLine]);
+    setReturnCtx(reconcileReturnContext(returnCtxRef.current, { selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation }));
+  }, [selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation]);
 
   const openBusStop = (busStop, ctx) => {
     if (busStop) registerPick();
