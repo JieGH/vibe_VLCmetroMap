@@ -3,18 +3,20 @@
 //
 //   buildNetwork({ metro, bus, transfers }) where each mode is
 //   { calendar, lines: [{ line, patterns, starts }], places: { [stopId]: { name, coordinates } } }
+//   (renfe, optional, also has `numbers` per trip: regional-only trips are dropped, ADR-0022; its places are keyed by the bare stop id)
 //   (metrobus, optional, also has `shared`: a Set of codes that are the same place as the EMT stop, ADR-0019)
 //   and `transfers` (optional) is the walking metres between stops close together, { [keyA]: { [keyB]: metres } },
 //   each pair stored once under the smaller key (scripts/build_walk_transfers.mjs).
 //
 // Stops are keyed by mode + id, because the Metro and EMT id spaces overlap.
 import { getDistance } from '../../utils/geoUtils';
-import { METROBUS, isMetrobus } from './legMode';
+import { METROBUS, RENFE, isMetrobus } from './legMode';
+import { isRegionalTrip } from '../renfeBoard';
 
 const CELL_DEG = 0.01; // ~0.9-1.1 km: a 3x3 cell sweep covers any radius up to 800 m
 const cellOf = ([lng, lat]) => [Math.floor(lng / CELL_DEG), Math.floor(lat / CELL_DEG)];
 
-export const buildNetwork = ({ metro, bus, metrobus, transfers }) => {
+export const buildNetwork = ({ metro, bus, metrobus, renfe, transfers }) => {
   const stops = [];
   const index = new Map();
   const grid = new Map();
@@ -34,14 +36,39 @@ export const buildNetwork = ({ metro, bus, metrobus, transfers }) => {
     return index.get(key);
   };
 
+  // A Renfe trip known only by "R" numbers is regional-only: drop it and re-encode the start deltas, as renfeBoardRows skips it.
+  const withoutRegional = (starts, numbers) => {
+    const kept = { starts: {}, numbers: {} };
+    for (const [sid, byPattern] of Object.entries(starts)) {
+      kept.starts[sid] = {};
+      kept.numbers[sid] = {};
+      for (const [idx, deltas] of Object.entries(byPattern)) {
+        const [ds, ns] = [[], []];
+        let [t, last] = [0, 0];
+        deltas.forEach((d, k) => {
+          t += d;
+          const n = numbers[sid]?.[idx]?.[k];
+          if (isRegionalTrip({ number: n })) return;
+          ds.push(t - last);
+          ns.push(n);
+          last = t;
+        });
+        kept.starts[sid][idx] = ds;
+        kept.numbers[sid][idx] = ns;
+      }
+    }
+    return kept;
+  };
+
   const patterns = [];
   const calendars = {};
-  for (const [mode, src] of [['metro', metro], ['bus', bus], [METROBUS, metrobus]]) {
+  for (const [mode, src] of [['metro', metro], ['bus', bus], [METROBUS, metrobus], [RENFE, renfe]]) {
     if (!src) continue;
     calendars[mode] = src.calendar;
-    for (const { line, patterns: ps, starts } of src.lines) {
+    for (const { line, patterns: ps, starts: all, numbers: allNumbers } of src.lines) {
+      const { starts, numbers } = allNumbers ? withoutRegional(all, allNumbers) : { starts: all };
       ps.forEach((p, idx) => patterns.push({
-        mode, line: String(line), headsign: p.h, idx, starts,
+        mode, line: String(line), headsign: p.h, idx, starts, numbers,
         stops: p.s.split(' ').map((id) => stopOf(mode, id, src.places)),
         offsets: p.o.split(' ').map(Number),
       }));

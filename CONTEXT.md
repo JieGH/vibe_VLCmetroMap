@@ -228,7 +228,7 @@ One Journey among the several offered for the same Origin and Destination, for t
 _Avoid_: Route option, suggestion, result
 
 **Leg**:
-One part of a Journey. A **Walk Leg** is on foot. A **Ride Leg** is aboard one Line from a boarding stop to an alighting stop. When two Lines serve the same pair of stops in the same direction, they form a single Ride Leg.
+One part of a Journey. A **Walk Leg** is on foot. A **Ride Leg** is aboard one Line from a boarding stop to an alighting stop. When two Lines serve the same pair of stops in the same direction, they form a single Ride Leg. A Ride Leg can be a **Renfe Ride Leg** (a Cercanías train, keyed `renfe:<stop_id>`, behind `?renfeRoute=1`, ADR-0022): it is never merged with the Metro Station beside it, so changing between them is a Walk Leg.
 _Avoid_: Segment (that is between two adjacent Stations), step, section
 
 **Transfer**:

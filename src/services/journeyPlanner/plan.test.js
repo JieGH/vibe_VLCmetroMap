@@ -528,3 +528,34 @@ describe('Transfer point', () => {
     expect(Math.min(seen.two, seen.three, seen.loops)).toBeGreaterThan(20); // the networks do exercise the rules
   });
 });
+
+// Renfe (#241): Metro A > B > C, then a walk of ~200 m to Renfe stop 900, C1 to 901. Numbers per trip; R-tagged is regional only.
+describe('Renfe Ride Leg', () => {
+  const r = {
+    calendar,
+    lines: [{
+      line: 'C1', patterns: [{ h: 'Gandia', s: '900 901', o: '0 20' }],
+      starts: { S: { 0: [560, 20, 30] } }, // 9:20, 9:40 (regional only), 10:10
+      numbers: { S: { 0: ['30716|14016', 'R14100', '41234'] } },
+    }],
+    places: { 900: { name: 'Nord', coordinates: [-0.37, 39.5018] }, 901: { name: 'Gandia', coordinates: [-0.3, 39.56] } },
+  };
+  const renfeNet = buildNetwork({ metro, bus, renfe: r });
+  const toGandia = { kind: 'pin', name: 'Pin', coordinates: [-0.3, 39.5602] };
+  const journey = () => plan(renfeNet, nearA, toGandia, at(8, 55)).journeys.find((j) => j.legs.some((l) => l.mode === 'renfe'));
+
+  it('rides Metro, walks to the Renfe station and rides C1 with its train numbers', () => {
+    const j = journey();
+    expect(j.legs.map((l) => (l.type === 'walk' ? 'walk' : l.mode))).toEqual(['walk', 'metro', 'walk', 'renfe', 'walk']);
+    const [, , transfer, ride] = j.legs;
+    expect(transfer.platformMin).toBe(2);
+    expect(transfer.to).toMatchObject({ kind: 'station', id: '900', network: 'renfe' });
+    expect(ride.lines).toEqual(['C1']);
+    expect(ride.from).toMatchObject({ kind: 'station', id: '900', network: 'renfe' });
+  });
+
+  it('never offers regional-only trips, and keeps merged twins', () => {
+    const ride = journey().legs.find((l) => l.mode === 'renfe');
+    expect(ride.departures.map((d) => [d.atMin, d.number])).toEqual([[560, '30716'], [610, '41234']]);
+  });
+});

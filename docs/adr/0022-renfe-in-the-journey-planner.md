@@ -1,0 +1,31 @@
+# 22. Renfe in the journey planner
+
+Date: 2026-12-17
+
+## Status
+
+Accepted for development, behind `?renfeRoute=1` (#220, first slice #241). Follows the pattern of [ADR-0019](0019-metrobus-in-the-journey-planner.md). Builds on [ADR-0014](0014-plan-journeys-on-the-device.md), [ADR-0020](0020-renfe-trains-from-gtfs-rt.md) and [ADR-0021](0021-renfe-station-sheet-matches-metro.md).
+
+## Decisions
+
+Each question below was raised in a grilling pass on 2026-12-17 and answered with the recommended option.
+
+1. **Scope.** Cercanías trips, including the Regional twins merged into them. Regional-only trips (every number tagged `R`) stay out, as on the boards.
+2. **Identity.** Mode `renfe`, stop keys `renfe:<stop_id>`, `placeOf` gives `kind: 'station'` and `network: 'renfe'`. A Renfe Station is not merged with the Metro Station beside it. The line files hold bare ids and `stations.json` holds prefixed ones, so ids are made bare once, at load.
+3. **Interchange.** Walk transfers only: `scripts/build_walk_transfers.mjs` includes Renfe stations, and there is no 0 m shared-station join.
+4. **Scoring.** Like Metro: no network preference, the same Transfer cost, at most two Transfers, no fares, and `PLATFORM_MIN` on boarding a Renfe train.
+5. **Calendar.** The bundled `calendar.json`; after its `feedEnd`, the matching weekday.
+6. **Load.** Lazy, through the existing `loadRenfeTimetable`, on the first plan only. Without the flag, Renfe data is not loaded and no Renfe leg is returned.
+7. **Route preview.** The per-direction `shapes.json` sliced between the boarding and alighting stations, with a stop-to-stop fallback; line colour, rail style.
+8. **Real time.** GTFS-RT delay matched by train number (reusing `renfeBoard`), 30 s cache, on demand; "scheduled" when unmatched; the platform from `salidas` when it answers.
+9. **Walking.** `ACCESS_MAX_METRES` 800 on street routes; the Renfe station walk radius is 450 m, like Metro.
+10. **On trip.** Progress along the Renfe shape like Metro, `MERGE_MARGIN` 2; a live marker for the one waited-for train through `snapTrain`, with no timetable-walk fallback.
+11. **Destinations.** A Renfe Station is a Destination (To search, the 1 km rule, Get me here plans to the station).
+12. **Rollout.** `?renfeRoute=1` (kept in localStorage, `?renfeRoute=0` clears it) until the owner's field ride, then on by default.
+
+## Consequences
+
+- Journeys reach the coast and the south (Gandia, Xàtiva, Castelló) that Metro and EMT do not serve.
+- The planner's bundle grows by the Renfe timetable, loaded lazily and only with the flag on.
+- A Ride Leg departure carries its train `number` (the Cercanías number of a merged twin), which the result card shows beside the red C glyph and the line chip.
+- #241 covers planning and the card. Route preview, live re-timing, destinations and the On trip view follow in #236, #237, #239, #238 and #240; until then a Renfe leg has no live data.

@@ -40,7 +40,7 @@ const walkOf = (metres, toStop, pace) => {
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
-const placeOf = (stop) => ({ kind: stop.mode === 'metro' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
+const placeOf = (stop) => ({ kind: stop.mode === 'metro' || stop.mode === 'renfe' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
 
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {
@@ -48,15 +48,15 @@ const routesFor = (net, dayKey) => {
   const routes = [];
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
-    const runs = []; // [start minute, service id]
+    const runs = []; // [start minute, service id, train number (Renfe)]
     for (const sid of servicesOnDay(net.calendars[p.mode], dayKey)) {
       let t = 0;
-      for (const delta of p.starts[sid]?.[p.idx] || []) { t += delta; runs.push([t, sid]); }
+      (p.starts[sid]?.[p.idx] || []).forEach((delta, k) => { t += delta; runs.push([t, sid, p.numbers?.[sid]?.[p.idx]?.[k]]); });
     }
     if (!runs.length) continue;
     runs.sort((a, b) => a[0] - b[0]);
     p.stops.forEach((s, pos) => byStop[s].push([routes.length, pos]));
-    routes.push({ pattern: p, trips: runs.map((r) => r[0]), services: runs.map((r) => r[1]) });
+    routes.push({ pattern: p, trips: runs.map((r) => r[0]), services: runs.map((r) => r[1]), numbers: runs.map((r) => r[2]) });
   }
   const day = { routes, byStop };
   net.dayRoutes.set(dayKey, day);
@@ -192,7 +192,8 @@ const rideLeg = (net, day, label) => {
       let v = vehicles.find((x) => x.d.line === line && x.d.headsign === headsign && x.start === start && !x.services.includes(service));
       if (!v) vehicles.push(v = { start, services: [] });
       v.services.push(service);
-      if (!v.d || o.pattern === pattern) v.d = { atMin: start + o.pattern.offsets[pos], live: false, line, headsign }; // the planned variant wins
+      const number = o.numbers[j]?.split('|')[0]; // a merged twin "30716|14016" shows its Cercanias number
+      if (!v.d || o.pattern === pattern) v.d = { atMin: start + o.pattern.offsets[pos], live: false, line, headsign, ...(number && { number }) }; // the planned variant wins
       own.add(v);
     }
   }

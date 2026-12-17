@@ -3,4 +3,6 @@ export const isBusLeg = (leg) => leg.mode === 'bus' || leg.mode === 'metrobus';
 export const METROBUS = 'metrobus';
 /** True for a Ride Leg's mode or a leg's network when it is MetroBus. */
 export const isMetrobus = (x) => x === METROBUS;
-export const networkOf = (leg) => (leg.mode === METROBUS ? METROBUS : undefined);
+export const RENFE = 'renfe';
+export const isRenfe = (x) => x === RENFE;
+export const networkOf = (leg) => (leg.mode === METROBUS ? METROBUS : leg.mode === RENFE ? RENFE : undefined);
