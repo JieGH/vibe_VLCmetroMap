@@ -230,6 +230,8 @@ export default {
     tabMetroTitle: 'Només eixides de trens',
     tabBusAria: 'Eixides d\'autobusos EMT',
     tabBusTitle: 'Només eixides d\'autobusos EMT',
+    tabMetrobusAria: 'Eixides de MetroBus',
+    tabMetrobusTitle: 'Només eixides de MetroBus',
     tabTrainAria: 'Eixides de trens Renfe',
     tabTrainTitle: 'Només trens de connexió de Renfe',
     toggleExpandAria: 'Alterna l\'ampliació del panell de l\'estació',

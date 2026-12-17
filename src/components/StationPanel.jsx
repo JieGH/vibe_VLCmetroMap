@@ -5,7 +5,7 @@
 // Docked right in landscape and bottom in portrait. Right, because on a held
 // tablet that is where a thumb rests; bottom in portrait, because on a phone it
 // is the only place a thumb reaches at all.
-import React, { useEffect, useState, useMemo, useRef, lazy, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
@@ -19,6 +19,7 @@ import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
 import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
+import { feedersForNetwork } from '../utils/feedersForNetwork';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 const RenfeConnectingTrains = lazy(() => import('./RenfeConnectingTrains')); // lazy
@@ -32,7 +33,7 @@ import RowLive from './RowLive';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { MetroMark, RenfeMark, WalkMark } from './ModeMarks';
+import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
@@ -272,6 +273,14 @@ const StationPanel = ({
       : getStationBusFeeders(stationNameForFeeders, stationCoords);
   }, [station, anchorCoords, isMapPing, stationNameForFeeders, stationCoords, busStops]);
 
+  // One list per network tab (#235), memoised so the fetch effect keeps a stable key. A Shared Stop is
+  // rebuilt as a MetroBus stop on its tab, so a tap hands the original stop back and opens the same board.
+  const emtFeeders = useMemo(() => feedersForNetwork(feeders, 'emt'), [feeders]);
+  const metrobusFeeders = useMemo(() => feedersForNetwork(feeders, 'metrobus'), [feeders]);
+  const hasMetrobus = metrobusFeeders.length > 0;
+  useEffect(() => { if (activeTab === 'metrobus' && !hasMetrobus) setActiveTab('split'); }, [activeTab, hasMetrobus]);
+  const selectOriginalFeeder = useCallback((stop) => onSelectFeederStop?.(feeders.find((f) => f.stopCode === stop.stopCode) || stop), [feeders, onSelectFeederStop]);
+
   // getStationFocus only ever reads arrivalStore's cache — it has to, since it
   // also runs inside MapView's floating node every second and must not fire a
   // network request from there. Something has to be the one place that
@@ -477,6 +486,27 @@ const StationPanel = ({
           EMT
         </span>
       </button>
+
+      {/* MetroBus (#235): its own network and server, only where a MetroBus stop is in the feeder list */}
+      {hasMetrobus && (
+        <button
+          type="button"
+          role="tab"
+          className="pressable"
+          aria-label={t('stationPanel.tabMetrobusAria')}
+          aria-selected={activeTab === 'metrobus'}
+          onClick={() => setActiveTab('metrobus')}
+          title={t('stationPanel.tabMetrobusTitle')}
+          style={{
+            padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)',
+            background: activeTab === 'metrobus' ? 'var(--accent-ui)' : 'transparent', color: 'var(--text-primary)',
+            fontWeight: 600, fontSize: '.84rem', cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex',
+            alignItems: 'center', gap: 6, boxShadow: 'none', transition: 'background-color 0.15s ease, color 0.15s ease',
+          }}
+        >
+          <MetrobusMark size={16} />
+        </button>
+      )}
 
       {/* Tab 4: Renfe Connecting Trains (#230), only where a Renfe station is within walk */}
       {hasRenfe && (
@@ -733,7 +763,7 @@ const StationPanel = ({
             <div
               className="independent-metro-scroll"
               style={{
-                display: activeTab === 'bus' ? 'none' : 'block',
+                display: (activeTab === 'bus' || activeTab === 'metrobus') ? 'none' : 'block',
                 height: '100%',
                 minWidth: 0, // a 1fr column may shrink below its content: the cards wrap, nothing clips the sheet
                 overflowY: 'auto',
@@ -779,12 +809,12 @@ const StationPanel = ({
               <ConnectingBusSection
                 stationName={focus.name}
                 stationCoords={station.geometry?.coordinates}
-                feeders={feeders}
+                feeders={activeTab === 'bus' ? emtFeeders : activeTab === 'metrobus' ? metrobusFeeders : feeders}
                 theme={theme}
                 showDistance={activeTab !== 'split'}
                 compact={activeTab === 'split'}
-                active={activeTab === 'split' || activeTab === 'bus'}
-                onSelectFeederStop={onSelectFeederStop}
+                active={activeTab === 'split' || activeTab === 'bus' || activeTab === 'metrobus'}
+                onSelectFeederStop={selectOriginalFeeder}
               />
             </div>
           </div>

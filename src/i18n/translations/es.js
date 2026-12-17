@@ -230,6 +230,8 @@ export default {
     tabMetroTitle: 'Solo salidas de trenes',
     tabBusAria: 'Salidas de autobuses EMT',
     tabBusTitle: 'Solo salidas de autobuses EMT',
+    tabMetrobusAria: 'Salidas de MetroBus',
+    tabMetrobusTitle: 'Solo salidas de MetroBus',
     tabTrainAria: 'Salidas de trenes Renfe',
     tabTrainTitle: 'Solo trenes de conexión de Renfe',
     toggleExpandAria: 'Alternar ampliación del panel de la estación',

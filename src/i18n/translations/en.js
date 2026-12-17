@@ -234,6 +234,8 @@ export default {
     tabMetroTitle: 'Trains departures only',
     tabBusAria: 'EMT bus departures',
     tabBusTitle: 'EMT Bus departures only',
+    tabMetrobusAria: 'MetroBus departures',
+    tabMetrobusTitle: 'MetroBus departures only',
     tabTrainAria: 'Renfe train departures',
     tabTrainTitle: 'Renfe Connecting Trains only',
     toggleExpandAria: 'Toggle expand station panel',
