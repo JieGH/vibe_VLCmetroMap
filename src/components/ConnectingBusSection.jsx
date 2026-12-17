@@ -19,7 +19,7 @@ import {
 import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
-import { fetchMetrobusArrivals } from '../services/metrobusArrivalService';
+import { fetchMetrobusArrivals, getMetrobusCachedArrivals } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
@@ -39,10 +39,12 @@ const feederFetcher = (feeders) => {
   };
 };
 
-function buildCachedArrivalsMap(codes) {
+// Seeds each stop from its own network's cache: a MetroBus stop never shows EMT rows (a Shared Stop seeds from EMT, the merged fetch fills the rest).
+function buildCachedArrivalsMap(feeders) {
   const map = {};
-  for (const code of codes) {
-    const cached = getEmtCachedArrivals(code);
+  for (const stop of feeders || []) {
+    const code = normalizeStopCode(stop.stopCode || stop.code || stop.id);
+    const cached = code && (isMetrobus(stop.network) ? getMetrobusCachedArrivals(code) : getEmtCachedArrivals(code));
     if (cached) map[code] = cached;
   }
   return map;
@@ -74,7 +76,7 @@ export const ConnectingBusSection = ({
   useEffect(() => { feedersRef.current = feeders; }, [feeders]); // before the fetch effect, so it reads the latest
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
-  const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(stopCodes));
+  const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(feeders));
 
   // Counts bus times down between fetches, with no extra request; the interval stops on unmount.
   const [now, setNow] = useState(Date.now);
@@ -86,7 +88,7 @@ export const ConnectingBusSection = ({
   // Re-seed cached arrivals when feeder stops change
   if (activeCodesKey !== stopCodesKey) {
     setActiveCodesKey(stopCodesKey);
-    setLiveArrivalsMap(buildCachedArrivalsMap(stopCodes));
+    setLiveArrivalsMap(buildCachedArrivalsMap(feeders));
   }
 
   // #109: only the nearest batch of stops fetches; a sentinel after the last card
@@ -160,7 +162,7 @@ export const ConnectingBusSection = ({
       });
       codes = plan.fetch;
       // Rows whose data is already cached show it now (no skeleton flicker for reused stops).
-      setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(stopCodes) }));
+      setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(feedersRef.current) }));
       if (plan.skipped.length) retry = setTimeout(() => setRetryTick((n) => n + 1), BUDGET_RETRY_MS);
     }
     if (codes.length === 0) return () => { guard.invalidate(); clearTimeout(retry); };

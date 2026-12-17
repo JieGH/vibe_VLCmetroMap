@@ -65,6 +65,33 @@ describe('MetroBus tab (#235)', () => {
     expect(codesOf(h.emt.mock.calls)).toContain(h.sharedCode);
   });
 
+  it('Shared Stops only: each tab shows and fetches its own network, switching All, EMT, MetroBus', async () => {
+    h.metrobus = { split: { only: [], sharedLines: new Map([[h.sharedCode, ['162']]]) }, lines: [] };
+    const row = (line) => ({ line, destination: 'X', dueSeconds: 300, minutes: 5, isLive: true, wheelchair: false });
+    h.emt.mockResolvedValue([row('E77')]);
+    h.mb.mockResolvedValue([row('M88')]);
+    const at = { ...station, geometry: { type: 'Point', coordinates: getAllBusStops()[0].coordinates } };
+    const { container } = render(<StationPanel station={at} theme="dark" variant="A" isPin={true} onClose={() => {}} />);
+    const text = () => cards(container).map((c) => c.textContent).join('');
+    await flush();
+    expect(text()).toContain('E77');
+    expect(text()).toContain('M88');
+
+    h.emt.mockClear(); h.mb.mockClear();
+    fireEvent.click(screen.getByRole('tab', { name: 'EMT bus departures' }));
+    await flush();
+    expect(text()).toContain('E77');
+    expect(text()).not.toContain('M88');
+    expect(h.mb).not.toHaveBeenCalled();
+
+    h.emt.mockClear(); h.mb.mockClear();
+    fireEvent.click(screen.getByRole('tab', { name: 'MetroBus departures' }));
+    await flush();
+    expect(text()).toContain('M88');
+    expect(text()).not.toContain('E77');
+    expect(h.emt).not.toHaveBeenCalled();
+  });
+
   it('is absent when no feeder has MetroBus lines', () => {
     h.metrobus = null;
     render(<StationPanel station={station} theme="dark" variant="A" isPin={true} onClose={() => {}} />);

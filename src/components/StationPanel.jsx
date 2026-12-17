@@ -19,6 +19,7 @@ import { useTranslation } from '../i18n';
 import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/emtData';
 import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
+import { isMetrobus } from '../services/journeyPlanner/legMode';
 import { feedersForNetwork } from '../utils/feedersForNetwork';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
@@ -279,7 +280,14 @@ const StationPanel = ({
   const metrobusFeeders = useMemo(() => feedersForNetwork(feeders, 'metrobus'), [feeders]);
   const hasMetrobus = metrobusFeeders.length > 0;
   useEffect(() => { if (activeTab === 'metrobus' && !hasMetrobus) setActiveTab('split'); }, [activeTab, hasMetrobus]);
-  const selectOriginalFeeder = useCallback((stop) => onSelectFeederStop?.(feeders.find((f) => f.stopCode === stop.stopCode) || stop), [feeders, onSelectFeederStop]);
+  // Which bus network each tab shows; also the remount key, so a tab never reuses another network's rows.
+  const tabNetwork = { split: 'all', bus: 'emt', metrobus: 'metrobus' }[activeTab]; // undefined: no bus list on this tab
+  const feedersByNetwork = { all: feeders, emt: emtFeeders, metrobus: metrobusFeeders };
+  // Hand back the stop as the all-networks list holds it: same code and network, except that a Shared Stop the MetroBus tab rebuilt matches its EMT original.
+  const selectOriginalFeeder = useCallback((stop) => onSelectFeederStop?.(
+    feeders.find((f) => f.stopCode === stop.stopCode
+      && (isMetrobus(f.network) === isMetrobus(stop.network) || (isMetrobus(stop.network) && f.metrobusLines?.length > 0))) || stop
+  ), [feeders, onSelectFeederStop]);
 
   // getStationFocus only ever reads arrivalStore's cache — it has to, since it
   // also runs inside MapView's floating node every second and must not fire a
@@ -807,13 +815,14 @@ const StationPanel = ({
               }}
             >
               <ConnectingBusSection
+                key={tabNetwork || 'all'}
                 stationName={focus.name}
                 stationCoords={station.geometry?.coordinates}
-                feeders={activeTab === 'bus' ? emtFeeders : activeTab === 'metrobus' ? metrobusFeeders : feeders}
+                feeders={feedersByNetwork[tabNetwork || 'all']}
                 theme={theme}
                 showDistance={activeTab !== 'split'}
                 compact={activeTab === 'split'}
-                active={activeTab === 'split' || activeTab === 'bus' || activeTab === 'metrobus'}
+                active={Boolean(tabNetwork)}
                 onSelectFeederStop={selectOriginalFeeder}
               />
             </div>
