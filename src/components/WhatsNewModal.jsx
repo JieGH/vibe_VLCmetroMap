@@ -28,6 +28,9 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: t('whatsNew.itemRenfeTabTitle'), desc: t('whatsNew.itemRenfeTabDesc') },
+    { title: t('whatsNew.itemRenfeTimetableTitle'), desc: t('whatsNew.itemRenfeTimetableDesc') },
+    { title: t('whatsNew.itemRenfeFixTitle'), desc: t('whatsNew.itemRenfeFixDesc') },
     { title: t('whatsNew.itemRenfeTitle'), desc: t('whatsNew.itemRenfeDesc') },
     { title: t('whatsNew.itemRenfeBoardTitle'), desc: t('whatsNew.itemRenfeBoardDesc') },
     { title: t('whatsNew.itemRenfeConnectTitle'), desc: t('whatsNew.itemRenfeConnectDesc') },
