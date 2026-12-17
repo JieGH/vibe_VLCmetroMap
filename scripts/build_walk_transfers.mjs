@@ -4,18 +4,17 @@
 // or cannot route is left out and the planner estimates it.
 //
 // MetroBus stops are keyed metrobus:<code>; run it after build:metrobus-timetables, because only stops on a bundled line are included.
-// Renfe stations are keyed renfe:<id> and need ?renfeRoute=1 (ADR-0022), so the script switches it on before loading the planner.
+// Renfe stations are keyed renfe:<id> and need the Renfe switch (ADR-0022), so the script turns it on before the planner loads its network.
 // Usage: npm run build:walk-graph   (runs after the tiles)
 import fs from 'fs';
 import { createServer } from 'vite';
-
-globalThis.location = { search: '?renfeRoute=1' };
 
 const TRANSFER_MAX_M = 400; // plan.js TRANSFER_MAX_METRES
 const MAX_PATH_M = 800; // walkRouteOk allows at most max(2 x 400, 400 + 400)
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 try {
+  (await vite.ssrLoadModule('/src/utils/renfeRouteSwitch.js')).setRenfeRoute(true);
   const { getNetwork } = await vite.ssrLoadModule('/src/services/journeyPlanner/index.js');
   const { walkLengths } = await vite.ssrLoadModule('/src/services/journeyPlanner/walkRoute.js');
   const net = await getNetwork();

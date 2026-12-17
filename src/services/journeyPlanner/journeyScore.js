@@ -1,5 +1,6 @@
 // How good a Journey is (#184): its arrival plus what Transfers, waiting and walking cost. Lower is better, in minutes.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
+import { isStationMode } from './legMode';
 
 const PLATFORM_MIN = 2;
 const TRANSFER_COST = 5;
@@ -9,7 +10,7 @@ const WALK_COST = 0.25;
 const TIGHT_COST = 2;
 
 /** Platform time to board a ride, or at a stop (null: no stop). A change without a Walk Leg takes just this; a Walk Leg carries it in its minutes. */
-export const sameStopMin = (at) => (at?.mode === 'metro' || at?.mode === 'renfe' ? PLATFORM_MIN : 0);
+export const sameStopMin = (at) => (isStationMode(at?.mode) ? PLATFORM_MIN : 0);
 
 /** Cost of walking, at the planning pace. */
 export const walkCost = (metres) => (WALK_COST * metres) / WALKING_SPEED_MPS / 60;

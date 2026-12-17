@@ -8,6 +8,9 @@ export function trainNumber(tripId) {
 export const renfeStopId = (raw) => `renfe:${raw}`;
 export const renfeRawId = (id) => String(id).replace(/^renfe:/, '');
 
+/** The first number of a merged twin "30716|14016" (its Cercanias number). */
+export const firstTrainNumber = (n) => n?.split('|')[0];
+
 /** The build tags the numbers of a Regional trip no Cercanias trip absorbed with an "R" prefix, so boards never list it. */
 export const REGIONAL_TAG = 'R';
 export const isRegionalNumber = (n) => String(n).startsWith(REGIONAL_TAG);

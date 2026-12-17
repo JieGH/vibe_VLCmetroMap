@@ -5,4 +5,6 @@ export const METROBUS = 'metrobus';
 export const isMetrobus = (x) => x === METROBUS;
 export const RENFE = 'renfe';
 export const isRenfe = (x) => x === RENFE;
+/** A Metro or Renfe stop: a station with a platform, not a bus stop. */
+export const isStationMode = (mode) => mode === 'metro' || mode === RENFE;
 export const networkOf = (leg) => (leg.mode === METROBUS ? METROBUS : leg.mode === RENFE ? RENFE : undefined);

@@ -38,6 +38,21 @@ describe('planJourney with Renfe (?renfeRoute=1)', () => {
   });
 });
 
+describe('planJourney with Renfe, further checks', () => {
+  it('after the Renfe feedEnd it uses the matching weekday services', async () => {
+    const planJourney = await planner('?renfeRoute=1');
+    const later = new Date(2027, 1, 5, 10, 0); // a Friday three weeks past feedEnd 2027-01-15
+    expect(rides(await planJourney(cabanyal, gandia, later)).some((l) => l.mode === 'renfe' && l.lines.includes('C1'))).toBe(true);
+  });
+
+  it('never uses more than 3 rides', async () => {
+    const planJourney = await planner('?renfeRoute=1');
+    const { journeys } = await planJourney(benimaclet, xativa, FRI);
+    expect(journeys.length).toBeGreaterThan(0);
+    journeys.forEach((j) => expect(j.legs.filter((l) => l.type === 'ride').length).toBeLessThanOrEqual(3));
+  });
+});
+
 describe('planJourney without the flag', () => {
   it('returns no Renfe legs', async () => {
     const planJourney = await planner('');

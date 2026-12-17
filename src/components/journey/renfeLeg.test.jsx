@@ -2,6 +2,7 @@
 import React from 'react';
 import { render, cleanup } from '@testing-library/react';
 import { describe, it, expect, afterEach } from 'vitest';
+import { renfeLineStyle } from '../../utils/renfeMapLayers';
 import { Badges, PlaceMark, DepartureLine } from './journeyParts';
 
 afterEach(cleanup);
@@ -11,7 +12,9 @@ describe('Renfe Ride Leg (#241)', () => {
     const { container } = render(<Badges leg={{ mode: 'renfe', lines: ['C1'] }} />);
     const chip = container.querySelector('.station-line-badge');
     expect(chip.textContent).toBe('C1');
-    expect(chip.style.background).toBe('rgb(94, 175, 228)'); // #5EAFE4, C1
+    const probe = document.createElement('div');
+    probe.style.background = renfeLineStyle('C1').background; // the browser normalises the colour the same way
+    expect(chip.style.background).toBe(probe.style.background);
   });
 
   it('shows the train number in the departure row', () => {

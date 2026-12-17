@@ -6,7 +6,8 @@ import { WALK_RADIUS_BUS_METRES, WALK_RADIUS_METRO_METRES } from '../../utils/wa
 import { serviceDayOf } from '../stationTimetable';
 import { dateOfKey, keyOf, servicesOnDay } from '../../utils/dayKey';
 import { DETOUR } from './walkPace';
-import { networkOf } from './legMode';
+import { isStationMode, networkOf } from './legMode';
+import { firstTrainNumber } from '../../utils/renfeTrainNumber';
 import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from './journeyScore';
 
 const MAX_RIDES = 3;
@@ -40,7 +41,7 @@ const walkOf = (metres, toStop, pace) => {
   return { metres, platformMin, minutes: Math.ceil(metres / pace / 60) + platformMin, exactMin: metres / pace / 60 + platformMin };
 };
 
-const placeOf = (stop) => ({ kind: stop.mode === 'metro' || stop.mode === 'renfe' ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
+const placeOf = (stop) => ({ kind: isStationMode(stop.mode) ? 'station' : 'busStop', id: stop.id, name: stop.name, coordinates: stop.coordinates, ...(networkOf(stop) && { network: networkOf(stop) }) });
 
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {
@@ -192,7 +193,7 @@ const rideLeg = (net, day, label) => {
       let v = vehicles.find((x) => x.d.line === line && x.d.headsign === headsign && x.start === start && !x.services.includes(service));
       if (!v) vehicles.push(v = { start, services: [] });
       v.services.push(service);
-      const number = o.numbers[j]?.split('|')[0]; // a merged twin "30716|14016" shows its Cercanias number
+      const number = firstTrainNumber(o.numbers[j]);
       if (!v.d || o.pattern === pattern) v.d = { atMin: start + o.pattern.offsets[pos], live: false, line, headsign, ...(number && { number }) }; // the planned variant wins
       own.add(v);
     }

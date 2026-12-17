@@ -15,5 +15,8 @@ export const renfeRouteOn = () => {
   return value;
 };
 
+/** Forces the switch for this run, without a URL or storage (scripts/build_walk_transfers.mjs). */
+export const setRenfeRoute = (on) => { value = on; };
+
 /** Reads the switch again on the next call (tests). */
 export const resetRenfeRouteSwitch = () => { value = null; };
