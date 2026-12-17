@@ -45,7 +45,7 @@ describe('fetchRenfeTrains', () => {
     const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24037C2');
     expect(t).toEqual({
       tripId: '4049X24037C2', line: 'C2', lat: 39.466305, lon: -0.37739235,
-      ts: 1797415549000, nextStop: 'renfe:64203', delaySec: 0, platform: '8',
+      ts: 1797415549000, nextStop: 'renfe:65000', delaySec: 0, platform: '8',
     });
   });
 
@@ -82,6 +82,20 @@ describe('fetchRenfeTrains', () => {
     stubFeeds({ 'vehicle_positions.json': { ...vp, entity: [{ id: 'x', vehicle: { position: { latitude: 39.47, longitude: -0.37 } } }, { id: 'y' }, ...vp.entity] } });
     const trains = await fetchRenfeTrains();
     expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15', '4049X24036C2', '4049X24037C2']);
+  });
+
+  it('takes the position from the vehicle stop, the first trip update stop is the one after it', async () => {
+    stubFeeds();
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24037C2');
+    expect(tu.entity.find((e) => e.tripUpdate.trip.tripId === t.tripId).tripUpdate.stopTimeUpdate[0].stopId).toBe('64203');
+    expect(t.nextStop).toBe('renfe:65000');
+  });
+
+  it('falls back to the first trip update stop when the vehicle has none', async () => {
+    const entity = vp.entity.map((e) => { const v = { ...e.vehicle }; delete v.stopId; return { ...e, vehicle: v }; });
+    stubFeeds({ 'vehicle_positions.json': { ...vp, entity } });
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24037C2');
+    expect(t.nextStop).toBe('renfe:64203');
   });
 
   it('gives nextStop null when no stop id is known', async () => {
@@ -164,7 +178,7 @@ describe('trainNumber', () => {
   it('joins live fixture trains to a bundled departure by train number', async () => {
     stubFeeds();
     const trains = await fetchRenfeTrains();
-    const bundled = new Set(Object.values(timetables).flatMap((l) => Object.values(l.numbers ?? {}).flatMap((m) => Object.values(m).flat())));
+    const bundled = new Set(Object.values(timetables).flatMap((l) => Object.values(l.numbers ?? {}).flatMap((m) => Object.values(m).flat())).flatMap((n) => n.replace(/R/g, '').split('|')));
     // 0414312026-12-16 (Albacete line) has one stop in the box, so the build drops it by design.
     for (const id of ['4049X24037C2', '1440412026-12-15']) {
       expect(trains.some((t) => t.tripId === id)).toBe(true);

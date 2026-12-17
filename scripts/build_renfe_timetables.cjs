@@ -58,8 +58,8 @@ const corridorFor = (stopIds, lineSets) => {
 /**
  * One physical train can appear twice on a line and day: as a Cercanias trip and as a Regional trip mapped onto the same
  * line, or as an exact copy. Keeps the Cercanias trip and records the dropped one's number as an alternate ("35419|14419")
- * so a live train reporting under either number still joins. A Regional trip is a duplicate when it has the Cercanias
- * trip's headsign, 2 or more shared stops, the first shared stop within 1 minute, the last within 2 and every other
+ * so a live train reporting under either number still joins. A Regional trip is a duplicate when it has 2 or more shared
+ * stops (and, unless the other is a Cercanias trip, the same headsign), the first shared stop within 1 minute, the last within 2 and every other
  * within 5 (the feeds book dwell times differently, e.g. 18093 vs 30722 at 65300, 14415 vs 35415 at 69002).
  * Of two Regional trips the one with more stops is kept, so no station falls off the map; a Cercanias trip always wins.
  */
@@ -70,7 +70,9 @@ const dedupeTrips = (trips) => {
   for (const t of [...trips].sort((a, b) => Number(b.service.startsWith('c:')) - Number(a.service.startsWith('c:')))) {
     const mine = at(t);
     const same = out.find((o) => {
-      if (o.line !== t.line || o.headsign !== t.headsign) return false;
+      // A Regional trip names its terminus differently from its Cercanias twin (Vinaros / Tortosa), so only time decides.
+      const regionalTwin = t.service.startsWith('r:') && o.service.startsWith('c:');
+      if (o.line !== t.line || (o.headsign !== t.headsign && !regionalTwin)) return false;
       if (o.start === t.start && o.stops.join(' ') === t.stops.join(' ') && o.offsets.join(' ') === t.offsets.join(' ')) return true;
       if (!t.service.startsWith('r:')) return false;
       if (!o.service.startsWith('c:') && !within(t, o) && !within(o, t)) return false;
@@ -230,7 +232,8 @@ const main = async () => {
     const key = dayKey(d);
     const running = [...byService].filter(([svc]) => runs(svc, key));
     const runKey = running.map(([svc]) => svc).sort().join();
-    if (!deduped.has(runKey)) deduped.set(runKey, dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x })))));
+    // A Regional trip left over after dedupe keeps its stops on the map, but its numbers get an "R" so no board lists it.
+    if (!deduped.has(runKey)) deduped.set(runKey, dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x })))).map((t) => (t.service.startsWith('r:') ? { ...t, number: t.number.split('|').map((n) => `R${n}`).join('|') } : t)));
     const trips = deduped.get(runKey);
     const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.number]).sort())).digest('hex');
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }

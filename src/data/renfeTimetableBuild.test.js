@@ -4,7 +4,7 @@ import stations from './renfe/stations.json';
 import shapes from './renfe/shapes.json';
 import calendar from './renfe/calendar.json';
 
-const { corridorFor, parseCsvLine, toMinutes } = createRequire(import.meta.url)('../../scripts/build_renfe_timetables.cjs');
+const { corridorFor, parseCsvLine, toMinutes, dedupeTrips } = createRequire(import.meta.url)('../../scripts/build_renfe_timetables.cjs');
 const lines = Object.values(import.meta.glob('./renfe/L*.json', { eager: true, import: 'default' }));
 
 describe('build_renfe_timetables helpers (#213)', () => {
@@ -41,8 +41,22 @@ describe('Renfe data (#213)', () => {
   it('keeps one train number per departure, parallel to starts', () => {
     for (const l of lines) for (const [svc, byPattern] of Object.entries(l.starts)) for (const [idx, list] of Object.entries(byPattern)) {
       expect(l.numbers[svc][idx]).toHaveLength(list.length);
-      expect(l.numbers[svc][idx].every((n) => /^\d{5}(\|\d{5})*$/.test(n))).toBe(true);
+      // A Regional trip no Cercanias trip twins has "R" numbers: it keeps its stops on the map but no board lists it.
+      expect(l.numbers[svc][idx].every((n) => /^(R\d{5}(\|R\d{5})*|\d{5}(\|\d{5})*)$/.test(n))).toBe(true);
     }
+  });
+  it('merges a Regional trip into its Cercanias twin despite another headsign, and keeps both numbers', () => {
+    const base = { line: 'C6', stops: ['a', 'b', 'c'], offsets: [0, 10, 20], start: 1215 };
+    const [kept, ...rest] = dedupeTrips([
+      { ...base, service: 'r:1', headsign: 'Tortosa', number: '14016' },
+      { ...base, service: 'c:1', headsign: 'Vinaros', number: '30716' },
+    ]);
+    expect(rest).toEqual([]);
+    expect(kept).toMatchObject({ headsign: 'Vinaros', number: '30716|14016' });
+  });
+  it('still keeps two Cercanias trips of different headsigns apart', () => {
+    const base = { line: 'C6', stops: ['a', 'b', 'c'], offsets: [0, 10, 20], start: 1215, service: 'c:1' };
+    expect(dedupeTrips([{ ...base, headsign: 'X', number: '1' }, { ...base, headsign: 'Y', number: '2' }]).length).toBe(2);
   });
   it('keeps regional-only stops (Teruel, C5 corridor) and only calendar services that exist', () => {
     expect(stations.find((s) => s.id === 'renfe:67200')?.lines).toEqual(['C5']);

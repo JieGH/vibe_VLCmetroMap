@@ -22,10 +22,12 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
   const liveByNumber = new Map(trains.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   const platformByNumber = new Map(salidas.filter((s) => s.platform).map((s) => [trainNumber(s.tripId), s.platform]));
+  const nameByNumber = new Map(salidas.filter((s) => s.destination).map((s) => [trainNumber(s.tripId), s.destination]));
   return deps
     .map((d) => {
       // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
       const numbers = d.number ? d.number.split('|') : [];
+      if (numbers.length && numbers.every((n) => n.startsWith('R'))) return null; // a Regional trip (build tags its numbers "R"), never listed
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;
@@ -33,8 +35,9 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       if (nextAt > d.at) return null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
       const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean);
+      const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
       return {
-        key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination: d.headsign, number: numbers[0], numbers,
+        key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination, number: numbers[0], numbers,
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, ...(platform && { platform }),
       };
     })

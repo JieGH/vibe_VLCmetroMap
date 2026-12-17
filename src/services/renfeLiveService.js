@@ -64,7 +64,8 @@ function trainsOf(positions, updates, isLd) {
       lat: v.position.latitude,
       lon: v.position.longitude,
       ts,
-      nextStop: (next?.stopId ?? v.stopId) ? renfeStopId(next?.stopId ?? v.stopId) : null,
+      // The vehicle's own stop is the current or incoming one; the first stopTimeUpdate is the stop after it.
+      nextStop: (v.stopId ?? next?.stopId) ? renfeStopId(v.stopId ?? next?.stopId) : null,
       delaySec: update?.delay ?? next?.arrival?.delay ?? null,
       ...(platform && { platform }),
     });

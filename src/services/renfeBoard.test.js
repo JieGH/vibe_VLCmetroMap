@@ -65,4 +65,14 @@ describe('renfeBoardRows', () => {
     expect(rows({ salidas: [{ tripId: '4049X10002C1', platform: '3' }] }).map((r) => r.platform)).toEqual([undefined, '3']);
     expect(rows({ salidas: [] }).every((r) => r.platform === undefined)).toBe(true);
   });
+
+  it('uses the live destination of a train found in salidas, and the headsign otherwise', () => {
+    const salidas = [{ tripId: '4049X10001C1', destination: 'Tortosa' }];
+    expect(rows({ salidas }).map((r) => r.destination)).toEqual(['Tortosa', 'Gandia']);
+  });
+
+  it('never lists a Regional trip, whose numbers carry the build\'s "R" tag', () => {
+    const regional = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['R10001', '10002|R10003'] } } }] };
+    expect(renfeBoardRows({ timetable: regional, stationId: '65002', now, trains: [], salidas: [] }).map((r) => r.min)).toEqual([670]);
+  });
 });
