@@ -37,6 +37,17 @@ describe('RenfeStationBoard (#232)', () => {
     expect(screen.getByText('Gandia')).toBeTruthy();
   });
 
+  it('Timetable expands the sheet and Now restores the previous size', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    const sizeBtn = () => screen.getByRole('button', { name: /expand station panel|collapse station panel/i });
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
+    fireEvent.click(screen.getAllByRole('tab')[1]);
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Collapse station panel');
+    fireEvent.click(screen.getAllByRole('tab')[0]);
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
+  });
+
   it('marks a live row with the live dot and a timetable row as scheduled', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);

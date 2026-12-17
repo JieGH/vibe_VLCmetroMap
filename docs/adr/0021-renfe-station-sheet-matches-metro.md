@@ -9,7 +9,7 @@ The station sheet had three tabs (All, Metro, EMT). Renfe showed only as Connect
 ## Decisions
 
 1. **Train tab.** The station sheet gets a fourth tab, Train, after EMT. It shows Connecting Trains at full width and appears only when Connecting Trains has at least one Renfe Station.
-2. **All view taps.** Tapping a Renfe Station card opens that station's Renfe Station board, as a Metro row opens its station. Tapping the Connecting Trains header switches to the Train tab.
+2. **All view taps.** Tapping a Renfe Station card opens that station's Renfe Station board, as a Metro row opens its station. Tapping the Connecting Trains header switches to the Train tab. (Amended 2026-12-17: it does not, because the Metro and EMT section headers have no tap action and #230 said to match them.)
 3. **One board.** The Renfe Station board is built from the parts the EMT stop board already uses: same rows, countdown colours, Now/Timetable tabs and the live versus "scheduled" marking. No third copy of the layout.
 4. **Timetable.** Every Cercanias Renfe Station gets a Station Timetable from the bundled `src/data/renfe/` data, with the Metro day stepper (today plus seven, Service Day from 04:00). Regional trips stay off (#221). Past the data's last day the tab says there is no timetable until the next refetch.
 5. **Get me here.** The Renfe Station board gets Get me here. It plans a Journey to the station by the existing modes (walk, Metro, EMT, MetroBus). Renfe as a Journey mode stays #220.

@@ -1,5 +1,5 @@
 // Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet, table parts and Now/Timetable tabs
-// without its journey and EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
+// with Get me here (#233 timetable, #234 journey), without its EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -31,8 +31,16 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     isExpanded, ...journeySheet.dragProps, enabled: Boolean(station), landscape, threshold: 70,
   });
 
+  const wasExpanded = useRef(false); // size before Timetable opened
   const [view, setView] = useState('now'); // opens on Now per station (the board remounts per station)
   const stationId = renfeRawId(station.id);
+  // Timetable opens the panel; Now restores the previous size.
+  const changeView = (v) => {
+    if (v !== view) {
+      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+    }
+    setView(v);
+  };
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
   const stationCoords = station.coordinates;
   const journeyDestination = useMemo(
@@ -146,11 +154,11 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       ) : (
       <div className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
-          <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={setView} t={t} />} />
+          <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={changeView} t={t} />} />
         ) : (
           <>
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
-          <ViewPill view={view} onChange={setView} t={t} />
+          <ViewPill view={view} onChange={changeView} t={t} />
         </div>
         {rows === null ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>

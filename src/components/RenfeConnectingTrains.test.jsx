@@ -21,4 +21,19 @@ describe('Connecting Trains cards (#231)', () => {
     expect(arg).toMatchObject({ name: expect.any(String), lines: expect.any(Array), coordinates: [expect.any(Number), expect.any(Number)] });
     expect(arg.id).toBeTruthy();
   });
+
+  it('cards are keyboard reachable buttons only when they open something', () => {
+    const onSelectRenfeStation = vi.fn();
+    const { unmount } = render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} onSelectRenfeStation={onSelectRenfeStation} />);
+    const card = screen.getAllByTestId('renfe-card')[0];
+    expect(card.getAttribute('role')).toBe('button');
+    expect(card.getAttribute('tabindex')).toBe('0');
+    expect(card.getAttribute('aria-label')).toMatch(/^Open /);
+    fireEvent.keyDown(card, { key: 'Enter' });
+    fireEvent.keyDown(card, { key: ' ' });
+    expect(onSelectRenfeStation).toHaveBeenCalledTimes(2);
+    unmount();
+    render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} />);
+    expect(screen.getAllByTestId('renfe-card')[0].getAttribute('role')).toBeNull();
+  });
 });

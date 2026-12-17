@@ -17,11 +17,16 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
   const rows = all ? all.slice(0, MAX_ROWS) : [];
+  const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, coordinates: [station.lon, station.lat] });
 
   return (
     <div
       data-testid="renfe-card"
-      onClick={() => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, coordinates: [station.lon, station.lat] })}
+      onClick={open}
+      {...(onSelectRenfeStation && {
+        role: 'button', tabIndex: 0, 'aria-label': t('stationPanel.openStation', { station: station.name }),
+        onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
+      })}
       style={{ cursor: onSelectRenfeStation ? 'pointer' : 'default', background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <span style={{ fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.25, wordBreak: 'break-word', color: 'var(--text-primary)', flex: 1, minWidth: 0 }}>{station.name}</span>

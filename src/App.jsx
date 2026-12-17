@@ -303,7 +303,6 @@ function App() {
 
   // Map markers and the bus line inspector: closing goes back to the map.
   const handleSelectBusStop = (busStop) => openBusStop(busStop, null);
-  // Tapped inside the split view: remember the hub.
   // A Connecting Trains card: Back returns to the station sheet, as from a Metro row (#231).
   const handleSelectRenfeStationFromHub = (renfe) =>
     handleSelectRenfeStation(renfe, renfe ? captureReturnContext({ selectedStation, userLocation }) : null);
@@ -312,6 +311,7 @@ function App() {
     restoreReturnContext();
   };
 
+  // Tapped inside the split view: remember the hub.
   const handleSelectBusStopFromHub = (busStop) =>
     openBusStop(busStop, busStop ? captureReturnContext({ selectedStation, userLocation }) : null);
 
