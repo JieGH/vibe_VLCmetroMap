@@ -1,7 +1,7 @@
 // Tap panel of a live Renfe train (#218): destination, next station with its ETA, delay and platform. A compact card; the
 // next-station row comes from the same board data as the station board (useRenfeBoard), so it works from the bundled timetable
-// and the live delay alike. Regional trips are bundled too, under the Cercanias corridor line they share most stops with, so a
-// Regional train loads every Cercanias line. The panel reads its train from the latest poll (`trains`) by tripId; when the train
+// and the live delay alike. A Regional trip that duplicates a Cercanias trip is merged into it at build time, so a
+// Regional train loads every Cercanias line to find that merged row. The panel reads its train from the latest poll (`trains`) by tripId; when the train
 // leaves the feed it keeps the last data, faded.
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';

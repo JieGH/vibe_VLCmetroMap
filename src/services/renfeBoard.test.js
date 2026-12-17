@@ -67,9 +67,14 @@ describe('renfeBoardRows', () => {
   });
 
   it('falls back to the platform of the live train label, salidas wins when both answer (#226)', () => {
-    const live = { ...train('10001', 'renfe:65001', 60), platform: '5' };
+    const live = { ...train('10001', 'renfe:65002', 60), platform: '5' };
     expect(rows({ trains: [live] })[0].platform).toBe('5');
     expect(rows({ trains: [live], salidas: [{ tripId: '4049X10001C1', platform: '2' }] })[0].platform).toBe('2');
+  });
+
+  it('ignores the live train label while the train is still before this station (#226)', () => {
+    const live = { ...train('10001', 'renfe:65001', 60), platform: '5' };
+    expect(rows({ trains: [live] })[0].platform).toBeUndefined();
   });
 
   it('uses the live destination of a train found in salidas, and the headsign otherwise', () => {

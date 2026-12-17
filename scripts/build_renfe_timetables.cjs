@@ -90,6 +90,9 @@ const dedupeTrips = (trips) => {
   return out;
 };
 
+/** A Regional trip left over after dedupe keeps its stops on the map, but its numbers get an "R" (REGIONAL_TAG in renfeTrainNumber.js) so no board lists it. */
+const tagLeftoverRegional = (trips) => trips.map((t) => (t.service.startsWith('r:') ? { ...t, number: t.number.split('|').map((n) => `R${n}`).join('|') } : t));
+
 /** Streams a GTFS table: calls onRow(rowObject) per line. */
 const eachRow = async (file, onRow) => {
   let head = null;
@@ -232,8 +235,7 @@ const main = async () => {
     const key = dayKey(d);
     const running = [...byService].filter(([svc]) => runs(svc, key));
     const runKey = running.map(([svc]) => svc).sort().join();
-    // A Regional trip left over after dedupe keeps its stops on the map, but its numbers get an "R" so no board lists it.
-    if (!deduped.has(runKey)) deduped.set(runKey, dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x })))).map((t) => (t.service.startsWith('r:') ? { ...t, number: t.number.split('|').map((n) => `R${n}`).join('|') } : t)));
+    if (!deduped.has(runKey)) deduped.set(runKey, tagLeftoverRegional(dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x }))))));
     const trips = deduped.get(runKey);
     const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.number]).sort())).digest('hex');
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }

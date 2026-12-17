@@ -7,3 +7,7 @@ export function trainNumber(tripId) {
 /** Station ids carry a `renfe:` prefix in the app; Renfe's own feeds and timetables use the bare 5 digits. */
 export const renfeStopId = (raw) => `renfe:${raw}`;
 export const renfeRawId = (id) => String(id).replace(/^renfe:/, '');
+
+/** The build tags the numbers of a Regional trip no Cercanias trip absorbed with an "R" prefix, so boards never list it. */
+export const REGIONAL_TAG = 'R';
+export const isRegionalNumber = (n) => String(n).startsWith(REGIONAL_TAG);

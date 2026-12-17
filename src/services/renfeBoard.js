@@ -2,7 +2,7 @@
 // re-timed by the live delay, with the platform from `salidas` where it answers, else from the live train's label. Pure: the caller fetches and passes in.
 import { departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
-import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
+import { trainNumber, renfeRawId, isRegionalNumber } from '../utils/renfeTrainNumber';
 
 export const BOARD_ROWS = 14;
 const DWELL_MIN = 1; // a train stays on the board for a minute after its time
@@ -27,14 +27,14 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
     .map((d) => {
       // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
       const numbers = d.number ? d.number.split('|') : [];
-      if (numbers.length && numbers.every((n) => n.startsWith('R'))) return null; // a Regional trip (build tags its numbers "R"), never listed
+      if (numbers.length && numbers.every(isRegionalNumber)) return null; // a Regional trip (build tags its numbers "R"), never listed
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;
       const live = nextAt !== -1 && nextAt <= d.at;
       if (nextAt > d.at) return null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
-      const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? train?.platform;
+      const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined); // the label is of the train's next stop
       const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
       return {
         key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination, number: numbers[0], numbers,
