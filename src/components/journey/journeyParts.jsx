@@ -113,11 +113,13 @@ export const Mins = ({ value, live }) => {
 
 // One departure as a row body: line badge, headsign (one line), clock time, countdown.
 export function DepartureLine({ leg, d, nowMin, theme, state }) {
+  const { t } = useTranslation();
   return (
     <>
       <LegBadge leg={leg} line={d.line ?? leg.lines[0]} />
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
       {d.number && <span style={quiet}>{d.number}</span>}
+      {d.platform && <span style={quiet}>{t('renfe.platform', { platform: d.platform })}</span>}
       <span style={quiet}>{formatClock(d.atMin)}</span>
       <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
     </>

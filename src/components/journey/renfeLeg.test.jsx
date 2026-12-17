@@ -23,6 +23,13 @@ describe('Renfe Ride Leg (#241)', () => {
     expect(container.textContent).toContain('30716');
   });
 
+  it('shows the live platform in the departure row, nothing when there is none (#237)', () => {
+    const leg = { mode: 'renfe', lines: ['C1'], headsign: 'Gandia' };
+    const row = (d) => render(<DepartureLine leg={leg} d={{ line: 'C1', atMin: 600, ...d }} nowMin={590} state="next" />).container.textContent;
+    expect(row({ platform: '3' })).toMatch(/3/);
+    expect(row({ platform: '3' })).not.toBe(row({}));
+  });
+
   it('marks a Renfe station endpoint with the red C glyph, not the Metro m', () => {
     const { container } = render(<PlaceMark place={{ kind: 'station', network: 'renfe', id: '65000', name: 'Nord', coordinates: [0, 0] }} />);
     expect(container.textContent).toBe('C');

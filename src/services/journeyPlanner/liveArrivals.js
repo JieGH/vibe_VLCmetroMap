@@ -5,7 +5,12 @@ import arrivalStore from '../arrivalStore';
 import { fetchStopArrivals } from '../emtArrivalService';
 import { fetchMetrobusArrivals } from '../metrobusArrivalService';
 import { getMetrobusStops } from '../../data/metrobusData';
-import { isMetrobus, networkOf } from './legMode';
+import { loadRenfeTimetable } from '../stationTimetableData';
+import { fetchRenfeTrains, fetchRenfeSalidas } from '../renfeLiveService';
+import { renfeBoardRows } from '../renfeBoard';
+import { serviceDayOf } from '../stationTimetable';
+import { renfeRawId } from '../../utils/renfeTrainNumber';
+import { isMetrobus, isRenfe, networkOf } from './legMode';
 
 // The stop's own MetroBus lines from the snapshot: the service caches parsed rows for 20 s, so they must fit every Leg boarding there, not one Leg's lines.
 let stopLines;
@@ -21,6 +26,19 @@ const metrobusLinesAt = async (leg) => {
  */
 export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
 
+// Renfe (#237): the board's own matching (renfeBoard) by train number, through the services' 30 s cache; the boarding station only, on demand.
+// Rows: a delayed train `{ atMin, number, line, headsign, platform? }`, a train already past the station `{ passed, number, line }`, a scheduled train that has a platform `{ live: false, ... }`.
+const fetchRenfeArrivals = async (leg, toMin) => {
+  const stationId = renfeRawId(leg.from.id);
+  const now = new Date();
+  const [timetable, trains, salidas] = await Promise.all([loadRenfeTimetable(leg.lines), fetchRenfeTrains(), fetchRenfeSalidas(stationId)]);
+  const { minutes } = serviceDayOf(now);
+  return renfeBoardRows({ timetable, stationId, now, trains, salidas, withPassed: true })
+    .filter((r) => r.passed || r.live || r.platform)
+    .map((r) => (r.passed ? { passed: true, number: r.number, line: r.line }
+      : { atMin: toMin(now.getTime() + (r.min - minutes) * 60000), live: r.live, number: r.number, line: r.line, headsign: r.destination, ...(r.platform && { platform: r.platform }) }));
+};
+
 /**
  * Every live departure at a Ride Leg's boarding stop, as service-day minutes. One answer serves all Legs that board there:
  * liveJourney picks each Leg's own rows.
@@ -30,6 +48,7 @@ export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
  */
 export const fetchLegArrivals = async (leg, toMin) => {
   if (import.meta.env.DEV && globalThis.__xarxaSim) return globalThis.__xarxaSim.live?.(leg, toMin) ?? []; // GPS emulator (src/dev/gpsSim)
+  if (isRenfe(leg.mode)) return fetchRenfeArrivals(leg, toMin);
   let rows;
   if (leg.mode === 'metro') {
     if (metroLiveId(leg.from) == null) return [];

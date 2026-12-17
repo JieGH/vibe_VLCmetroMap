@@ -15,9 +15,19 @@ export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
 export const LOCK_MATCH_MIN = 3;
 
 // A timetable row this close after live coverage is the same vehicle: live drifts off the timetable, buses more than trains.
-const MERGE_MARGIN_MIN = { metro: 2, bus: 3, metrobus: 3 };
+const MERGE_MARGIN_MIN = { metro: 2, bus: 3, metrobus: 3, renfe: 2 };
 const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this close are one vehicle
 export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
+
+// Renfe (#237): a live row belongs to the departure of the same train number (the departure carries the first of a merged twin), not by terminus.
+// A passed train leaves the list, a delayed one moves, an unmatched one stays scheduled.
+const mergeRenfe = (leg, live) => {
+  const by = new Map(live.map((r) => [r.number, r]));
+  return leg.departures.filter((d) => !by.get(d.number)?.passed).map((d) => {
+    const r = by.get(d.number);
+    return r ? { ...d, ...(r.live && { atMin: r.atMin, live: true }), ...(r.platform && { platform: r.platform }) } : d;
+  }).sort((a, b) => a.atMin - b.atMin);
+};
 
 /**
  * Live departures replace the timetable ones they cover, per Line and terminus: a timetable row goes when it is
@@ -28,6 +38,7 @@ export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the l
  * @param {{atMin: number, line?: string, headsign?: string}[]} [live]
  */
 export const mergeDepartures = (leg, live = []) => {
+  if (leg.mode === 'renfe') return mergeRenfe(leg, live);
   const margin = MERGE_MARGIN_MIN[leg.mode] ?? MERGE_MARGIN_MIN.bus;
   const rows = [];
   for (const d of live.filter((r) => leg.lines.includes(r.line)).sort((a, b) => a.atMin - b.atMin)) {
@@ -55,8 +66,8 @@ export const mergeDepartures = (leg, live = []) => {
 };
 
 // The stop's live rows of the Leg's own Lines, in the direction it rides.
-const rowsOf = (leg, rows = []) => rows.filter((r) => leg.lines.includes(r.line)
-  && [...leg.departures.filter((d) => d.line === r.line).map((d) => d.headsign), leg.headsign].some((h) => sameTerminus(h, r.headsign, r.line, leg.mode)));
+const rowsOf = (leg, rows = []) => rows.filter((r) => leg.lines.includes(r.line) && (leg.mode === 'renfe' // Renfe rows join by train number
+  || [...leg.departures.filter((d) => d.line === r.line).map((d) => d.headsign), leg.headsign].some((h) => sameTerminus(h, r.headsign, r.line, leg.mode))));
 
 // Nearest to `min` within LOCK_MATCH_MIN, the first on a tie.
 const nearestWithinLock = (list, min) => list

@@ -11,10 +11,11 @@ const DWELL_MIN = 1; // a train stays on the board for a minute after its time
 
 /**
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
- *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down).
+ *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
+ *   comes back as `{ passed: true, line, number, min }` and the list is not cut (the journey planner drops those trips, #237).
  * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, platform? }`, sorted by new time.
  */
-export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [] }) {
+export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], withPassed = false }) {
   const { key, minutes } = serviceDayOf(now);
   // Late in the evening the board fills from the next Service Day, as the Metro and MetroBus Now tab does (timetableFill).
   const nextDate = dateOfKey(key);
@@ -34,7 +35,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;
       const live = nextAt !== -1 && nextAt <= d.at;
-      if (nextAt > d.at) return null; // already past this station
+      if (nextAt > d.at) return withPassed ? { passed: true, line: d.line, number: numbers[0], min: d.min } : null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
       const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined); // the label is of the train's next stop
       const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
@@ -45,5 +46,5 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
     })
     .filter((r) => r && r.min >= minutes - DWELL_MIN)
     .sort((a, b) => a.min - b.min)
-    .slice(0, BOARD_ROWS);
+    .slice(0, withPassed ? undefined : BOARD_ROWS);
 }
