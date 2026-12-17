@@ -3,12 +3,15 @@ import gtfs from '../../data/gtfs_expanded.json';
 import emt from '../../data/emt_stops.json';
 import { lineColor } from '../../utils/lineColor';
 import { plannedDeparture } from './journeyShape';
-import { isBusLeg, isMetrobus, networkOf } from './legMode';
+import { isBusLeg, isMetrobus, isRenfe, networkOf } from './legMode';
 import { routeWalk } from './walkRoute';
 import { loadBusShapes, sliceBusShape } from './busShape';
 import { sliceMetroTrack, loadLine4Osm } from './metroShape';
 import { getDistance } from '../../utils/geoUtils';
 import { METROBUS_COLOR } from '../../utils/metrobusColor';
+import { RENFE_COLORS } from '../../utils/renfeMapLayers';
+import { renfeRawId } from '../../utils/renfeTrainNumber';
+import renfeStations from '../../data/renfe/stations.json';
 import { getMetrobusShapes, getMetrobusStops } from '../../data/metrobusData';
 
 export const EMT_RED = '#D62828';
@@ -18,11 +21,13 @@ export const DEST_COLOR = '#2563eb';
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.
 const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.geometry.coordinates]));
 const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
+// A Renfe leg's stopIds are the bare 5 digits.
+const renfeXY = new Map(renfeStations.map((s) => [renfeRawId(s.id), [s.lon, s.lat]]));
 const metrobusXY = new Map(); // filled by resolveLegShape: the MetroBus snapshot is a lazy chunk, legStopXY stays sync
 
 /** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
 export const legStopXY = (leg) => {
-  const index = leg.mode === 'bus' ? busXY : networkOf(leg) ? metrobusXY : metroXY;
+  const index = leg.mode === 'bus' ? busXY : isRenfe(leg.mode) ? renfeXY : networkOf(leg) ? metrobusXY : metroXY;
   const last = leg.stopIds.length - 1;
   return leg.stopIds.map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null));
 };
@@ -33,8 +38,8 @@ export const legCoords = (leg) => {
   return pts.length >= 2 ? pts : [leg.from.coordinates, leg.to.coordinates];
 };
 
-/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. */
-export const legColor = (leg) => (networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
+/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. Renfe: its official line colour. */
+export const legColor = (leg) => (isRenfe(leg.mode) ? RENFE_COLORS[plannedDeparture(leg)?.line ?? leg.lines[0]] ?? RENFE_COLORS.C1 : networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
 const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
 const MAX_BADGES = 3;
@@ -117,6 +122,7 @@ export const resolveLegShape = async (leg, { from } = {}) => {
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
+  if (isRenfe(leg.mode)) return renfeShape(lines, legCoords(leg));
   if (networkOf(leg)) await loadMetrobusStops();
   if (!isBusLeg(leg)) {
     if (lines.includes('4')) { try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ } } // only L4 uses the OSM track
@@ -127,6 +133,18 @@ export const resolveLegShape = async (leg, { from } = {}) => {
       const slice = sliceBusShape(await shapesOf(leg, line), legCoords(leg));
       if (slice) return slice;
     } catch { /* try the next line */ }
+  }
+  return null;
+};
+
+// Valencia Nord sits 70 m (C1) to 220 m (C6) from its shape's end, so the bus 40 m tolerance would drop it.
+const RENFE_MAX_OFF_SHAPE_M = 250;
+// Renfe keeps one shape per direction (`40_C1`, `40_C1_INV`); sliceBusShape picks the one that runs board to alight.
+const renfeShape = async (lines, coords) => {
+  const shapes = (await import('../../data/renfe/shapes.json')).default;
+  for (const line of lines) {
+    const cut = sliceBusShape([shapes[`40_${line}`], shapes[`40_${line}_INV`]].filter(Boolean).map((s) => s.coords), coords, RENFE_MAX_OFF_SHAPE_M);
+    if (cut) return cut;
   }
   return null;
 };
