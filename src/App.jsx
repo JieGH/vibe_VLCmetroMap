@@ -247,14 +247,14 @@ function App() {
     setSelectedRenfeTrain(train?.tripId ?? null);
   };
   // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
-  const handleSelectRenfeStation = (renfe) => {
+  const handleSelectRenfeStation = (renfe, ctx = null) => {
     if (renfe) {
       registerPick();
-      setReturnCtx(null);
+      setReturnCtx(ctx);
       setSelectedStation(null);
       setSelectedBusStop(null);
       setActiveBusLine(null);
-      if (userLocationRef.current?.isMapClick) clearPin();
+      if (!ctx && userLocationRef.current?.isMapClick) clearPin();
     }
     setSelectedRenfeStation(renfe);
   };
@@ -305,6 +305,14 @@ function App() {
   // Map markers and the bus line inspector: closing goes back to the map.
   const handleSelectBusStop = (busStop) => openBusStop(busStop, null);
   // Tapped inside the split view: remember the hub.
+  // A Connecting Trains card: Back returns to the station sheet, as from a Metro row (#231).
+  const handleSelectRenfeStationFromHub = (renfe) =>
+    handleSelectRenfeStation(renfe, renfe ? captureReturnContext({ selectedStation, userLocation }) : null);
+  const closeRenfeStation = () => {
+    setSelectedRenfeStation(null);
+    restoreReturnContext();
+  };
+
   const handleSelectBusStopFromHub = (busStop) =>
     openBusStop(busStop, busStop ? captureReturnContext({ selectedStation, userLocation }) : null);
 
@@ -1144,7 +1152,7 @@ function App() {
           onClose={closeStation}
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
-          onSelectRenfeStation={handleSelectRenfeStation}
+          onSelectRenfeStation={handleSelectRenfeStationFromHub}
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
@@ -1193,7 +1201,7 @@ function App() {
 
       {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
       {selectedRenfeStation && (
-        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={() => setSelectedRenfeStation(null)} /></Suspense>
+        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} /></Suspense>
       )}
 
       {rationale && (
