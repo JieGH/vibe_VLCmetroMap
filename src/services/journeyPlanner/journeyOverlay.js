@@ -39,7 +39,9 @@ export const legCoords = (leg) => {
 };
 
 /** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. Renfe: its official line colour. */
-export const legColor = (leg) => (isRenfe(leg.mode) ? RENFE_COLORS[plannedDeparture(leg)?.line ?? leg.lines[0]] ?? RENFE_COLORS.C1 : networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
+// shortcut: an unknown line shows C1 blue; the test over stations.json keeps that from happening silently.
+export const renfeColor = (leg) => RENFE_COLORS[plannedDeparture(leg)?.line ?? leg.lines[0]] ?? RENFE_COLORS.C1;
+export const legColor = (leg) => (isRenfe(leg.mode) ? renfeColor(leg) : networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
 const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
 const MAX_BADGES = 3;
@@ -122,7 +124,7 @@ export const resolveLegShape = async (leg, { from } = {}) => {
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
-  if (isRenfe(leg.mode)) return renfeShape(lines, legCoords(leg));
+  if (isRenfe(leg.mode)) return renfeShape(planned ?? leg.lines[0], legCoords(leg));
   if (networkOf(leg)) await loadMetrobusStops();
   if (!isBusLeg(leg)) {
     if (lines.includes('4')) { try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ } } // only L4 uses the OSM track
@@ -139,14 +141,14 @@ export const resolveLegShape = async (leg, { from } = {}) => {
 
 // Valencia Nord sits 70 m (C1) to 220 m (C6) from its shape's end, so the bus 40 m tolerance would drop it.
 const RENFE_MAX_OFF_SHAPE_M = 250;
-// Renfe keeps one shape per direction (`40_C1`, `40_C1_INV`); sliceBusShape picks the one that runs board to alight.
-const renfeShape = async (lines, coords) => {
-  const shapes = (await import('../../data/renfe/shapes.json')).default;
-  for (const line of lines) {
-    const cut = sliceBusShape([shapes[`40_${line}`], shapes[`40_${line}_INV`]].filter(Boolean).map((s) => s.coords), coords, RENFE_MAX_OFF_SHAPE_M);
-    if (cut) return cut;
-  }
-  return null;
+// 40 is Renfe's Valencia network id in the feed; one shape per direction (outward, then `_INV`).
+export const renfeShapeKeys = (line) => [`40_${line}`, `40_${line}_INV`];
+// sliceBusShape picks the direction that runs board to alight. Only the planned line: another line's track may not match the leg.
+const renfeShape = async (line, coords) => {
+  try {
+    const shapes = (await import('../../data/renfe/shapes.json')).default;
+    return sliceBusShape(renfeShapeKeys(line).map((k) => shapes[k]).filter(Boolean).map((s) => s.coords), coords, RENFE_MAX_OFF_SHAPE_M);
+  } catch { return null; } // chunk failed to load: stop-to-stop
 };
 
 const sliceAny = (lines, coords) => lines.reduce((hit, line) => hit ?? sliceMetroTrack(line, coords), null);

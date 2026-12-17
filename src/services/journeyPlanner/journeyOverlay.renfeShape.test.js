@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolveLegShape, legColor, legCoords } from './journeyOverlay';
+import { resolveLegShape, legColor, legCoords, renfeShapeKeys } from './journeyOverlay';
+import shapes from '../../data/renfe/shapes.json';
 import { RENFE_COLORS } from '../../utils/renfeMapLayers';
 import stations from '../../data/renfe/stations.json';
 
@@ -18,6 +19,27 @@ describe('Renfe Ride Leg shape from the real shapes (#236)', () => {
     const cut = await resolveLegShape(outward);
     expect(cut.length).toBeGreaterThan(20);
     expect(cut[0]).not.toEqual(outward.from.coordinates);
+    // every cut point is a vertex of the shape, or the projection of a stop onto it (both ends)
+    const track = shapes['40_C1'].coords;
+    const dM = (a, b) => Math.hypot((a[0] - b[0]) * 86000, (a[1] - b[1]) * 111000);
+    cut.slice(1, -1).forEach((p) => expect(track.some((q) => dM(p, q) < 1)).toBe(true));
+    expect(dM(cut[0], outward.from.coordinates)).toBeLessThan(250);
+    expect(dM(cut.at(-1), outward.to.coordinates)).toBeLessThan(250);
+  });
+
+  it('cuts a mid-line leg between its own stations', async () => {
+    const sagunt = '65200';
+    const mid = leg([nord, sagunt], 'C6');
+    const cut = await resolveLegShape(mid);
+    const dM = (a, b) => Math.hypot((a[0] - b[0]) * 86000, (a[1] - b[1]) * 111000);
+    expect(dM(cut[0], mid.from.coordinates)).toBeLessThan(250);
+    expect(dM(cut.at(-1), mid.to.coordinates)).toBeLessThan(250);
+    expect(cut.length).toBeGreaterThan(5);
+  });
+
+  it('names the shape keys: outward then _INV', () => {
+    expect(renfeShapeKeys('C1')).toEqual(['40_C1', '40_C1_INV']);
+    expect(shapes['40_C1'] && shapes['40_C1_INV']).toBeTruthy();
   });
 
   it('slices the right shape in both directions', async () => {
@@ -37,5 +59,10 @@ describe('Renfe Ride Leg shape from the real shapes (#236)', () => {
 
   it('is drawn in the official line colour', () => {
     expect(legColor({ ...leg([nord, gandia]), departures: [] })).toBe(RENFE_COLORS.C1);
+  });
+
+  it('has a colour for every line in stations.json', () => {
+    const lines = new Set(stations.flatMap((s) => s.lines));
+    lines.forEach((line) => expect(RENFE_COLORS[line], line).toBeTruthy());
   });
 });
