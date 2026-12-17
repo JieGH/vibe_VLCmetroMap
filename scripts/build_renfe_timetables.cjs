@@ -252,7 +252,9 @@ const main = async () => {
     const perService = {};
     for (const [svc, trips] of Object.entries(repOf)) perService[svc] = trips.filter((t) => t.line === line);
     const file = buildLineFile(line, perService);
-    file.patterns.forEach((p) => p.s.split(' ').forEach((id) => { (lineStations[id] ||= new Set()).add(line); }));
+    // A station gets the line only from patterns with a Cercanias trip (Regional trips are tagged R); Regional-only stations get lines: [].
+    const cerPatterns = new Set(Object.values(file.numbers || {}).flatMap((byIdx) => Object.entries(byIdx).filter(([, ns]) => ns.some((n) => n.split('|').some((x) => x && !x.startsWith('R')))).map(([i]) => Number(i))));
+    file.patterns.forEach((p, i) => p.s.split(' ').forEach((id) => { const set = (lineStations[id] ||= new Set()); if (cerPatterns.has(i)) set.add(line); }));
     write(`L${line}.json`, file);
   }
   write('calendar.json', { feedEnd: built.at(-1), built, dates, weekdays });

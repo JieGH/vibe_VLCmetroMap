@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  RENFE_COLORS, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
+  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
 } from './renfeMapLayers';
 
 const shapes = {
@@ -45,6 +45,11 @@ describe('Renfe features', () => {
     expect(fc.features).toHaveLength(2);
     expect(fc.features[0].geometry.coordinates).toEqual([-0.37, 39.46]);
     expect(fc.features[0].properties).toMatchObject({ id: 'renfe:65000', name: 'Valencia-Nord', color: RENFE_COLORS.C1 });
+  });
+
+  it('draws a Regional-only station (no lines) in Cercanias red with an empty lines property', () => {
+    const [f] = renfeStationsGeoJSON([{ id: 'renfe:67200', name: 'Teruel', lat: 40.35, lon: -1.1, lines: [] }]).features;
+    expect(f.properties).toMatchObject({ lines: '', color: CERCANIAS_RED });
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import gtfs from '../data/gtfs_expanded.json';
 import { renfeStationsNear } from './renfeStationsNear';
+import stations from '../data/renfe/stations.json';
 import { WALK_RADIUS_METRO_METRES } from './walkRadius';
 
 const metro = (name) => gtfs.features.find((f) => f.geometry.type === 'Point' && f.properties.name === name).geometry.coordinates;
@@ -25,5 +26,13 @@ describe('renfeStationsNear', () => {
     expect(r.map((s) => s.distance)).toEqual([...r.map((s) => s.distance)].sort((a, b) => a - b));
     expect(r[0].walkMin).toBeGreaterThan(0);
     expect(WALK_RADIUS_METRO_METRES).toBe(450);
+  });
+
+  it('never matches a Regional-only station and gives Nord no C5', () => {
+    const teruel = stations.find((s) => s.id === 'renfe:67200');
+    expect(teruel.lines).toEqual([]);
+    expect(renfeStationsNear([teruel.lon, teruel.lat], 1000)).toEqual([]);
+    expect(stations.find((s) => s.id === 'renfe:65000').lines).toEqual(['C1', 'C2', 'C3', 'C6']);
+    expect(stations.filter((s) => s.lines.includes('C5'))).toHaveLength(11);
   });
 });

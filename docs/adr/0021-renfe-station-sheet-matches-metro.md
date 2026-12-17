@@ -14,3 +14,4 @@ The station sheet had three tabs (All, Metro, EMT). Renfe showed only as Connect
 4. **Timetable.** Every Cercanias Renfe Station gets a Station Timetable from the bundled `src/data/renfe/` data, with the Metro day stepper (today plus seven, Service Day from 04:00). Regional trips stay off (#221). Past the data's last day the tab says there is no timetable until the next refetch.
 5. **Get me here.** The Renfe Station board gets Get me here. It plans a Journey to the station by the existing modes (walk, Metro, EMT, MetroBus). Renfe as a Journey mode stays #220.
 6. **Map.** Tapping a Renfe Station on the map opens the same board; tapping a Renfe Train keeps its train panel.
+7. **Station lines (2026-12-17).** Station line badges count Cercanias trips only; Regional-only stations (`lines: []`, for example Teruel) are map-only, kept for Regional train names.

@@ -1226,7 +1226,8 @@ const MapView = ({
           return;
         }
 
-        if (renfeHit && onSelectRenfeRef.current) {
+        // A Regional-only station (no lines) is map-only: no Cercanias board to open.
+        if (renfeHit && renfeHit.properties.lines && onSelectRenfeRef.current) {
           const props = renfeHit.properties;
           onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: renfeHit.geometry.coordinates });
           return;

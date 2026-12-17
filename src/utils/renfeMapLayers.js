@@ -36,7 +36,7 @@ export const renfeStationsGeoJSON = (stations) => ({
   type: 'FeatureCollection',
   features: stations.map((st) => ({
     type: 'Feature',
-    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: colourOf(st.lines[0]) },
+    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: st.lines.length ? colourOf(st.lines[0]) : CERCANIAS_RED },
     geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
   })),
 });

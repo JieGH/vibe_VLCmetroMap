@@ -28,11 +28,11 @@ describe('Renfe data (#213)', () => {
     expect(lines.map((l) => l.line).sort()).toEqual(['C1', 'C2', 'C3', 'C5', 'C6']);
     expect(Object.keys(shapes)).toHaveLength(10);
   });
-  it('has about 80 stations with unique renfe: ids, each on a line', () => {
+  it('has about 80 stations with unique renfe: ids', () => {
     expect(stations.length).toBeGreaterThan(60);
     expect(stations.length).toBeLessThan(110);
     expect(new Set(stations.map((s) => s.id)).size).toBe(stations.length);
-    expect(stations.every((s) => /^renfe:\d+$/.test(s.id) && s.lines.length)).toBe(true);
+    expect(stations.every((s) => /^renfe:\d+$/.test(s.id))).toBe(true);
   });
   it('resolves every timetable stop to a station', () => {
     const ids = new Set(stations.map((s) => s.id));
@@ -58,8 +58,8 @@ describe('Renfe data (#213)', () => {
     const base = { line: 'C6', stops: ['a', 'b', 'c'], offsets: [0, 10, 20], start: 1215, service: 'c:1' };
     expect(dedupeTrips([{ ...base, headsign: 'X', number: '1' }, { ...base, headsign: 'Y', number: '2' }]).length).toBe(2);
   });
-  it('keeps regional-only stops (Teruel, C5 corridor) and only calendar services that exist', () => {
-    expect(stations.find((s) => s.id === 'renfe:67200')?.lines).toEqual(['C5']);
+  it('keeps regional-only stops (Teruel, with no Cercanias line) and only calendar services that exist', () => {
+    expect(stations.find((s) => s.id === 'renfe:67200')?.lines).toEqual([]);
     const all = new Set(lines.flatMap((l) => Object.keys(l.starts)));
     for (const svc of Object.values(calendar.dates).flat()) expect(all.has(svc)).toBe(true);
   });
