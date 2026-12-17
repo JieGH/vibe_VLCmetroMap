@@ -41,6 +41,15 @@ describe('ConnectingBusSection component', () => {
     },
   ];
 
+  it('a network tab leads with only its own mark (#235)', () => {
+    const emt = renderToStaticMarkup(<ConnectingBusSection feeders={sampleFeeders} network="emt" />);
+    expect(emt).toContain('>EMT<');
+    expect(emt).not.toContain('>MB<');
+    const mb = renderToStaticMarkup(<ConnectingBusSection feeders={sampleFeeders} network="metrobus" />);
+    expect(mb).toContain('>MB<');
+    expect(mb).not.toContain('>EMT<');
+  });
+
   it('renders graceful empty state when feeders is empty or null', () => {
     const htmlEmpty = renderToStaticMarkup(
       <ConnectingBusSection feeders={[]} />

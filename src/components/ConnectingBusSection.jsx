@@ -62,6 +62,7 @@ export const ConnectingBusSection = ({
   active = true,
   onSelectFeederStop,
   stationCoords = null,
+  network, // 'emt' or 'metrobus' on that network's tab (#235); undefined lists both
 }) => {
   const { t } = useTranslation();
   // Split view: N′ instead of "N min", short due label, no live dot.
@@ -148,7 +149,9 @@ export const ConnectingBusSection = ({
 
     let codes = fetchCodesKey.split(',');
     if (buffered) {
-      const bufferCodes = pickWalkSet(getAllBusStops(), stationCoords, {
+      // The MetroBus tab (#235): MetroBus stops check their own cache, and no EMT stop is prefetched.
+      const mbCodes = new Set(feedersRef.current.filter((s) => isMetrobus(s.network)).map((s) => normalizeStopCode(s.stopCode || s.code || s.id)));
+      const bufferCodes = !feedersRef.current.some((s) => !isMetrobus(s.network)) ? [] : pickWalkSet(getAllBusStops(), stationCoords, {
         getCoords: (stop) => stop.coordinates,
         getKey: (stop) => String(stop.stopCode || stop.code || ''),
         radiusMetres: WALK_RADIUS_BUS_METRES + PREFETCH_BUFFER_M,
@@ -157,8 +160,8 @@ export const ConnectingBusSection = ({
       const plan = centreFetchPolicy.plan({
         pin: stationCoords,
         codes: withPrefetchBuffer(codes, bufferCodes),
-        isCached: (c) => getEmtCachedArrivals(c) !== null,
-        isInFlight: isEmtInFlight,
+        isCached: (c) => (mbCodes.has(c) ? getMetrobusCachedArrivals(c) : getEmtCachedArrivals(c)) !== null,
+        isInFlight: (c) => !mbCodes.has(c) && isEmtInFlight(c),
       });
       codes = plan.fetch;
       // Rows whose data is already cached show it now (no skeleton flicker for reused stops).
@@ -193,6 +196,8 @@ export const ConnectingBusSection = ({
     );
   }
 
+  const listsEmt = network !== 'metrobus';
+  const listsMetrobus = network !== 'emt';
   return (
     <div className="connecting-bus-feeder-section" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div data-drag-surface="true" style={splitHeaderBoxStyle(compact)}>
@@ -208,7 +213,7 @@ export const ConnectingBusSection = ({
             gap: compact ? SPLIT_HEADER.gap : 6,
           }}
         >
-          <span
+          {listsEmt && <span
             style={{
               fontSize: compact ? SPLIT_HEADER.emtBadge.fontSize : '0.58rem',
               fontWeight: 900,
@@ -221,9 +226,9 @@ export const ConnectingBusSection = ({
             }}
           >
             EMT
-          </span>
-          {/* the bus side lists both networks, so both marks lead it */}
-          <span
+          </span>}
+          {/* each network the list holds leads it with its mark (#235: the EMT and MetroBus tabs show only theirs) */}
+          {listsMetrobus && <span
             style={{
               fontSize: compact ? SPLIT_HEADER.emtBadge.fontSize : '0.58rem',
               fontWeight: 900,
@@ -236,7 +241,7 @@ export const ConnectingBusSection = ({
             }}
           >
             MB
-          </span>
+          </span>}
           <span>{t('bus.heading')}</span>
         </span>
         {showDistance && (

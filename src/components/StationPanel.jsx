@@ -816,6 +816,7 @@ const StationPanel = ({
             >
               <ConnectingBusSection
                 key={tabNetwork || 'all'}
+                network={tabNetwork === 'all' ? undefined : tabNetwork}
                 stationName={focus.name}
                 stationCoords={station.geometry?.coordinates}
                 feeders={feedersByNetwork[tabNetwork || 'all']}
