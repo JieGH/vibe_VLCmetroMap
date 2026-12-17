@@ -24,7 +24,7 @@ describe('bundled Renfe timetables', () => {
         exact.add(key);
         // The same headsign with 2 or more shared stops, first at the same minute, last within 2 and the rest within 5, is one train (as the build's dedupeTrips).
         for (const b of trips.slice(i + 1)) {
-          if (a.h !== b.h) continue; // a Regional twin with another headsign is merged by the build, and a leftover one is "R"-tagged
+          if (a.h !== b.h) continue; // different headsign at one minute is legitimate: a Regional twin is merged by the build and a leftover is "R"-tagged (off boards); #223 found only R-vs-R pairs, one train number split into two GTFS trips
           const shared = [...a.times].filter(([id]) => b.times.has(id));
           const gap = ([id, m]) => Math.abs(m - b.times.get(id));
           if (shared.length >= 2 && gap(shared[0]) <= 1 && gap(shared.at(-1)) <= 2 && shared.every((x) => gap(x) <= 5)) dupes.push(`${service} ${a.h} ${a.start}/${b.start}`);
