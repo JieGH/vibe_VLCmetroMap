@@ -12,14 +12,17 @@ import { useRenfeBoard } from '../utils/useRenfeBoard';
 
 const MAX_ROWS = 4;
 
-const StationCard = ({ station, theme, compact }) => {
+const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
   const rows = all ? all.slice(0, MAX_ROWS) : [];
 
   return (
-    <div data-testid="renfe-card" style={{ background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div
+      data-testid="renfe-card"
+      onClick={() => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, coordinates: [station.lon, station.lat] })}
+      style={{ cursor: onSelectRenfeStation ? 'pointer' : 'default', background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <span style={{ fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.25, wordBreak: 'break-word', color: 'var(--text-primary)', flex: 1, minWidth: 0 }}>{station.name}</span>
         <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -50,7 +53,7 @@ const StationCard = ({ station, theme, compact }) => {
   );
 };
 
-export const RenfeConnectingTrains = ({ coords, theme = 'dark', compact = false }) => {
+export const RenfeConnectingTrains = ({ coords, theme = 'dark', compact = false, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stations = useMemo(() => (coords ? renfeStationsNear(coords) : []), [coords]);
   if (stations.length === 0) return null;
@@ -61,7 +64,7 @@ export const RenfeConnectingTrains = ({ coords, theme = 'dark', compact = false 
           {t('renfe.connectingTrains')}
         </span>
       </div>
-      {stations.map((s) => <StationCard key={s.id} station={s} theme={theme} compact={compact} />)}
+      {stations.map((s) => <StationCard key={s.id} station={s} theme={theme} compact={compact} onSelectRenfeStation={onSelectRenfeStation} />)}
     </div>
   );
 };

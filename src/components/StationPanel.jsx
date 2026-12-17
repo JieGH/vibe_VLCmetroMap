@@ -145,6 +145,7 @@ const StationPanel = ({
   onClose,
   onSelectFeederStop,
   onSelectStation,
+  onSelectRenfeStation,
   userLocation,
   isPin,
   getFix,
@@ -757,7 +758,7 @@ const StationPanel = ({
               />
               </div>
               {(activeTab === 'split' || activeTab === 'train') && (
-                <Suspense fallback={null}><RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} /></Suspense>
+                <Suspense fallback={null}><RenfeConnectingTrains coords={station.geometry?.coordinates} theme={theme} compact={activeTab === 'split'} onSelectRenfeStation={onSelectRenfeStation} /></Suspense>
               )}
             </div>
 

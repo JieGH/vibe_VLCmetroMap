@@ -1144,6 +1144,7 @@ function App() {
           onClose={closeStation}
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
+          onSelectRenfeStation={handleSelectRenfeStation}
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
