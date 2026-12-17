@@ -1,19 +1,18 @@
-// Renfe Station board (#216, ADR-0020 decisions 12, 13, 16): the BusStopBoard sheet and table without its journey, EMT and
-// timetable-tab parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
+// Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet, table parts and Now/Timetable tabs
+// without its journey and EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
-import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
+import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
+import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 
-const ROW_HEIGHT_PX = 41; // as BusStopBoard
 const LineBadge = ({ line, size, style }) => (
   <span
     className="station-line-badge"
@@ -36,8 +35,18 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
     isExpanded, enabled: Boolean(station), landscape, threshold: 70,
   });
 
+  const [view, setView] = useState('now'); // opens on Now per station (the board remounts per station)
   const stationId = renfeRawId(station.id);
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  const pillRef = useRef(null);
+  const [pillHeight, setPillHeight] = useState(0);
+  useEffect(() => {
+    const el = pillRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setPillHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -123,24 +132,21 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
       </header>
 
       <div className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
-        {rows === null ? (
+        {/* #233 fills the Timetable tab here (StationTimetable from stationTimetable.js); empty until then. */}
+        <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+          <ViewPill view={view} onChange={setView} t={t} />
+        </div>
+        {view === 'timetable' ? null : rows === null ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : rows.length === 0 ? (
           <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
         ) : (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
             <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: station.name })}</caption>
-            <thead>
-              <tr style={{ fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)', position: 'sticky', top: 0, background: 'var(--bg-panel-solid)', zIndex: 1 }}>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
-              </tr>
-            </thead>
+            <ArrivalsHead t={t} top={pillHeight} />
             <tbody>
               {rows.map((r) => {
                 const dueSec = Math.max(0, r.min * 60 - nowSec);
-                const heat = countdownHeat(dueSec, theme);
                 return (
                   <tr key={r.key} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
                     <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
@@ -153,10 +159,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
                         {r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
                       </div>
                     </td>
-                    <td className="station-arrival-due" style={{ padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700, fontSize: '1rem', fontVariantNumeric: 'tabular-nums', color: heat }}>
-                      <span className="station-arrival-num">{countdownLabel(dueSec, t('common.due'))}</span>
-                      {countdownUnit(dueSec) && <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>{t(`common.${countdownUnit(dueSec)}`)}</span>}
-                    </td>
+                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} theme={theme} now={Date.now()} t={t} />
                   </tr>
                 );
               })}

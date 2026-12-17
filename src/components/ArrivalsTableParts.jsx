@@ -1,0 +1,58 @@
+// Parts of the arrivals table shared by the EMT stop board and the Renfe Station board (#232, ADR-0021 decision 3).
+import React from 'react';
+import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
+import RowLive from './RowLive';
+
+export const ARRIVAL_ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
+
+export const ArrivalsHead = ({ t, top = 0 }) => (
+  <thead>
+    <tr style={{
+      fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
+      position: 'sticky', top, background: 'var(--bg-panel-solid)', zIndex: 1,
+    }}>
+      <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
+      <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
+      <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+    </tr>
+  </thead>
+);
+
+// The due cell: heat colour, live dot under 30 s, live mark, number and unit. row carries isLive (and seenAt).
+export const ArrivalDueCell = ({ row, dueSec, theme, now, t }) => {
+  const heat = countdownHeat(dueSec, theme);
+  return (
+    <td
+      className="station-arrival-due"
+      style={{
+        padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap',
+        fontWeight: 700, fontSize: '1rem', fontVariantNumeric: 'tabular-nums',
+        color: heat,
+      }}
+    >
+      {dueSec <= 30 ? (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+          <RowLive row={row} now={now} />
+          <span
+            className={`station-arriving-dot ${row.isLive ? 'pulse' : ''}`}
+            data-testid="station-arriving-dot"
+            style={{ width: 7, height: 7, borderRadius: '50%', background: heat, display: 'inline-block' }}
+          />
+          {countdownLabel(dueSec, t('common.due'))}
+        </span>
+      ) : (
+        <>
+          <RowLive row={row} now={now} gap={5} />
+          <span className="station-arrival-num">
+            {countdownLabel(dueSec, t('common.due'))}
+          </span>
+          {countdownUnit(dueSec) && (
+            <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
+              {t(`common.${countdownUnit(dueSec)}`)}
+            </span>
+          )}
+        </>
+      )}
+    </td>
+  );
+};

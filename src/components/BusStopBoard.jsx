@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
-import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
@@ -14,7 +13,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
-import RowLive from './RowLive';
+import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
@@ -42,8 +41,6 @@ import { loadMetrobusTimetable } from '../services/stationTimetableData';
 
 const emptyMb = (id) => ({ id, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
-
-const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
 export const BusStopBoard = ({
   stop,
@@ -551,20 +548,10 @@ export const BusStopBoard = ({
         ) : (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
             <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: displayName })}</caption>
-            <thead>
-              <tr style={{
-                fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
-                position: 'sticky', top: pillHeight, background: 'var(--bg-panel-solid)', zIndex: 1,
-              }}>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-                <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
-              </tr>
-            </thead>
+            <ArrivalsHead t={t} top={pillHeight} />
             <tbody>
               {arrivals.map((a, i) => {
                 const dueSec = a.dueSeconds ?? a.seconds ?? 0;
-                const heat = countdownHeat(dueSec, theme);
                 return (
                   <tr
                     key={i}
@@ -617,41 +604,7 @@ export const BusStopBoard = ({
                         )}
                       </div>
                     </td>
-                    <td
-                      className="station-arrival-due"
-                      style={{
-                        padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap',
-                        fontWeight: 700, fontSize: '1rem', fontVariantNumeric: 'tabular-nums',
-                        color: heat,
-                      }}
-                    >
-                      {dueSec <= 30 ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                          <RowLive row={a} now={now} />
-                          <span
-                            className={`station-arriving-dot ${a.isLive ? 'pulse' : ''}`}
-                            data-testid="station-arriving-dot"
-                            style={{
-                              width: 7, height: 7, borderRadius: '50%',
-                              background: heat, display: 'inline-block',
-                            }}
-                          />
-                          {countdownLabel(dueSec, t('common.due'))}
-                        </span>
-                      ) : (
-                        <>
-                          <RowLive row={a} now={now} gap={5} />
-                          <span className="station-arrival-num">
-                            {countdownLabel(dueSec, t('common.due'))}
-                          </span>
-                          {countdownUnit(dueSec) && (
-                            <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
-                              {t(`common.${countdownUnit(dueSec)}`)}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </td>
+                    <ArrivalDueCell row={a} dueSec={dueSec} theme={theme} now={now} t={t} />
                   </tr>
                 );
               })}
