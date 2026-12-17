@@ -1,11 +1,23 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import RenfeStationBoard from './RenfeStationBoard';
 
 const hook = vi.hoisted(() => ({ useRenfeBoard: vi.fn() }));
 vi.mock('../utils/useRenfeBoard', () => hook);
+const timetable = vi.hoisted(() => ({
+  loadRenfeTimetable: vi.fn(async () => ({
+    calendar: { feedEnd: '20261231', dates: { 20261217: ['S'], 20261218: ['S'] } },
+    lines: [{
+      line: 'C1',
+      patterns: [{ h: 'Gandia', s: '65000 64203', o: '0 5' }, { h: 'Regional Only', s: '65000 64203', o: '0 5' }],
+      starts: { S: { 0: [600], 1: [660] } },
+      numbers: { S: { 0: ['24200'], 1: ['R14419'] } },
+    }],
+  })),
+}));
+vi.mock('../services/stationTimetableData', () => timetable);
 
 afterEach(() => cleanup());
 
@@ -31,11 +43,27 @@ describe('RenfeStationBoard (#232)', () => {
     expect(screen.getAllByTestId('live')).toHaveLength(1);
   });
 
-  it('leaves the Timetable tab empty until #233', () => {
+  const openTimetable = () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     fireEvent.click(screen.getAllByRole('tab')[1]);
-    expect(screen.queryByText('Gandia')).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+  };
+
+  it('fills the Timetable tab from the bundled data and drops Regional-only trips (#233)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 17, 9, 0));
+    openTimetable();
+    await waitFor(() => expect(screen.getByText('Gandia')).toBeTruthy());
+    expect(screen.queryByText('Regional Only')).toBeNull();
+    expect(screen.getByLabelText('Choose day and time')).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('says the timetable is out of date past the last day of the data (#233)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 1, 1, 9, 0));
+    openTimetable();
+    await waitFor(() => expect(screen.getByText('Timetable out of date')).toBeTruthy());
+    vi.useRealTimers();
   });
 });

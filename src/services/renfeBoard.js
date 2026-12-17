@@ -5,6 +5,8 @@ import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
 import { trainNumber, renfeRawId, isRegionalNumber } from '../utils/renfeTrainNumber';
 
 export const BOARD_ROWS = 14;
+/** A Regional trip (every number it is known by is tagged "R"): no board or timetable lists it. */
+export const isRegionalTrip = (d) => { const n = d.number ? d.number.split('|') : []; return n.length > 0 && n.every(isRegionalNumber); };
 const DWELL_MIN = 1; // a train stays on the board for a minute after its time
 
 /**
@@ -27,7 +29,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
     .map((d) => {
       // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
       const numbers = d.number ? d.number.split('|') : [];
-      if (numbers.length && numbers.every(isRegionalNumber)) return null; // a Regional trip (build tags its numbers "R"), never listed
+      if (isRegionalTrip(d)) return null;
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;

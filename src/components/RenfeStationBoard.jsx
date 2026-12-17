@@ -4,26 +4,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
-import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
-import { renfeLineStyle } from '../utils/renfeMapLayers';
+import RenfeLineBadge from './RenfeLineBadge';
+import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
-
-const LineBadge = ({ line, size, style }) => (
-  <span
-    className="station-line-badge"
-    style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...busBadgeBox(size), borderRadius: size > 20 ? 8 : 5,
-      ...renfeLineStyle(line), fontWeight: 900, lineHeight: 1, flexShrink: 0, ...style,
-    }}
-  >
-    {line}
-  </span>
-);
 
 export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
   const { t } = useTranslation();
@@ -104,7 +92,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
             {station.name}
           </h2>
           <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, overflowX: 'auto', scrollbarWidth: 'none' }}>
-            {(station.lines ?? []).map((l) => <LineBadge key={l} line={l} size={20} style={{ fontSize: '.72rem' }} />)}
+            {(station.lines ?? []).map((l) => <RenfeLineBadge key={l} line={l} size={20} style={{ fontSize: '.72rem' }} />)}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -132,11 +120,14 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
       </header>
 
       <div className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
-        {/* #233 fills the Timetable tab here (StationTimetable from stationTimetable.js); empty until then. */}
+        {view === 'timetable' ? (
+          <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={setView} t={t} />} />
+        ) : (
+          <>
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           <ViewPill view={view} onChange={setView} t={t} />
         </div>
-        {view === 'timetable' ? null : rows === null ? (
+        {rows === null ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : rows.length === 0 ? (
           <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
@@ -150,7 +141,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
                 return (
                   <tr key={r.key} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
                     <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-                      <LineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />
+                      <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />
                     </td>
                     <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
                       <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
@@ -165,6 +156,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose }) => {
               })}
             </tbody>
           </table>
+        )}
+          </>
         )}
       </div>
     </aside>

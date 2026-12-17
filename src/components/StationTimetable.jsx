@@ -6,8 +6,10 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
+import RenfeLineBadge from './RenfeLineBadge';
+import { isRegionalTrip } from '../services/renfeBoard';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
+import { loadStationTimetable, loadStopTimetable, loadRenfeTimetable } from '../services/stationTimetableData';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
@@ -143,11 +145,16 @@ const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontS
 const pad = (n) => String(n).padStart(2, '0');
 
 const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill, extra }) => {
+  const renfe = kind === 'renfe'; // #233: Cercanias Renfe Station, keyed by its raw stop id like a bus stop
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
+  const badge = (line, network) => {
+    if (bus) return <BusLineBadge line={line} network={network} />;
+    return renfe ? <RenfeLineBadge line={line} size={BADGE_PX} style={{ fontSize: '.78rem' }} /> : <MetroLineBadge line={line} />;
+  };
   const allLines = [...lineIds, ...(extra?.lines || [])];
   const lineKey = lineIds.join(',');
-  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : undefined);
+  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : renfe ? loadRenfeTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
   const [pick, setPick] = useState(() => ({ ...chipStart('now', { deps: [], dayIndex: 0, now }), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
@@ -164,13 +171,13 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
   const ready = data && data !== 'error';
   const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
+  const stopId = ready ? (bus || renfe ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
   const visibleOn = (i) => {
     // extra (#197): today's MetroBus departures, fetched for today only, so later days list EMT alone. They do not wait for, or depend on, the bundled EMT timetable.
     const ex = i === 0 && extra ? extra.departures : [];
     const emtOk = ready && stopId && days[i];
     if (!emtOk && !ex.length) return null;
-    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
+    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => !isRegionalTrip(d)) : [];
     return (ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base).filter((d) => picked.size === 0 || picked.has(String(d.line)));
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -308,7 +315,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                       boxShadow: picked.has(String(l)) ? '0 0 0 2px var(--accent-ui)' : 'none',
                     }}
                   >
-                    {bus ? <BusLineBadge line={l} network={extra?.lines.includes(l) ? 'metrobus' : undefined} /> : <MetroLineBadge line={l} />}
+                    {badge(l, extra?.lines.includes(l) ? 'metrobus' : undefined)}
                   </button>
                 ))}
               </div>
@@ -329,7 +336,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           className="station-timetable-row" data-tt-row={i}
           style={{ display: 'flex', alignItems: 'center', gap: 4, height: ROW_HEIGHT_PX, borderTop: '1px solid var(--border-color)', padding: '0 6px' }}
         >
-          {bus ? <BusLineBadge line={r.line} network={r.network} /> : <MetroLineBadge line={r.line} />}
+          {badge(r.line, r.network)}
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
