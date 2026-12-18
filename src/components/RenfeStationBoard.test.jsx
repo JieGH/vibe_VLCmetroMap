@@ -49,6 +49,16 @@ describe('RenfeStationBoard (#232)', () => {
     expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
   });
 
+  it('switching back to Now starts the list at the top (#242)', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
+    const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    fireEvent.click(screen.getAllByRole('tab')[1]);
+    const body = container.querySelector('.station-panel-body');
+    body.scrollTop = 500;
+    fireEvent.click(screen.getAllByRole('tab')[0]);
+    expect(body.scrollTop).toBe(0);
+  });
+
   it('marks a live row with the live dot and a timetable row as scheduled', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
