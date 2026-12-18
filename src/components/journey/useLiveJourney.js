@@ -4,7 +4,7 @@ import { liveJourneys, arrivalsKey, holdOf } from '../../services/journeyPlanner
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { INITIAL_TRIP, advanceTrip, tripOf, tripView } from '../../services/journeyPlanner/tripProgress';
-import { warmRenfeTrack } from '../../services/journeyPlanner/journeyOverlay';
+import { warmRenfeTrack, renfeKey } from '../../services/journeyPlanner/journeyOverlay';
 import { isRenfe } from '../../services/journeyPlanner/legMode';
 
 const TICK_MS = 10000;
@@ -131,7 +131,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   // A Renfe leg's progress follows its shapes.json track, loaded lazily: warm it for the trip (the map may not run), then advance again.
   const [trackTick, setTrackTick] = useState(0);
   const rideLegs = tripJourney?.legs.filter((l) => l.type === 'ride' && isRenfe(l.mode)) ?? [];
-  const warmKey = tripId && rideLegs.map((l) => `${l.stopIds.join()}|${l.lines}`).join(';');
+  const warmKey = tripId && rideLegs.map(renfeKey).join(';');
   useEffect(() => {
     if (!warmKey) return;
     let live = true;

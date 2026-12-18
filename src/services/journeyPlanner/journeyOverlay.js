@@ -25,7 +25,7 @@ const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
 const renfeXY = new Map(renfeStations.map((s) => [renfeRawId(s.id), [s.lon, s.lat]]));
 const renfeTracks = new Map(); // by line and stopIds, filled by renfeShape (resolveLegShape, warmRenfeTrack): shapes.json is a lazy chunk, legStopXY stays sync
 const renfeLine = (leg) => (leg.departures && plannedDeparture(leg)?.line) ?? leg.lines?.[0]; // the planned line, the one whose shape is cut
-const renfeKey = (leg) => `${renfeLine(leg)}|${leg.stopIds.join()}`;
+export const renfeKey = (leg) => `${renfeLine(leg)}|${leg.stopIds.join()}`;
 const metrobusXY = new Map(); // filled by resolveLegShape: the MetroBus snapshot is a lazy chunk, legStopXY stays sync
 
 /** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
