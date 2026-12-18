@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+// Routing coverage simulation (temporary harness). Runs the real planner on sampled trips and writes a JSON report.
+import { it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { getDistance } from '../../utils/geoUtils';
+
+const OUT = process.env.SIM_OUT || '/tmp/routing-sim.json';
+let seed = 42;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const offset = ([lng, lat], metres) => {
+  const b = rnd() * 2 * Math.PI;
+  return [lng + (metres * Math.sin(b)) / (111320 * Math.cos((lat * Math.PI) / 180)), lat + (metres * Math.cos(b)) / 110540];
+};
+
+const TIMES = {
+  fri0800: new Date(2026, 11, 18, 8, 0), fri1300: new Date(2026, 11, 18, 13, 0), fri2100: new Date(2026, 11, 18, 21, 0),
+  fri2345: new Date(2026, 11, 18, 23, 45), sat0200: new Date(2026, 11, 19, 2, 0), sat1000: new Date(2026, 11, 19, 10, 0), sun1000: new Date(2026, 11, 20, 10, 0),
+};
+const RINGS = [0, 500, 900, 1200, 1600, 2200, 3000, 5000];
+
+it('simulates', async () => {
+  window.history.replaceState({}, '', '/');
+  const { getNetwork } = await import('./index');
+  const { plan } = await import('./plan');
+  const net = await getNetwork();
+  if (process.env.SIM_BUS_FIX) { // stand-in for a weekday fallback: the last built date of each weekday
+    const cal = net.calendars.bus; cal.weekdays = {};
+    for (const k of Object.keys(cal.dates).sort()) cal.weekdays[new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6)).getDay()] = cal.dates[k];
+  }
+  const brute = (c, max) => net.stops.flatMap((s, stop) => { if (!s.coordinates) return []; const metres = getDistance(c, s.coordinates); return metres <= max ? [{ stop, metres }] : []; });
+  const widened = (R) => ({ ...net, near: (c, m) => (m === 800 ? brute(c, R) : net.near(c, m)) });
+  const variants = { cur: net, w2500: widened(2500), w5000: widened(5000) };
+
+  const byMode = {};
+  net.stops.forEach((s) => { if (s.coordinates) (byMode[s.mode] ||= []).push(s); });
+  const city = byMode.bus.filter((s) => getDistance(s.coordinates, [-0.3763, 39.4699]) < 3000);
+  const nearestM = (c) => Math.round(Math.min(...net.stops.filter((s) => s.coordinates).map((s) => getDistance(c, s.coordinates))));
+
+  const cases = [];
+  const anchorModes = ['renfe', 'metro', 'bus', 'metrobus'].filter((m) => byMode[m]);
+  for (let i = 0; i < 260; i += 1) {
+    const mode = anchorModes[i % anchorModes.length];
+    const anchor = pick(byMode[mode]);
+    const ring = RINGS[i % RINGS.length];
+    const far = { kind: 'pin', name: `${anchor.name}+${ring}`, coordinates: offset(anchor.coordinates, ring) };
+    const home = { kind: 'user', name: 'city', coordinates: offset(pick(city).coordinates, 150) };
+    const out = i % 2 === 0;
+    cases.push({ anchorMode: mode, anchor: anchor.name, ring, dir: out ? 'cityToFar' : 'farToCity', from: out ? home : far, to: out ? far : home, farNearestM: nearestM(far.coordinates) });
+  }
+  // Edge cases: same place, Renfe-only towns, both ends far from any stop, unreachable sea point, station as destination.
+  const named = [
+    ['sameSpot', [-0.3763, 39.4699], [-0.3764, 39.4700]],
+    ['seaPoint', [-0.3763, 39.4699], [-0.20, 39.45]],
+    ['bothFar', offset(pick(byMode.renfe).coordinates, 2500), offset(pick(byMode.renfe).coordinates, 2500)],
+    ['metroToTeruelVillage', [-0.3763, 39.4699], offset(byMode.renfe.find((s) => s.name === 'Teruel').coordinates, 1800)],
+    ['farToFarSameTown', offset(byMode.renfe.find((s) => s.name === 'Gandia').coordinates, 1500), offset(byMode.renfe.find((s) => s.name === 'Gandia').coordinates, 1500)],
+  ];
+  for (const [name, a, b] of named) cases.push({ anchorMode: 'edge', anchor: name, ring: -1, dir: 'edge', from: { kind: 'user', name: 'a', coordinates: a }, to: { kind: 'pin', name, coordinates: b }, farNearestM: nearestM(b) });
+
+  const summary = (p, ms) => {
+    const rides = p.journeys.filter((j) => j.legs.some((l) => l.type === 'ride'));
+    const best = rides[0];
+    const walks = best ? best.legs.filter((l) => l.type === 'walk').map((l) => l.metres) : [];
+    return {
+      status: p.status, n: p.journeys.length, rides: rides.length, ms: Math.round(ms),
+      walkOnlyMin: p.journeys.find((j) => !j.legs.some((l) => l.type === 'ride'))?.totalMin ?? null,
+      bestMin: best ? best.arriveMin - p.plannedAtMin : null, bestModes: best ? best.legs.filter((l) => l.type === 'ride').map((l) => `${l.mode}:${l.lines[0]}`).join('>') : null,
+      firstWalkM: walks[0] ?? null, lastWalkM: walks.at(-1) ?? null,
+    };
+  };
+  const rows = [];
+  for (const c of cases) {
+    for (const [tName, when] of Object.entries(TIMES)) {
+      const row = { ...c, from: c.from.coordinates, to: c.to.coordinates, time: tName };
+      for (const [vName, v] of Object.entries(variants)) {
+        const t0 = performance.now();
+        let p;
+        try { p = plan(v, c.from, c.to, when); } catch (e) { row[vName] = { status: 'error', error: String(e) }; continue; }
+        row[vName] = summary(p, performance.now() - t0);
+      }
+      rows.push(row);
+    }
+  }
+  writeFileSync(OUT, JSON.stringify(rows));
+}, 1_800_000);
