@@ -66,4 +66,8 @@ describe('shared with the trip steps', () => {
     expect(lineIndex(XY, [0.015, 0.0005], 'metro', 0, 2)).toBeCloseTo(1.5, 2);
     expect(lineIndex(XY, [0.015, 0.0005], 'metro', 0, 0.2)).toBeNull(); // nothing that close to the anchor
   });
+  it('lineIndex: a Renfe line, like a bus, is drawn through stations far apart, so it tolerates a chord 230 m off (#238)', () => {
+    expect(lineIndex(XY, [0.015, 0.0021], 'metro', 0)).toBeNull();
+    expect(lineIndex(XY, [0.015, 0.0021], 'renfe', 0)).toBeCloseTo(1.5, 2);
+  });
 });

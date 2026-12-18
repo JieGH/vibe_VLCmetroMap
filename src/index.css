@@ -2273,7 +2273,7 @@ a:focus-visible,
 .journey-overlay-on .line3-train-count,
 .journey-overlay-on .user-ping-marker,
 .journey-overlay-on .live-bus-marker,
-.journey-overlay-on .maplibregl-marker:has(.ml-vehicle-marker-inner) {
+.journey-overlay-on .maplibregl-marker:has(.ml-vehicle-marker-inner:not(.journey-waited)) { /* the Renfe train waited for stays (#238) */
   visibility: hidden !important;
   pointer-events: none !important;
 }

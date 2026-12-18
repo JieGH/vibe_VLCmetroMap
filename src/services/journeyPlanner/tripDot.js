@@ -4,7 +4,7 @@ import { getDistance } from '../../utils/geoUtils';
 export const NEAR_BOARD_M = 150; // a Metro station is large
 export const GOOD_ACCURACY_M = 65;
 export const STALE_FIX_MS = 25000;
-const OFF_LINE_M = { metro: 150, bus: 250, metrobus: 250 }; // bus chords between stops can sit off the curves
+const OFF_LINE_M = { metro: 150, bus: 250, metrobus: 250, renfe: 250 }; // bus chords between stops can sit off the curves; so can Renfe's, its stations are km apart
 
 // Minutes after departure at each stop; evenly spaced when the Leg has no offsets.
 const offsetsOf = (leg) => leg.stopOffsets ?? leg.stopIds.map((_, i) => (i * (leg.arriveMin - leg.departMin)) / Math.max(1, leg.stopIds.length - 1));

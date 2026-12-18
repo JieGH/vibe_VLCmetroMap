@@ -252,11 +252,11 @@ Where a Journey ends: a Station (Metro, or Renfe when the Renfe routing switch i
 _Avoid_: Place, target
 
 **Journey Overlay**:
-The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, a step-framed camera and, when the bus marker is on, the one bus being waited for, with unrelated network layers hidden. It shows no live Vehicles of its Lines: they are hidden. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, a step-framed camera and, when the bus marker is on, the one bus being waited for, with unrelated network layers hidden. It shows no live Vehicles of its Lines: they are hidden. The one exception is the **waited-for Renfe train** (behind `?renfeRoute=1`, #238): while the user previews, walks to or waits for a Renfe Ride Leg, the Renfe Train of that leg's departure (matched by train number from the 30 s GTFS-RT feed) is drawn as a train marker; with no live match there is none, and there is no timetable fallback. It goes once the user is on the train. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
 _Avoid_: Navigation map, route preview, GO map
 
 **Bus marker**:
-The one bus the Journey Overlay shows while the user previews, walks to or waits for a bus Ride Leg: a numbered disc with one label ("source · minutes") and an approach line to the boarding stop. Placed by the best source there is (GPS, arrival, last arrival, timetable) and says which; gone once the user is on the bus. A position, not a Vehicle: it follows the Journey's departure (the one the Board card shows, earlier or later than the last followed) and never moves backwards. See ADR-0017.
+The one bus the Journey Overlay shows while the user previews, walks to or waits for a bus Ride Leg: a numbered disc with one label ("source · minutes") and an approach line to the boarding stop. Placed by the best source there is (GPS, arrival, last arrival, timetable) and says which; gone once the user is on the bus. The Renfe equivalent is the waited-for Renfe train of the Journey Overlay, a real GPS fix with no estimate. A position, not a Vehicle: it follows the Journey's departure (the one the Board card shows, earlier or later than the last followed) and never moves backwards. See ADR-0017.
 _Avoid_: Live bus, tracker
 
 **Route reveal**:

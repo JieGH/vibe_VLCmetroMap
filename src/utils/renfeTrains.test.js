@@ -147,6 +147,15 @@ describe('the train layer follows the station selection', () => {
     expect(fetchTrains).not.toHaveBeenCalled();
     layer.stop();
   });
+  it('the journey overlay (#238): `pick` stands for the station, one feed fetch, nothing more after stop', async () => {
+    const fetchTrains = vi.fn(async () => []);
+    const layer = startRenfeTrains({}, { stationLines: null, pick: () => [], fetchTrains, loadShapes: async () => shapes, doc });
+    await flush();
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
+    layer.stop();
+    await flush();
+    expect(fetchTrains).toHaveBeenCalledTimes(1);
+  });
   it('fetches at once with a station, and no more after stop', async () => {
     const fetchTrains = vi.fn(async () => []);
     const layer = startRenfeTrains({}, { stationLines: ['C1'], fetchTrains, loadShapes: async () => shapes, doc });

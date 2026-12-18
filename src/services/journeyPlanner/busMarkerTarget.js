@@ -21,8 +21,8 @@ const SAME_ROW_MIN = 0.01; // the Journey's departure is the followed row when i
 
 const isBusRide = (leg) => leg?.type === 'ride' && isBusLeg(leg);
 
-// The Ride Leg whose bus is wanted at this moment: its index in the Journey, or -1.
-const legIndexOf = (live, view, step) => {
+// The Ride Leg whose vehicle is wanted at this moment (`wanted`: which Ride Legs have one): its index in the Journey, or -1. The Renfe train marker asks the same (#238).
+export const legIndexOf = (live, view, step, wanted = isBusRide) => {
   const { legs } = live;
   let i = -1;
   if (view === 'detail') i = legs.findIndex((l) => l.type === 'ride');
@@ -30,7 +30,7 @@ const legIndexOf = (live, view, step) => {
     if (step.kind === 'walk') i = legs[step.legIndex + 1]?.type === 'ride' ? step.legIndex + 1 : -1;
     else if (step.kind === 'board') i = step.legIndex;
   }
-  return isBusRide(legs[i]) ? i : -1;
+  return wanted(legs[i]) ? i : -1;
 };
 
 const nearest = (list, min) => list.reduce((best, d) => (!best || Math.abs(d.atMin - min) < Math.abs(best.atMin - min) ? d : best), null);
