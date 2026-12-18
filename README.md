@@ -38,11 +38,11 @@
 
 **Get there**
 
-- **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type. MetroBus stops, and places near them, work as destinations.
-- **Compare journeys** by Metro, EMT bus, MetroBus and on foot, including towns that Metro and EMT do not reach. You change between EMT and MetroBus at Shared Stops, with no walk. They are ranked by arrival, changes, waiting and walking. The fastest and the best direct ride stay in the list, and walking is always offered.
-- **See the route on the map:** Metro on the real track, buses along the street (MetroBus in yellow, re-timed by its live times), walks on streets and footpaths, with entry, exit and transfer signs.
+- **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type. MetroBus stops and Renfe stations, and places near them, work as destinations; a Renfe station board has Get me here.
+- **Compare journeys** by Metro, EMT bus, MetroBus, Renfe Cercanías and on foot, including towns that Metro and EMT do not reach. You change between EMT and MetroBus at Shared Stops, with no walk. They are ranked by arrival, changes, waiting and walking. The fastest and the best direct ride stay in the list, and walking is always offered.
+- **See the route on the map:** Metro on the real track, buses along the street (MetroBus in yellow, re-timed by its live times), Renfe trains on their track in the line colour (re-timed by the live delay, with the platform), walks on streets and footpaths, with entry, exit and transfer signs.
 - **The trip follows you:** tap Navigate, then Go. Steps and map follow your location and detect when you board and get off. Once you are at the second stop of the ride, the trip moves on by itself. When GPS is weak, the timetable takes over.
-- **See your bus coming:** while you plan, walk or wait, the map shows the bus you will board, by GPS or estimated from its arrival time, with the minutes left.
+- **See your bus coming:** while you plan, walk or wait, the map shows the bus you will board, by GPS or estimated from its arrival time, with the minutes left. For a Renfe train it shows the train you will board when the live feed has it.
 
 **Make it yours**
 

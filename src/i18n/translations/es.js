@@ -360,6 +360,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemRenfeRouteTitle: "Viajes en Renfe",
+    itemRenfeRouteDesc: "El planificador ahora también planifica viajes en Renfe Cercanías, con los trayectos a pie hasta las estaciones y entre ellas. La ruta sigue la vía con el color de la línea, con el retraso y el andén en directo cuando Renfe los da. Una estación de Renfe puede ser tu destino, y durante el viaje el mapa muestra el tren que esperas.",
     itemMetrobusTabTitle: "Pestaña MetroBus",
     itemMetrobusTabDesc: "MetroBus tiene ahora su propia pestaña en la ficha de la estación, después de EMT. La pestaña EMT muestra solo autobuses de EMT y la de MetroBus solo MetroBus, cada una con su propio servicio en directo. Una parada que comparten aparece en las dos con sus propios horarios. La vista Todo sigue mostrando ambos.",
     itemRenfeTabTitle: "Pestaña Tren",

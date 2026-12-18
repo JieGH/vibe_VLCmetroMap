@@ -364,6 +364,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemRenfeRouteTitle: "Journeys by Renfe",
+    itemRenfeRouteDesc: "The planner now plans journeys by Renfe Cercanías too, with walks to and between stations. The route follows the track in the line colour, with the live delay and platform when Renfe has them. A Renfe station can be your destination, and on the trip the map shows the train you are waiting for.",
     itemMetrobusTabTitle: "MetroBus tab",
     itemMetrobusTabDesc: "MetroBus now has its own tab in the station sheet, after EMT. The EMT tab lists only EMT buses and the MetroBus tab only MetroBus, each from its own live service. A stop served by both appears on both tabs with its own times. The All view still shows both.",
     itemRenfeTabTitle: "Train tab",

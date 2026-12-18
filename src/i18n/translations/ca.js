@@ -360,6 +360,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemRenfeRouteTitle: "Viatges en Renfe",
+    itemRenfeRouteDesc: "El planificador ara també planifica viatges en Renfe Rodalia, amb els trajectes a peu fins a les estacions i entre elles. La ruta segueix la via amb el color de la línia, amb el retard i l'andana en directe quan Renfe els dona. Una estació de Renfe pot ser la teua destinació, i durant el viatge el mapa mostra el tren que esperes.",
     itemMetrobusTabTitle: "Pestanya MetroBus",
     itemMetrobusTabDesc: "MetroBus té ara la seua pròpia pestanya en la fitxa de l'estació, després d'EMT. La pestanya EMT mostra només autobusos d'EMT i la de MetroBus només MetroBus, cadascuna amb el seu propi servei en directe. Una parada compartida apareix en les dues amb els seus propis horaris. La vista Tot continua mostrant-ne els dos.",
     itemRenfeTabTitle: "Pestanya Tren",
