@@ -10,7 +10,10 @@ import { useLandmarks, searchLandmarks } from '../../utils/landmarks';
 import { cleanSearchText } from '../../utils/fuzzySearch';
 import { useTranslation } from '../../i18n';
 import { ResultOption } from '../SearchBar';
-import { MetroMark, EmtMark } from '../ModeMarks';
+import renfeStations from '../../data/renfe/stations.json';
+import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
+import { searchFuzzy } from '../../utils/fuzzySearch';
+import { MetroMark, EmtMark, RenfeMark } from '../ModeMarks';
 import { quiet, CARD_BG } from './journeyStyles';
 
 const stations = gtfsData.features.filter((f) => f.geometry.type === 'Point');
@@ -29,9 +32,10 @@ export default function ToField({ destination, onPick }) {
 
   const landmarks = useLandmarks(query !== null);
   const local = useMemo(() => {
-    if (!q) return { st: [], stops: [], places: [] };
+    if (!q) return { st: [], renfe: [], stops: [], places: [] };
     const r = buildSearchResults({ query: q, lines: [], busLines: [], stations, busStops: getAllBusStops() });
-    return { st: r.filteredStations.slice(0, LOCAL_CAP), stops: r.filteredBusStops.slice(0, LOCAL_CAP), places: searchLandmarks(landmarks, q, LOCAL_CAP) };
+    const renfe = renfeRouteOn() ? searchFuzzy(renfeStations.filter((s) => s.lines.length), q, (s) => s.name).slice(0, LOCAL_CAP) : [];
+    return { st: r.filteredStations.slice(0, LOCAL_CAP), renfe, stops: r.filteredBusStops.slice(0, LOCAL_CAP), places: searchLandmarks(landmarks, q, LOCAL_CAP) };
   }, [q, landmarks]);
 
   useEffect(() => {
@@ -53,6 +57,7 @@ export default function ToField({ destination, onPick }) {
 
   const rows = [
     ...local.st.map((s) => ({ key: `s-${s.properties.stop_id}`, place: { kind: 'station', id: s.properties.stop_id, name: s.properties.name, coordinates: s.geometry.coordinates }, mark: <MetroMark size={16} />, sub: t('searchBar.stationLines', { lines: (s.properties.lines || []).join(', ') }) })),
+    ...local.renfe.map((s) => ({ key: `r-${s.id}`, place: { kind: 'station', network: 'renfe', id: s.id, name: s.name, coordinates: [s.lon, s.lat] }, mark: <RenfeMark size={16} />, sub: t('searchBar.stationLines', { lines: s.lines.join(', ') }) })),
     ...local.stops.map((s) => ({ key: `b-${s.stopCode}`, place: { kind: 'busStop', id: s.stopCode, name: s.stopName, coordinates: s.coordinates }, mark: <EmtMark size={14} />, sub: t('bus.stopResult', { code: s.stopCode, lines: (s.lines || []).join(', ') }) })),
     ...local.places.map((r, i) => ({ key: `p-${i}`, place: r.place, mark: <Landmark size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />, sub: t(`searchBar.placeCategory.${r.category}`) })),
     ...places.map((p, i) => ({ key: `a-${i}`, place: p, mark: <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} /> })),

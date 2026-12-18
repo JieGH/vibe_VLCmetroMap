@@ -3,8 +3,10 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import JourneyUI from './JourneyUI';
+import ToField from './ToField';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import * as planHook from './useJourneyPlan';
+import { setRenfeRoute, resetRenfeRouteSwitch } from '../../utils/renfeRouteSwitch';
 import * as geocoder from '../../services/geocoder';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
@@ -20,7 +22,7 @@ const setup = () => render(<JourneyUI origin={origin} destination={dest} onBack=
 const type = (v) => { const el = screen.getByTestId('to-field'); fireEvent.focus(el); fireEvent.change(el, { target: { value: v } }); };
 
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); geocoder.searchAddresses.mockReset().mockResolvedValue([address]); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { resetRenfeRouteSwitch(); cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('To field', () => {
   it('starts with the sheet destination and calls no geocoder while closed', () => {
@@ -86,5 +88,25 @@ describe('To field', () => {
     const notCancelled = fireEvent.keyDown(screen.getByTestId('to-field'), { key: 'Escape' });
     expect(notCancelled).toBe(false);
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('To field Renfe (#239)', () => {
+  it('lists the Renfe station for "Gandia" with ?renfeRoute=1 and picking it plans to a Renfe station', () => {
+    setRenfeRoute(true);
+    const onPick = vi.fn();
+    render(<ToField destination={dest} onPick={onPick} />);
+    type('Gandia');
+    const row = screen.getAllByRole('option').find((r) => r.textContent.includes('Gandia') && r.textContent.includes('C1'));
+    expect(row).toBeTruthy();
+    fireEvent.click(row);
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ kind: 'station', network: 'renfe', id: 'renfe:69110', name: 'Gandia' }));
+  });
+
+  it('lists no Renfe station with the switch off', () => {
+    setRenfeRoute(false);
+    render(<ToField destination={dest} onPick={() => {}} />);
+    type('Gandia');
+    expect(screen.queryAllByRole('option').some((r) => r.textContent.includes('C1'))).toBe(false);
   });
 });

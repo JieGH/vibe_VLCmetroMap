@@ -2,6 +2,7 @@
 import React from 'react';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { setRenfeRoute, resetRenfeRouteSwitch } from '../utils/renfeRouteSwitch';
 import RenfeStationBoard from './RenfeStationBoard';
 
 const hook = vi.hoisted(() => ({ useRenfeBoard: vi.fn() }));
@@ -85,5 +86,14 @@ describe('RenfeStationBoard (#232)', () => {
     render(<RenfeStationBoard station={{ ...station, coordinates: [-0.3774, 39.4669] }} userLocation={located} onClose={() => {}} />);
     fireEvent.click(screen.getByTestId('get-me-here'));
     expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ name: 'Valencia Nord', coordinates: [-0.3774, 39.4669] });
+  });
+
+  it('with ?renfeRoute=1 Get me here plans to the station, not a pin (#239)', () => {
+    setRenfeRoute(true);
+    hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
+    render(<RenfeStationBoard station={{ ...station, coordinates: [-0.3774, 39.4669] }} userLocation={{ status: 'located', coordinates: [-0.37, 39.46] }} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ kind: 'station', network: 'renfe' });
+    resetRenfeRouteSwitch();
   });
 });

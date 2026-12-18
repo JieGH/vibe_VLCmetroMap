@@ -38,6 +38,15 @@ describe('planJourney with Renfe (?renfeRoute=1)', () => {
   });
 });
 
+describe('Renfe Station as Destination (#239)', () => {
+  it('Cabanyal to the Gandia station ends with a C1 leg', async () => {
+    const planJourney = await planner('?renfeRoute=1');
+    const station = { kind: 'station', network: 'renfe', id: 'renfe:69110', name: 'Gandia', coordinates: gandia.coordinates };
+    const plan = await planJourney(cabanyal, station, FRI);
+    expect(plan.journeys.some((j) => j.legs.filter((l) => l.type === 'ride').at(-1)?.lines.includes('C1'))).toBe(true);
+  });
+});
+
 describe('planJourney with Renfe, further checks', () => {
   it('after the Renfe feedEnd it uses the matching weekday services', async () => {
     const planJourney = await planner('?renfeRoute=1');

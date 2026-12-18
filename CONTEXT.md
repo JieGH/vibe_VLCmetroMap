@@ -248,7 +248,7 @@ Where a Journey starts: always the User Location.
 _Avoid_: Start point, from, departure point
 
 **Destination**:
-Where a Journey ends: a Station, an EMT Bus Stop, a MetroBus Stop, a dropped pin, or a geocoded street address or a named landmark within 1 km of any of them (ADR-0015, ADR-0016, ADR-0019).
+Where a Journey ends: a Station (Metro, or Renfe with ?renfeRoute=1, #239), an EMT Bus Stop, a MetroBus Stop, a dropped pin, or a geocoded street address or a named landmark within 1 km of any of them (ADR-0015, ADR-0016, ADR-0019).
 _Avoid_: Place, target
 
 **Journey Overlay**:

@@ -4,6 +4,9 @@ import { getAllBusStops } from '../data/emtData';
 import { getMetrobusStops } from '../data/metrobusData';
 import { getDistance } from '../utils/geoUtils';
 
+import renfeStations from '../data/renfe/stations.json';
+import { renfeRouteOn } from '../utils/renfeRouteSwitch';
+
 const ENDPOINT = 'https://www.cartociudad.es/geocoder/api/geocoder/candidates';
 export const COVERAGE_METRES = 1000;
 const FILTERS = ['municipio_filter=Val%C3%A8ncia', 'provincia_filter=Val%C3%A8ncia%2FValencia'];
@@ -14,10 +17,13 @@ const network = () => networkPoints ??= [
   ...getAllBusStops().map((s) => s.coordinates),
 ];
 
-/** True when [lng, lat] is within COVERAGE_METRES of any Metro station or EMT stop (and of `extraPoints`, the MetroBus stops, when given). */
+// Renfe stations count only with ?renfeRoute=1 (#239); the line-less ones (Teruel...) have no Cercanias service.
+const renfePoints = () => (renfeRouteOn() ? renfeStations.filter((s) => s.lines.length).map((s) => [s.lon, s.lat]) : []);
+
+/** True when [lng, lat] is within COVERAGE_METRES of any Metro station or EMT stop (or Renfe station, with the switch on) (and of `extraPoints`, the MetroBus stops, when given). */
 export const nearNetwork = (c, extraPoints = []) => {
   const near = (p) => Math.abs(p[1] - c[1]) < 0.01 && getDistance(p, c) <= COVERAGE_METRES;
-  return network().some(near) || extraPoints.some(near);
+  return network().some(near) || renfePoints().some(near) || extraPoints.some(near);
 };
 
 const cache = new Map();

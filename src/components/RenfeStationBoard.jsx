@@ -14,6 +14,7 @@ import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
+import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
@@ -44,7 +45,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
   const stationCoords = station.coordinates;
   const journeyDestination = useMemo(
-    () => (stationCoords ? { kind: 'pin', id: station.id, name: station.name, coordinates: stationCoords } : null),
+    // A Renfe Station is a Destination with ?renfeRoute=1 (#239); without it the board still plans to a pin.
+    () => (stationCoords ? { kind: renfeRouteOn() ? 'station' : 'pin', id: station.id, name: station.name, coordinates: stationCoords, ...(renfeRouteOn() && { network: 'renfe' }) } : null),
     [stationCoords, station.id, station.name],
   );
   const journey = useGetMeHere(station.id, userLocation, getFix);
