@@ -7,12 +7,11 @@ import { getAllBusStops } from '../../data/emtData';
 import { buildSearchResults } from '../../utils/searchResults';
 import { searchAddresses } from '../../services/geocoder';
 import { useLandmarks, searchLandmarks } from '../../utils/landmarks';
-import { cleanSearchText } from '../../utils/fuzzySearch';
+import { cleanSearchText, searchFuzzy } from '../../utils/fuzzySearch';
 import { useTranslation } from '../../i18n';
 import { ResultOption } from '../SearchBar';
-import renfeStations from '../../data/renfe/stations.json';
 import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
-import { searchFuzzy } from '../../utils/fuzzySearch';
+import { renfeServedStations } from '../../utils/renfeStationsNear';
 import { MetroMark, EmtMark, RenfeMark } from '../ModeMarks';
 import { quiet, CARD_BG } from './journeyStyles';
 
@@ -34,7 +33,7 @@ export default function ToField({ destination, onPick }) {
   const local = useMemo(() => {
     if (!q) return { st: [], renfe: [], stops: [], places: [] };
     const r = buildSearchResults({ query: q, lines: [], busLines: [], stations, busStops: getAllBusStops() });
-    const renfe = renfeRouteOn() ? searchFuzzy(renfeStations.filter((s) => s.lines.length), q, (s) => s.name).slice(0, LOCAL_CAP) : [];
+    const renfe = renfeRouteOn() ? searchFuzzy(renfeServedStations(), q, (s) => s.name).slice(0, LOCAL_CAP) : [];
     return { st: r.filteredStations.slice(0, LOCAL_CAP), renfe, stops: r.filteredBusStops.slice(0, LOCAL_CAP), places: searchLandmarks(landmarks, q, LOCAL_CAP) };
   }, [q, landmarks]);
 

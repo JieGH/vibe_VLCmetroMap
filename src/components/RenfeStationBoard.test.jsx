@@ -93,7 +93,7 @@ describe('RenfeStationBoard (#232)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={{ ...station, coordinates: [-0.3774, 39.4669] }} userLocation={{ status: 'located', coordinates: [-0.37, 39.46] }} onClose={() => {}} />);
     fireEvent.click(screen.getByTestId('get-me-here'));
-    expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ kind: 'station', network: 'renfe' });
+    expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ kind: 'station', network: 'renfe', id: station.id, coordinates: [-0.3774, 39.4669] });
     resetRenfeRouteSwitch();
   });
 });

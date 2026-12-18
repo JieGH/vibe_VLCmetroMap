@@ -3,8 +3,7 @@ import gtfsData from '../data/gtfs_expanded.json';
 import { getAllBusStops } from '../data/emtData';
 import { getMetrobusStops } from '../data/metrobusData';
 import { getDistance } from '../utils/geoUtils';
-
-import renfeStations from '../data/renfe/stations.json';
+import { renfeServedStations } from '../utils/renfeStationsNear';
 import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 
 const ENDPOINT = 'https://www.cartociudad.es/geocoder/api/geocoder/candidates';
@@ -17,8 +16,9 @@ const network = () => networkPoints ??= [
   ...getAllBusStops().map((s) => s.coordinates),
 ];
 
-// Renfe stations count only with ?renfeRoute=1 (#239); the line-less ones (Teruel...) have no Cercanias service.
-const renfePoints = () => (renfeRouteOn() ? renfeStations.filter((s) => s.lines.length).map((s) => [s.lon, s.lat]) : []);
+// Renfe stations count only with ?renfeRoute=1 (#239).
+let renfeNetworkPoints;
+const renfePoints = () => (renfeRouteOn() ? renfeNetworkPoints ??= renfeServedStations().map((s) => [s.lon, s.lat]) : []);
 
 /** True when [lng, lat] is within COVERAGE_METRES of any Metro station or EMT stop (or Renfe station, with the switch on) (and of `extraPoints`, the MetroBus stops, when given). */
 export const nearNetwork = (c, extraPoints = []) => {
