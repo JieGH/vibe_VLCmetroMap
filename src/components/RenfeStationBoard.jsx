@@ -42,6 +42,9 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     setView(v);
   };
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  // Switching Now/Timetable shows a new list: start at the top so the pill stays in view (like StationPanel).
+  const bodyRef = useRef(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
   const stationCoords = station.coordinates;
   const journeyDestination = useMemo(
     () => (stationCoords ? { kind: 'pin', id: station.id, name: station.name, coordinates: stationCoords } : null),
@@ -152,7 +155,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       {journey.open && journeyDestination ? (
         <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} />
       ) : (
-      <div className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={bodyRef} className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
           <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={changeView} t={t} />} />
         ) : (
