@@ -28,4 +28,4 @@ Each question below was raised in a grilling pass on 2026-12-17 and answered wit
 - Journeys reach the coast and the south (Gandia, Xàtiva, Castelló) that Metro and EMT do not serve.
 - The planner's bundle grows by the Renfe timetable, loaded lazily and only with the flag on.
 - A Ride Leg departure carries its train `number` (the Cercanías number of a merged twin), which the result card shows beside the red C glyph and the line chip.
-- #241 covers planning and the card. Route preview, live re-timing, destinations and the On trip view follow in #236, #237, #239, #238 and #240; until then a Renfe leg has no live data.
+- #241 covers planning and the card; #236 the route preview, #237 live re-timing, #239 destinations, #238 and #243 the On trip view (progress along shapes.json). #240, the field ride, turns the flag on by default.

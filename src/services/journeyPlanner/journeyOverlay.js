@@ -43,9 +43,9 @@ export const legCoords = (leg) => {
   return pts.length >= 2 ? pts : [leg.from.coordinates, leg.to.coordinates];
 };
 
-/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. Renfe: its official line colour. */
-// shortcut: an unknown line shows C1 blue; the test over stations.json keeps that from happening silently.
+// shortcut: an unknown line shows C1 blue, add its colour to RENFE_COLORS when Renfe adds a line; the test over stations.json keeps that from happening silently.
 export const renfeColor = (leg) => RENFE_COLORS[plannedDeparture(leg)?.line ?? leg.lines[0]] ?? RENFE_COLORS.C1;
+/** Metro: the chosen departure's Line colour, else the first Line. EMT: red. MetroBus: yellow. Renfe: its official line colour. */
 export const legColor = (leg) => (isRenfe(leg.mode) ? renfeColor(leg) : networkOf(leg) ? METROBUS_COLOR : leg.mode === 'bus' ? EMT_RED : lineColor(plannedDeparture(leg)?.line ?? leg.lines[0]));
 
 const DEST_MERGE_M = 5; // a last alighting this close to the Destination is the Destination
