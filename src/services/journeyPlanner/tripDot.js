@@ -39,7 +39,7 @@ export const projections = (xy, p) => {
   const k = Math.cos((p[1] * Math.PI) / 180) * 111320; // metres per degree of longitude; latitude is 110574
   const m = (c) => [(c[0] - p[0]) * k, (c[1] - p[1]) * 110574];
   // a Renfe leg carries its shapes.json track (journeyOverlay.legStopXY): vertices with their fractional stop index; else the stop-to-stop chords
-  const known = (xy.track ?? xy.map((c, i) => (c ? { i, c } : null)).filter(Boolean)).map(({ i, c }) => ({ i, v: m(c) }));
+  const known = (xy.track ?? xy.map((coord, index) => (coord ? { index, coord } : null)).filter(Boolean)).map(({ index, coord }) => ({ i: index, v: m(coord) }));
   return known.slice(1).map((b, n) => {
     const a = known[n];
     const dx = b.v[0] - a.v[0];

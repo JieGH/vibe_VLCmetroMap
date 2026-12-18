@@ -4,6 +4,8 @@ import { liveJourneys, arrivalsKey, holdOf } from '../../services/journeyPlanner
 import { fetchLegArrivals } from '../../services/journeyPlanner/liveArrivals';
 import { measuredPace } from '../../services/journeyPlanner/walkPace';
 import { INITIAL_TRIP, advanceTrip, tripOf, tripView } from '../../services/journeyPlanner/tripProgress';
+import { warmRenfeTrack } from '../../services/journeyPlanner/journeyOverlay';
+import { isRenfe } from '../../services/journeyPlanner/legMode';
 
 const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
@@ -126,6 +128,17 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     });
   }, [journeys, plan, selectedId, tripId]);
 
+  // A Renfe leg's progress follows its shapes.json track, loaded lazily: warm it for the trip (the map may not run), then advance again.
+  const [trackTick, setTrackTick] = useState(0);
+  const rideLegs = tripJourney?.legs.filter((l) => l.type === 'ride' && isRenfe(l.mode)) ?? [];
+  const warmKey = tripId && rideLegs.map((l) => `${l.stopIds.join()}|${l.lines}`).join(';');
+  useEffect(() => {
+    if (!warmKey) return;
+    let live = true;
+    Promise.all(rideLegs.map(warmRenfeTrack)).then(() => { if (live) setTrackTick((n) => n + 1); });
+    return () => { live = false; };
+  }, [tripId, warmKey]); // eslint-disable-line react-hooks/exhaustive-deps -- rideLegs is derived from warmKey
+
   // Advance the trip on every fix and tick; the reducer returns the same state when nothing changed, so this settles.
   useEffect(() => {
     const fix = { position: here, accuracy: fixAccuracy, fixAtMs };
@@ -135,7 +148,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
       const s = advanceTrip(base, tripJourney, { nowMin, wallMs: wall, fix });
       return prev?.tripId === tripId && s === base ? prev : { tripId, s };
     });
-  }, [tripId, tripJourney, nowMin, wall, here, fixAccuracy, fixAtMs]);
+  }, [tripId, tripJourney, nowMin, wall, here, fixAccuracy, fixAtMs, trackTick]);
   const progress = useMemo(() => (tripJourney ? tripView(tripState, tripJourney) : null), [tripState, tripJourney]);
 
   useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice

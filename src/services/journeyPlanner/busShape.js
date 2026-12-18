@@ -82,13 +82,32 @@ export const fitShape = (shapes, stopCoords, maxOffM = MAX_OFF_SHAPE_M) => {
   return null;
 };
 
+// The point of a fitShape hit.
+export const pointAt = (shape, { i, t }) => [
+  shape[i][0] + t * (shape[i + 1][0] - shape[i][0]),
+  shape[i][1] + t * (shape[i + 1][1] - shape[i][1]),
+];
+
 // The shape between two hits of fitShape.
-export const cutShape = (shape, a, b) => {
-  const at = ({ i, t }) => [
-    shape[i][0] + t * (shape[i + 1][0] - shape[i][0]),
-    shape[i][1] + t * (shape[i + 1][1] - shape[i][1]),
-  ];
-  return [at(a), ...shape.slice(a.i + 1, b.i + 1), at(b)];
+export const cutShape = (shape, a, b) => [pointAt(shape, a), ...shape.slice(a.i + 1, b.i + 1), pointAt(shape, b)];
+
+/**
+ * The fitted shape from the first to the last stop as vertices with their fractional stop index ({ index, coord }), by
+ * `stopIndexes` (the index of each hit's stop in the caller's own stop list; stops without coordinates leave gaps).
+ * A vertex between two stops sits at the share of the metres between them.
+ */
+export const trackOf = ({ shape, cum, hits }, stopIndexes) => {
+  const metres = ({ i, t }) => cum[i] + t * (cum[i + 1] - cum[i]);
+  const along = hits.map(metres);
+  const track = hits.slice(0, -1).flatMap((hit, k) => {
+    const span = along[k + 1] - along[k];
+    const share = (m) => (span > 0 ? (m - along[k]) / span : 0); // two stops on the same metre: no span to divide
+    return [
+      { index: stopIndexes[k], coord: pointAt(shape, hit) },
+      ...shape.slice(hit.i + 1, hits[k + 1].i + 1).map((coord, j) => ({ index: stopIndexes[k] + share(cum[hit.i + 1 + j]) * (stopIndexes[k + 1] - stopIndexes[k]), coord })),
+    ];
+  });
+  return track.concat({ index: stopIndexes.at(-1), coord: pointAt(shape, hits.at(-1)) });
 };
 
 /**

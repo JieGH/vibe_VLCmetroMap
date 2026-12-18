@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sliceBusShape, loadBusShapes } from './busShape';
+import { sliceBusShape, loadBusShapes, trackOf, toMetres, metreFrame } from './busShape';
 import { getDistance } from '../../utils/geoUtils';
 import stops from '../../data/emt_stops.json';
 import line4 from '../../data/stop-timetables/L4.json';
@@ -57,5 +57,14 @@ describe('real data', () => {
     expect(out).not.toBeNull();
     expect(getDistance(out[0], coords[0])).toBeLessThan(40);
     expect(getDistance(out.at(-1), coords.at(-1))).toBeLessThan(40);
+  });
+});
+
+describe('trackOf', () => {
+  it('does not divide by zero when two stops share a metre', () => {
+    const shape = [[0, 0], [0.001, 0], [0.001, 0], [0.002, 0]]; // a repeated vertex: zero metres between the stops
+    const { cum } = toMetres(shape, metreFrame(0));
+    const track = trackOf({ shape, cum, hits: [{ i: 0, t: 1 }, { i: 2, t: 0 }, { i: 2, t: 1 }] }, [0, 1, 2]);
+    expect(track.every((v) => Number.isFinite(v.index))).toBe(true);
   });
 });

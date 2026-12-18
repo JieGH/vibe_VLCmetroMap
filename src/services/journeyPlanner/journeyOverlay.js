@@ -5,7 +5,7 @@ import { lineColor } from '../../utils/lineColor';
 import { plannedDeparture } from './journeyShape';
 import { isBusLeg, isMetrobus, isRenfe, networkOf } from './legMode';
 import { routeWalk } from './walkRoute';
-import { loadBusShapes, sliceBusShape, fitShape, cutShape } from './busShape';
+import { loadBusShapes, sliceBusShape, fitShape, cutShape, trackOf } from './busShape';
 import { sliceMetroTrack, loadLine4Osm } from './metroShape';
 import { getDistance } from '../../utils/geoUtils';
 import { METROBUS_COLOR } from '../../utils/metrobusColor';
@@ -23,7 +23,9 @@ const metroXY = new Map(gtfs.features.filter((f) => f.geometry.type === 'Point')
 const busXY = new Map(emt.map((s) => [String(s.stopCode), s.coordinates]));
 // A Renfe leg's stopIds are the bare 5 digits.
 const renfeXY = new Map(renfeStations.map((s) => [renfeRawId(s.id), [s.lon, s.lat]]));
-const renfeTracks = new Map(); // by stopIds, filled by resolveLegShape: shapes.json is a lazy chunk, legStopXY stays sync
+const renfeTracks = new Map(); // by line and stopIds, filled by renfeShape (resolveLegShape, warmRenfeTrack): shapes.json is a lazy chunk, legStopXY stays sync
+const renfeLine = (leg) => (leg.departures && plannedDeparture(leg)?.line) ?? leg.lines?.[0]; // the planned line, the one whose shape is cut
+const renfeKey = (leg) => `${renfeLine(leg)}|${leg.stopIds.join()}`;
 const metrobusXY = new Map(); // filled by resolveLegShape: the MetroBus snapshot is a lazy chunk, legStopXY stays sync
 
 /** Coordinates per stop of a Ride Leg, index-aligned with leg.stopIds; null for an unknown stop (an unknown end falls back to the Leg's own place). */
@@ -31,7 +33,7 @@ export const legStopXY = (leg) => {
   const index = leg.mode === 'bus' ? busXY : isRenfe(leg.mode) ? renfeXY : networkOf(leg) ? metrobusXY : metroXY;
   const last = leg.stopIds.length - 1;
   const xy = leg.stopIds.map((id, i) => index.get(String(id)) ?? (i === 0 ? leg.from.coordinates : i === last ? leg.to.coordinates : null));
-  const track = isRenfe(leg.mode) && renfeTracks.get(leg.stopIds.join());
+  const track = isRenfe(leg.mode) && renfeTracks.get(renfeKey(leg));
   return track ? Object.assign(xy, { track }) : xy; // `track`: the shapes.json vertices with their fractional stop index, for tripDot's projections
 };
 
@@ -127,7 +129,7 @@ export const resolveLegShape = async (leg, { from } = {}) => {
   const planned = plannedDeparture(leg)?.line;
   // Every line of a leg serves the same stops: the planned one first, then the rest.
   const lines = [...new Set([planned, ...leg.lines].filter(Boolean).map(String))];
-  if (isRenfe(leg.mode)) return renfeShape(planned ?? leg.lines[0], legCoords(leg), leg.stopIds.join());
+  if (isRenfe(leg.mode)) return renfeShape(leg);
   if (networkOf(leg)) await loadMetrobusStops();
   if (!isBusLeg(leg)) {
     if (lines.includes('4')) { try { await loadLine4Osm(); } catch { /* L4 keeps metro_lines.json */ } } // only L4 uses the OSM track
@@ -146,23 +148,18 @@ export const resolveLegShape = async (leg, { from } = {}) => {
 const RENFE_MAX_OFF_SHAPE_M = 250;
 // 40 is Renfe's Valencia network id in the feed; one shape per direction (outward, then `_INV`).
 export const renfeShapeKeys = (line) => [`40_${line}`, `40_${line}_INV`];
-// sliceBusShape picks the direction that runs board to alight. Only the planned line: another line's track may not match the leg.
-const renfeShape = async (line, coords, key) => {
+// fitShape picks the direction that runs board to alight. Only the planned line: another line's track may not match the leg.
+const renfeShape = async (leg) => {
+  const key = renfeKey(leg);
+  const xy = legStopXY(leg);
+  const stopIndexes = xy.flatMap((c, i) => (c ? [i] : [])); // the track's stop indices are leg.stopIds', not the known stops'
   try {
     const shapes = (await import('../../data/renfe/shapes.json')).default;
-    const fit = fitShape(renfeShapeKeys(line).map((k) => shapes[k]).filter(Boolean).map((s) => s.coords), coords, RENFE_MAX_OFF_SHAPE_M);
-    if (!fit) return null;
-    const { shape, cum, hits } = fit;
-    const at = ({ i, t }) => cum[i] + t * (cum[i + 1] - cum[i]); // metres along the shape
-    const m = hits.map(at);
-    // vertices with the fractional stop index they sit at, stop to stop; stops are not always at a vertex, so the hit points are added
-    const track = hits.slice(0, -1).flatMap((h, k) => [
-      { i: k, c: cutShape(shape, h, h)[0] },
-      ...shape.slice(h.i + 1, hits[k + 1].i + 1).map((c, j) => ({ i: k + (cum[h.i + 1 + j] - m[k]) / (m[k + 1] - m[k]), c })),
-    ]).concat({ i: hits.length - 1, c: cutShape(shape, hits.at(-1), hits.at(-1))[0] });
-    renfeTracks.set(key, track);
-    return cutShape(shape, hits[0], hits.at(-1));
-  } catch { return null; } // chunk failed to load: stop-to-stop
+    const fit = fitShape(renfeShapeKeys(renfeLine(leg)).map((k) => shapes[k]).filter(Boolean).map((s) => s.coords), stopIndexes.map((i) => xy[i]), RENFE_MAX_OFF_SHAPE_M);
+    if (!fit) { renfeTracks.delete(key); return null; }
+    renfeTracks.set(key, trackOf(fit, stopIndexes));
+    return cutShape(fit.shape, fit.hits[0], fit.hits.at(-1));
+  } catch { renfeTracks.delete(key); return null; } // chunk failed to load: stop-to-stop
 };
 
 const sliceAny = (lines, coords) => lines.reduce((hit, line) => hit ?? sliceMetroTrack(line, coords), null);
@@ -183,3 +180,6 @@ const metroShape = (lines, coords) => {
   }
   return onTrack ? out : null;
 };
+
+/** Loads the shapes.json track of a Renfe Ride Leg into legStopXY (the trip does not wait for the map's resolveLegShape). */
+export const warmRenfeTrack = async (leg) => { if (isRenfe(leg.mode) && !renfeTracks.has(renfeKey(leg))) await renfeShape(leg); };
