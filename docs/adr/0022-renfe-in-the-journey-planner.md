@@ -16,11 +16,11 @@ Each question below was raised in a grilling pass on 2026-12-17 and answered wit
 4. **Scoring.** Like Metro: no network preference, the same Transfer cost, at most two Transfers, no fares, and `PLATFORM_MIN` on boarding a Renfe train.
 5. **Calendar.** The bundled `calendar.json`; after its `feedEnd`, the matching weekday.
 6. **Load.** Lazy, through the existing `loadRenfeTimetable`, on the first plan only. Without the flag, Renfe data is not loaded and no Renfe leg is returned.
-7. **Route preview.** The per-direction `shapes.json` sliced between the boarding and alighting stations, with a stop-to-stop fallback; line colour, rail style.
-8. **Real time.** GTFS-RT delay matched by train number (reusing `renfeBoard`), 30 s cache, on demand; "scheduled" when unmatched; the platform from `salidas` when it answers.
+7. **Route preview.** The per-direction `shapes.json` sliced between the boarding and alighting stations, with a stop-to-stop fallback. Drawn solid in the official line colour, like a Metro leg: colour and the red C tell the networks apart, and the only dashed journey line is walking (owner, 2026-12-18).
+8. **Real time.** GTFS-RT delay matched by train number (reusing `renfeBoard`), 30 s cache, on demand; an unmatched train shows the same not-real-time icon as Metro and bus, with no extra text (owner, 2026-12-18); the platform from `salidas` when it answers.
 9. **Walking.** `ACCESS_MAX_METRES` 800 on street routes; the Renfe station walk radius is 450 m, like Metro.
 10. **On trip.** Progress along the Renfe shape like Metro; Renfe merges by train number, so no `MERGE_MARGIN` applies; a live marker for the one waited-for train through `snapTrain`, with no timetable-walk fallback.
-11. **Destinations.** A Renfe Station is a Destination (To search, the 1 km rule, Get me here plans to the station).
+11. **Destinations.** A Renfe Station is a Destination (To search, the 1 km rule, Get me here plans to the station). Only stations a Cercanías line serves: the ten regional-only stations (Teruel, Genovés, Benigànim and others) are left out, because the planner has no train to them (owner, 2026-12-18).
 12. **Rollout.** `?renfeRoute=1` (kept in localStorage, `?renfeRoute=0` clears it) until the owner's field ride, then on by default.
 
 ## Consequences
