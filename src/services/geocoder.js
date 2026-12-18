@@ -16,7 +16,7 @@ const network = () => networkPoints ??= [
   ...getAllBusStops().map((s) => s.coordinates),
 ];
 
-// Renfe stations count only with ?renfeRoute=1 (#239).
+// Renfe stations count unless ?renfeRoute=0 turned the switch off (#239).
 let renfeNetworkPoints;
 const renfePoints = () => (renfeRouteOn() ? renfeNetworkPoints ??= renfeServedStations().map((s) => [s.lon, s.lat]) : []);
 

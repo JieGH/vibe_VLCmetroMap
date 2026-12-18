@@ -228,7 +228,7 @@ One Journey among the several offered for the same Origin and Destination, for t
 _Avoid_: Route option, suggestion, result
 
 **Leg**:
-One part of a Journey. A **Walk Leg** is on foot. A **Ride Leg** is aboard one Line from a boarding stop to an alighting stop. When two Lines serve the same pair of stops in the same direction, they form a single Ride Leg. A Ride Leg can be a **Renfe Ride Leg** (a Cercanías train, keyed `renfe:<stop_id>`, behind `?renfeRoute=1`, ADR-0022): it is never merged with the Metro Station beside it, so changing between them is a Walk Leg.
+One part of a Journey. A **Walk Leg** is on foot. A **Ride Leg** is aboard one Line from a boarding stop to an alighting stop. When two Lines serve the same pair of stops in the same direction, they form a single Ride Leg. A Ride Leg can be a **Renfe Ride Leg** (a Cercanías train, keyed `renfe:<stop_id>`, on by default, off with `?renfeRoute=0`, ADR-0022): it is never merged with the Metro Station beside it, so changing between them is a Walk Leg.
 _Avoid_: Segment (that is between two adjacent Stations), step, section
 
 **Transfer**:
@@ -252,7 +252,7 @@ Where a Journey ends: a Station (Metro, or Renfe when the Renfe routing switch i
 _Avoid_: Place, target
 
 **Journey Overlay**:
-The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, a step-framed camera and, when the bus marker is on, the one bus being waited for, with unrelated network layers hidden. It shows no live Vehicles of its Lines: they are hidden. The one exception is the **waited-for Renfe train** (behind `?renfeRoute=1`, #238): while the user previews, walks to or waits for a Renfe Ride Leg, the Renfe Train of that leg's departure (matched by train number from the 30 s GTFS-RT feed) is drawn as a train marker; with no live match there is none, and there is no timetable fallback. It goes once the user is on the train. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
+The focused map state for one opened Journey: its Ride Legs, dashed Walk Legs, route stop markers, a step-framed camera and, when the bus marker is on, the one bus being waited for, with unrelated network layers hidden. It shows no live Vehicles of its Lines: they are hidden. The one exception is the **waited-for Renfe train** (off with `?renfeRoute=0`, #238): while the user previews, walks to or waits for a Renfe Ride Leg, the Renfe Train of that leg's departure (matched by train number from the 30 s GTFS-RT feed) is drawn as a train marker; with no live match there is none, and there is no timetable fallback. It goes once the user is on the train. On a trip, a Walk Leg already walked is not drawn. Never implies turn-by-turn guidance.
 _Avoid_: Navigation map, route preview, GO map
 
 **Bus marker**:

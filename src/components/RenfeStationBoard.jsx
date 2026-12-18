@@ -46,7 +46,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
-    // A Renfe Station is a Destination with ?renfeRoute=1 (#239); without it the board still plans to a pin.
+    // A Renfe Station is a Destination with the Renfe switch (on by default, #239); with ?renfeRoute=0 the board still plans to a pin.
     () => (stationCoords ? { kind: routeOn ? 'station' : 'pin', id: station.id, name: station.name, coordinates: stationCoords, ...(routeOn && { network: 'renfe' }) } : null),
     [stationCoords, station.id, station.name, routeOn],
   );

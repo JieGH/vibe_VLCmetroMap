@@ -46,7 +46,7 @@ const loadMetrobus = async (emtStops) => {
   return { ...timetable, places: toPlaces(stops), shared: findSharedStops(stops, emtStops) };
 };
 
-/** Renfe Cercanias (#241, behind ?renfeRoute=1): its timetable, with the station ids stripped of `renfe:` once, as the line patterns carry the bare ids. */
+/** Renfe Cercanias (#241, off with ?renfeRoute=0): its timetable, with the station ids stripped of `renfe:` once, as the line patterns carry the bare ids. */
 const loadRenfe = async () => {
   const [timetable, { default: stations }] = await Promise.all([loadRenfeTimetable(RENFE_LINES), import('../../data/renfe/stations.json')]);
   return { ...timetable, places: Object.fromEntries(stations.map((s) => [renfeRawId(s.id), { name: s.name, coordinates: [s.lon, s.lat] }])) };

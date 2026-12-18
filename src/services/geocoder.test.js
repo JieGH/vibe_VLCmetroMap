@@ -46,8 +46,9 @@ describe('searchAddresses', () => {
 });
 
 describe('Renfe and the 1 km rule (#239)', () => {
-  it('counts a Renfe station only with ?renfeRoute=1', async () => {
+  it('counts a Renfe station only with the switch on', async () => {
     const { default: stations } = await import('../data/renfe/stations.json');
+    setRenfeRoute(false); // Metro and EMT only, or every station would be near itself
     const lone = stations.find((s) => s.lines.length && !nearNetwork([s.lon, s.lat])); // a Renfe station with no Metro or EMT stop within 1 km
     expect(lone).toBeDefined();
     const near = [lone.lon + 0.002, lone.lat];

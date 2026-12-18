@@ -4,7 +4,7 @@ Date: 2026-12-17
 
 ## Status
 
-Accepted for development, behind `?renfeRoute=1` (#220, first slice #241). Follows the pattern of [ADR-0019](0019-metrobus-in-the-journey-planner.md). Builds on [ADR-0014](0014-plan-journeys-on-the-device.md), [ADR-0020](0020-renfe-trains-from-gtfs-rt.md) and [ADR-0021](0021-renfe-station-sheet-matches-metro.md).
+Accepted, on by default since 2026-12-18 (owner decision, before the #240 field ride); `?renfeRoute=0` turns it off on a device (#220, first slice #241). Follows the pattern of [ADR-0019](0019-metrobus-in-the-journey-planner.md). Builds on [ADR-0014](0014-plan-journeys-on-the-device.md), [ADR-0020](0020-renfe-trains-from-gtfs-rt.md) and [ADR-0021](0021-renfe-station-sheet-matches-metro.md).
 
 ## Decisions
 
@@ -21,11 +21,11 @@ Each question below was raised in a grilling pass on 2026-12-17 and answered wit
 9. **Walking.** `ACCESS_MAX_METRES` 800 on street routes; the Renfe station walk radius is 450 m, like Metro.
 10. **On trip.** Progress along the Renfe shape like Metro; Renfe merges by train number, so no `MERGE_MARGIN` applies; a live marker for the one waited-for train through `snapTrain`, with no timetable-walk fallback.
 11. **Destinations.** A Renfe Station is a Destination (To search, the 1 km rule, Get me here plans to the station). Only stations a Cercanías line serves: the ten regional-only stations (Teruel, Genovés, Benigànim and others) are left out, because the planner has no train to them (owner, 2026-12-18).
-12. **Rollout.** `?renfeRoute=1` (kept in localStorage, `?renfeRoute=0` clears it) until the owner's field ride, then on by default.
+12. **Rollout.** On by default (owner, 2026-12-18). `?renfeRoute=0` turns it off on this device (kept in localStorage), `?renfeRoute=1` turns it back on.
 
 ## Consequences
 
 - Journeys reach the coast and the south (Gandia, Xàtiva, Castelló) that Metro and EMT do not serve.
 - The planner's bundle grows by the Renfe timetable, loaded lazily and only with the flag on.
 - A Ride Leg departure carries its train `number` (the Cercanías number of a merged twin), which the result card shows beside the red C glyph and the line chip.
-- #241 covers planning and the card; #236 the route preview, #237 live re-timing, #239 destinations, #238 and #243 the On trip view (progress along shapes.json). #240, the field ride, turns the flag on by default.
+- #241 covers planning and the card; #236 the route preview, #237 live re-timing, #239 destinations, #238 and #243 the On trip view (progress along shapes.json). #240 is the field ride; the owner turned the switch on by default ahead of it.

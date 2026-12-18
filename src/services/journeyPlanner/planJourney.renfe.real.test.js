@@ -62,9 +62,9 @@ describe('planJourney with Renfe, further checks', () => {
   });
 });
 
-describe('planJourney without the flag', () => {
+describe('planJourney with ?renfeRoute=0', () => {
   it('returns no Renfe legs', async () => {
-    const planJourney = await planner('');
+    const planJourney = await planner('?renfeRoute=0');
     expect(rides(await planJourney(cabanyal, gandia, FRI)).some((l) => l.mode === 'renfe')).toBe(false);
   });
 });

@@ -73,7 +73,7 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
 
   // The bus the Journey waits for (#192). Its own layers sit under the Journey's, so it runs after them; during the reveal only the reveal draws.
   useBusMarker(mapRef, overlay, rv, undefined, camera);
-  useRenfeMarker(mapRef, overlay); // the Renfe train waited for (#238), behind ?renfeRoute=1
+  useRenfeMarker(mapRef, overlay); // the Renfe train waited for (#238), off with ?renfeRoute=0
   // The dot first appears: one more fit, unless the frame is already clear of the sheet, the user is panning (then it is only
   // counted, and the locate button frames the bus), or the reveal runs. Later ticks, sources and GPS jumps never get here.
   camera.current.onDot = (targetId) => {
