@@ -25,9 +25,9 @@ const buildElement = () => {
  * @returns {{stop: () => void, trainAt: (point: {x: number, y: number}) => object|null}}
  */
 // `stationLines`: the lines of the selected Renfe station. Without them nothing is polled or drawn; the caller restarts the layer on a new selection.
-// `pick(trains)` (the Journey Overlay's waited-for train, #238) shows just the trains it returns instead, on the overlay too; it needs no station.
-export const startRenfeTrains = (map, { stationLines = null, pick = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
-  if (!stationLines && !pick) return { stop: () => {}, trainAt: () => null };
+// `onlyTrains(trains)` (the Journey Overlay's waited-for train, #238) shows just the trains it returns instead, on the overlay too; it needs no station.
+export const startRenfeTrains = (map, { stationLines = null, onlyTrains = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
+  if (!stationLines && !onlyTrains) return { stop: () => {}, trainAt: () => null };
   let alive = true;
   let shapes = null;
   let Marker = null;
@@ -49,7 +49,7 @@ export const startRenfeTrains = (map, { stationLines = null, pick = null, fetchT
 
   // The look of a marker changes with a poll, a fix going stale or the journey overlay: not every frame. `sig` skips the DOM writes of an unchanged look.
   const restyle = (nowMs) => {
-    const hiddenByJourney = !pick && map.getContainer?.().classList.contains('journey-overlay-on');
+    const hiddenByJourney = !onlyTrains && map.getContainer?.().classList.contains('journey-overlay-on');
     for (const e of entries.values()) {
       const p = trainMarkerProps(e.train, nowMs);
       const opacity = hiddenByJourney ? '0' : String(p.faded ? FADED_OPACITY : 1);
@@ -93,7 +93,7 @@ export const startRenfeTrains = (map, { stationLines = null, pick = null, fetchT
     onTrainsChange?.(trains);
     if (shapes && Marker) {
       const shown = new Map();
-      const picked = pick && new Set(pick(trains).map((t) => t.tripId));
+      const picked = onlyTrains && new Set(onlyTrains(trains).map((t) => t.tripId));
       for (const train of trains) {
         const e = entries.get(train.tripId);
         const snap = snapTrain(shapes, train, e?.snap ?? undefined);
@@ -104,7 +104,7 @@ export const startRenfeTrains = (map, { stationLines = null, pick = null, fetchT
         let e = entries.get(train.tripId);
         if (!e) {
           const built = buildElement();
-          if (pick) built.disc.classList.add('journey-waited'); // src/index.css keeps it out of the overlay's hiding
+          if (onlyTrains) built.disc.classList.add('journey-waited'); // src/index.css keeps it out of the overlay's hiding
           e = { ...built, marker: new Marker({ element: built.el, anchor: 'center' }).setLngLat([train.lon, train.lat]).addTo(map) };
           entries.set(train.tripId, e);
         }

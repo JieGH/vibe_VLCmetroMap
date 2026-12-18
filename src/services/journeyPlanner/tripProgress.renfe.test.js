@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { advanceTrip, INITIAL_TRIP } from './tripProgress';
 import { legStopXY } from './journeyOverlay';
 import { getDistance } from '../../utils/geoUtils';
+import { lineIndex } from './tripDot';
+import shapes from '../../data/renfe/shapes.json';
 
 const AT = 600;
 const STOPS = ['65000', '64203', '64202', '64201', '64210', '64200']; // C1: Nord, Alfafar, Massanassa, Catarroja, Albal, Silla
@@ -51,5 +53,20 @@ describe('advanceTrip: a Renfe Ride Leg (#238)', () => {
     expect(first(WALK2)).toBeGreaterThan(first(RIDE));
     expect(ridden[first(WALK2)][0]).toBeGreaterThanOrEqual(1700); // alighted as the train reached Silla (at 1740), not at the clock arrival (1680)
     expect(s.cur).toBeGreaterThanOrEqual(WALK2);
+  });
+
+  it('on the real C1 track (not the station chords): boards at Nord, alights at Silla, never off the line (250 m tolerance)', () => {
+    // 40_C1 runs Gandia -> Nord: its part from Silla to Nord, reversed, is the ride; the points are what a phone on the train would see.
+    const track = shapes['40_C1'].coords;
+    const all = track.flatMap((a, i) => (i ? Array.from({ length: 20 }, (_, u) => a.map((v, d) => track[i - 1][d] + (v - track[i - 1][d]) * ((u + 1) / 20))) : [a]));
+    const nearest = (p) => all.reduce((b, q, i) => (getDistance(q, p) < getDistance(all[b], p) ? i : b), 0);
+    const dense = all.slice(nearest(XY.at(-1)), nearest(XY[0]) + 1).reverse(); // the track from Nord to Silla
+    const per = Math.floor(dense.length / 360); // ~6 min at 1 sample per 5 s, whatever the track length
+    const samples = [...every(0, 600, () => XY[0]), ...dense.filter((_, i) => i % Math.max(1, per) === 0).map((p, i) => [605 + 5 * i, p])];
+    const last = samples.at(-1);
+    const { cur } = play([...samples, ...every(last[0] + 5, last[0] + 300, () => XY.at(-1))]);
+    expect(cur).toContain(RIDE);
+    expect(cur.at(-1)).toBeGreaterThanOrEqual(WALK2);
+    expect(samples.every(([, p]) => lineIndex(XY, p, 'renfe', 0) !== null)).toBe(true);
   });
 });

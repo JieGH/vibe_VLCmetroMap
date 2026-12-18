@@ -4,6 +4,7 @@ import { getDistance } from '../../utils/geoUtils';
 export const NEAR_BOARD_M = 150; // a Metro station is large
 export const GOOD_ACCURACY_M = 65;
 export const STALE_FIX_MS = 25000;
+// shortcut: Renfe progress uses station chords like Metro, 250 m covers the C1 track (test); project onto shapes.json if a line curves further. C6 Nord-Castello strays up to ~1.9 km.
 const OFF_LINE_M = { metro: 150, bus: 250, metrobus: 250, renfe: 250 }; // bus chords between stops can sit off the curves; so can Renfe's, its stations are km apart
 
 // Minutes after departure at each stop; evenly spaced when the Leg has no offsets.

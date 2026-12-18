@@ -19,7 +19,7 @@ Each question below was raised in a grilling pass on 2026-12-17 and answered wit
 7. **Route preview.** The per-direction `shapes.json` sliced between the boarding and alighting stations, with a stop-to-stop fallback; line colour, rail style.
 8. **Real time.** GTFS-RT delay matched by train number (reusing `renfeBoard`), 30 s cache, on demand; "scheduled" when unmatched; the platform from `salidas` when it answers.
 9. **Walking.** `ACCESS_MAX_METRES` 800 on street routes; the Renfe station walk radius is 450 m, like Metro.
-10. **On trip.** Progress along the Renfe shape like Metro, `MERGE_MARGIN` 2; a live marker for the one waited-for train through `snapTrain`, with no timetable-walk fallback.
+10. **On trip.** Progress along the Renfe shape like Metro; Renfe merges by train number, so no `MERGE_MARGIN` applies; a live marker for the one waited-for train through `snapTrain`, with no timetable-walk fallback.
 11. **Destinations.** A Renfe Station is a Destination (To search, the 1 km rule, Get me here plans to the station).
 12. **Rollout.** `?renfeRoute=1` (kept in localStorage, `?renfeRoute=0` clears it) until the owner's field ride, then on by default.
 

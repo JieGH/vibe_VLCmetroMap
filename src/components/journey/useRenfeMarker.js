@@ -5,7 +5,7 @@ import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
 
 /**
  * The Renfe train of the Journey Overlay (#238): the one live train the user will board, while previewing, walking to or waiting for
- * its Renfe Ride Leg. It is the train layer of the main map with `pick`, so it draws and glides as those do and polls the same
+ * its Renfe Ride Leg. It is the train layer of the main map with `onlyTrains`, so it draws and glides as those do and polls the same
  * 30 s feed (fetchRenfeTrains caches it, one request for both). No live match in the feed: no marker. Off with the Renfe routing switch.
  * One run per followed number set; a hand-over to the next departure starts afresh.
  */
@@ -18,7 +18,7 @@ export function useRenfeMarker(mapRef, overlay) {
     const map = mapRef.current;
     if (key && map && run.current?.key !== key) {
       run.current?.layer.stop();
-      run.current = { key, layer: startRenfeTrains(map, { pick: (trains) => [waitedTrain(trains, key.split('|'))].filter(Boolean) }) };
+      run.current = { key, layer: startRenfeTrains(map, { onlyTrains: (trains) => [waitedTrain(trains, numbers)].filter(Boolean) }) };
     }
   });
   useLayoutEffect(() => { if (!key) { run.current?.layer.stop(); run.current = null; } }, [key]);
