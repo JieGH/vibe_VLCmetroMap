@@ -4,7 +4,7 @@ import { getDistance } from '../../utils/geoUtils';
 export const NEAR_BOARD_M = 150; // a Metro station is large
 export const GOOD_ACCURACY_M = 65;
 export const STALE_FIX_MS = 25000;
-// shortcut: Renfe progress uses station chords like Metro, 250 m covers the C1 track (test); project onto shapes.json if a line curves further. C6 Nord-Castello strays up to ~1.9 km.
+// Renfe projects onto its shapes.json track when journeyOverlay has fitted one; the chords below are its fallback (C1 stays within 250 m of them, C6 does not).
 const OFF_LINE_M = { metro: 150, bus: 250, metrobus: 250, renfe: 250 }; // bus chords between stops can sit off the curves; so can Renfe's, its stations are km apart
 
 // Minutes after departure at each stop; evenly spaced when the Leg has no offsets.
@@ -38,7 +38,8 @@ export const timetableIndex = (leg, nowMin) => {
 export const projections = (xy, p) => {
   const k = Math.cos((p[1] * Math.PI) / 180) * 111320; // metres per degree of longitude; latitude is 110574
   const m = (c) => [(c[0] - p[0]) * k, (c[1] - p[1]) * 110574];
-  const known = xy.map((c, i) => (c ? { i, v: m(c) } : null)).filter(Boolean);
+  // a Renfe leg carries its shapes.json track (journeyOverlay.legStopXY): vertices with their fractional stop index; else the stop-to-stop chords
+  const known = (xy.track ?? xy.map((c, i) => (c ? { i, c } : null)).filter(Boolean)).map(({ i, c }) => ({ i, v: m(c) }));
   return known.slice(1).map((b, n) => {
     const a = known[n];
     const dx = b.v[0] - a.v[0];
