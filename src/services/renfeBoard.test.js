@@ -78,6 +78,16 @@ describe('renfeBoardRows', () => {
     expect(row).toMatchObject({ live: true, delayMin: 6 });
   });
 
+  it('falls back to the salidas real time when the feed has no train or delay, GTFS-RT wins when both exist (#254)', () => {
+    // Real 2026-12-21: Sueca 69103, train 24270, planned 22:59:00, real 23:04:47 = +347 s.
+    const at = new Date(2026, 11, 21, 22, 50);
+    const sueca = (salidas, trains = []) => renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '69103', now: at, trains, salidas }).find((r) => r.scheduledMin === 22 * 60 + 59);
+    expect(sueca([{ tripId: '4054L24270C1', delaySec: 347 }])).toMatchObject({ live: true, delayMin: 6 });
+    expect(sueca([{ tripId: '4054L24270C1', delaySec: null }])).toMatchObject({ live: false, delayMin: 0 });
+    const gtfs = { tripId: '4054L24270C1', line: 'C1', nextStop: 'renfe:69105', delaySec: 120 };
+    expect(sueca([{ tripId: '4054L24270C1', delaySec: 347 }], [gtfs])).toMatchObject({ live: true, delayMin: 2 });
+  });
+
   it('keeps a train scheduled when its predicted-arrival stop or number is not in the timetable (#253)', () => {
     const at = new Date(2026, 11, 16, 10, 15, 47).getTime();
     const stray = [{ ...train('10001', 'renfe:65002', null), nextArrival: { stopId: 'renfe:99999', at } }, { ...train('55555', 'renfe:65002', null), nextArrival: { stopId: 'renfe:65002', at } }];

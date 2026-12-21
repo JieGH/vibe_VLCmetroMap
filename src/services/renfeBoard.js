@@ -35,6 +35,8 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   };
   const withDelay = trains.map((t) => ({ ...t, delaySec: delayOf(t) }));
   const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
+  // No GTFS-RT delay: the salidas row's real time (#254). It is this station's board, so the train has not left it yet: live from here on.
+  salidas.filter((s) => s.delaySec != null).forEach((s) => { const n = trainNumber(s.tripId); if (!liveByNumber.has(n)) liveByNumber.set(n, { delaySec: s.delaySec, nextStop: String(stationId) }); });
   const platformByNumber = new Map(salidas.filter((s) => s.platform).map((s) => [trainNumber(s.tripId), s.platform]));
   const nameByNumber = new Map(salidas.filter((s) => s.destination).map((s) => [trainNumber(s.tripId), s.destination]));
   return deps
