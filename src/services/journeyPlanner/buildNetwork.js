@@ -76,6 +76,10 @@ export const buildNetwork = ({ metro, bus, metrobus, renfe, transfers }) => {
     }
   }
 
+  // A Renfe stop whose every trip was dropped above: only regional trains stop there (ADR-0022).
+  const ridden = new Set(patterns.filter((p) => Object.values(p.starts).some((byIdx) => byIdx[p.idx]?.length)).flatMap((p) => p.stops));
+  const isRegionalOnly = (stop) => stops[stop].mode === RENFE && !ridden.has(stop);
+
   /** Stops within `maxMetres` (straight line) of a coordinate: [{ stop, metres }]. */
   const near = (coordinates, maxMetres) => {
     const [cx, cy] = cellOf(coordinates);
@@ -106,5 +110,5 @@ export const buildNetwork = ({ metro, bus, metrobus, renfe, transfers }) => {
     return ka < kb ? transfers?.[ka]?.[kb] : transfers?.[kb]?.[ka];
   };
 
-  return { stops, patterns, calendars, near, transferMetres, isSharedPair, dayRoutes: new Map(), footpaths: new Map() };
+  return { stops, patterns, calendars, near, isRegionalOnly, transferMetres, isSharedPair, dayRoutes: new Map(), footpaths: new Map() };
 };

@@ -160,6 +160,8 @@ export default {
     stops: '{{n}} stops',
     noService: 'No service now',
     noJourney: 'No journey found',
+    noStopNear: 'No stop within 5 km. The nearest is {{name}}, {{km}} km away.',
+    regionalOnly: 'Only regional trains stop here.',
     planning: 'Planning your journey…',
     waitingForLocation: 'Looking for your location…',
     error: 'Could not plan this journey.',

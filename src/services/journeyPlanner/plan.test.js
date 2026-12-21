@@ -98,6 +98,24 @@ describe('plan', () => {
     const p = plan(net, nearA, { kind: 'pin', name: 'Far', coordinates: [-0.37, 39.7] }, at(3, 0, 30));
     expect(p.status).toBe('noJourney');
     expect(p.journeys).toEqual([]);
+    expect(p.reason).toMatchObject({ kind: 'noStopNear', name: 'Gamma' });
+    expect(p.reason.metres).toBeGreaterThan(5000);
+  });
+
+  it('names a regional-only Renfe station, and gives no reason when stops are near', () => {
+    const renfe = {
+      calendar,
+      // R-only trip: dropped (ADR-0022), so R1 is served by no one; 4000 m from Alfa, inside the 5 km reach
+      lines: [{ line: 'C9', patterns: [{ h: 'R', s: '900 901', o: '0 10' }], starts: { S: { 0: [600] } }, numbers: { S: { 0: ['R35001'] } } }],
+      places: { 900: { name: 'Regional', coordinates: [-0.37, 39.424] }, 901: { name: 'Regional2', coordinates: [-0.37, 39.4] } },
+    };
+    const rnet = buildNetwork({ metro, renfe });
+    const p = plan(rnet, { kind: 'pin', name: 'P', coordinates: [-0.37, 39.4241] }, { kind: 'pin', name: 'Q', coordinates: [-0.37, 39.54] }, at(3, 0, 30));
+    expect(rnet.isRegionalOnly(rnet.stops.findIndex((s) => s.id === '900'))).toBe(true);
+    expect(p).toMatchObject({ status: 'noJourney', reason: { kind: 'regionalOnly' } });
+    // A stop well within reach at both ends, only the day has no service: no reason
+    const q = plan(net, nearA, { kind: 'pin', name: 'Z', coordinates: [-0.37, 39.5002] }, at(3, 0, 30));
+    expect(q.reason).toBeUndefined();
   });
 
   it('drops ride Journeys arriving more than the cut-off after the best, never the best', () => {

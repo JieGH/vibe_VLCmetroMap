@@ -156,6 +156,8 @@ export default {
     stops: '{{n}} paradas',
     noService: 'Sin servicio ahora',
     noJourney: 'No se ha encontrado ningún trayecto',
+    noStopNear: 'Ninguna parada a menos de 5 km. La más cercana es {{name}}, a {{km}} km.',
+    regionalOnly: 'Aquí solo paran trenes regionales.',
     planning: 'Planificando tu trayecto…',
     waitingForLocation: 'Buscando tu ubicación…',
     error: 'No se pudo planificar este trayecto.',

@@ -87,6 +87,9 @@
  *   walkOnly: within walking reach, or no Ride exists and the walk takes up to 120 min; one walking Journey. Otherwise (ok) the walk is always listed, ranked by score.
  *   noJourney: neither today nor the next Service Day gives a Journey and no walk applies; journeys is empty.
  *   noServiceNow: nothing runs now; journeys are the next Service Day's first (serviceDate moves), plus walking up to 120 min (#247).
+ * @property {{ kind: 'noStopNear', name: string, metres: number } | { kind: 'regionalOnly' }} [reason]
+ *   noJourney only, and only when known. noStopNear: an end has no stop within 5 km (name and metres of its nearest stop; checked first, Origin before Destination).
+ *   regionalOnly: the nearest stop to an end is a Renfe station only regional trains serve (ADR-0022). Absent: show the bare message.
  * @property {Journey[]} journeys Up to 5 rides plus the walk, sorted by score (journeyScore.js), then arrival, fewer transfers, less walking.
  *   noServiceNow: the walk comes first, whatever its score.
  */

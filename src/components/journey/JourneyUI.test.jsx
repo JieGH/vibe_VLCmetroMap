@@ -91,6 +91,16 @@ describe('JourneyUI states', () => {
     expect(screen.queryAllByTestId('journey-row')).toHaveLength(0);
   });
 
+  it('shows the reason in the same status line', () => {
+    withPlan({ status: 'noJourney', journeys: [], reason: { kind: 'noStopNear', name: 'Genovés', metres: 6340 } });
+    const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByRole('status').textContent).toBe('No stop within 5 km. The nearest is Genovés, 6.3 km away.');
+    unmount();
+    withPlan({ status: 'noJourney', journeys: [], reason: { kind: 'regionalOnly' } });
+    render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByRole('status').textContent).toBe('Only regional trains stop here.');
+  });
+
   it('shows the planning and error states', () => {
     vi.spyOn(planHook, 'useJourneyPlan').mockReturnValue({ plan: null, loading: true, error: null });
     const { unmount } = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
