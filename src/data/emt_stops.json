@@ -14962,5 +14962,68 @@
       "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2472"
+  },
+  {
+    "stopCode": "1950",
+    "stopName": "Pere II el Cerimoniós - Luis Merelo y Mas",
+    "coordinates": [
+      -0.348864,
+      39.463065
+    ],
+    "lines": [
+      "35"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1950"
+  },
+  {
+    "stopCode": "1951",
+    "stopName": "Pere II el Cerimoniós - Vicente Beltrán Grimal",
+    "coordinates": [
+      -0.347192,
+      39.462559
+    ],
+    "lines": [
+      "35"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1951"
+  },
+  {
+    "stopCode": "2313",
+    "stopName": "Marqués de Sotelo - Institut Lluís Vives",
+    "coordinates": [
+      -0.377074,
+      39.468597
+    ],
+    "lines": [
+      "59",
+      "73",
+      "9"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2313"
+  },
+  {
+    "stopCode": "2467",
+    "stopName": "Buen Orden - Cuenca",
+    "coordinates": [
+      -0.386793,
+      39.467263
+    ],
+    "lines": [
+      "C3"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2467"
+  },
+  {
+    "stopCode": "2468",
+    "stopName": "Joan Llorenç - Erudito Orellana",
+    "coordinates": [
+      -0.389057,
+      39.470407
+    ],
+    "lines": [
+      "67",
+      "C3"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2468"
   }
 ]
