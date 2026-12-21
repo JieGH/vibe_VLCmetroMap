@@ -13,7 +13,8 @@ import { getDistance } from '../../utils/geoUtils';
 import { METROBUS, RENFE, isMetrobus } from './legMode';
 import { isRegionalTrip } from '../renfeBoard';
 
-const CELL_DEG = 0.01; // ~0.9-1.1 km: a 3x3 cell sweep covers any radius up to 800 m
+const CELL_DEG = 0.01; // a cell is at least ~850 m wide (lng at 39.5 N)
+const CELL_METRES = 850;
 const cellOf = ([lng, lat]) => [Math.floor(lng / CELL_DEG), Math.floor(lat / CELL_DEG)];
 
 export const buildNetwork = ({ metro, bus, metrobus, renfe, transfers }) => {
@@ -79,8 +80,9 @@ export const buildNetwork = ({ metro, bus, metrobus, renfe, transfers }) => {
   const near = (coordinates, maxMetres) => {
     const [cx, cy] = cellOf(coordinates);
     const out = [];
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dy = -1; dy <= 1; dy += 1) {
+    const span = Math.ceil(maxMetres / CELL_METRES); // cells to sweep each way
+    for (let dx = -span; dx <= span; dx += 1) {
+      for (let dy = -span; dy <= span; dy += 1) {
         for (const stop of grid.get(`${cx + dx},${cy + dy}`) || []) {
           const metres = getDistance(coordinates, stops[stop].coordinates);
           if (metres <= maxMetres) out.push({ stop, metres });
