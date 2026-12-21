@@ -209,7 +209,7 @@ A stop of Renfe Cercanias Valencia (nucleo 40: lines C1, C2, C3, C5, C6) or a st
 _Avoid_: Train stop, Cercanias station (it may be regional-only), Metro station
 
 **Renfe Train**:
-One Renfe Cercanias or regional (Media Distancia) train in service. It shows on the map from the GTFS-RT feed (real GPS fixes, polled every 30 s) in its line colour, and on the boards as a Scheduled Departure plus the feed's delay. Not a Vehicle of the Metro and not a Simulated Train.
+One Renfe Cercanias or regional (Media Distancia) train in service. It shows on the map from the GTFS-RT feed (real GPS fixes, polled every 30 s) in its line colour, and on the boards as a Scheduled Departure plus its live delay (worked out from the predicted arrival, else the `salidas` real time). Not a Vehicle of the Metro and not a Simulated Train.
 _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
 **Connecting Trains**:

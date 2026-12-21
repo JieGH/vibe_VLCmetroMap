@@ -2,6 +2,9 @@
 // glides the marker between fixes with the bus marker's motion (busMarkerMotion). DOM markers, as the Metro trains; they take no
 // pointer events, MapView asks `trainAt` only after a station tap found nothing, so a station is never swallowed by a train.
 import { fetchRenfeTrains } from '../services/renfeLiveService';
+import { withTimetableDelay } from '../services/renfeBoard';
+import { loadRenfeTimetable } from '../services/stationTimetableData';
+import { RENFE_COLORS } from './renfeMapLayers';
 import { stepMotion, newMotion, frameDtMs } from './busMarkerMotion';
 import { reducedMotion } from './reducedMotion';
 import { createRenfePoller, mergeTrains, snapTrain, trainShownFor, pointAlong, trainMarkerProps, trainAtPoint } from './renfeTrains';
@@ -21,12 +24,12 @@ const buildElement = () => {
 
 /**
  * @param {import('maplibre-gl').Map} map
- * @param {{stationLines?: string[]|null, fetchTrains?: Function, loadShapes?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
+ * @param {{stationLines?: string[]|null, fetchTrains?: Function, loadShapes?: () => Promise<object>, loadTimetable?: () => Promise<object>, onTrains?: (trains: object[]) => void, doc?: Document}} [o]
  * @returns {{stop: () => void, trainAt: (point: {x: number, y: number}) => object|null}}
  */
 // `stationLines`: the lines of the selected Renfe station. Without them nothing is polled or drawn; the caller restarts the layer on a new selection.
 // `onlyTrains(trains)` (the Journey Overlay's waited-for train, #238) shows just the trains it returns instead, on the overlay too; it needs no station.
-export const startRenfeTrains = (map, { stationLines = null, onlyTrains = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), doc = globalThis.document } = {}) => {
+export const startRenfeTrains = (map, { stationLines = null, onlyTrains = null, fetchTrains = fetchRenfeTrains, onTrains: onTrainsChange, loadShapes = () => import('../data/renfe/shapes.json').then((m) => m.default), loadTimetable = () => loadRenfeTimetable(Object.keys(RENFE_COLORS)), doc = globalThis.document } = {}) => {
   if (!stationLines && !onlyTrains) return { stop: () => {}, trainAt: () => null };
   let alive = true;
   let shapes = null;
@@ -116,7 +119,16 @@ export const startRenfeTrains = (map, { stationLines = null, onlyTrains = null, 
     draw();
   };
 
-  const poller = createRenfePoller({ fetchTrains, onTrains, doc });
+  // The feed gives no delay (#257): work it out from the predicted arrival, once, for the markers and the train panel. No timetable, trains pass unchanged.
+  const timetable = Promise.resolve().then(loadTimetable).catch(() => null);
+  const onAnswer = async (answer) => {
+    const tt = await timetable;
+    if (!alive) return;
+    let trains = answer;
+    try { if (tt) trains = withTimetableDelay(answer, tt); } catch { /* a malformed predicted arrival: show the trains without the worked-out delay */ }
+    onTrains(trains);
+  };
+  const poller = createRenfePoller({ fetchTrains, onTrains: onAnswer, doc });
   Promise.all([loadShapes(), import('maplibre-gl')]).then(([s, ml]) => {
     if (!alive) return;
     shapes = s; Marker = ml.Marker;
