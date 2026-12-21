@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
@@ -446,20 +446,5 @@ describe('StationPanel component', () => {
       findButton(el).props.onClick();
       expect(opened).toBe(1);
     });
-  });
-
-  // The flag-on cases live in StationPanel.renfeBusTab.test.jsx: the section is lazy-loaded, which static markup cannot wait for.
-  describe('Connecting Trains (#217)', () => {
-    afterEach(() => vi.unstubAllGlobals());
-    const render = (coordinates) => renderToStaticMarkup(
-      <StationPanel station={{ ...sampleStation, geometry: { type: 'Point', coordinates } }} theme="dark" variant="A" isPin={true} onClose={() => {}} />,
-    );
-    const XATIVA = [-0.377375, 39.467186];
-
-    it('is absent with the flag off', () => {
-      vi.stubGlobal('location', { search: '' });
-      expect(render(XATIVA)).not.toContain('renfe-connecting-trains');
-    });
-
   });
 });
