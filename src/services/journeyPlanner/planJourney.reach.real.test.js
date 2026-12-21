@@ -5,6 +5,7 @@ import { getDistance } from '../../utils/geoUtils';
 
 // #246: a Destination 1.6 km from a Renfe station and past the 800 m reach of every stop gets a Ride, by the wider fallback pass.
 const FRI = new Date(2026, 11, 18, 10, 0);
+const FRI_EVENING = new Date(2026, 11, 18, 18, 0);
 const cabanyal = { kind: 'user', name: 'Cabanyal', coordinates: [-0.3347, 39.4702] };
 const rides = (plan) => plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));
 
@@ -27,6 +28,14 @@ describe('walk reach fallback (#246)', () => {
     const ridden = plan.journeys.filter((j) => j.legs.some((l) => l.type === 'ride'));
     expect(ridden.length).toBeGreaterThan(0);
     for (const j of ridden) expect(j.legs[0].metres).toBeLessThanOrEqual(800 * 1.3 * 2); // street walk, under the graph cap
+  });
+
+  it('rides that walking beats today do not push the plan to tomorrow (#246 review)', async () => {
+    // 3 km apart, no stop within 800 m of either end; at 18:00 the wider rides all arrive after the walk.
+    const a = { kind: 'pin', name: 'A', coordinates: [-0.4183, 39.6008] };
+    const b = { kind: 'pin', name: 'B', coordinates: [-0.4172, 39.5739] };
+    const plan = await planJourney(a, b, FRI_EVENING);
+    expect(plan.status).not.toBe('noServiceNow');
   });
 
   it('the widest pass stays fast (a pin 5 km from any stop)', async () => {

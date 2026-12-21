@@ -396,14 +396,17 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
 };
 
 // shortcut: stops past the walk graph cap get straight line x DETOUR, no street route; upgrade when a field walk of 2.5 km+ proves far off.
-const transitWithFallback = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin = Infinity) => {
-  for (const reach of [ACCESS_MAX_METRES, ...WIDER_REACHES]) {
+/** First reach (800 m, then the wider ones) that finds a Ride; `beaten` when a wider pass found only rides slower than walking. */
+const transitWithFallback = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin = Infinity, reaches = [ACCESS_MAX_METRES, ...WIDER_REACHES]) => {
+  let beaten = false;
+  for (const reach of reaches) {
     const found = transitJourneys(net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin, reach);
     // A wider pass rescues a failed plan: a ride slower than walking is no rescue (03:00 must still say "No service now").
     const journeys = reach === ACCESS_MAX_METRES ? found : found.filter((j) => j.arriveMin < walkArriveMin);
-    if (journeys.length) return journeys;
+    if (journeys.length) return { journeys, beaten };
+    beaten ||= found.length > 0;
   }
-  return [];
+  return { journeys: [], beaten };
 };
 
 const walkJourney = (origin, destination, plannedAt, pace, direct) => {
@@ -426,14 +429,15 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const radius = destination.kind === 'station' ? WALK_RADIUS_METRO_METRES : WALK_RADIUS_BUS_METRES;
   if (getDistance(origin.coordinates, destination.coordinates) <= radius) return { ...base, status: 'walkOnly', journeys: [walk] };
 
-  const journeys = transitWithFallback(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks, walk.arriveMin);
+  const { journeys, beaten } = transitWithFallback(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks, walk.arriveMin);
   if (journeys.length) {
     // Walking is always an option, ranked by score among the rides.
     return { ...base, status: 'ok', journeys: [...journeys, walk].sort(compareJourneys) };
   }
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
-  const next = transitWithFallback(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks);
+  // Walking beat today's wider rides: tomorrow keeps the 800 m reach, so the plan stays as before #246 instead of "No service now".
+  const { journeys: next } = transitWithFallback(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks, Infinity, beaten ? [ACCESS_MAX_METRES] : undefined);
   const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
