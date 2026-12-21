@@ -6,7 +6,7 @@
 
 import { normalizeAccents } from '../utils/fuzzySearch';
 import { sameTerminus } from './journeyPlanner/terminusName';
-import { keyOf, dateOfKey } from '../utils/dayKey';
+import { keyOf, dateOfKey, servicesOnDay } from '../utils/dayKey';
 
 export { keyOf, dateOfKey };
 
@@ -25,20 +25,20 @@ export const serviceDayOf = (date) => {
 };
 
 
-/** Today's Service Day plus the next seven, never past the feed's last day. */
+/** Today's Service Day plus the next seven, never past the feed's last day unless a weekdays fallback covers it (#245). */
 export const listDays = (calendar, now) => {
   const base = dateOfKey(serviceDayOf(now).key);
   const days = [];
   for (let i = 0; i < DAYS_SHOWN; i += 1) {
     const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
     const key = keyOf(d);
-    if (key > calendar.feedEnd) break;
+    if (!calendar.weekdays && key > calendar.feedEnd) break;
     days.push({ key, date: d });
   }
   return days;
 };
 
-export const isExpired = (calendar, now) => serviceDayOf(now).key > calendar.feedEnd;
+export const isExpired = (calendar, now) => !calendar.weekdays && serviceDayOf(now).key > calendar.feedEnd;
 
 /**
  * The GTFS stop_id for a Station panel's properties. A stop_id is trusted only when
@@ -54,7 +54,7 @@ export const resolveStopId = (calendar, props) => {
 
 /** Every Scheduled Departure at a stop on a Service Day, across lines, sorted by time. */
 export const departuresFor = (lines, calendar, stopId, dayKey) => {
-  const services = calendar.dates[dayKey] || [];
+  const services = servicesOnDay(calendar, dayKey);
   const out = [];
   for (const { line, patterns, starts, numbers } of lines) {
     // Latest trip start of the line anywhere on this day, for lastDepartures.
@@ -173,7 +173,7 @@ export const SERVICE_END_GRACE_MIN = 10; // a late last bus may still come
 export const serviceEnded = (lines, calendar, stopId, now) => {
   if (!stopId || !lines.length || isExpired(calendar, now)) return false;
   const { key, minutes } = serviceDayOf(now);
-  if (!calendar.dates[key]?.length) return false;
+  if (!servicesOnDay(calendar, key).length) return false;
   const known = lines.some(({ patterns }) => patterns.some((p) => {
     const stops = p.s.split(' ');
     const at = stops.indexOf(String(stopId));

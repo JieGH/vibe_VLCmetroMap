@@ -99,6 +99,6 @@ describe('BusStopBoard (#188 L3, L4)', () => {
     expect(container.textContent).toContain('Torrefiel');
     vi.stubGlobal('fetch', downFetch());
     await act(async () => { await vi.advanceTimersByTimeAsync(90_000); });
-    expect(container.querySelector('.station-arrivals-table')).toBeNull();
+    expect(container.querySelector('.station-arrivals-table:not(.station-timetable-fill)')).toBeNull(); // the timetable fill may stay: stop timetables have a weekdays fallback (#245)
   });
 });
