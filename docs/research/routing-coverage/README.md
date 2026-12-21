@@ -7,6 +7,7 @@ Why "No journey found" shows for trips that are possible, measured on the real p
 - 265 trip pairs x 7 times (Fri 08:00, 13:00, 21:00, 23:45, Sat 02:00, Sat 10:00, Sun 10:00) = 1,855 plans per variant.
 - Far end: a random Renfe, Metro, EMT or MetroBus stop, moved 0 to 5,000 m in a random direction; the other end is in central Valencia. Half city-to-far, half far-to-city. Plus edge cases (same spot, sea point, both ends far, Teruel area, two far points in one town).
 - Variants: `cur` (access/egress reach 800 m), `w2500` and `w5000` (reach widened, straight line).
+- Regression test (#249): `src/services/journeyPlanner/routingCoverage.real.test.js` keeps three gates from this study in `npm test` (60 trips, seed 42, Fri 13:00). This harness stays for the wider measurements (7 times, reach variants, JSON report), which the test does not replace.
 - Run: copy `routingSim.test.js.txt` to `src/services/journeyPlanner/routingSim.test.js`, then `SIM_OUT=<file> [SIM_BUS_FIX=1] npx vitest run src/services/journeyPlanner/routingSim.test.js`. Delete the copy afterwards.
 
 ## Findings
