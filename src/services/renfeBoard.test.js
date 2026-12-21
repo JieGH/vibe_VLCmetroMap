@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renfeBoardRows } from './renfeBoard';
+import calendar from '../data/renfe/calendar.json';
+import LC1 from '../data/renfe/LC1.json';
 
 // One line, one pattern 65001 -> 65002 -> 65003, trains 10001 (10:00 at 65001) and 10002 (11:00).
 const timetable = {
@@ -66,6 +68,14 @@ describe('renfeBoardRows', () => {
     const at = new Date(2026, 11, 16, 10, 5, 47).getTime();
     const t = { ...train('10001', 'renfe:65001', null), nextArrival: { stopId: 'renfe:65001', at } };
     expect(rows({ trains: [t] })[0]).toMatchObject({ min: 616, delayMin: 6, live: true });
+  });
+
+  it('shows the real 2026-12-21 train 24270 live at Sueca, 6 min late from its +347 s predicted arrival at Xeraco (#253)', () => {
+    // Due at Xeraco 69107 at 22:36 and Sueca 69103 at 22:59; the feed predicted Xeraco at 22:41:47 (1797889307 in Madrid).
+    const at = new Date(2026, 11, 21, 22, 41, 47);
+    const t = { tripId: '4054L24270C1', line: 'C1', nextStop: 'renfe:69105', delaySec: null, nextArrival: { stopId: 'renfe:69107', at: at.getTime() } };
+    const row = renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '69103', now: at, trains: [t], salidas: [] }).find((r) => r.scheduledMin === 22 * 60 + 59);
+    expect(row).toMatchObject({ live: true, delayMin: 6 });
   });
 
   it('keeps a train scheduled when its predicted-arrival stop or number is not in the timetable (#253)', () => {

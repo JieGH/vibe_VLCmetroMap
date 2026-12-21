@@ -24,13 +24,17 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const on = (k, add, stop = String(stationId)) => departuresFor(timetable.lines, { dates: { [k]: servicesOnDay(timetable.calendar, k) } }, stop, k).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
   // Renfe's trip_updates carries no delay (#253): it is the predicted arrival minus the timetable's, at that stop, on the train's Service Day.
+  // shortcut: a predicted arrival at the train's last stop, or a late train crossing 04:00 into the next Service Day, finds no
+  // timetable time and stays scheduled; look up the terminus and the previous Service Day if field tests show it matters.
   const delayOf = (t) => {
     if (t.delaySec != null || !t.nextArrival) return t.delaySec;
     const at = new Date(t.nextArrival.at);
-    const sched = on(serviceDayOf(at).key, 0, renfeRawId(t.nextArrival.stopId)).find((d) => d.number?.split('|').includes(trainNumber(t.tripId)));
-    return sched ? serviceDayOf(at).minutes * 60 + at.getSeconds() - sched.min * 60 : null;
+    const day = serviceDayOf(at);
+    const sched = on(day.key, 0, renfeRawId(t.nextArrival.stopId)).find((d) => d.number?.split('|').includes(trainNumber(t.tripId)));
+    return sched ? day.minutes * 60 + at.getSeconds() - sched.min * 60 : null;
   };
-  const liveByNumber = new Map(trains.map((t) => ({ ...t, delaySec: delayOf(t) })).filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
+  const withDelay = trains.map((t) => ({ ...t, delaySec: delayOf(t) }));
+  const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   const platformByNumber = new Map(salidas.filter((s) => s.platform).map((s) => [trainNumber(s.tripId), s.platform]));
   const nameByNumber = new Map(salidas.filter((s) => s.destination).map((s) => [trainNumber(s.tripId), s.destination]));
   return deps
