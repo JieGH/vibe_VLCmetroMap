@@ -116,6 +116,12 @@ describe('plan', () => {
     // A stop well within reach at both ends, only the day has no service: no reason
     const q = plan(net, nearA, { kind: 'pin', name: 'Z', coordinates: [-0.37, 39.5002] }, at(3, 0, 30));
     expect(q.reason).toBeUndefined();
+    // A Cercanías stop 300 m from the regional-only one: the end is not "regional only" (#248 review)
+    const mixed = buildNetwork({ metro, renfe: { ...renfe,
+      lines: [...renfe.lines, { line: 'C1', patterns: [{ h: 'C', s: '902 901', o: '0 10' }], starts: { S: { 0: [600] } }, numbers: { S: { 0: ['23001'] } } }],
+      places: { ...renfe.places, 902: { name: 'Cercanias', coordinates: [-0.37, 39.4268] } } } });
+    const m = plan(mixed, { kind: 'pin', name: 'P', coordinates: [-0.37, 39.4241] }, { kind: 'pin', name: 'Q', coordinates: [-0.37, 39.54] }, at(3, 0, 30));
+    expect(m.reason?.kind).not.toBe('regionalOnly');
   });
 
   it('drops ride Journeys arriving more than the cut-off after the best, never the best', () => {

@@ -410,17 +410,19 @@ const transitWithFallback = (net, dayKey, origin, destination, departMin, planne
   return { journeys: [], beaten };
 };
 
-/** Why no Journey exists, or undefined: an end with no stop within the widest reach, else an end whose nearest stop is regional-only. */
+/** Why no Journey exists, or undefined: an end with no stop within the widest reach, else an end whose stops within 800 m are all regional-only. */
 // Precedence: "no stop within 5 km" first (naming where the nearest is), because a regional-only station 20 km away would misread as "here"; Origin before Destination.
 const noJourneyReason = (net, origin, destination) => {
-  const nearest = (place) => net.stops.reduce((best, stop, i) => {
+  const nearest = (place) => net.stops.reduce((best, stop) => {
     const metres = stop.coordinates ? getDistance(place.coordinates, stop.coordinates) : Infinity;
-    return metres < best.metres ? { stop, i, metres } : best;
+    return metres < best.metres ? { stop, metres } : best;
   }, { metres: Infinity });
   const ends = [nearest(origin), nearest(destination)];
   const far = ends.find((n) => n.metres > Math.max(...WIDER_REACHES));
   if (far) return { kind: 'noStopNear', name: far.stop.name, metres: Math.round(far.metres) };
-  if (ends.some((n) => net.isRegionalOnly(n.i))) return { kind: 'regionalOnly' };
+  // Every stop in walking reach must be regional-only: a bus stop 300 m away means the cause is something else (#248 review).
+  const regionalOnly = (place) => { const near = net.near(place.coordinates, ACCESS_MAX_METRES); return near.length > 0 && near.every((n) => net.isRegionalOnly(n.stop)); };
+  if (regionalOnly(origin) || regionalOnly(destination)) return { kind: 'regionalOnly' };
   return undefined;
 };
 
