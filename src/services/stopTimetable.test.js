@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import { departuresFor, timetableFill } from './stationTimetable';
 
-const { expandCalendar, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
+const { expandCalendar, weekdaysOf, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
 
 describe('build_stop_timetables calendar expansion (#166)', () => {
   // 2026-11-09 is a Monday.
@@ -18,6 +18,11 @@ describe('build_stop_timetables calendar expansion (#166)', () => {
       { service_id: 'X', date: '20261112', exception_type: '1' },
     ]);
     expect(dates).toEqual({ 20261109: ['W'], 20261112: ['X'] });
+  });
+
+  it('weekdaysOf keeps the services of the last built date of each weekday (0 = Sunday), for days past feedEnd (#245)', () => {
+    // 2026-11-09 Mon, 10 Tue, 16 Mon: the later Monday wins.
+    expect(weekdaysOf({ 20261109: ['A'], 20261110: ['B'], 20261116: ['C'] })).toEqual({ 1: ['C'], 2: ['B'] });
   });
 
   it('splits quoted CSV fields with commas', () => {

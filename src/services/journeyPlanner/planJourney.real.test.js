@@ -33,6 +33,11 @@ describe('planJourney on the real timetables', () => {
     expect(warm).toBeLessThan(300);
   });
 
+  it('a plan dated after the EMT feedEnd still rides a bus on the weekday services (#245)', async () => {
+    const plan = await planJourney(origin, colon, new Date(2026, 11, 26, 18, 0)); // a Saturday, ten days past feedEnd 2026-12-16
+    expect(plan.journeys.some((j) => j.legs.some((l) => l.type === 'ride' && l.mode === 'bus'))).toBe(true);
+  });
+
   it('every Ride Leg carries the Line and headsign of a departure in its list', async () => {
     const plan = await planJourney(origin, colon, new Date(2026, 10, 28, 18, 0));
     const ridesOf = plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));

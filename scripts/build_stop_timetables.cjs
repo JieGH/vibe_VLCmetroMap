@@ -1,7 +1,7 @@
 // Builds the Stop Timetable data (#166) from the newest EMT GTFS feed.
 //
 // Output: src/data/stop-timetables/ (same shape as scripts/build_station_timetables.cjs)
-//   calendar.json  { feedEnd, dates: { YYYYMMDD: [service] } }
+//   calendar.json  { feedEnd, dates: { YYYYMMDD: [service] }, weekdays: { 0..6: [service] } }
 //   L<line>.json   { line, patterns: [{ h, s, o }], starts: { service: { patternIdx: [minutes] } } }
 // Lines are grouped by route_short_name (several route_ids share one). Services are
 // renumbered "0", "1", ... to keep `dates` small. The calendar is calendar.txt weekday
@@ -74,6 +74,13 @@ const expandCalendar = (calendar, calendarDates) => {
   return dates;
 };
 
+/** { 0..6: [service] } from the last date of each weekday (0 = Sunday): the app uses it for days past feedEnd (#245). */
+const weekdaysOf = (dates) => {
+  const weekdays = {};
+  for (const k of Object.keys(dates).sort()) weekdays[dateOfKey(k).getDay()] = dates[k];
+  return weekdays;
+};
+
 const toMinutes = (hhmmss) => {
   const [h, m] = hhmmss.split(':').map(Number);
   return h * 60 + m;
@@ -121,13 +128,13 @@ const main = () => {
 
   // src/data/emt-headsign-aliases.json is keyed by these headsigns: a generated feed that renames one must not silently drop its aliases (audit F0).
   const aliasData = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'emt-headsign-aliases.json'), 'utf8'));
-  const lostAliases = Object.values(aliasData).flatMap((byLine) => Object.entries(byLine).flatMap(([line, byHead]) => Object.keys(byHead).filter((h) => !lines[line]?.patterns.some((p) => p.h === h)).map((h) => `L${line} "${h}"`)));
+  const lostAliases = Object.entries(aliasData.aliases).flatMap(([line, byHead]) => Object.keys(byHead).filter((h) => !lines[line]?.patterns.some((p) => p.h === h)).map((h) => `L${line} "${h}"`));
   if (lostAliases.length) throw new Error(`emt-headsign-aliases.json names headsigns the generated timetables lack (rename them there or in emt-live-destinations.json): ${lostAliases.join(', ')}`);
 
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const write = (file, data) => fs.writeFileSync(path.join(outDir, file), JSON.stringify(data));
-  write('calendar.json', { feedEnd, dates });
+  write('calendar.json', { feedEnd, dates, weekdays: weekdaysOf(dates) });
   for (const [line, { patterns, starts }] of Object.entries(lines)) {
     for (const byPattern of Object.values(starts)) {
       for (const [idx, list] of Object.entries(byPattern)) {
@@ -144,4 +151,4 @@ const main = () => {
 };
 
 if (require.main === module) main();
-module.exports = { expandCalendar, splitCsvLine };
+module.exports = { expandCalendar, weekdaysOf, splitCsvLine };
