@@ -67,7 +67,7 @@ function trainsOf(positions, updates, isLd) {
       // The vehicle's own stop is the current or incoming one; the first stopTimeUpdate is the stop after it.
       nextStop: (v.stopId ?? next?.stopId) ? renfeStopId(v.stopId ?? next?.stopId) : null,
       delaySec: update?.delay ?? next?.arrival?.delay ?? null,
-      // Since 2026-12 trip_updates has only the predicted arrival, no delay (#253); the board works the delay out against the timetable.
+      // Since 2026-12 trip_updates has only the predicted arrival, no delay (#253); `withTimetableDelay` works the delay out against the timetable for the board, markers and train panel.
       ...(next?.arrival?.time && next.stopId && { nextArrival: { stopId: renfeStopId(next.stopId), at: Number(next.arrival.time) * 1000 } }),
       ...(platform && { platform }),
     });
