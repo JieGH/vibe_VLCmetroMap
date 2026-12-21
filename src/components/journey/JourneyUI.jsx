@@ -9,6 +9,7 @@ import { sameTerminus } from '../../services/journeyPlanner/terminusName';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
+import { formatKm } from '../../utils/formatKm';
 import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, WalkSize, Badges, Mins, DepartureLine } from './journeyParts';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
@@ -274,8 +275,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     );
   } else {
     const r = plan.reason;
-    const km = r?.kind === 'noStopNear' ? (r.metres / 1000).toFixed(1) : '';
-    const noJourneyText = !r ? t('journey.noJourney') : r.kind === 'regionalOnly' ? t('journey.regionalOnly') : t('journey.noStopNear', { name: r.name, km: language === 'en' ? km : km.replace('.', ',') });
+    const noJourneyText = !r ? t('journey.noJourney') : r.kind === 'regionalOnly' ? t('journey.regionalOnly') : t('journey.noStopNear', { name: r.name, km: formatKm(r.metres, language) });
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}

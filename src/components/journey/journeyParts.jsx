@@ -10,6 +10,7 @@ import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
+import { formatKm } from '../../utils/formatKm';
 import { isBusLeg, isMetrobus, isRenfe, networkOf } from '../../services/journeyPlanner/legMode';
 
 // Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
@@ -69,8 +70,7 @@ export function WalkSize({ leg }) {
   const { t, language } = useTranslation();
   const n = walkMinutesShown(leg);
   if (leg.metres <= 800) return <>{leg.metres} m · {t('journey.walkMin', { n })}</>;
-  const km = (leg.metres / 1000).toFixed(1);
-  return <>{t('journey.longWalk', { km: language === 'en' ? km : km.replace('.', ','), n })}</>;
+  return <>{t('journey.longWalk', { km: formatKm(leg.metres, language), n })}</>;
 }
 
 // A translated sentence with its count set apart in bold: "6 stops".
