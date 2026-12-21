@@ -7,10 +7,10 @@ import { formatClock, plannedDeparture, isTransferWalk } from '../../services/jo
 import { sameBus } from '../../services/journeyPlanner/liveJourney';
 import { tripDot, isGoodFix } from '../../services/journeyPlanner/tripDot';
 import { legStopXY, legColor } from '../../services/journeyPlanner/journeyOverlay';
-import { walkTo, walkMinutesShown } from '../../services/journeyPlanner/walkPace';
+import { walkTo } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
-import { Live, WalkTile, PlaceText, PlaceMark, WalkText, Badges, Countdown, LegBadge } from './journeyParts';
+import { Live, WalkTile, PlaceText, PlaceMark, WalkText, WalkSize, Badges, Countdown, LegBadge } from './journeyParts';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
 
@@ -150,7 +150,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                   <div style={rowStyle}>
                     <WalkTile transfer={isTransferWalk(journey.legs, step.legIndex)} />
                     <WalkText leg={leg} transfer={isTransferWalk(journey.legs, step.legIndex)} />
-                    {status !== 'done' && <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{rest.metres} m · {t('journey.walkMin', { n: walkMinutesShown(rest) })}</span>}
+                    {status !== 'done' && <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><WalkSize leg={rest} /></span>}
                   </div>
                   {tail}
                 </StepCard>

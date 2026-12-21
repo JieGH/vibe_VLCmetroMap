@@ -9,7 +9,7 @@ import { sameTerminus } from '../../services/journeyPlanner/terminusName';
 import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
-import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, Badges, Mins, DepartureLine } from './journeyParts';
+import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, WalkSize, Badges, Mins, DepartureLine } from './journeyParts';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import ToField from './ToField';
@@ -133,7 +133,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
                 <div style={rowStyle}>
                   <WalkTile transfer={isTransferWalk(journey.legs, i)} />
                   <WalkText leg={leg} transfer={isTransferWalk(journey.legs, i)} />
-                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}>{leg.metres} m · {t('journey.walkMin', { n: walkMinutesShown(leg) })}</span>
+                  <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><WalkSize leg={leg} /></span>
                 </div>
               </>
             ) : (

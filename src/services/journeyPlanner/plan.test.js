@@ -79,8 +79,15 @@ describe('plan', () => {
     expect(p.journeys[0].legs.map((l) => l.type)).toEqual(['walk']);
   });
 
-  it('returns noJourney when nothing runs today or tomorrow and the walk is too long', () => {
+  it('returns the walk when nothing runs today or tomorrow and it takes 45 to 120 min (#247)', () => {
     const p = plan(net, nearA, nearC, at(3, 0, 30));
+    expect(p.status).toBe('walkOnly');
+    expect(p.journeys.map((j) => j.legs.map((l) => l.type))).toEqual([['walk']]);
+    expect(p.journeys[0].totalMin).toBeGreaterThanOrEqual(45);
+  });
+
+  it('returns noJourney when nothing runs today or tomorrow and the walk is over 120 min', () => {
+    const p = plan(net, nearA, { kind: 'pin', name: 'Far', coordinates: [-0.37, 39.7] }, at(3, 0, 30));
     expect(p.status).toBe('noJourney');
     expect(p.journeys).toEqual([]);
   });
