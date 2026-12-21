@@ -162,6 +162,7 @@ describe('fetchRenfeSalidas', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/renfe/renfe-json-cutter/write/salidas/estacion/65000.json');
     expect(rows[0]).toMatchObject({ tripId: '4049X24035C2', line: 'C2', destination: 'Xàtiva', platform: '8', delaySec: 0 });
     expect(rows[2]).not.toHaveProperty('platform');
+    expect(rows[2].delaySec).toBeNull(); // planned time only, no horaSalidaReal
   });
 
   it('resolves to an empty list when the feed fails or the id is not a digit string', async () => {

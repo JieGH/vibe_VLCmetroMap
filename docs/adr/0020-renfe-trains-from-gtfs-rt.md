@@ -21,7 +21,7 @@ Renfe publishes an official real-time feed (`https://gtfsrt.renfe.com/{vehicle_p
 3. **Positions (9).** One request for all trains every 30 s (`max-age=30`), while the map is visible and paused while it is hidden.
 4. **Geometry (10).** Only the Cercanias `shapes.txt` (`40_C1`, `40_C1_INV`, and so on). Regional trains are drawn on the Cercanias shapes. There is no OSM pipeline.
 5. **Stations (11).** The Cercanias stops of nucleo 40 plus regional-only stops inside the Cercanias bounding box, keyed `renfe:<stop_id>`.
-6. **Board (12).** The static timetable plus the GTFS-RT delay. `salidas` adds the platform where it answers. A row with no live data is labelled "scheduled".
+6. **Board (12).** The static timetable plus the GTFS-RT delay. `salidas` adds the platform where it answers. A row with no live data is labelled "scheduled". Since 2026-12 `trip_updates` carries only the predicted arrival, no `delay`: the board works the delay out against the timetable (#253), and when that gives none it uses the `salidas` real time (#254). Both stay optional, so decision 1 holds.
 7. **Delay propagation (13).** The delay at the next stop applies to every later stop. There is no recovery guess.
 8. **Motion (14).** Snap the fix to the line shape and glide between fixes, reusing `busMarkerMotion.js`.
 9. **Marker (15).** A glyph in the line colour, the line label, and a delay badge from 5 min. Tapping it shows the destination, the next station with its ETA, the delay and the platform.
