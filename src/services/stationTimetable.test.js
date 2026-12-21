@@ -59,6 +59,12 @@ describe('isExpired', () => {
     expect(isExpired(calendar, at(2026, 9, 8, 12))).toBe(true);
     expect(isExpired(calendar, at(2026, 9, 8, 2))).toBe(false); // still Sept 7's Service Day
   });
+  it('never expires a calendar with a weekdays fallback, and lists its days past the feed end (#245)', () => {
+    const withWeekdays = { ...calendar, weekdays: { 2: ['W'] } };
+    expect(isExpired(withWeekdays, at(2026, 9, 8, 12))).toBe(false);
+    expect(listDays(withWeekdays, at(2026, 9, 5, 10))).toHaveLength(8);
+    expect(departuresFor([l3], { ...calendar, weekdays: { 2: ['S'] } }, '1', '20260908').length).toBeGreaterThan(0); // a Tuesday past feedEnd
+  });
 });
 
 describe('resolveStopId', () => {
