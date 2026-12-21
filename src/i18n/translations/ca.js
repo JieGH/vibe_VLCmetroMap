@@ -156,6 +156,8 @@ export default {
     stops: '{{n}} parades',
     noService: 'Sense servei ara',
     noJourney: 'No s’ha trobat cap trajecte',
+    noStopNear: 'Cap parada a menys de 5 km. La més propera és {{name}}, a {{km}} km.',
+    regionalOnly: 'Ací només paren trens regionals.',
     planning: 'Planificant el trajecte…',
     waitingForLocation: 'Buscant la teua ubicació…',
     error: 'No s’ha pogut planificar este trajecte.',

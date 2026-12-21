@@ -410,6 +410,22 @@ const transitWithFallback = (net, dayKey, origin, destination, departMin, planne
   return { journeys: [], beaten };
 };
 
+/** Why no Journey exists, or undefined: an end with no stop within the widest reach, else an end whose stops within 800 m are all regional-only. */
+// Precedence: "no stop within 5 km" first (naming where the nearest is), because a regional-only station 20 km away would misread as "here"; Origin before Destination.
+const noJourneyReason = (net, origin, destination) => {
+  const nearest = (place) => net.stops.reduce((best, stop) => {
+    const metres = stop.coordinates ? getDistance(place.coordinates, stop.coordinates) : Infinity;
+    return metres < best.metres ? { stop, metres } : best;
+  }, { metres: Infinity });
+  const ends = [nearest(origin), nearest(destination)];
+  const far = ends.find((n) => n.metres > Math.max(...WIDER_REACHES));
+  if (far) return { kind: 'noStopNear', name: far.stop.name, metres: Math.round(far.metres) };
+  // Every stop in walking reach must be regional-only: a bus stop 300 m away means the cause is something else (#248 review).
+  const regionalOnly = (place) => { const near = net.near(place.coordinates, ACCESS_MAX_METRES); return near.length > 0 && near.every((n) => net.isRegionalOnly(n.stop)); };
+  if (regionalOnly(origin) || regionalOnly(destination)) return { kind: 'regionalOnly' };
+  return undefined;
+};
+
 const walkJourney = (origin, destination, plannedAt, pace, direct) => {
   const w = walkOf(metresOf(getDistance(origin.coordinates, destination.coordinates), direct), null, pace);
   const arriveMin = plannedAt + w.minutes;
@@ -447,5 +463,7 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
   const quick = walk.totalMin <= WALK_LONG_MAX_MIN ? [nextWalk] : []; // no ride today: walks up to 120 min show (#247, decision 4)
   const later = [...quick, ...next];
-  return { ...nextBase, status: later.length ? 'noServiceNow' : 'noJourney', journeys: later };
+  if (later.length) return { ...nextBase, status: 'noServiceNow', journeys: later };
+  const reason = noJourneyReason(net, origin, destination);
+  return { ...nextBase, status: 'noJourney', journeys: later, ...(reason && { reason }) };
 };

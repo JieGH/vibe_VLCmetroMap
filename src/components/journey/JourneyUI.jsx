@@ -165,7 +165,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
  *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
  */
 export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange, goSignal = 0 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
   const [tripId, setTripId] = useState(null);
@@ -273,10 +273,13 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
       />
     );
   } else {
+    const r = plan.reason;
+    const km = r?.kind === 'noStopNear' ? (r.metres / 1000).toFixed(1) : '';
+    const noJourneyText = !r ? t('journey.noJourney') : r.kind === 'regionalOnly' ? t('journey.regionalOnly') : t('journey.noStopNear', { name: r.name, km: language === 'en' ? km : km.replace('.', ',') });
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
-        {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noJourney')}</div>}
+        {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{noJourneyText}</div>}
         {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j)} />)}
       </div>
     );
