@@ -156,16 +156,96 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=299"
   },
   {
-    "stopCode": "2373",
-    "stopName": "Carlos Pau Español - Camí del Canal",
+    "stopCode": "483",
+    "stopName": "Cid - Burgos",
     "coordinates": [
-      -0.33547,
-      39.442862
+      -0.39986,
+      39.468918
     ],
     "lines": [
-      "30"
+      "70",
+      "93"
     ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2373"
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=483"
+  },
+  {
+    "stopCode": "2389",
+    "stopName": "Llevant Unió Esportiva - Federico Alcácer Aguilar",
+    "coordinates": [
+      -0.388652,
+      39.495791
+    ],
+    "lines": [
+      "64"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2389"
+  },
+  {
+    "stopCode": "2252",
+    "stopName": "Porta de la Mar - Justícia",
+    "coordinates": [
+      -0.367812,
+      39.472266
+    ],
+    "lines": [
+      "94",
+      "95"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2252"
+  },
+  {
+    "stopCode": "2382",
+    "stopName": "Pius XI - Xera",
+    "coordinates": [
+      -0.3941,
+      39.458155
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2382"
+  },
+  {
+    "stopCode": "1598",
+    "stopName": "Illes Canàries - Riu Escalona",
+    "coordinates": [
+      -0.353547,
+      39.465844
+    ],
+    "lines": [
+      "4",
+      "92"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1598"
+  },
+  {
+    "stopCode": "1278",
+    "stopName": "Àngel Guimerà - Ferran el Catòlic",
+    "coordinates": [
+      -0.384505,
+      39.470357
+    ],
+    "lines": [
+      "60",
+      "62",
+      "70",
+      "72"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1278"
+  },
+  {
+    "stopCode": "1936",
+    "stopName": "Sant Isidre",
+    "coordinates": [
+      -0.402607,
+      39.451209
+    ],
+    "lines": [
+      "51",
+      "72",
+      "73"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1936"
   },
   {
     "stopCode": "338",
@@ -175,15 +255,53 @@
       39.479009
     ],
     "lines": [
-      "11",
       "16",
       "26",
+      "58",
       "6",
       "79",
       "94",
       "95"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=338"
+  },
+  {
+    "stopCode": "2383",
+    "stopName": "Humanista Mariner - Fontanars",
+    "coordinates": [
+      -0.394544,
+      39.459849
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2383"
+  },
+  {
+    "stopCode": "2319",
+    "stopName": "Pare Ferrís (parell) - Gregori Gea",
+    "coordinates": [
+      -0.384808,
+      39.483148
+    ],
+    "lines": [
+      "28"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2319"
+  },
+  {
+    "stopCode": "329",
+    "stopName": "Constitució - Pla de la Saïdia",
+    "coordinates": [
+      -0.37884,
+      39.483088
+    ],
+    "lines": [
+      "16",
+      "26",
+      "6"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=329"
   },
   {
     "stopCode": "361",
@@ -214,8 +332,8 @@
     "stopCode": "488",
     "stopName": "Avinguda del Cid",
     "coordinates": [
-      -0.416108,
-      39.469711
+      -0.415957,
+      39.46969
     ],
     "lines": [
       "93"
@@ -243,7 +361,7 @@
       39.4602
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=548"
   },
@@ -251,11 +369,11 @@
     "stopCode": "564",
     "stopName": "Cementeri",
     "coordinates": [
-      -0.396223,
-      39.448062
+      -0.39617,
+      39.448019
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=564"
   },
@@ -296,313 +414,6 @@
       "23"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=912"
-  },
-  {
-    "stopCode": "495",
-    "stopName": "Cid - Marconi",
-    "coordinates": [
-      -0.413211,
-      39.469233
-    ],
-    "lines": [
-      "93",
-      "98"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=495"
-  },
-  {
-    "stopCode": "586",
-    "stopName": "La Torre",
-    "coordinates": [
-      -0.39352,
-      39.427343
-    ],
-    "lines": [
-      "27"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=586"
-  },
-  {
-    "stopCode": "2390",
-    "stopName": "Arnau de Vilanova - Doctor Mollà",
-    "coordinates": [
-      -0.369793,
-      39.535183
-    ],
-    "lines": [
-      "16"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2390"
-  },
-  {
-    "stopCode": "950",
-    "stopName": "Cases de Bàrcena (I)",
-    "coordinates": [
-      -0.358622,
-      39.520562
-    ],
-    "lines": [
-      "16"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=950"
-  },
-  {
-    "stopCode": "954",
-    "stopName": "Cases de Bàrcena (IV)",
-    "coordinates": [
-      -0.358762,
-      39.520614
-    ],
-    "lines": [
-      "16"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=954"
-  },
-  {
-    "stopCode": "967",
-    "stopName": "Ramón Asensio - Guàrdia Civil",
-    "coordinates": [
-      -0.359205,
-      39.481714
-    ],
-    "lines": [
-      "10"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=967"
-  },
-  {
-    "stopCode": "1008",
-    "stopName": "Jesús Morante Borrás (II)",
-    "coordinates": [
-      -0.344445,
-      39.449437
-    ],
-    "lines": [
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1008"
-  },
-  {
-    "stopCode": "1012",
-    "stopName": "Jesús Morante Borrás (V)",
-    "coordinates": [
-      -0.343804,
-      39.441742
-    ],
-    "lines": [
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1012"
-  },
-  {
-    "stopCode": "2187",
-    "stopName": "Gavines - Bitàcora",
-    "coordinates": [
-      -0.279953,
-      39.281797
-    ],
-    "lines": [
-      "25"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2187"
-  },
-  {
-    "stopCode": "2185",
-    "stopName": "Gavines - Entrada a la Baixada del Pantà",
-    "coordinates": [
-      -0.280127,
-      39.281789
-    ],
-    "lines": [
-      "25"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2185"
-  },
-  {
-    "stopCode": "2207",
-    "stopName": "Carrera del Riu (parell) - Rotonda Autovia",
-    "coordinates": [
-      -0.342194,
-      39.430805
-    ],
-    "lines": [
-      "24",
-      "25"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2207"
-  },
-  {
-    "stopCode": "2343",
-    "stopName": "Vicent Marco Miranda - Lluís Alcanyís",
-    "coordinates": [
-      -0.373841,
-      39.447754
-    ],
-    "lines": [
-      "6"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2343"
-  },
-  {
-    "stopCode": "2245",
-    "stopName": "Tres Creus - Mariano de Cavia",
-    "coordinates": [
-      -0.400588,
-      39.454839
-    ],
-    "lines": [
-      "99"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2245"
-  },
-  {
-    "stopCode": "951",
-    "stopName": "Cases de Bàrcena (II)",
-    "coordinates": [
-      -0.357407,
-      39.522272
-    ],
-    "lines": [
-      "16"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=951"
-  },
-  {
-    "stopCode": "329",
-    "stopName": "Constitució - Pla de la Saïdia",
-    "coordinates": [
-      -0.37884,
-      39.483088
-    ],
-    "lines": [
-      "16",
-      "26",
-      "6"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=329"
-  },
-  {
-    "stopCode": "2100",
-    "stopName": "Tres Creus (parell) - Campos Crespo",
-    "coordinates": [
-      -0.399385,
-      39.453001
-    ],
-    "lines": [
-      "99"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2100"
-  },
-  {
-    "stopCode": "1015",
-    "stopName": "Jesús Morante Borrás (VIII)",
-    "coordinates": [
-      -0.344281,
-      39.449374
-    ],
-    "lines": [
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1015"
-  },
-  {
-    "stopCode": "1026",
-    "stopName": "Ribàs (imparell) - Ador",
-    "coordinates": [
-      -0.360897,
-      39.432529
-    ],
-    "lines": [
-      "14",
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1026"
-  },
-  {
-    "stopCode": "1030",
-    "stopName": "Crist del Refugi - Davant Sant Agustí",
-    "coordinates": [
-      -0.363944,
-      39.424486
-    ],
-    "lines": [
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1030"
-  },
-  {
-    "stopCode": "1136",
-    "stopName": "Palma de Gandia - Venta del Moro",
-    "coordinates": [
-      -0.384152,
-      39.529547
-    ],
-    "lines": [
-      "26"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1136"
-  },
-  {
-    "stopCode": "1139",
-    "stopName": "Ferrer i Bigné - Nelo el Fariner",
-    "coordinates": [
-      -0.385341,
-      39.5308
-    ],
-    "lines": [
-      "26"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1139"
-  },
-  {
-    "stopCode": "1149",
-    "stopName": "Font d'en Corts (parell) - Davant Alqueria Reial",
-    "coordinates": [
-      -0.359682,
-      39.447394
-    ],
-    "lines": [
-      "14"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1149"
-  },
-  {
-    "stopCode": "1158",
-    "stopName": "Passeig Marítim - Séquia de la Cadena",
-    "coordinates": [
-      -0.324666,
-      39.473508
-    ],
-    "lines": [
-      "32"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1158"
-  },
-  {
-    "stopCode": "483",
-    "stopName": "Cid - Burgos",
-    "coordinates": [
-      -0.39986,
-      39.468918
-    ],
-    "lines": [
-      "70",
-      "93"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=483"
-  },
-  {
-    "stopCode": "1936",
-    "stopName": "Sant Isidre",
-    "coordinates": [
-      -0.402648,
-      39.451175
-    ],
-    "lines": [
-      "72",
-      "73"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1936"
   },
   {
     "stopCode": "921",
@@ -665,6 +476,176 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=937"
   },
   {
+    "stopCode": "950",
+    "stopName": "Cases de Bàrcena (I)",
+    "coordinates": [
+      -0.358622,
+      39.520562
+    ],
+    "lines": [
+      "16"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=950"
+  },
+  {
+    "stopCode": "954",
+    "stopName": "Cases de Bàrcena (IV)",
+    "coordinates": [
+      -0.358762,
+      39.520614
+    ],
+    "lines": [
+      "16"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=954"
+  },
+  {
+    "stopCode": "1136",
+    "stopName": "Palma de Gandia - Venta del Moro",
+    "coordinates": [
+      -0.384152,
+      39.529547
+    ],
+    "lines": [
+      "26"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1136"
+  },
+  {
+    "stopCode": "1139",
+    "stopName": "Ferrer i Bigné - Nelo el Fariner",
+    "coordinates": [
+      -0.385341,
+      39.5308
+    ],
+    "lines": [
+      "26"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1139"
+  },
+  {
+    "stopCode": "1149",
+    "stopName": "Font d'en Corts (parell) - Davant Alqueria Reial",
+    "coordinates": [
+      -0.359682,
+      39.447394
+    ],
+    "lines": [
+      "14"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1149"
+  },
+  {
+    "stopCode": "1158",
+    "stopName": "Passeig Marítim - Séquia de la Cadena",
+    "coordinates": [
+      -0.324666,
+      39.473508
+    ],
+    "lines": [
+      "32"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1158"
+  },
+  {
+    "stopCode": "1289",
+    "stopName": "Vicent Puchol (imparell) - Centre de Salut",
+    "coordinates": [
+      -0.363937,
+      39.427942
+    ],
+    "lines": [
+      "14",
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1289"
+  },
+  {
+    "stopCode": "2380",
+    "stopName": "Patraix",
+    "coordinates": [
+      -0.398623,
+      39.454825
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2380"
+  },
+  {
+    "stopCode": "967",
+    "stopName": "Ramón Asensio - Guàrdia Civil",
+    "coordinates": [
+      -0.359205,
+      39.481714
+    ],
+    "lines": [
+      "50"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=967"
+  },
+  {
+    "stopCode": "1008",
+    "stopName": "Jesús Morante Borrás (II)",
+    "coordinates": [
+      -0.344445,
+      39.449437
+    ],
+    "lines": [
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1008"
+  },
+  {
+    "stopCode": "1012",
+    "stopName": "Jesús Morante Borrás (V)",
+    "coordinates": [
+      -0.343804,
+      39.441742
+    ],
+    "lines": [
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1012"
+  },
+  {
+    "stopCode": "1015",
+    "stopName": "Jesús Morante Borrás (VIII)",
+    "coordinates": [
+      -0.344281,
+      39.449374
+    ],
+    "lines": [
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1015"
+  },
+  {
+    "stopCode": "1026",
+    "stopName": "Ribàs (imparell) - Ador",
+    "coordinates": [
+      -0.360897,
+      39.432529
+    ],
+    "lines": [
+      "14",
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1026"
+  },
+  {
+    "stopCode": "1030",
+    "stopName": "Crist del Refugi - Davant Sant Agustí",
+    "coordinates": [
+      -0.363944,
+      39.424486
+    ],
+    "lines": [
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1030"
+  },
+  {
     "stopCode": "1161",
     "stopName": "Passeig Marítim - Font d'en Carròs",
     "coordinates": [
@@ -684,22 +665,9 @@
       39.496932
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1229"
-  },
-  {
-    "stopCode": "1289",
-    "stopName": "Vicent Puchol (imparell) - Centre de Salut",
-    "coordinates": [
-      -0.363937,
-      39.427942
-    ],
-    "lines": [
-      "14",
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1289"
   },
   {
     "stopCode": "1307",
@@ -737,33 +705,6 @@
       "64"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1350"
-  },
-  {
-    "stopCode": "720",
-    "stopName": "Mercat de Russafa",
-    "coordinates": [
-      -0.37055,
-      39.461732
-    ],
-    "lines": [
-      "14",
-      "35",
-      "6"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=720"
-  },
-  {
-    "stopCode": "669",
-    "stopName": "Ribàs (parell) - Ador",
-    "coordinates": [
-      -0.360956,
-      39.432431
-    ],
-    "lines": [
-      "14",
-      "23"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=669"
   },
   {
     "stopCode": "1365",
@@ -841,7 +782,7 @@
       39.442945
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1475"
   },
@@ -1159,6 +1100,19 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=484"
   },
   {
+    "stopCode": "495",
+    "stopName": "Cid - Marconi",
+    "coordinates": [
+      -0.413211,
+      39.469233
+    ],
+    "lines": [
+      "93",
+      "98"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=495"
+  },
+  {
     "stopCode": "512",
     "stopName": "Tres Forques - Santa Cruz de Tenerife",
     "coordinates": [
@@ -1231,6 +1185,19 @@
       "23"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=665"
+  },
+  {
+    "stopCode": "669",
+    "stopName": "Ribàs (parell) - Ador",
+    "coordinates": [
+      -0.360956,
+      39.432431
+    ],
+    "lines": [
+      "14",
+      "23"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=669"
   },
   {
     "stopCode": "673",
@@ -1363,7 +1330,7 @@
       39.482019
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1032"
   },
@@ -1375,8 +1342,8 @@
       39.470922
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "80",
       "93"
     ],
@@ -1418,8 +1385,8 @@
       39.470173
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "79",
       "93"
     ],
@@ -1471,7 +1438,7 @@
       39.45701
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=972"
   },
@@ -1483,8 +1450,8 @@
       39.448198
     ],
     "lines": [
-      "10",
-      "18"
+      "18",
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=978"
   },
@@ -1496,7 +1463,7 @@
       39.485926
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=987"
   },
@@ -1508,10 +1475,10 @@
       39.468043
     ],
     "lines": [
-      "10",
-      "11",
       "27",
       "31",
+      "50",
+      "51",
       "59",
       "63",
       "67",
@@ -1577,9 +1544,9 @@
       39.466141
     ],
     "lines": [
-      "10",
-      "11",
       "27",
+      "50",
+      "51",
       "59",
       "71",
       "9"
@@ -1606,12 +1573,12 @@
       39.469329
     ],
     "lines": [
-      "10",
       "12",
       "23",
       "24",
       "25",
       "4",
+      "51",
       "94",
       "95"
     ],
@@ -1751,6 +1718,20 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=717"
   },
   {
+    "stopCode": "720",
+    "stopName": "Mercat de Russafa",
+    "coordinates": [
+      -0.37055,
+      39.461732
+    ],
+    "lines": [
+      "14",
+      "35",
+      "6"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=720"
+  },
+  {
     "stopCode": "722",
     "stopName": "Regne de València - Russafa",
     "coordinates": [
@@ -1782,7 +1763,7 @@
       39.461752
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=554"
   },
@@ -1931,8 +1912,8 @@
     "stopCode": "504",
     "stopName": "Tres Creus (imparell) - Hospital General",
     "coordinates": [
-      -0.405714,
-      39.468781
+      -0.405736,
+      39.468668
     ],
     "lines": [
       "70",
@@ -2042,7 +2023,7 @@
       39.494239
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=199"
   },
@@ -2054,7 +2035,7 @@
       39.488278
     ],
     "lines": [
-      "11",
+      "58",
       "90"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=207"
@@ -2302,9 +2283,9 @@
       39.46182
     ],
     "lines": [
-      "10",
       "27",
       "31",
+      "50",
       "59",
       "64",
       "9"
@@ -2319,7 +2300,7 @@
       39.468411
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=745"
   },
@@ -2458,6 +2439,7 @@
       39.452631
     ],
     "lines": [
+      "51",
       "72",
       "73"
     ],
@@ -2510,7 +2492,7 @@
       39.461788
     ],
     "lines": [
-      "11",
+      "51",
       "59",
       "9"
     ],
@@ -2524,7 +2506,7 @@
       39.459888
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=552"
   },
@@ -2615,21 +2597,9 @@
       39.454309
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=609"
-  },
-  {
-    "stopCode": "2451",
-    "stopName": "Sant Vicent Màrtir (parell) - Giorgeta",
-    "coordinates": [
-      -0.383338,
-      39.458729
-    ],
-    "lines": [
-      "64"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2451"
   },
   {
     "stopCode": "1627",
@@ -2683,18 +2653,6 @@
       "92"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=26"
-  },
-  {
-    "stopCode": "290",
-    "stopName": "Carpesa",
-    "coordinates": [
-      -0.376931,
-      39.514985
-    ],
-    "lines": [
-      "26"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=290"
   },
   {
     "stopCode": "59",
@@ -2752,18 +2710,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=128"
   },
   {
-    "stopCode": "1680",
-    "stopName": "Primat Reig - Viver",
-    "coordinates": [
-      -0.365669,
-      39.486054
-    ],
-    "lines": [
-      "89"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1680"
-  },
-  {
     "stopCode": "140",
     "stopName": "Sants Just i Pastor (parell) - Metro Amistat",
     "coordinates": [
@@ -2784,6 +2730,7 @@
     ],
     "lines": [
       "31",
+      "50",
       "71",
       "79",
       "81"
@@ -2839,7 +2786,6 @@
       39.480186
     ],
     "lines": [
-      "10",
       "90",
       "98"
     ],
@@ -2853,7 +2799,7 @@
       39.490047
     ],
     "lines": [
-      "11",
+      "58",
       "89"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=197"
@@ -2878,8 +2824,8 @@
       39.469438
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "80",
       "93"
     ],
@@ -2894,6 +2840,7 @@
     ],
     "lines": [
       "31",
+      "50",
       "70",
       "71",
       "79",
@@ -3047,7 +2994,7 @@
       39.445157
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1473"
   },
@@ -3254,6 +3201,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1677"
   },
   {
+    "stopCode": "1680",
+    "stopName": "Primat Reig - Viver",
+    "coordinates": [
+      -0.365669,
+      39.486054
+    ],
+    "lines": [
+      "89"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1680"
+  },
+  {
     "stopCode": "1723",
     "stopName": "Ribàs (parell) - Doctor Ruiz i Comes",
     "coordinates": [
@@ -3421,7 +3380,7 @@
       39.488622
     ],
     "lines": [
-      "11",
+      "58",
       "89"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1681"
@@ -3723,6 +3682,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1989"
   },
   {
+    "stopCode": "1165",
+    "stopName": "Centre de Salut Malva-rosa",
+    "coordinates": [
+      -0.325829,
+      39.476894
+    ],
+    "lines": [
+      "32"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1165"
+  },
+  {
     "stopCode": "1775",
     "stopName": "Palau de la Música",
     "coordinates": [
@@ -3742,33 +3713,9 @@
       39.458266
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1785"
-  },
-  {
-    "stopCode": "1533",
-    "stopName": "França - Higinio Noja",
-    "coordinates": [
-      -0.346286,
-      39.459166
-    ],
-    "lines": [
-      "19"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1533"
-  },
-  {
-    "stopCode": "1436",
-    "stopName": "Ausiàs March - Doctor Waksman",
-    "coordinates": [
-      -0.374982,
-      39.45609
-    ],
-    "lines": [
-      "8"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1436"
   },
   {
     "stopCode": "1819",
@@ -3778,7 +3725,7 @@
       39.455569
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1819"
   },
@@ -3790,7 +3737,7 @@
       39.453607
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1820"
   },
@@ -4070,6 +4017,7 @@
       39.479915
     ],
     "lines": [
+      "50",
       "89"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=170"
@@ -4086,6 +4034,18 @@
       "4"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1624"
+  },
+  {
+    "stopCode": "2384",
+    "stopName": "Humanista Mariner - José Roca Coll",
+    "coordinates": [
+      -0.396473,
+      39.458351
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2384"
   },
   {
     "stopCode": "632",
@@ -4199,8 +4159,8 @@
     "stopCode": "1272",
     "stopName": "Campanar - Monestir de Poblet",
     "coordinates": [
-      -0.39602,
-      39.485022
+      -0.395915,
+      39.485019
     ],
     "lines": [
       "62",
@@ -4250,18 +4210,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1353"
   },
   {
-    "stopCode": "1165",
-    "stopName": "Centre de Salut Malva-rosa",
-    "coordinates": [
-      -0.325829,
-      39.476894
-    ],
-    "lines": [
-      "32"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1165"
-  },
-  {
     "stopCode": "1190",
     "stopName": "Tres Creus - Dels Hostalers",
     "coordinates": [
@@ -4286,6 +4234,30 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1199"
   },
   {
+    "stopCode": "1436",
+    "stopName": "Ausiàs March - Doctor Waksman",
+    "coordinates": [
+      -0.374982,
+      39.45609
+    ],
+    "lines": [
+      "58"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1436"
+  },
+  {
+    "stopCode": "1533",
+    "stopName": "França - Higinio Noja",
+    "coordinates": [
+      -0.346286,
+      39.459166
+    ],
+    "lines": [
+      "19"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1533"
+  },
+  {
     "stopCode": "1539",
     "stopName": "França - Pintor Maella",
     "coordinates": [
@@ -4308,9 +4280,9 @@
       "14",
       "19",
       "35",
+      "58",
       "6",
-      "7",
-      "8"
+      "7"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=830"
   },
@@ -4322,9 +4294,9 @@
       39.463739
     ],
     "lines": [
-      "10",
-      "11",
       "27",
+      "50",
+      "51",
       "59",
       "71",
       "9"
@@ -4410,6 +4382,7 @@
     ],
     "lines": [
       "31",
+      "50",
       "71",
       "81"
     ],
@@ -4476,7 +4449,7 @@
       39.489764
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1277"
   },
@@ -4514,8 +4487,8 @@
       39.447579
     ],
     "lines": [
-      "10",
       "18",
+      "50",
       "59",
       "9",
       "99"
@@ -4580,8 +4553,8 @@
       39.46865
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "79",
       "93"
     ],
@@ -4619,7 +4592,7 @@
       39.490881
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1080"
   },
@@ -4696,7 +4669,7 @@
       39.485818
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=965"
   },
@@ -4708,7 +4681,7 @@
       39.448081
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=976"
   },
@@ -4755,6 +4728,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2169"
   },
   {
+    "stopCode": "534",
+    "stopName": "Tres Forques - Xiva",
+    "coordinates": [
+      -0.38955,
+      39.464296
+    ],
+    "lines": [
+      "71"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=534"
+  },
+  {
     "stopCode": "2176",
     "stopName": "Càmping la Devesa",
     "coordinates": [
@@ -4777,18 +4762,6 @@
       "25"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2180"
-  },
-  {
-    "stopCode": "2205",
-    "stopName": "Albufera - Plaça de la Sequiota",
-    "coordinates": [
-      -0.317683,
-      39.310617
-    ],
-    "lines": [
-      "24"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2205"
   },
   {
     "stopCode": "2208",
@@ -4816,23 +4789,6 @@
       "73"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2214"
-  },
-  {
-    "stopCode": "2223",
-    "stopName": "Tetuan (exterior)",
-    "coordinates": [
-      -0.369697,
-      39.473789
-    ],
-    "lines": [
-      "28",
-      "71",
-      "81",
-      "94",
-      "95",
-      "C1"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2223"
   },
   {
     "stopCode": "2266",
@@ -4891,9 +4847,9 @@
       39.469444
     ],
     "lines": [
-      "10",
       "19",
       "31",
+      "50",
       "70",
       "71",
       "72"
@@ -4908,17 +4864,17 @@
       39.471379
     ],
     "lines": [
-      "10",
-      "11",
       "16",
       "26",
       "31",
       "32",
       "4",
+      "50",
+      "51",
+      "58",
       "6",
       "70",
       "71",
-      "8",
       "81"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2281"
@@ -4955,8 +4911,8 @@
       39.469947
     ],
     "lines": [
-      "11",
       "31",
+      "58",
       "70"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2221"
@@ -4981,10 +4937,9 @@
       39.470103
     ],
     "lines": [
-      "11",
+      "58",
       "6",
-      "70",
-      "8"
+      "70"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2219"
   },
@@ -4996,9 +4951,9 @@
       39.478755
     ],
     "lines": [
-      "11",
       "16",
       "26",
+      "58",
       "6",
       "80",
       "94"
@@ -5087,8 +5042,8 @@
       39.469361
     ],
     "lines": [
-      "10",
       "31",
+      "50",
       "70",
       "71",
       "72"
@@ -5170,6 +5125,20 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2049"
   },
   {
+    "stopCode": "2027",
+    "stopName": "Port - Trafalgar",
+    "coordinates": [
+      -0.344268,
+      39.463374
+    ],
+    "lines": [
+      "30",
+      "4",
+      "92"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2027"
+  },
+  {
     "stopCode": "2060",
     "stopName": "Eivissa (parell) - Illes Canàries",
     "coordinates": [
@@ -5215,7 +5184,7 @@
       39.458363
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2154"
   },
@@ -5227,7 +5196,7 @@
       39.460684
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2127"
   },
@@ -5315,36 +5284,11 @@
       39.470714
     ],
     "lines": [
-      "10",
       "4",
+      "51",
       "94"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2206"
-  },
-  {
-    "stopCode": "2252",
-    "stopName": "Porta de la Mar - Justícia",
-    "coordinates": [
-      -0.367812,
-      39.472266
-    ],
-    "lines": [
-      "94",
-      "95"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2252"
-  },
-  {
-    "stopCode": "2255",
-    "stopName": "Porta de la Mar - Glorieta",
-    "coordinates": [
-      -0.36889,
-      39.472164
-    ],
-    "lines": [
-      "8"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2255"
   },
   {
     "stopCode": "2257",
@@ -5354,11 +5298,12 @@
       39.472009
     ],
     "lines": [
-      "11",
       "16",
       "26",
       "31",
       "32",
+      "50",
+      "58",
       "6",
       "70",
       "71",
@@ -5377,6 +5322,24 @@
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2230"
+  },
+  {
+    "stopCode": "2223",
+    "stopName": "Tetuan (exterior)",
+    "coordinates": [
+      -0.369697,
+      39.473789
+    ],
+    "lines": [
+      "28",
+      "50",
+      "71",
+      "81",
+      "94",
+      "95",
+      "C1"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2223"
   },
   {
     "stopCode": "2271",
@@ -5399,11 +5362,11 @@
       39.468339
     ],
     "lines": [
-      "10",
       "28",
       "40",
+      "50",
+      "51",
       "71",
-      "8",
       "81",
       "C1"
     ],
@@ -5419,8 +5382,8 @@
     "lines": [
       "19",
       "35",
-      "6",
-      "8"
+      "58",
+      "6"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2261"
   },
@@ -5432,12 +5395,12 @@
       39.473132
     ],
     "lines": [
-      "11",
       "16",
       "26",
       "31",
       "32",
       "4",
+      "58",
       "6",
       "70"
     ],
@@ -5502,8 +5465,8 @@
       39.471433
     ],
     "lines": [
-      "11",
       "27",
+      "51",
       "60",
       "7",
       "73"
@@ -5564,8 +5527,8 @@
     "stopCode": "1266",
     "stopName": "Avinguda Campanar - Centre de Salut",
     "coordinates": [
-      -0.391822,
-      39.483481
+      -0.391868,
+      39.483401
     ],
     "lines": [
       "60",
@@ -5727,20 +5690,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2007"
   },
   {
-    "stopCode": "2027",
-    "stopName": "Port - Trafalgar",
-    "coordinates": [
-      -0.344268,
-      39.463374
-    ],
-    "lines": [
-      "30",
-      "4",
-      "92"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2027"
-  },
-  {
     "stopCode": "1812",
     "stopName": "Joaquim Ballester (imparell) - Pare Ferrís",
     "coordinates": [
@@ -5814,6 +5763,23 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1905"
   },
   {
+    "stopCode": "166",
+    "stopName": "Blasco Ibáñez - Facultat de Geografia",
+    "coordinates": [
+      -0.361382,
+      39.47759
+    ],
+    "lines": [
+      "12",
+      "30",
+      "31",
+      "71",
+      "80",
+      "81"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=166"
+  },
+  {
     "stopCode": "1937",
     "stopName": "Arquitecte Segura de Lago - Doctor Rafael Bartual",
     "coordinates": [
@@ -5846,22 +5812,11 @@
       39.444926
     ],
     "lines": [
+      "6",
       "64",
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1946"
-  },
-  {
-    "stopCode": "1951",
-    "stopName": "Pere II el Cerimoniós - Vicente Beltrán Grimal",
-    "coordinates": [
-      -0.347192,
-      39.462559
-    ],
-    "lines": [
-      "35"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1951"
   },
   {
     "stopCode": "1957",
@@ -6126,18 +6081,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2122"
   },
   {
-    "stopCode": "2172",
-    "stopName": "El Palmar",
-    "coordinates": [
-      -0.317714,
-      39.311665
-    ],
-    "lines": [
-      "24"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2172"
-  },
-  {
     "stopCode": "2190",
     "stopName": "Gavines - Dofins",
     "coordinates": [
@@ -6170,7 +6113,7 @@
       39.481818
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2231"
   },
@@ -6182,7 +6125,7 @@
       39.48311
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2234"
   },
@@ -6280,7 +6223,7 @@
       39.468555
     ],
     "lines": [
-      "11",
+      "51",
       "60",
       "62",
       "7",
@@ -6309,7 +6252,7 @@
       39.466143
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2330"
   },
@@ -6353,8 +6296,8 @@
     "stopCode": "2030",
     "stopName": "Alboraia",
     "coordinates": [
-      -0.354564,
-      39.495918
+      -0.354452,
+      39.495942
     ],
     "lines": [
       "70"
@@ -6422,7 +6365,7 @@
       39.463204
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2080"
   },
@@ -6542,7 +6485,7 @@
       39.487015
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1240"
   },
@@ -6556,6 +6499,7 @@
     "lines": [
       "31",
       "32",
+      "50",
       "71",
       "81"
     ],
@@ -6704,8 +6648,8 @@
     "stopCode": "47",
     "stopName": "Església dels Àngels - Pintor Ferrandis",
     "coordinates": [
-      -0.33179,
-      39.472402
+      -0.331861,
+      39.472364
     ],
     "lines": [
       "31"
@@ -6825,6 +6769,7 @@
     "lines": [
       "12",
       "31",
+      "50",
       "71",
       "79",
       "81"
@@ -6843,23 +6788,6 @@
       "80"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=165"
-  },
-  {
-    "stopCode": "166",
-    "stopName": "Blasco Ibáñez - Facultat de Geografia",
-    "coordinates": [
-      -0.361382,
-      39.47759
-    ],
-    "lines": [
-      "12",
-      "30",
-      "31",
-      "71",
-      "80",
-      "81"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=166"
   },
   {
     "stopCode": "173",
@@ -6907,7 +6835,7 @@
       39.495789
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=200"
   },
@@ -6919,7 +6847,7 @@
       39.496604
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=202"
   },
@@ -7009,7 +6937,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1463"
   },
@@ -7272,7 +7200,6 @@
       39.480315
     ],
     "lines": [
-      "10",
       "98"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=192"
@@ -7306,8 +7233,8 @@
     "stopCode": "44",
     "stopName": "Pintor Ferrandis - Progrés",
     "coordinates": [
-      -0.328732,
-      39.472043
+      -0.328807,
+      39.471994
     ],
     "lines": [
       "31"
@@ -7352,18 +7279,6 @@
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=64"
-  },
-  {
-    "stopCode": "1499",
-    "stopName": "Sants Just i Pastor (parell) - Metro Ayora",
-    "coordinates": [
-      -0.343083,
-      39.46814
-    ],
-    "lines": [
-      "32"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1499"
   },
   {
     "stopCode": "70",
@@ -7429,6 +7344,18 @@
       "26"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=286"
+  },
+  {
+    "stopCode": "290",
+    "stopName": "Carpesa",
+    "coordinates": [
+      -0.376931,
+      39.514985
+    ],
+    "lines": [
+      "26"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=290"
   },
   {
     "stopCode": "872",
@@ -7614,7 +7541,7 @@
       39.466055
     ],
     "lines": [
-      "11",
+      "51",
       "71"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=744"
@@ -7676,7 +7603,7 @@
       39.454059
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=622"
   },
@@ -7818,7 +7745,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=612"
   },
@@ -7860,18 +7787,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=532"
   },
   {
-    "stopCode": "534",
-    "stopName": "Tres Forques - Xiva",
-    "coordinates": [
-      -0.38955,
-      39.464296
-    ],
-    "lines": [
-      "71"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=534"
-  },
-  {
     "stopCode": "538",
     "stopName": "Arxiduc Carles (parell) - Fra Juníper Serra",
     "coordinates": [
@@ -7903,7 +7818,7 @@
       39.460569
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=549"
   },
@@ -7959,6 +7874,18 @@
       "9"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=583"
+  },
+  {
+    "stopCode": "586",
+    "stopName": "La Torre",
+    "coordinates": [
+      -0.39352,
+      39.427343
+    ],
+    "lines": [
+      "27"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=586"
   },
   {
     "stopCode": "593",
@@ -8018,7 +7945,7 @@
       39.452516
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=610"
   },
@@ -8261,8 +8188,8 @@
       39.448942
     ],
     "lines": [
-      "10",
       "18",
+      "50",
       "59",
       "9",
       "99"
@@ -8304,7 +8231,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1465"
   },
@@ -8316,7 +8243,7 @@
       39.443273
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1472"
   },
@@ -8328,7 +8255,7 @@
       39.445779
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1474"
   },
@@ -8372,6 +8299,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1490"
   },
   {
+    "stopCode": "1499",
+    "stopName": "Sants Just i Pastor (parell) - Metro Ayora",
+    "coordinates": [
+      -0.343083,
+      39.46814
+    ],
+    "lines": [
+      "32"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1499"
+  },
+  {
     "stopCode": "1532",
     "stopName": "Menorca - França",
     "coordinates": [
@@ -8383,6 +8322,18 @@
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1532"
+  },
+  {
+    "stopCode": "2410",
+    "stopName": "Gonzalo Tejero Langarita - Vicente Chuliá Campos",
+    "coordinates": [
+      -0.382811,
+      39.439811
+    ],
+    "lines": [
+      "58"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2410"
   },
   {
     "stopCode": "1535",
@@ -8431,7 +8382,7 @@
       39.457986
     ],
     "lines": [
-      "10",
+      "50",
       "59",
       "9"
     ],
@@ -8693,6 +8644,18 @@
       "89"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=432"
+  },
+  {
+    "stopCode": "439",
+    "stopName": "Pérez Galdós - Conca",
+    "coordinates": [
+      -0.388439,
+      39.464882
+    ],
+    "lines": [
+      "90"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=439"
   },
   {
     "stopCode": "445",
@@ -9186,11 +9149,11 @@
     "stopCode": "563",
     "stopName": "Crematori Municipal",
     "coordinates": [
-      -0.39527,
-      39.44927
+      -0.395343,
+      39.449103
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=563"
   },
@@ -9508,9 +9471,9 @@
       39.476211
     ],
     "lines": [
-      "11",
       "16",
       "26",
+      "58",
       "6",
       "70",
       "94",
@@ -9526,7 +9489,7 @@
       39.455644
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1036"
   },
@@ -9550,8 +9513,8 @@
       39.474952
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "79",
       "93"
     ],
@@ -9646,7 +9609,7 @@
       39.483997
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=966"
   },
@@ -9658,7 +9621,7 @@
       39.452677
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=974"
   },
@@ -9791,7 +9754,6 @@
     ],
     "lines": [
       "30",
-      "35",
       "4",
       "92"
     ],
@@ -9851,19 +9813,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1602"
   },
   {
-    "stopCode": "1598",
-    "stopName": "Illes Canàries - Riu Escalona",
-    "coordinates": [
-      -0.353547,
-      39.465844
-    ],
-    "lines": [
-      "4",
-      "92"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1598"
-  },
-  {
     "stopCode": "1631",
     "stopName": "Port - Illes Canàries",
     "coordinates": [
@@ -9884,7 +9833,7 @@
       39.483186
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=985"
   },
@@ -9945,8 +9894,8 @@
     "stopCode": "737",
     "stopName": "Sant Vicent Màrtir - Giorgeta",
     "coordinates": [
-      -0.382704,
-      39.460398
+      -0.3827,
+      39.460539
     ],
     "lines": [
       "27",
@@ -10004,10 +9953,10 @@
       39.476969
     ],
     "lines": [
-      "11",
       "16",
       "26",
       "28",
+      "58",
       "6",
       "80",
       "94",
@@ -10155,7 +10104,7 @@
       39.463762
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=555"
   },
@@ -10279,30 +10228,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=599"
   },
   {
-    "stopCode": "2467",
-    "stopName": "Buen Orden - Cuenca",
-    "coordinates": [
-      -0.386793,
-      39.467263
-    ],
-    "lines": [
-      "90"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2467"
-  },
-  {
-    "stopCode": "2468",
-    "stopName": "Joan Llorenç - Erudito Orellana",
-    "coordinates": [
-      -0.389057,
-      39.470407
-    ],
-    "lines": [
-      "90"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2468"
-  },
-  {
     "stopCode": "611",
     "stopName": "Malilla (parell) - Illa Cabrera",
     "coordinates": [
@@ -10311,7 +10236,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=611"
   },
@@ -10360,7 +10285,7 @@
       39.461758
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=550"
   },
@@ -10372,7 +10297,8 @@
       39.469622
     ],
     "lines": [
-      "67"
+      "67",
+      "90"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=441"
   },
@@ -10402,6 +10328,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=487"
   },
   {
+    "stopCode": "1425",
+    "stopName": "Petxina - Túria",
+    "coordinates": [
+      -0.385094,
+      39.47927
+    ],
+    "lines": [
+      "95"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1425"
+  },
+  {
     "stopCode": "498",
     "stopName": "Tres Creus (carril bus) - Mercat de Castella",
     "coordinates": [
@@ -10413,6 +10351,18 @@
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=498"
+  },
+  {
+    "stopCode": "2385",
+    "stopName": "Canonge Tàrrega - Campaners",
+    "coordinates": [
+      -0.398765,
+      39.456147
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2385"
   },
   {
     "stopCode": "500",
@@ -10489,6 +10439,19 @@
       "73"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=543"
+  },
+  {
+    "stopCode": "1170",
+    "stopName": "Foc - Amadeu Desfilis",
+    "coordinates": [
+      -0.39451,
+      39.499943
+    ],
+    "lines": [
+      "12",
+      "28"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1170"
   },
   {
     "stopCode": "545",
@@ -10601,7 +10564,7 @@
       39.486994
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=215"
   },
@@ -10710,7 +10673,7 @@
       39.492081
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=198"
   },
@@ -10860,18 +10823,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1423"
   },
   {
-    "stopCode": "1425",
-    "stopName": "Petxina - Túria",
-    "coordinates": [
-      -0.385094,
-      39.47927
-    ],
-    "lines": [
-      "95"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1425"
-  },
-  {
     "stopCode": "1431",
     "stopName": "Tirso de Molina - Pius XII",
     "coordinates": [
@@ -10891,7 +10842,7 @@
       39.447303
     ],
     "lines": [
-      "10",
+      "50",
       "59",
       "9",
       "99"
@@ -10926,26 +10877,11 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1268"
   },
   {
-    "stopCode": "1278",
-    "stopName": "Àngel Guimerà - Ferran el Catòlic",
-    "coordinates": [
-      -0.384505,
-      39.470357
-    ],
-    "lines": [
-      "60",
-      "62",
-      "70",
-      "72"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1278"
-  },
-  {
     "stopCode": "1282",
     "stopName": "Universitats - Facultat de Ciències Socials",
     "coordinates": [
-      -0.345888,
-      39.479029
+      -0.345798,
+      39.479198
     ],
     "lines": [
       "40",
@@ -11028,19 +10964,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1163"
   },
   {
-    "stopCode": "1170",
-    "stopName": "Foc - Amadeu Desfilis",
-    "coordinates": [
-      -0.39451,
-      39.499943
-    ],
-    "lines": [
-      "12",
-      "28"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1170"
-  },
-  {
     "stopCode": "1175",
     "stopName": "Tres Creus - Segona República Espanyola",
     "coordinates": [
@@ -11086,7 +11009,7 @@
       39.479037
     ],
     "lines": [
-      "10",
+      "51",
       "90",
       "98"
     ],
@@ -11148,7 +11071,7 @@
       39.454995
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=623"
   },
@@ -11236,7 +11159,7 @@
       39.450076
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=975"
   },
@@ -11248,7 +11171,7 @@
       39.450303
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=979"
   },
@@ -11357,9 +11280,9 @@
       39.465966
     ],
     "lines": [
-      "10",
       "27",
       "31",
+      "50",
       "59",
       "9"
     ],
@@ -11475,9 +11398,9 @@
       39.474207
     ],
     "lines": [
-      "11",
       "16",
       "26",
+      "58",
       "6",
       "70",
       "94",
@@ -11506,7 +11429,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1464"
   },
@@ -11654,8 +11577,8 @@
       39.472819
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "79",
       "93"
     ],
@@ -11681,8 +11604,8 @@
       39.472648
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "80",
       "93"
     ],
@@ -11697,7 +11620,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1091"
   },
@@ -11731,8 +11654,8 @@
     "stopCode": "1585",
     "stopName": "Natzaret",
     "coordinates": [
-      -0.331776,
-      39.44747
+      -0.331749,
+      39.447423
     ],
     "lines": [
       "30",
@@ -11937,8 +11860,8 @@
     "stopCode": "1751",
     "stopName": "Mendizábal - Doctor Álvaro López",
     "coordinates": [
-      -0.329385,
-      39.483902
+      -0.329432,
+      39.483912
     ],
     "lines": [
       "99"
@@ -12027,8 +11950,8 @@
       39.49306
     ],
     "lines": [
-      "11",
-      "12"
+      "12",
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1839"
   },
@@ -12064,7 +11987,7 @@
       39.452885
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1859"
   },
@@ -12119,18 +12042,6 @@
       "98"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1918"
-  },
-  {
-    "stopCode": "2433",
-    "stopName": "Carretera d'Alba - Real de Madrid",
-    "coordinates": [
-      -0.391323,
-      39.43537
-    ],
-    "lines": [
-      "59"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2433"
   },
   {
     "stopCode": "112",
@@ -12215,8 +12126,8 @@
       39.47719
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "79",
       "89"
     ],
@@ -12411,6 +12322,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1679"
   },
   {
+    "stopCode": "1692",
+    "stopName": "Pérez Galdós - Heroi Romeu",
+    "coordinates": [
+      -0.390282,
+      39.467463
+    ],
+    "lines": [
+      "90"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1692"
+  },
+  {
     "stopCode": "1965",
     "stopName": "Bulevard Sud (imparell) - Malilla",
     "coordinates": [
@@ -12447,6 +12370,18 @@
       "71"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2006"
+  },
+  {
+    "stopCode": "951",
+    "stopName": "Cases de Bàrcena (II)",
+    "coordinates": [
+      -0.357407,
+      39.522272
+    ],
+    "lines": [
+      "16"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=951"
   },
   {
     "stopCode": "2072",
@@ -12545,7 +12480,7 @@
       39.46068
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2128"
   },
@@ -12636,8 +12571,8 @@
       39.470899
     ],
     "lines": [
-      "11",
       "28",
+      "51",
       "C1"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1766"
@@ -12961,8 +12896,8 @@
       39.494691
     ],
     "lines": [
-      "11",
-      "12"
+      "12",
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1838"
   },
@@ -13003,6 +12938,18 @@
       "7"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1858"
+  },
+  {
+    "stopCode": "2069",
+    "stopName": "Terrateig - Poeta Rafael Alberti",
+    "coordinates": [
+      -0.403873,
+      39.481094
+    ],
+    "lines": [
+      "67"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2069"
   },
   {
     "stopCode": "1919",
@@ -13068,18 +13015,6 @@
       "99"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1944"
-  },
-  {
-    "stopCode": "1950",
-    "stopName": "Pere II el Cerimoniós - Luis Merelo y Mas",
-    "coordinates": [
-      -0.348864,
-      39.463065
-    ],
-    "lines": [
-      "35"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1950"
   },
   {
     "stopCode": "1958",
@@ -13173,7 +13108,7 @@
       39.460766
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1784"
   },
@@ -13258,7 +13193,7 @@
       39.455477
     ],
     "lines": [
-      "10"
+      "50"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1860"
   },
@@ -13306,6 +13241,7 @@
       39.445453
     ],
     "lines": [
+      "6",
       "64",
       "99"
     ],
@@ -13394,10 +13330,10 @@
       39.472122
     ],
     "lines": [
-      "11",
       "31",
       "32",
       "4",
+      "58",
       "70"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2220"
@@ -13511,18 +13447,6 @@
       "95"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2048"
-  },
-  {
-    "stopCode": "2069",
-    "stopName": "Terrateig - Poeta Rafael Alberti",
-    "coordinates": [
-      -0.403873,
-      39.481094
-    ],
-    "lines": [
-      "67"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2069"
   },
   {
     "stopCode": "2066",
@@ -13666,6 +13590,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2372"
   },
   {
+    "stopCode": "2373",
+    "stopName": "Carlos Pau Español - Camí del Canal",
+    "coordinates": [
+      -0.33547,
+      39.442862
+    ],
+    "lines": [
+      "30"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2373"
+  },
+  {
     "stopCode": "2378",
     "stopName": "Canal - Punta al Mar",
     "coordinates": [
@@ -13721,11 +13657,11 @@
       39.473989
     ],
     "lines": [
-      "11",
       "16",
       "26",
       "31",
       "32",
+      "58",
       "6",
       "70"
     ],
@@ -13790,7 +13726,7 @@
       39.444703
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2441"
   },
@@ -13802,7 +13738,7 @@
       39.444827
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2442"
   },
@@ -13810,11 +13746,11 @@
     "stopCode": "2409",
     "stopName": "Gonzalo Tejero Langarita - Malilla",
     "coordinates": [
-      -0.382436,
-      39.439876
+      -0.382637,
+      39.439899
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2409"
   },
@@ -13826,9 +13762,9 @@
       39.471675
     ],
     "lines": [
-      "10",
       "13",
       "4",
+      "51",
       "94",
       "95"
     ],
@@ -13842,9 +13778,9 @@
       39.471822
     ],
     "lines": [
-      "10",
       "23",
-      "4"
+      "4",
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2251"
   },
@@ -13860,6 +13796,18 @@
       "25"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2253"
+  },
+  {
+    "stopCode": "2254",
+    "stopName": "Porta de la Mar",
+    "coordinates": [
+      -0.369003,
+      39.472828
+    ],
+    "lines": [
+      "C1"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2254"
   },
   {
     "stopCode": "2256",
@@ -13881,8 +13829,9 @@
       39.471467
     ],
     "lines": [
-      "10",
       "28",
+      "50",
+      "51",
       "71",
       "81",
       "C1"
@@ -13893,7 +13842,7 @@
     "stopCode": "2263",
     "stopName": "La Marina - Metro Neptú",
     "coordinates": [
-      -0.325983,
+      -0.325889,
       39.463188
     ],
     "lines": [
@@ -13922,11 +13871,11 @@
       39.469952
     ],
     "lines": [
-      "10",
       "28",
       "40",
+      "50",
+      "51",
       "71",
-      "8",
       "81",
       "C1"
     ],
@@ -13936,14 +13885,14 @@
     "stopCode": "2277",
     "stopName": "Xàtiva - Institut Lluís Vives",
     "coordinates": [
-      -0.378355,
-      39.467999
+      -0.378191,
+      39.467882
     ],
     "lines": [
-      "10",
-      "11",
       "28",
       "31",
+      "50",
+      "51",
       "59",
       "60",
       "62",
@@ -14044,12 +13993,24 @@
       39.472716
     ],
     "lines": [
-      "11",
+      "51",
       "60",
       "62",
       "73"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2287"
+  },
+  {
+    "stopCode": "2390",
+    "stopName": "Arnau de Vilanova - Doctor Mollà",
+    "coordinates": [
+      -0.369793,
+      39.535183
+    ],
+    "lines": [
+      "16"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2390"
   },
   {
     "stopCode": "2391",
@@ -14064,78 +14025,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2391"
   },
   {
-    "stopCode": "2389",
-    "stopName": "Llevant Unió Esportiva - Federico Alcácer Aguilar",
-    "coordinates": [
-      -0.388652,
-      39.495791
-    ],
-    "lines": [
-      "64"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2389"
-  },
-  {
-    "stopCode": "2382",
-    "stopName": "Pius XI - Xera",
-    "coordinates": [
-      -0.3941,
-      39.458155
-    ],
-    "lines": [
-      "11"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2382"
-  },
-  {
-    "stopCode": "2383",
-    "stopName": "Humanista Mariner - Fontanars",
-    "coordinates": [
-      -0.394544,
-      39.459849
-    ],
-    "lines": [
-      "11"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2383"
-  },
-  {
-    "stopCode": "2384",
-    "stopName": "Humanista Mariner - José Roca Coll",
-    "coordinates": [
-      -0.396473,
-      39.458351
-    ],
-    "lines": [
-      "11"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2384"
-  },
-  {
-    "stopCode": "2385",
-    "stopName": "Canonge Tàrrega - Campaners",
-    "coordinates": [
-      -0.398765,
-      39.456147
-    ],
-    "lines": [
-      "11"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2385"
-  },
-  {
-    "stopCode": "2380",
-    "stopName": "Patraix",
-    "coordinates": [
-      -0.398544,
-      39.454764
-    ],
-    "lines": [
-      "11"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2380"
-  },
-  {
     "stopCode": "2381",
     "stopName": "Campos Crespo - Fra Juníper Serra",
     "coordinates": [
@@ -14143,7 +14032,7 @@
       39.456132
     ],
     "lines": [
-      "11"
+      "51"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2381"
   },
@@ -14198,18 +14087,6 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=596"
   },
   {
-    "stopCode": "2410",
-    "stopName": "Gonzalo Tejero Langarita - Vicente Chuliá Campos",
-    "coordinates": [
-      -0.382549,
-      39.439765
-    ],
-    "lines": [
-      "8"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2410"
-  },
-  {
     "stopCode": "2450",
     "stopName": "Mora de Rubielos - Metro Jesús",
     "coordinates": [
@@ -14217,11 +14094,35 @@
       39.459189
     ],
     "lines": [
-      "10",
+      "50",
       "59",
       "9"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2450"
+  },
+  {
+    "stopCode": "2451",
+    "stopName": "Sant Vicent Màrtir (parell) - Giorgeta",
+    "coordinates": [
+      -0.383338,
+      39.458729
+    ],
+    "lines": [
+      "64"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2451"
+  },
+  {
+    "stopCode": "2433",
+    "stopName": "Carretera d'Alba - Real de Madrid",
+    "coordinates": [
+      -0.391323,
+      39.43537
+    ],
+    "lines": [
+      "59"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2433"
   },
   {
     "stopCode": "2440",
@@ -14308,6 +14209,102 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2405"
   },
   {
+    "stopCode": "2477",
+    "stopName": "Guillem d'Anglesola - Jardí d'Aiora",
+    "coordinates": [
+      -0.34565,
+      39.465609
+    ],
+    "lines": [
+      "35"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2477"
+  },
+  {
+    "stopCode": "2479",
+    "stopName": "Doctor Gómez Ferrer - Hospital Clínic",
+    "coordinates": [
+      -0.361002,
+      39.480118
+    ],
+    "lines": [
+      "50"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2479"
+  },
+  {
+    "stopCode": "2480",
+    "stopName": "Daniel Balaciart (parell) - Guàrdia Civil",
+    "coordinates": [
+      -0.355682,
+      39.480293
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2480"
+  },
+  {
+    "stopCode": "2485",
+    "stopName": "Daniel Balaciart (imparell) - Guàrdia Civil",
+    "coordinates": [
+      -0.355907,
+      39.480442
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2485"
+  },
+  {
+    "stopCode": "2481",
+    "stopName": "Diógenes López Mechó - Camí de Vera",
+    "coordinates": [
+      -0.354233,
+      39.482905
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2481"
+  },
+  {
+    "stopCode": "2484",
+    "stopName": "Diógenes López Mechó - Vicent Zaragozà",
+    "coordinates": [
+      -0.354365,
+      39.482843
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2484"
+  },
+  {
+    "stopCode": "2482",
+    "stopName": "Músic Hipólit Martínez - Real de Gandia",
+    "coordinates": [
+      -0.354657,
+      39.484483
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2482"
+  },
+  {
+    "stopCode": "2483",
+    "stopName": "Diógenes López Mechó - Murta",
+    "coordinates": [
+      -0.353903,
+      39.485332
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2483"
+  },
+  {
     "stopCode": "2157",
     "stopName": "Ausiàs March - Pianista Martínez Carrasco",
     "coordinates": [
@@ -14363,8 +14360,8 @@
       39.475384
     ],
     "lines": [
-      "10",
       "12",
+      "51",
       "80",
       "93"
     ],
@@ -14404,7 +14401,7 @@
       39.484081
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2232"
   },
@@ -14416,7 +14413,7 @@
       39.486138
     ],
     "lines": [
-      "11"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2233"
   },
@@ -14492,18 +14489,6 @@
       "14"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2296"
-  },
-  {
-    "stopCode": "2319",
-    "stopName": "Pare Ferrís (parell) - Gregori Gea",
-    "coordinates": [
-      -0.384808,
-      39.483148
-    ],
-    "lines": [
-      "28"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2319"
   },
   {
     "stopCode": "2325",
@@ -14661,7 +14646,7 @@
       39.458268
     ],
     "lines": [
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2078"
   },
@@ -14764,6 +14749,79 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2192"
   },
   {
+    "stopCode": "2187",
+    "stopName": "Gavines - Bitàcora",
+    "coordinates": [
+      -0.279953,
+      39.281797
+    ],
+    "lines": [
+      "25"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2187"
+  },
+  {
+    "stopCode": "2185",
+    "stopName": "Gavines - Entrada a la Baixada del Pantà",
+    "coordinates": [
+      -0.280127,
+      39.281789
+    ],
+    "lines": [
+      "25"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2185"
+  },
+  {
+    "stopCode": "2207",
+    "stopName": "Carrera del Riu (parell) - Rotonda Autovia",
+    "coordinates": [
+      -0.342194,
+      39.430805
+    ],
+    "lines": [
+      "24",
+      "25"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2207"
+  },
+  {
+    "stopCode": "2343",
+    "stopName": "Vicent Marco Miranda - Lluís Alcanyís",
+    "coordinates": [
+      -0.373841,
+      39.447754
+    ],
+    "lines": [
+      "6"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2343"
+  },
+  {
+    "stopCode": "2245",
+    "stopName": "Tres Creus - Mariano de Cavia",
+    "coordinates": [
+      -0.400588,
+      39.454839
+    ],
+    "lines": [
+      "99"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2245"
+  },
+  {
+    "stopCode": "2100",
+    "stopName": "Tres Creus (parell) - Campos Crespo",
+    "coordinates": [
+      -0.399385,
+      39.453001
+    ],
+    "lines": [
+      "99"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2100"
+  },
+  {
     "stopCode": "2267",
     "stopName": "Fra Juníper Serra - Tres Forques",
     "coordinates": [
@@ -14776,6 +14834,18 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2267"
   },
   {
+    "stopCode": "2268",
+    "stopName": "Marià de Càvia - Nicolau Primitiu",
+    "coordinates": [
+      -0.401379,
+      39.453735
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2268"
+  },
+  {
     "stopCode": "2273",
     "stopName": "Oltà - Joaquín Benlloch",
     "coordinates": [
@@ -14784,7 +14854,7 @@
     ],
     "lines": [
       "18",
-      "8"
+      "58"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2273"
   },
@@ -14809,8 +14879,9 @@
       39.470353
     ],
     "lines": [
-      "10",
       "31",
+      "50",
+      "51",
       "71",
       "81"
     ],
@@ -14836,10 +14907,10 @@
       39.473611
     ],
     "lines": [
-      "11",
       "31",
       "32",
       "4",
+      "58",
       "70"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2222"
@@ -14867,5 +14938,29 @@
       "73"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2350"
+  },
+  {
+    "stopCode": "2478",
+    "stopName": "Pintor Maella (parell) - Illes Canàries",
+    "coordinates": [
+      -0.34651,
+      39.463601
+    ],
+    "lines": [
+      "35"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2478"
+  },
+  {
+    "stopCode": "2472",
+    "stopName": "Campos Crespo (imparell) - Metro Safranar",
+    "coordinates": [
+      -0.398946,
+      39.454033
+    ],
+    "lines": [
+      "51"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2472"
   }
 ]
