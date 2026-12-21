@@ -1,10 +1,38 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { estimateBus } from './busPosition';
 import samplePlaces from '../../../docs/research/metrobus-samples/route-150-dir0-stops.json';
 import { loadBusRoute, pointAt, slice, fixesOnRoute, fixesOfRow } from './busRoute';
 import line16 from '../../data/stop-timetables/L16.json';
 import line24 from '../../data/stop-timetables/L24.json';
+import shapes24 from '../../data/emt-shapes/L24.json';
 import emtStops from '../../data/emt_stops.json';
+
+// The 2026-12-10 EMT feed has no pattern that visits a stop twice (the old L24 loop variant is gone), so the loop is built from
+// the two real directions of line 24, which join end to end: El Palmar then Pta.de la Mar, on both real shapes.
+// 'loop24' exists only inside this file (the two mocks below), every other line reads the real data.
+const [palmar, portDeLaMar] = [line24.patterns[1], line24.patterns[0]];
+const loop24 = {
+  line: 'loop24',
+  patterns: [{ h: 'El Palmar', s: [...palmar.s.split(' '), ...portDeLaMar.s.split(' ').slice(1)].join(' '),
+    o: [...palmar.o.split(' '), ...portDeLaMar.o.split(' ').slice(1).map((m) => Number(m) + Number(palmar.o.split(' ').at(-1)))].join(' ') }],
+  starts: { 0: { 0: [480] } },
+};
+vi.mock('../stationTimetableData', async (orig) => {
+  const real = await orig();
+  return { ...real, loadStopTimetable: (lines) => (lines[0] === 'loop24' ? Promise.resolve({ lines: [loop24] }) : real.loadStopTimetable(lines)) };
+});
+vi.mock('./busShape', async (orig) => {
+  const real = await orig();
+  const startsAt = (shape, id) => { const [lng, lat] = emtStops.find((x) => x.stopCode === id).coordinates; const [a, b] = shape[0]; return Math.hypot(a - lng, b - lat); };
+  return {
+    ...real,
+    loadBusShapes: (line) => {
+      if (line !== 'loop24') return real.loadBusShapes(line);
+      const first = shapes24.shapes.toSorted((x, y) => startsAt(x, palmar.s.split(' ')[0]) - startsAt(y, palmar.s.split(' ')[0]));
+      return Promise.resolve([first.flat()]);
+    },
+  };
+});
 
 const coordOf = (id) => emtStops.find((s) => s.stopCode === id).coordinates;
 // The stops of a pattern from `from` to `to`, as a Ride Leg lists them.
@@ -127,12 +155,12 @@ describe('loadBusRoute on real data', () => {
 });
 
 describe('a loop: line 24 passes stop 2203 twice', () => {
-  const pattern = line24.patterns[4]; // El Palmar, 33 stops, 2203 at 13 and again at the end
+  const pattern = loop24.patterns[0]; // El Palmar then back, 46 stops, 2203 at 13 and again at 32
   const leg = legOf(pattern, '2203', pattern.s.split(' ')[20]);
-  const atMin = atMinOf(line24, 4, 13);
+  const atMin = atMinOf(loop24, 0, 13);
 
   it('builds the route and the second visit comes after the first', async () => {
-    const route = await loadBusRoute(leg, { line: '24', headsign: 'El Palmar', atMin });
+    const route = await loadBusRoute(leg, { line: 'loop24', headsign: 'El Palmar', atMin });
     expect(route).not.toBeNull();
     const visits = route.stops.filter((s) => s.id === '2203');
     expect(visits).toHaveLength(2);
@@ -141,7 +169,7 @@ describe('a loop: line 24 passes stop 2203 twice', () => {
   });
 
   it('finds both passes of a fix at that stop, one entry for each', async () => {
-    const route = await loadBusRoute(leg, { line: '24', headsign: 'El Palmar', atMin });
+    const route = await loadBusRoute(leg, { line: 'loop24', headsign: 'El Palmar', atMin });
     const [first, second] = route.stops.filter((s) => s.id === '2203');
     const found = fixesOnRoute(route, [{ lonLat: coordOf('2203'), trayecto: 'Pta.de la Mar - El Palmar', fixTimeMs: 1 }]);
     expect(found.some((f) => Math.abs(f.along - first.along) < 30)).toBe(true);

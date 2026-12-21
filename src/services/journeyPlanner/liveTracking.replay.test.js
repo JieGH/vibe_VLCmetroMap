@@ -1,6 +1,6 @@
 // The live tracking audit of 2026-12-01 (docs/research/live-tracking-audit) as regression tests, through the real modules:
 // the case studies 1 to 9 and 93, and the property that the Board card and the bus marker never disagree on the departure,
-// over the 358 (stop, direction) cases of the recording, fed by simulated polls. Rows marked "inferred" were not recorded: they are
+// over the 331 (stop, direction) cases of the recording (358 before #251: the 27 on lines 8, 10 and 11 left the network), fed by simulated polls. Rows marked "inferred" were not recorded: they are
 // read off the audit's screenshots or reconstructed from what the screens showed.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -21,8 +21,11 @@ const cal = json('src/data/stop-timetables/calendar.json');
 const stops = new Map(json('src/data/emt_stops.json').map((s) => [String(s.stopCode), s]));
 const lines = fs.readdirSync(path.resolve(root, 'src/data/stop-timetables')).filter((f) => f[0] === 'L').map((f) => json(`src/data/stop-timetables/${f}`));
 let DAY = Date.parse('2026-12-01T00:00:00+01:00'); // the Service Day of the replay: the audit's recording of 2026-12-01, or the capture of 2026-11-30
-let SERVICES = cal.dates['20261201'] ?? [];
-const useDay = (key, iso) => { DAY = Date.parse(`${iso}T00:00:00+01:00`); SERVICES = cal.dates[key] ?? []; };
+// #251: the 2026-12-10 EMT feed starts after the recordings, so their days run on the same weekday of the new calendar (Tue 12-15 for
+// 12-01, Mon 12-14 for 11-30); a reading of the timetable at a recorded minute is then checked against the new data.
+const SAME_WEEKDAY = { 20261201: '20261215', 20261130: '20261214' };
+let SERVICES = cal.dates[SAME_WEEKDAY['20261201']] ?? [];
+const useDay = (key, iso) => { DAY = Date.parse(`${iso}T00:00:00+01:00`); SERVICES = cal.dates[SAME_WEEKDAY[key]] ?? []; };
 const toMin = (ms) => (ms - DAY) / 60000;
 const toWall = (m) => DAY + m * 60000;
 
@@ -291,8 +294,9 @@ describe('every (stop, direction) case of the recording: the card and the marker
     return log;
   };
 
-  it('has the 358 (stop, direction) cases of the audit', () => {
-    expect(cases).toHaveLength(358);
+  it('has the 331 (stop, direction) cases of the audit that still exist (358 less the 27 of the removed lines 8, 10, 11)', () => {
+    expect(cases.filter((c) => ['8', '10', '11'].includes(c.line))).toHaveLength(0);
+    expect(cases).toHaveLength(331);
   });
 
   it.each([['stable'], ['drift'], ['vanish'], ['fail'], ['empty']])('scenario %s: in Preview and on the Board step, with and without the plan drawn before the first answer', (scenario) => {
@@ -305,7 +309,7 @@ describe('every (stop, direction) case of the recording: the card and the marker
         log.filter((l) => !l.ok).slice(0, 1).forEach((l) => bad.push(l.at));
       }
     }
-    expect(ticks).toBeGreaterThan(50000);
+    expect(ticks).toBeGreaterThan(46000); // 50000 over the 358 cases, scaled to 331 (#251)
     expect(bad).toEqual([]);
   }, 120000);
 });

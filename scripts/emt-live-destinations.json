@@ -5,27 +5,16 @@
   },
   "6": {
     "Bulevard Sud (imparell) - Hospital La Fe": "Hosp. La Fe",
-    "Torrefiel": "Torrefiel"
+    "Torrefiel": "Torrefiel",
+    "Bulevard Sud (via de servici) - Hospital La Fe": "Hosp. La Fe"
   },
   "7": {
     "Mercat Central - Beata": "Mercat Central",
     "Fonteta de Sant Lluís": "Fta. S.Lluis"
   },
-  "8": {
-    "Porta de la Mar - Glorieta": "Pta.de la Mar",
-    "Gonzalo Tejero Langarita - Vicente Chuliá Campos": "Turianova"
-  },
   "9": {
     "Sant Pau - Estació del Nord": "Est.del Nord",
     "Forn d'Alcedo": "Forn d'Alcedo"
-  },
-  "10": {
-    "Benimaclet - Lliri Blau": "Benimaclet",
-    "Sant Marcel·lí": "Sant Marcel.li"
-  },
-  "11": {
-    "Patraix": "Patraix",
-    "Els Orriols - Metro Sant Miquel dels Reis": "Els Orriols"
   },
   "12": {
     "Plaça d'Amèrica - Pont d'Aragó": "Pl. America",
@@ -91,11 +80,23 @@
   },
   "35": {
     "Marqués de Sotelo - Plaça de l'Ajuntament": "Est.del Nord",
-    "Pere II el Cerimoniós - Luis Merelo y Mas": "C.Arts i Cièn"
+    "Guillem d'Anglesola - Jardí d'Aiora": "C.Arts i Cièn"
   },
   "40": {
     "Estació del Nord - Marqués de Sotelo": "Est.del Nord",
     "Universitats - Facultat de Ciències Socials": "Universitats"
+  },
+  "50": {
+    "Benimaclet - Lliri Blau": "Benimaclet",
+    "Sant Marcel·lí": "Sant Marcel.li"
+  },
+  "51": {
+    "Marià de Càvia - Nicolau Primitiu": "Patraix/Sant Isidre",
+    "Diógenes López Mechó - Murta": "Benimaclet"
+  },
+  "58": {
+    "Gonzalo Tejero Langarita - Vicente Chuliá Campos": "Turianova",
+    "Els Orriols - Metro Sant Miquel dels Reis": "Els Orriols"
   },
   "59": {
     "Estació del Nord - Sant Agustí": "Est.del Nord",
@@ -163,7 +164,9 @@
   },
   "C1": {
     "Xàtiva - Institut Lluís Vives": "Cntr.Històric",
-    "Blanqueria - Pare d'Òrfens": "Cntr.Històric"
+    "Blanqueria - Pare d'Òrfens": "Cntr.Històric",
+    "Guillem de Castro - Comissaria de policia": "Cntr.Històric",
+    "Porta de la Mar": "Cntr.Històric"
   },
   "C2": {
     "Estació d'autobusos": "Est. Autobusos",
