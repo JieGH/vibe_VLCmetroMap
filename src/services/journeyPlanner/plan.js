@@ -445,7 +445,7 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
-  const quick = walk.totalMin < WALK_FALLBACK_MAX_MIN ? [nextWalk] : [];
+  const quick = walk.totalMin <= WALK_LONG_MAX_MIN ? [nextWalk] : []; // no ride today: walks up to 120 min show (#247, decision 4)
   const later = [...quick, ...next];
   return { ...nextBase, status: later.length ? 'noServiceNow' : 'noJourney', journeys: later };
 };

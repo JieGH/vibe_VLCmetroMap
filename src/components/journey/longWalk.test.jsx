@@ -22,7 +22,7 @@ describe('Walk Leg size (#247)', () => {
   it('is translated in ca, es and en', () => {
     const v = { km: '2.1', n: 27 };
     expect(translate('en', 'journey.longWalk', v)).toBe('Long walk: 2.1 km, 27 min');
-    expect(translate('es', 'journey.longWalk', v)).toBe('Paseo largo: 2.1 km, 27 min');
+    expect(translate('es', 'journey.longWalk', v)).toBe('Caminata larga: 2.1 km, 27 min');
     expect(translate('ca', 'journey.longWalk', v)).toBe('Caminada llarga: 2.1 km, 27 min');
   });
 });

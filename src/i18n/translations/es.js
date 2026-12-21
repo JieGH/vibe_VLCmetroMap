@@ -173,7 +173,7 @@ export default {
     arrivedAt: 'Llegaste a {{name}}, {{time}}',
     board: 'Sube a',
     walkMin: '{{n}} min a pie',
-    longWalk: 'Paseo largo: {{km}} km, {{n}} min',
+    longWalk: 'Caminata larga: {{km}} km, {{n}} min',
     missed: 'Perdiste el de las {{time}}, tomando la siguiente salida alcanzable.',
     rideStops: 'Viaja {{n}} paradas hasta {{stop}}',
     getOffHere: 'Baja aquí',
