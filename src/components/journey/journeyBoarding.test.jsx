@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Replay of the field report of 2026-11-30: bus 71 from Barques to UPV. Real planner and On trip UI, scripted bus, GPS and SAE.
+// Replay of the field report of 2026-11-30: bus 71 from Barques to UPV, on Monday 2026-12-14 (#251: the 2026-12-10 EMT feed starts after 11-30; that Monday has the same 71 minutes, 10:01, 10:10, 10:19). Real planner and On trip UI, scripted bus, GPS and SAE.
 import React, { useCallback, useMemo, useState } from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -59,7 +59,7 @@ function Trip({ channel, seen, destination }) {
  * posAt null: no fix (the phone still ticks); `{ p, accuracy }`: a fix of that accuracy.
  */
 const start = async ({ seconds = 0, posAt, origin = ORIGIN, dest = UPV, pick = (j) => firstRide(j)?.from.id === '2280', ride: want = { departMin: PLANNED, lines: ['71'] } }) => {
-  const at = new Date(2026, 10, 30, 10, 2, seconds);
+  const at = new Date(2026, 11, 14, 10, 2, seconds);
   const seen = (overlay, routes) => { seen.overlay = overlay; seen.routes = routes; };
   seen.origin = { kind: 'user', name: 'Me', coordinates: origin };
   const plan = await planJourney(seen.origin, dest, at);
@@ -159,8 +159,8 @@ describe('On trip against the user location (field report 2026-11-30)', () => {
     const t = await start({ posAt: rider(PLANNED), seconds: 41 });
     const o = t.seen.overlay;
     const target = busMarkerTarget({ live: o.journey, planned: o.bus.planned, view: o.view, step: o.step, nowMs: o.bus.nowMs, toWall: o.bus.toWall, choiceKey: o.bus.choiceKey });
-    expect(o.bus.toWall(PLANNED)).toBe(new Date(2026, 10, 30, 10, 10, 0).getTime());
-    expect(target.scheduledMs).toBe(new Date(2026, 10, 30, 10, 10, 0).getTime());
+    expect(o.bus.toWall(PLANNED)).toBe(new Date(2026, 11, 14, 10, 10, 0).getTime());
+    expect(target.scheduledMs).toBe(new Date(2026, 11, 14, 10, 10, 0).getTime());
   }, 20000);
 
   it('A: the bus leaves 1.5 min early with the user on it: Ride, not Walk', async () => {

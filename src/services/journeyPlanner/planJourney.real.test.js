@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planJourney, getNetwork } from './index';
 import { plannedDeparture } from './journeyShape';
 
-// Acceptance gate (#171), real timetable files. Saturday 2026-11-28 18:00.
+// Acceptance gate (#171), real timetable files. Saturday 2026-12-12 18:00 (inside the 2026-12-10 EMT feed; #251 moved it from 2026-11-28, which the new feed does not cover).
 const origin = { kind: 'user', name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] };
 const colon = { kind: 'station', id: '70', name: 'Colón', coordinates: null };
 
@@ -14,10 +14,10 @@ describe('planJourney on the real timetables', () => {
     colon.name = f.properties.name;
 
     const t0 = performance.now();
-    const plan = await planJourney(origin, colon, new Date(2026, 10, 28, 18, 0));
+    const plan = await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
     const cold = performance.now() - t0;
     const t1 = performance.now();
-    await planJourney(origin, colon, new Date(2026, 10, 28, 18, 0));
+    await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
     const warm = performance.now() - t1;
     console.log(`cold ${cold.toFixed(0)} ms, warm ${warm.toFixed(0)} ms`);
     console.log(plan.status, plan.journeys.map((j) => `${j.id} total ${j.totalMin} leave ${j.leaveMin} arrive ${j.arriveMin} tr ${j.transfers}`));
@@ -39,7 +39,7 @@ describe('planJourney on the real timetables', () => {
   });
 
   it('every Ride Leg carries the Line and headsign of a departure in its list', async () => {
-    const plan = await planJourney(origin, colon, new Date(2026, 10, 28, 18, 0));
+    const plan = await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
     const ridesOf = plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));
     expect(ridesOf.length).toBeGreaterThan(0);
     for (const r of ridesOf) {
@@ -54,7 +54,7 @@ describe('planJourney on the real timetables', () => {
 // bus 4/30/92 at stop 2027 and came back on bus 4 from 1594 instead of boarding bus 4 near the Origin.
 describe('planJourney from Sants to Mislata and Àngel Guimerà (bus 4 backtracking)', () => {
   const from = { kind: 'user', name: 'You', coordinates: [-0.344, 39.468] };
-  const sunday = new Date(2026, 10, 29, 11, 47);
+  const sunday = new Date(2026, 11, 13, 11, 47);
   const place = async (id, shift = 0) => {
     const f = (await import('../../data/gtfs_expanded.json')).default.features.find((x) => x.geometry.type === 'Point' && x.properties.stop_id === id);
     const [lng, lat] = f.geometry.coordinates;
@@ -84,7 +84,7 @@ describe('planJourney from Sants to Mislata and Àngel Guimerà (bus 4 backtrack
 // #184: one vehicle and fewer Transfers when the cost is small. Case numbers are those of the issue.
 describe('planJourney ranks by score', () => {
   const MON = new Date(2026, 10, 30, 8, 30);
-  const SUN = new Date(2026, 10, 29, 11, 47);
+  const SUN = new Date(2026, 11, 13, 11, 47);
   const rides = (j) => j.legs.filter((l) => l.type === 'ride');
   const via = (...lines) => (j) => rides(j).length === lines.length && rides(j).every((l, i) => l.lines.join('/') === lines[i]);
   const rideFrom = (line, from, to) => (j) => rides(j).length === 1 && rides(j)[0].lines.includes(line) && rides(j)[0].from.id === from && rides(j)[0].to.id === to;

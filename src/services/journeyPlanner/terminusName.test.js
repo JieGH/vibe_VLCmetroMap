@@ -7,7 +7,10 @@ import { sameTerminus } from './terminusName';
 import { matchesDirection } from '../busGps';
 import aliasData from '../../data/emt-headsign-aliases.json';
 
-const census = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'docs/research/live-tracking-audit/census.json'), 'utf8'));
+const fullCensus = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'docs/research/live-tracking-audit/census.json'), 'utf8'));
+// Lines 8, 10 and 11 were in the census (recorded 2026-12-01) but the EMT feed of 2026-12-10 dropped them (#251): 6 SAE and 2 GPS spellings.
+const REMOVED_LINES = ['8', '10', '11'];
+const census = { ...fullCensus, lines: fullCensus.lines.filter((l) => !REMOVED_LINES.includes(String(l.line))) };
 const timetable = (line) => JSON.parse(fs.readFileSync(path.resolve(process.cwd(), `src/data/stop-timetables/L${line}.json`), 'utf8'));
 const headsOf = (line) => [...new Set(timetable(line).patterns.map((p) => p.h))];
 const plain = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -20,9 +23,12 @@ const spellings = census.lines.flatMap((l) => [...l.sae.map((s) => ({ line: l.li
 const EXPECTED = { '63|C. Burjassot': 'Campus de Burjassot', '63|Est. del Nord': 'Bailén - Ermita', '98|Est. Cabanyal': 'Estació del Cabanyal', '35|Ctat.Art i C.': 'C.Arts i Cièn', '67|El Pouet/Campanar': 'Campanar' };
 
 describe('the census: every live spelling is exactly one timetable headsign of its line', () => {
-  it('has the 90 SAE and 45 GPS spellings of the recordings', () => {
-    expect(spellings.filter((s) => s.kind === 'SAE')).toHaveLength(90);
-    expect(spellings.filter((s) => s.kind === 'GPS')).toHaveLength(45);
+  it('has the 90 SAE and 45 GPS spellings of the recordings, less those of the removed lines (84 and 43)', () => {
+    REMOVED_LINES.forEach((l) => expect(fs.existsSync(path.resolve(process.cwd(), `src/data/stop-timetables/L${l}.json`)), `L${l} is back`).toBe(false));
+    expect(fullCensus.lines.flatMap((l) => l.sae)).toHaveLength(90);
+    expect(fullCensus.lines.flatMap((l) => l.gps)).toHaveLength(45);
+    expect(spellings.filter((s) => s.kind === 'SAE')).toHaveLength(84);
+    expect(spellings.filter((s) => s.kind === 'GPS')).toHaveLength(43);
   });
 
   it('resolves each to exactly one headsign, and never to another one than the old rule or the listed alias gave', () => {
