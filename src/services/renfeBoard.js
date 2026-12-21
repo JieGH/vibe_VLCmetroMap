@@ -9,6 +9,20 @@ export const BOARD_ROWS = 14;
 export const isRegionalTrip = (d) => { const n = d.number ? d.number.split('|') : []; return n.length > 0 && n.every(isRegionalNumber); };
 const DWELL_MIN = 1; // a train stays on the board for a minute after its time
 
+const onDay = (timetable, k, stop) => departuresFor(timetable.lines, { dates: { [k]: servicesOnDay(timetable.calendar, k) } }, stop, k);
+
+// Renfe's trip_updates carries no delay (#253): it is the predicted arrival minus the timetable's, at that stop, on the train's Service Day.
+// shortcut: a predicted arrival at the train's last stop, or a late train crossing 04:00 into the next Service Day, finds no
+// timetable time and stays scheduled; look up the terminus and the previous Service Day if field tests show it matters.
+/** The trains with `delaySec` worked out from `nextArrival` where the feed gave none; the board, the markers and the train panel share it. */
+export const withTimetableDelay = (trains, timetable) => trains.map((t) => {
+  if (t.delaySec != null || !t.nextArrival) return t;
+  const at = new Date(t.nextArrival.at);
+  const day = serviceDayOf(at);
+  const sched = onDay(timetable, day.key, renfeRawId(t.nextArrival.stopId)).find((d) => d.number?.split('|').includes(trainNumber(t.tripId)));
+  return { ...t, delaySec: sched ? day.minutes * 60 + at.getSeconds() - sched.min * 60 : null };
+});
+
 /**
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
@@ -21,19 +35,9 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const nextDate = dateOfKey(key);
   nextDate.setDate(nextDate.getDate() + 1);
   const nextKey = keyOf(nextDate);
-  const on = (k, add, stop = String(stationId)) => departuresFor(timetable.lines, { dates: { [k]: servicesOnDay(timetable.calendar, k) } }, stop, k).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
+  const on = (k, add) => onDay(timetable, k, String(stationId)).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
-  // Renfe's trip_updates carries no delay (#253): it is the predicted arrival minus the timetable's, at that stop, on the train's Service Day.
-  // shortcut: a predicted arrival at the train's last stop, or a late train crossing 04:00 into the next Service Day, finds no
-  // timetable time and stays scheduled; look up the terminus and the previous Service Day if field tests show it matters.
-  const delayOf = (t) => {
-    if (t.delaySec != null || !t.nextArrival) return t.delaySec;
-    const at = new Date(t.nextArrival.at);
-    const day = serviceDayOf(at);
-    const sched = on(day.key, 0, renfeRawId(t.nextArrival.stopId)).find((d) => d.number?.split('|').includes(trainNumber(t.tripId)));
-    return sched ? day.minutes * 60 + at.getSeconds() - sched.min * 60 : null;
-  };
-  const withDelay = trains.map((t) => ({ ...t, delaySec: delayOf(t) }));
+  const withDelay = withTimetableDelay(trains, timetable);
   const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   // No GTFS-RT delay: the salidas row's real time (#254). salidas is this station's departures, assumed to drop a train once it
   // leaves, so the train counts as not yet past here.

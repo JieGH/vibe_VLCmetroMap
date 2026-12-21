@@ -165,4 +165,23 @@ describe('the train layer follows the station selection', () => {
     await flush();
     expect(fetchTrains).toHaveBeenCalledTimes(1);
   });
+  // 10001 is due at 65001 at 10:00; predicted there at 10:05:47 (+347 s) so 6 min late (#257).
+  const tt = { calendar: { feedEnd: '20261231', dates: { '20261216': ['0'] } }, lines: [{ line: 'C1', patterns: [{ h: 'Gandia', s: '65001 65002', o: '0 10' }], starts: { 0: { 0: [600] } }, numbers: { 0: { 0: ['10001'] } } }] };
+  const only = { ...fix({ tripId: '4049X10001C1', delaySec: null }), nextArrival: { stopId: 'renfe:65001', at: new Date(2026, 11, 16, 10, 5, 47).getTime() } };
+  const run = async (loadTimetable) => {
+    const onTrains = vi.fn();
+    const layer = startRenfeTrains({}, { stationLines: ['C2'], fetchTrains: async () => [{ ...only, ts: Date.now() }], loadShapes: async () => shapes, loadTimetable, onTrains, doc });
+    await flush();
+    layer.stop();
+    return onTrains.mock.calls[0][0][0];
+  };
+  it('gives the markers and the panel the delay worked out from the predicted arrival (#257)', async () => {
+    const train = await run(async () => tt);
+    expect(train.delaySec).toBe(347);
+    expect(trainMarkerProps(train, Date.now()).badge).toBe('+6');
+  });
+  it('passes trains unchanged when the timetable fails to load', async () => {
+    const train = await run(async () => { throw new Error('offline'); });
+    expect(train.delaySec).toBeNull();
+  });
 });
