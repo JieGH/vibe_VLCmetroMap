@@ -121,7 +121,14 @@ export const startRenfeTrains = (map, { stationLines = null, onlyTrains = null, 
 
   // The feed gives no delay (#257): work it out from the predicted arrival, once, for the markers and the train panel. No timetable, trains pass unchanged.
   const timetable = Promise.resolve().then(loadTimetable).catch(() => null);
-  const poller = createRenfePoller({ fetchTrains, onTrains: async (answer) => { const tt = await timetable; if (alive) onTrains(tt ? withTimetableDelay(answer, tt) : answer); }, doc });
+  const onAnswer = async (answer) => {
+    const tt = await timetable;
+    if (!alive) return;
+    let trains = answer;
+    try { if (tt) trains = withTimetableDelay(answer, tt); } catch { /* a malformed predicted arrival: show the trains without the worked-out delay */ }
+    onTrains(trains);
+  };
+  const poller = createRenfePoller({ fetchTrains, onTrains: onAnswer, doc });
   Promise.all([loadShapes(), import('maplibre-gl')]).then(([s, ml]) => {
     if (!alive) return;
     shapes = s; Marker = ml.Marker;
