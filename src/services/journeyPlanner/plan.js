@@ -13,6 +13,7 @@ import { compareJourneys, journeyScore, sameStopMin, tightCost, walkCost } from 
 const MAX_RIDES = 3;
 export const ACCESS_MAX_METRES = 800;
 const TRANSFER_MAX_METRES = 400;
+const WIDER_REACHES = [2500, 5000]; // first/last walk reach tried in turn when the 800 m pass finds no ride (#246, ADR-0023)
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
 const MAX_JOURNEYS = 5;
@@ -372,10 +373,10 @@ const choose = (candidates, walkArriveMin) => {
   return all.filter((j) => kept.has(j));
 };
 
-const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin = Infinity) => {
+const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin, reach) => {
   const day = routesFor(net, dayKey);
-  const egressByStop = new Map(net.near(destination.coordinates, ACCESS_MAX_METRES).map((n) => [n.stop, { stop: n.stop, straight: n.metres, metres: metresOf(n.metres, walks?.egress?.get(n.stop)) }]));
-  const near = net.near(origin.coordinates, ACCESS_MAX_METRES);
+  const egressByStop = new Map(net.near(destination.coordinates, reach).map((n) => [n.stop, { stop: n.stop, straight: n.metres, metres: metresOf(n.metres, walks?.egress?.get(n.stop)) }]));
+  const near = net.near(origin.coordinates, reach);
   // Past the nearest 12, a stop still seeds when it is the nearest boardable one of some route: bus 4 westbound was the 21st stop.
   const seen = new Set();
   const access = near
@@ -392,6 +393,17 @@ const transitJourneys = (net, dayKey, origin, destination, departMin, plannedAt,
   const candidates = hits.map((hit) => toJourney(net, day, origin, destination, { ...hit, label: moveTransfers(net, day, walkStraightTo(day, hit.label, accessAt), pace) }, plannedAt, pace))
     .filter((j) => j.legs.every((l) => l.from.coordinates && l.to.coordinates)); // a timetable stop with no place (2313) cannot be drawn or followed
   return choose(candidates, walkArriveMin);
+};
+
+// shortcut: stops past the walk graph cap get straight line x DETOUR, no street route; upgrade when a field walk of 2.5 km+ proves far off.
+const transitWithFallback = (net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin = Infinity) => {
+  for (const reach of [ACCESS_MAX_METRES, ...WIDER_REACHES]) {
+    const found = transitJourneys(net, dayKey, origin, destination, departMin, plannedAt, pace, walks, walkArriveMin, reach);
+    // A wider pass rescues a failed plan: a ride slower than walking is no rescue (03:00 must still say "No service now").
+    const journeys = reach === ACCESS_MAX_METRES ? found : found.filter((j) => j.arriveMin < walkArriveMin);
+    if (journeys.length) return journeys;
+  }
+  return [];
 };
 
 const walkJourney = (origin, destination, plannedAt, pace, direct) => {
@@ -414,14 +426,14 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const radius = destination.kind === 'station' ? WALK_RADIUS_METRO_METRES : WALK_RADIUS_BUS_METRES;
   if (getDistance(origin.coordinates, destination.coordinates) <= radius) return { ...base, status: 'walkOnly', journeys: [walk] };
 
-  const journeys = transitJourneys(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks, walk.arriveMin);
+  const journeys = transitWithFallback(net, key, origin, destination, plannedAt, plannedAt, paceMps, walks, walk.arriveMin);
   if (journeys.length) {
     // Walking is always an option, ranked by score among the rides.
     return { ...base, status: 'ok', journeys: [...journeys, walk].sort(compareJourneys) };
   }
   const tomorrow = nextKey(key);
   const planned = plannedAt - 1440;
-  const next = transitJourneys(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks);
+  const next = transitWithFallback(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks);
   const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
