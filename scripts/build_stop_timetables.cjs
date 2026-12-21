@@ -151,4 +151,4 @@ const main = () => {
 };
 
 if (require.main === module) main();
-module.exports = { expandCalendar, weekdaysOf, splitCsvLine };
+module.exports = { expandCalendar, weekdaysOf, splitCsvLine, newestFeed };
