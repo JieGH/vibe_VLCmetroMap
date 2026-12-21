@@ -61,6 +61,19 @@ describe('renfeBoardRows', () => {
     expect(live.map((r) => [r.min, r.live])).toEqual([[610, false], [670, false]]);
   });
 
+  it('works the delay out from the predicted arrival when the feed has no delay (#253)', () => {
+    // 10001 is due at 65001 at 10:00; the feed predicts it there at 10:05:47 (+347 s), so it is 6 min late at 65002 too.
+    const at = new Date(2026, 11, 16, 10, 5, 47).getTime();
+    const t = { ...train('10001', 'renfe:65001', null), nextArrival: { stopId: 'renfe:65001', at } };
+    expect(rows({ trains: [t] })[0]).toMatchObject({ min: 616, delayMin: 6, live: true });
+  });
+
+  it('keeps a train scheduled when its predicted-arrival stop or number is not in the timetable (#253)', () => {
+    const at = new Date(2026, 11, 16, 10, 15, 47).getTime();
+    const stray = [{ ...train('10001', 'renfe:65002', null), nextArrival: { stopId: 'renfe:99999', at } }, { ...train('55555', 'renfe:65002', null), nextArrival: { stopId: 'renfe:65002', at } }];
+    expect(rows({ trains: stray }).map((r) => [r.min, r.live])).toEqual([[610, false], [670, false]]);
+  });
+
   it('adds the platform from salidas by train number, none when salidas is empty (404)', () => {
     expect(rows({ salidas: [{ tripId: '4049X10002C1', platform: '3' }] }).map((r) => r.platform)).toEqual([undefined, '3']);
     expect(rows({ salidas: [] }).every((r) => r.platform === undefined)).toBe(true);

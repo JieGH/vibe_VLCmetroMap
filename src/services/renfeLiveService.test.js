@@ -45,7 +45,7 @@ describe('fetchRenfeTrains', () => {
     const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24037C2');
     expect(t).toEqual({
       tripId: '4049X24037C2', line: 'C2', lat: 39.466305, lon: -0.37739235,
-      ts: 1797415549000, nextStop: 'renfe:65000', delaySec: 0, platform: '8',
+      ts: 1797415549000, nextStop: 'renfe:65000', delaySec: 0, platform: '8', nextArrival: { stopId: 'renfe:64203', at: 1797419280000 },
     });
   });
 
@@ -69,6 +69,14 @@ describe('fetchRenfeTrains', () => {
     stubFeeds({ 'vehicle_positions_LD.json': { ...vpLd, header: { ...vpLd.header, timestamp: String(NOW_MS / 1000 - 5) } } });
     const t = (await fetchRenfeTrains()).find((x) => x.tripId === '0414312026-12-16');
     expect(t.ts).toBe(NOW_MS - 5000);
+  });
+
+  it('keeps the absolute predicted arrival and its stop when trip_updates has no delay (#253)', async () => {
+    const noDelay = { stopTimeUpdate: [{ arrival: { time: '1797889307' }, stopId: '69107' }] };
+    stubFeeds({ 'trip_updates.json': { ...tu, entity: [{ tripUpdate: { trip: { tripId: '4049X24036C2' }, ...noDelay } }] } });
+    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '4049X24036C2');
+    expect(t.delaySec).toBeNull();
+    expect(t.nextArrival).toEqual({ stopId: 'renfe:69107', at: 1797889307000 });
   });
 
   it('gives delaySec null for a train with no trip update', async () => {
