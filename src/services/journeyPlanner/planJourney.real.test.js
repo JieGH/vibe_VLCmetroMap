@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { planJourney, getNetwork } from './index';
 import { plannedDeparture } from './journeyShape';
+import { keyOf } from '../../utils/dayKey';
 
 // Acceptance gate (#171), real timetable files. Saturday 2026-12-12 18:00 (inside the 2026-12-10 EMT feed; #251 moved it from 2026-11-28, which the new feed does not cover).
 const origin = { kind: 'user', name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] };
@@ -83,7 +84,7 @@ describe('planJourney from Sants to Mislata and Àngel Guimerà (bus 4 backtrack
 
 // #184: one vehicle and fewer Transfers when the cost is small. Case numbers are those of the issue.
 describe('planJourney ranks by score', () => {
-  const MON = new Date(2026, 10, 30, 8, 30);
+  const MON = new Date(2026, 11, 14, 8, 30);
   const SUN = new Date(2026, 11, 13, 11, 47);
   const rides = (j) => j.legs.filter((l) => l.type === 'ride');
   const via = (...lines) => (j) => rides(j).length === lines.length && rides(j).every((l, i) => l.lines.join('/') === lines[i]);
@@ -93,18 +94,22 @@ describe('planJourney ranks by score', () => {
     { n: 1, from: [-0.32795, 39.47247], to: [-0.36775, 39.47795], when: MON, best: rideFrom('31', '44', '224'), arrive: HM(8, 53), below: via('31', '31/81') },
     { n: 2, from: [-0.37417, 39.49326], to: [-0.37102, 39.46688], when: MON, best: rideFrom('6', '272', '823'), arrive: HM(8, 54), below: (j) => j.transfers === 2 },
     { n: 3, from: [-0.36459, 39.47461], to: [-0.36871, 39.4606], when: MON, best: rideFrom('6', '2404', '880'), arrive: HM(8, 54), below: via('71/81', '6/14/35') },
-    { n: 4, from: [-0.39119, 39.46119], to: [-0.38892, 39.5433], when: new Date(2026, 10, 30, 22, 0), best: rideFrom('1', '23', '35'), arrive: HM(22, 37), below: via('11', '26') },
+    { n: 4, from: [-0.39119, 39.46119], to: [-0.38892, 39.5433], when: new Date(2026, 11, 14, 22, 0), best: rideFrom('1', '23', '35'), arrive: HM(22, 37), below: via('11', '26') },
     { n: 5, from: [-0.32795, 39.47247], to: [-0.36775, 39.47795], when: SUN, best: rideFrom('32', '1243', '872'), arrive: HM(12, 15) },
     { n: 6, from: [-0.3953, 39.43632], to: [-0.3374, 39.47122], when: SUN, best: via('59', '99'), arrive: HM(12, 30), below: via('59', '99', '81') },
-    { n: 7, from: [-0.33747, 39.47094], to: [-0.38784, 39.46241], when: new Date(2026, 10, 30, 22, 0), best: rideFrom('31', '1211', '1041'), arrive: HM(22, 42), first: true },
-    { n: 7, from: [-0.33747, 39.47094], to: [-0.38784, 39.46241], when: new Date(2026, 10, 30, 22, 0), arrive: HM(22, 39),
-      best: (j) => via('31', '9/11')(j) && rides(j)[0].to.id === '814' && rides(j)[1].from.id === '814' && rides(j)[1].departMin - rides(j)[0].arriveMin === 3 },
-    { n: 8, from: [-0.37104, 39.4898], to: [-0.46534, 39.36246], when: SUN, best: (j) => via('11', '1')(j) && rides(j)[0].departMin === HM(12, 23), arrive: HM(13, 37), first: true },
+    // #251 moved cases 7 and 8 (the 2026-12-10 EMT feed dropped bus 11 and shifted the 31/81/51 times). Same properties, new data:
+    // 7a: the direct bus 31 stays first although a Transfer arrives 3 min sooner (22:10 instead of 22:00; at 22:00 a 81 > 51 option arrives 8 min sooner, too much to pay for).
+    { n: 7, from: [-0.33747, 39.47094], to: [-0.38784, 39.46241], when: new Date(2026, 11, 14, 22, 10), best: rideFrom('31', '1211', '1041'), arrive: HM(22, 57), first: true },
+    // 7b: the Transfer between the same buses happens at stop 814 (0 m walk). Bus 9/11 became 9/27/50, and the slack is 2 min (the feed has no 3 min one).
+    { n: 7, from: [-0.33747, 39.47094], to: [-0.38784, 39.46241], when: new Date(2026, 11, 14, 22, 10), arrive: HM(22, 54),
+      best: (j) => via('31', '9/27/50')(j) && rides(j)[0].to.id === '814' && rides(j)[1].from.id === '814' && rides(j)[1].departMin - rides(j)[0].arriveMin === 2 },
+    // 8: leave at the later departure that catches the same Metro (bus 60 at 12:45, 6 min wait) and not the early one (12:28, 23 min wait), ranked first. Was bus 11 + Metro 1 at 12:23 vs 12:02; bus 11 no longer exists.
+    { n: 8, from: [-0.37104, 39.4898], to: [-0.46534, 39.36246], when: new Date(2026, 11, 13, 12, 10), best: (j) => via('60', '1')(j) && rides(j)[0].departMin === HM(12, 45), arrive: HM(13, 37), first: true },
   ];
 
   it.for(cases)('case $n', async ({ from, to, when, best, arrive, below, first }, { skip }) => {
     const { calendars } = await getNetwork();
-    const key = `202611${when.getDate()}`;
+    const key = keyOf(when);
     skip(![calendars.metro, calendars.bus].every((c) => c.dates[key]?.length), `${key} is no longer in both timetable calendars`);
     const { journeys } = await planJourney({ kind: 'user', name: 'A', coordinates: from }, { kind: 'pin', name: 'B', coordinates: to }, when);
     const at = journeys.findIndex(best);
