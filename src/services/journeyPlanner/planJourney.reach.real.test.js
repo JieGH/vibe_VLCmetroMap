@@ -54,3 +54,24 @@ describe('walk reach fallback (#246)', () => {
     expect(all.length).toBe(brute.length);
   });
 });
+
+describe('long walk when no Ride exists (#247)', () => {
+  // Inland, no stop within 5 km of either pin: a 4.3 km straight line is a 45 to 120 min walk.
+  const a = { kind: 'pin', name: 'A', coordinates: [-0.84, 39.51] };
+  const b = { kind: 'pin', name: 'B', coordinates: [-0.79, 39.51] };
+
+  it('returns the walk instead of noJourney when it takes 45 to 120 min', async () => {
+    const net = await getNetwork();
+    expect(net.near(a.coordinates, 5000)).toHaveLength(0);
+    const plan = await planJourney(a, b, FRI);
+    expect(plan.status).toBe('walkOnly');
+    expect(plan.journeys).toHaveLength(1);
+    expect(plan.journeys[0].totalMin).toBeGreaterThanOrEqual(45);
+    expect(plan.journeys[0].totalMin).toBeLessThanOrEqual(120);
+  });
+
+  it('still says noJourney past 120 min', async () => {
+    const far = { kind: 'pin', name: 'Far', coordinates: [-0.64, 39.51] };
+    expect((await planJourney(a, far, FRI)).status).toBe('noJourney');
+  });
+});

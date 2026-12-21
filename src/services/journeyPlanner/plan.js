@@ -16,6 +16,7 @@ const TRANSFER_MAX_METRES = 400;
 const WIDER_REACHES = [2500, 5000]; // first/last walk reach tried in turn when the 800 m pass finds no ride (#246, ADR-0023)
 const NEXT_DEPARTURES = 4;
 const WALK_FALLBACK_MAX_MIN = 45;
+const WALK_LONG_MAX_MIN = 120;
 const MAX_JOURNEYS = 5;
 export const MAX_LATER_THAN_BEST_MIN = 20; // drop Journeys arriving this much after the earliest one
 const MAX_ACCESS_STOPS = 12; // one RAPTOR run per access stop, so a bus 32 option is not hidden by a faster Metro one
@@ -438,10 +439,13 @@ export const plan = (net, origin, destination, when = new Date(), { paceMps = WA
   const planned = plannedAt - 1440;
   // Walking beat today's wider rides: tomorrow keeps the 800 m reach, so the plan stays as before #246 instead of "No service now".
   const { journeys: next } = transitWithFallback(net, tomorrow, origin, destination, Math.max(0, planned), planned, paceMps, walks, Infinity, beaten ? [ACCESS_MAX_METRES] : undefined);
+  // No ride today or tomorrow: a 45 to 120 min walk is the answer. 'walkOnly' already renders as one walking Journey, so no new status.
+  // Only here, after the next-day pass, so at 03:00 a ride tomorrow still gives "No service now" (#247).
+  if (!next.length && walk.totalMin >= WALK_FALLBACK_MAX_MIN && walk.totalMin <= WALK_LONG_MAX_MIN) return { ...base, status: 'walkOnly', journeys: [walk] };
   const nextWalk = { ...walk, arriveMin: planned + walk.totalMin, leaveMin: planned };
   const nextBase = { ...base, serviceDate: dashed(tomorrow), plannedAtMin: planned };
   // No walk-fastest shortcut here: at 03:00 walking always beats a 06:00 train, and "No service now" must still show (study §5).
-  const quick = walk.totalMin < WALK_FALLBACK_MAX_MIN ? [nextWalk] : [];
+  const quick = walk.totalMin <= WALK_LONG_MAX_MIN ? [nextWalk] : []; // no ride today: walks up to 120 min show (#247, decision 4)
   const later = [...quick, ...next];
   return { ...nextBase, status: later.length ? 'noServiceNow' : 'noJourney', journeys: later };
 };

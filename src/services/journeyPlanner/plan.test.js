@@ -68,7 +68,7 @@ describe('plan', () => {
     const p = plan(net, nearA, nearC, at(3, 0));
     expect(p.status).toBe('noServiceNow');
     expect(p.serviceDate).toBe('2026-11-28');
-    expect(p.journeys[0].legs.find((l) => l.type === 'ride').departMin).toBe(540);
+    expect(p.journeys.flatMap((j) => j.legs).find((l) => l.type === 'ride').departMin).toBe(540); // a long walk may come first (#247)
   });
 
   it('returns one walking Journey when the Destination is within the walk radius', () => {
@@ -79,8 +79,23 @@ describe('plan', () => {
     expect(p.journeys[0].legs.map((l) => l.type)).toEqual(['walk']);
   });
 
-  it('returns noJourney when nothing runs today or tomorrow and the walk is too long', () => {
+  it('returns the walk when nothing runs today or tomorrow and it takes 45 to 120 min (#247)', () => {
     const p = plan(net, nearA, nearC, at(3, 0, 30));
+    expect(p.status).toBe('walkOnly');
+    expect(p.journeys.map((j) => j.legs.map((l) => l.type))).toEqual([['walk']]);
+    expect(p.journeys[0].totalMin).toBeGreaterThanOrEqual(45);
+  });
+
+  it('keeps a 45 to 120 min walk beside tomorrow\'s ride under "No service now" (#247, decision 4)', () => {
+    const p = plan(net, nearA, nearC, at(3, 0));
+    expect(p.status).toBe('noServiceNow');
+    const walk = p.journeys.find((j) => j.legs.every((l) => l.type === 'walk'));
+    expect(walk.totalMin).toBeGreaterThanOrEqual(45);
+    expect(walk.totalMin).toBeLessThanOrEqual(120);
+  });
+
+  it('returns noJourney when nothing runs today or tomorrow and the walk is over 120 min', () => {
+    const p = plan(net, nearA, { kind: 'pin', name: 'Far', coordinates: [-0.37, 39.7] }, at(3, 0, 30));
     expect(p.status).toBe('noJourney');
     expect(p.journeys).toEqual([]);
   });
