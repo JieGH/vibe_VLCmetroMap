@@ -54,10 +54,10 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const numbers = d.number ? d.number.split('|') : [];
       if (isRegionalTrip(d)) return null;
       const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
-      const key = `${d.line}-${d.number ?? d.start}-${d.min}`;
+      const rowKey = `${d.line}-${d.number ?? d.start}-${d.min}`;
       // The feed names no running day, so a cancellation holds for today's Service Day only.
       if (!d.tomorrow && numbers.some((n) => cancelled.has(n))) {
-        return { key, line: d.line, destination, number: numbers[0], numbers, min: d.min, scheduledMin: d.min, delayMin: 0, live: false, tomorrow: false, cancelled: true };
+        return { key: rowKey, line: d.line, destination, number: numbers[0], numbers, min: d.min, scheduledMin: d.min, delayMin: 0, live: false, tomorrow: false, cancelled: true };
       }
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
@@ -67,11 +67,11 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
       const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined); // the label is of the train's next stop
       return {
-        key, line: d.line, destination, number: numbers[0], numbers,
+        key: rowKey, line: d.line, destination, number: numbers[0], numbers,
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, tomorrow: d.tomorrow, ...(platform && { platform }),
       };
     })
-    .filter((r) => r && r.min >= minutes - DWELL_MIN)
+    .filter((r) => r && r.min >= minutes - (r.cancelled ? 0 : DWELL_MIN)) // a Cancelled Train leaves at its scheduled time
     .sort((a, b) => a.min - b.min)
     .slice(0, withPassed ? undefined : BOARD_ROWS);
 }

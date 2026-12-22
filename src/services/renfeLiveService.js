@@ -73,14 +73,21 @@ const lastGood = (hit) => (hit && Date.now() - hit.at < ROW_LIVE_MS ? hit.trains
 
 // A Cercanias trip id starts with its network number: 40 is Valencia (ADR-0025).
 const VALENCIA_NETWORK = '40';
-/** Train numbers of the Valencia trips the feed marks CANCELED (it sends only a trip id, with no stop, time or running day). */
-const cancelledOf = (updates) => new Set((updates?.entity ?? [])
-  .map((e) => e?.tripUpdate?.trip)
-  .filter((trip) => trip?.scheduleRelationship === 'CANCELED' && trip.tripId?.startsWith(VALENCIA_NETWORK))
-  .map((trip) => trainNumber(trip.tripId))
-  .filter(Boolean));
+/** Train numbers whose Valencia trips the feed marks CANCELED and that no other trip runs (it sends only a trip id, with no stop, time or running day).
+ * A trip of the same number in trip_updates that is not cancelled, or on a position of a different trip id, is another part of the train still running (ADR-0025 decision 5);
+ * a position on the cancelled trip itself is only where the vehicle stands, so it does not save the train. */
+const cancelledOf = (updates, positions) => {
+  const valencia = (id) => id?.startsWith(VALENCIA_NETWORK);
+  const trips = (updates?.entity ?? []).map((e) => e?.tripUpdate?.trip).filter((trip) => valencia(trip?.tripId));
+  const off = new Set(trips.filter((trip) => trip.scheduleRelationship === 'CANCELED').map((trip) => trip.tripId));
+  const running = new Set([
+    ...trips.filter((trip) => !off.has(trip.tripId)).map((trip) => trip.tripId),
+    ...(positions?.entity ?? []).map((e) => e?.vehicle?.trip?.tripId).filter((id) => valencia(id) && !off.has(id)),
+  ].map(trainNumber));
+  return new Set([...off].map(trainNumber).filter((n) => n && !running.has(n)));
+};
 
-let cache = null; // { at, trains, cancelled }
+let cache = null; // { at, trains, cancelled, cancelledAt }
 let inFlight = null;
 
 export function clearRenfeCache() {
@@ -95,7 +102,7 @@ async function loadTrains() {
   const [vp, tu] = await Promise.all(['vehicle_positions', 'trip_updates'].map((f) => getJson(`${g}/${f}.json`)));
   // Nothing answered: not cached, so the next ask tries again. Long-distance (_LD) feeds are not fetched: no long-distance trains on the map.
   if (!vp) return null;
-  return { trains: trainsOf(vp, tu), cancelled: cancelledOf(tu) };
+  return { trains: trainsOf(vp, tu), cancelled: tu ? cancelledOf(tu, vp) : null }; // null: trip_updates failed, the caller keeps the last set
 }
 
 /** Valencia-area Renfe trains from the two GTFS-RT feeds. Empty when no feed answers. */
@@ -105,7 +112,13 @@ export function fetchRenfeTrains() {
     const startedAt = Date.now();
     inFlight = loadTrains()
       .then((loaded) => {
-        if (loaded) { cache = { at: startedAt, ...loaded }; return loaded.trains; }
+        if (loaded) {
+          // trip_updates failing alone keeps the last set until it is ROW_LIVE_MS old, counted from the last good trip_updates.
+          const fresh = loaded.cancelled !== null;
+          const kept = cache && Date.now() - cache.cancelledAt < ROW_LIVE_MS;
+          cache = { at: startedAt, trains: loaded.trains, cancelled: fresh ? loaded.cancelled : kept ? cache.cancelled : new Set(), cancelledAt: fresh ? startedAt : kept ? cache.cancelledAt : startedAt };
+          return loaded.trains;
+        }
         return lastGood(cache); // one failed poll must not turn every row yellow; `at` stays, so the next ask refetches
       })
       .catch(() => lastGood(cache))
@@ -115,7 +128,7 @@ export function fetchRenfeTrains() {
 }
 
 /** Cancelled Valencia train numbers from the last feed answer, with no request: the boards call it after fetchRenfeTrains. Empty once that answer is older than ROW_LIVE_MS. */
-export const cancelledTrainNumbers = () => (cache && Date.now() - cache.at < ROW_LIVE_MS ? cache.cancelled : new Set());
+export const cancelledTrainNumbers = () => (cache && Date.now() - cache.cancelledAt < ROW_LIVE_MS ? cache.cancelled : new Set());
 
 // "16-12-2026 11:30:00" in Madrid time; both stamps share the zone, so their difference needs no conversion.
 const salidaMs = (s) => {

@@ -40,6 +40,34 @@ describe('cancelledTrainNumbers (#287)', () => {
     expect([...cancelledTrainNumbers()]).toEqual(['24270']);
   });
 
+  it('does not mark a train of which only one part is cancelled (ADR-0025 decision 5)', async () => {
+    const run = (tripId) => ({ id: `TU_${tripId}`, tripUpdate: { trip: { tripId, scheduleRelationship: 'SCHEDULED' } } });
+    const body = { ...tu, entity: [...tu.entity, cancel('4054L24270C1'), cancel('4054L24271C1'), run('4054L24270C2')] };
+    stubFeeds({ 'trip_updates.json': body });
+    await fetchRenfeTrains();
+    expect([...cancelledTrainNumbers()]).toEqual(['24271']);
+  });
+
+  it('does not mark a train another trip of the same number moves in vehicle_positions, but a position on the cancelled trip itself does not save it', async () => {
+    const pos = (tripId) => ({ id: `V_${tripId}`, vehicle: { trip: { tripId }, position: { latitude: 39.4, longitude: -0.4 }, timestamp: String(vp.header.timestamp) } });
+    const cancelBoth = [cancel('4054L24270C1'), cancel('4054L24271C1')];
+    stubFeeds({ 'trip_updates.json': { ...tu, entity: [...tu.entity, ...cancelBoth] }, 'vehicle_positions.json': { ...vp, entity: [...vp.entity, pos('4054L24270C2'), pos('4054L24271C1')] } });
+    await fetchRenfeTrains();
+    expect([...cancelledTrainNumbers()]).toEqual(['24271']);
+  });
+
+  it('keeps the last cancelled set when trip_updates fails alone, until ROW_LIVE_MS after the last good one', async () => {
+    withCancelled('4054L24270C1');
+    await fetchRenfeTrains();
+    stubFeeds({ 'trip_updates.json': new Response('nope', { status: 500 }) });
+    vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
+    await fetchRenfeTrains();
+    expect([...cancelledTrainNumbers()]).toEqual(['24270']);
+    vi.setSystemTime(NOW_MS + ROW_LIVE_MS + 1000);
+    await fetchRenfeTrains();
+    expect(cancelledTrainNumbers().size).toBe(0);
+  });
+
   it('is empty when no trip is cancelled or the feed fails, and makes no request of its own', async () => {
     const fetchMock = stubFeeds();
     await fetchRenfeTrains();

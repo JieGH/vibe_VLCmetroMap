@@ -48,7 +48,7 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
               {r.line}
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
-            <span style={{ fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: countdownHeat(dueSec, theme), ...(r.cancelled && cancelledWordStyle(theme)) }}>
+            <span style={{ fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', ...(r.cancelled ? cancelledWordStyle(theme) : { color: countdownHeat(dueSec, theme) }) }}>
               {r.cancelled ? t('renfe.cancelled') : countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
               {unit && !r.cancelled && <span style={timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' })}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
             </span>

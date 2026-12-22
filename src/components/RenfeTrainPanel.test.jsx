@@ -51,4 +51,16 @@ describe('RenfeTrainPanel (#218)', () => {
       expect(panel()).toContain('· 00:15');
     });
   });
+
+  describe('Cancelled Train (#287)', () => {
+    it('says "Cancelled" with the shared look and shows no time, delay or live wording', () => {
+      hook.useRenfeBoard.mockReturnValue({ rows: [{ numbers: ['24037'], destination: 'Gandia', min: 1000, live: false, cancelled: true }], nowSec: 990 * 60, cancelled: new Set(['24037']) });
+      const { container } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train({ delaySec: 420 })]} onClose={() => {}} />);
+      const word = screen.getByText('Cancelled');
+      expect(word.getAttribute('style')).toContain('font-weight: 700');
+      expect(screen.getByText(/Gandia/).getAttribute('style')).toContain('line-through');
+      expect(container.textContent).not.toMatch(/min|\d{2}:\d{2}|on time|7|Due|scheduled/i);
+      hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 });
+    });
+  });
 });

@@ -1198,7 +1198,7 @@ function App() {
         />
       )}
 
-      {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
+      {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} theme={theme} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
       {selectedRenfeStation && (
         <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} /></Suspense>
       )}

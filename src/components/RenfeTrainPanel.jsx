@@ -8,21 +8,22 @@ import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
-import { showsClock } from '../utils/countdownHeat';
+import { showsClock, CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
 import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
 
 const nameOf = new Map(stations.map((s) => [s.id, s.name]));
 
-export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
+export const RenfeTrainPanel = ({ tripId, trains, theme = 'dark', onClose }) => {
   const { t } = useTranslation();
   const found = trains.find((x) => x.tripId === tripId);
   const last = useRef(found);
   if (found) last.current = found;
   const train = found ?? last.current;
   const nextId = train?.nextStop ? renfeRawId(train.nextStop) : '';
-  const { rows, nowSec } = useRenfeBoard(nextId, [train?.line].filter(Boolean));
+  const { rows, nowSec, cancelled } = useRenfeBoard(nextId, [train?.line].filter(Boolean));
   const number = trainNumber(tripId);
+  const off = Boolean(cancelled?.has(trainNumber(tripId))); // a Cancelled Train (#287): the word replaces the time, delay and live wording
   const row = rows?.find((r) => r.numbers?.includes(number));
   const p = train ? trainMarkerProps(train, Date.now()) : null;
   const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
@@ -44,16 +45,17 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
-        {train.nextStop && (
+        {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(off && CANCELLED_NAME_STYLE) }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
+        {off && <div style={cancelledWordStyle(theme)}>{t('renfe.cancelled')}</div>}
+        {!off && train.nextStop && (
           <div style={{ fontSize: '.85rem' }}>
             {t('renfe.train.next')}: {nameOf.get(nextId) ?? nextId}{dueMin != null && ` · ${dueMin === 0 ? t('renfe.train.due') : showsClock(dueMin * 60) ? formatClock(row.min) : `${dueMin} min`}`}
           </div>
         )}
-        <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)' }}>
+        {!off && <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)' }}>
           {delayMin > 0 ? t('renfe.delayed', { min: delayMin }) : t('renfe.train.onTime')}
           {platform && ` · ${t('renfe.platform', { platform })}`}
-        </div>
+        </div>}
       </div>
       <button type="button" onClick={onClose} className="station-panel-close pressable" aria-label={t('stationPanel.closeAria')}
         style={{ width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none', background: 'var(--bg-hover)', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
