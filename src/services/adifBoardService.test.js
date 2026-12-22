@@ -188,6 +188,37 @@ describe('subscribeAdifBoard', () => {
     expect(onStatus).toHaveBeenLastCalledWith('error');
   });
 
+  it('ignores frames from a socket it already closed', () => {
+    subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    const old = connect('PRO-ECM-65000');
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const fresh = FakeSocket.all[1];
+    old.handshake();
+    expect(fresh.invocations()).toEqual([]);
+  });
+
+  it('counts a hub that drops right after the handshake against the reconnect limit', () => {
+    const onStatus = vi.fn();
+    subscribeAdifBoard('65000', vi.fn(), onStatus);
+    for (let i = 0; i < 3; i++) {
+      connect();
+      FakeSocket.all.at(-1).drop();
+      vi.advanceTimersByTime(60_000);
+    }
+    expect(FakeSocket.all).toHaveLength(3);
+    expect(onStatus).toHaveBeenLastCalledWith('error');
+  });
+
+  it('does not join a station twice for a second subscriber', () => {
+    subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    const s = connect('PRO-ECM-65000');
+    subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    expect(s.invocations().filter((i) => i.startsWith('JoinInfo'))).toHaveLength(1);
+  });
+
   it('ignores malformed frames', () => {
     const onBoard = vi.fn();
     subscribeAdifBoard('65000', onBoard, vi.fn());

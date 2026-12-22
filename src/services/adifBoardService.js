@@ -42,13 +42,13 @@ function handle(msg) {
     const code = norm(board?.station_settings?.code ?? '');
     if (!subs.has(code)) return;
     lastBoard.set(code, board);
+    retries = 0; // only a board proves the hub works; a bare handshake can still flap
     subs.get(code).forEach((x) => x.onBoard(board));
     status(code, 'live');
     return;
   }
   if (!ready && msg.type === undefined) { // handshake reply `{}`
     ready = true;
-    retries = 0;
     subs.forEach((_, code) => join(code));
     timers = [
       setInterval(() => ws.send(frame({ type: 6 })), PING_MS),
@@ -75,7 +75,7 @@ function open() {
   const s = makeSocket(URL);
   ws = s;
   s.onopen = () => s.send(frame({ protocol: 'json', version: 1 }));
-  s.onmessage = (e) => String(e.data).split(RS).filter(Boolean).forEach((part) => {
+  s.onmessage = (e) => ws === s && String(e.data).split(RS).filter(Boolean).forEach((part) => {
     try { handle(JSON.parse(part)); } catch { /* skip a malformed frame */ }
   });
   s.onerror = s.onclose = () => {
@@ -94,7 +94,8 @@ function onVisibility() {
 export function subscribeAdifBoard(code, onBoard, onStatus) {
   const key = norm(code);
   const sub = { onBoard, onStatus };
-  if (!subs.has(key)) subs.set(key, new Set());
+  const isNew = !subs.has(key);
+  if (isNew) subs.set(key, new Set());
   subs.get(key).add(sub);
   if (!listening && typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibility);
@@ -102,8 +103,8 @@ export function subscribeAdifBoard(code, onBoard, onStatus) {
   }
   onStatus?.('connecting');
   if (lastBoard.has(key)) { onBoard(lastBoard.get(key)); onStatus?.('live'); }
-  if (ws && ready) join(key);
-  else open();
+  if (!ws || !ready) open();
+  else if (isNew) join(key);
   return () => {
     const set = subs.get(key);
     set?.delete(sub);
