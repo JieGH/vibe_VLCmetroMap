@@ -26,10 +26,11 @@ let requestSeq = 0;
 export const busGpsRefusal = createRefusalTracker();
 
 // Europe/Madrid UTC offset in ms at a UTC instant (3600000 or 7200000).
+const madridFormat = new Intl.DateTimeFormat('en-US', { // built once: a board of 90 rows asks for each row
+  timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
 export const madridOffsetMs = (utcMs) => {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
-  }).formatToParts(new Date(utcMs));
+  const parts = madridFormat.formatToParts(new Date(utcMs));
   const get = (type) => Number(parts.find((p) => p.type === type).value);
   return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - Math.floor(utcMs / 1000) * 1000;
 };

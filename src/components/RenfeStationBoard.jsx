@@ -38,7 +38,8 @@ const AdifBadge = ({ row, theme }) => {
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
 const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => {
-  const tomorrowAt = rows.findIndex((r) => r.day > madridDay(now)); // the first train of the next calendar day in Madrid
+  const today = madridDay(now);
+  const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
