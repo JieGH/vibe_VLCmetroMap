@@ -56,7 +56,8 @@ import {
   createFeederStopMarker,
 } from '../utils/busMapLayers';
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
-import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER } from '../utils/renfeMapLayers';
+import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, renfeTapStation } from '../utils/renfeMapLayers';
+import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
@@ -1226,10 +1227,10 @@ const MapView = ({
           return;
         }
 
-        // A Regional-only station (no lines) is map-only: no Cercanias board to open.
-        if (renfeHit && renfeHit.properties.lines && onSelectRenfeRef.current) {
-          const props = renfeHit.properties;
-          onSelectRenfeRef.current({ id: props.id, name: props.name, lines: String(props.lines).split(','), coordinates: renfeHit.geometry.coordinates });
+        // A Regional-only station (no lines) is map-only: no Cercanias board to open, unless it is an all-trains station (#268, ?allTrains=1).
+        const renfeStation = renfeHit && renfeTapStation(renfeHit.properties, renfeHit.geometry.coordinates, allTrainsOn());
+        if (renfeStation && onSelectRenfeRef.current) {
+          onSelectRenfeRef.current(renfeStation);
           return;
         }
 

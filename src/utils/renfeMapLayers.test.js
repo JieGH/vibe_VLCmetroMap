@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS,
+  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation,
 } from './renfeMapLayers';
 
 const shapes = {
@@ -79,5 +79,24 @@ describe('ensureRenfeLayers', () => {
     const busy = fakeMap({ ready: false });
     ensureRenfeLayers(busy, { shapes, stations });
     expect(busy.addLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('renfeTapStation (#268)', () => {
+  const sorolla = { id: 'renfe:03216', name: 'Sorolla', lines: '', allTrains: true };
+  const teruel = { id: 'renfe:67200', name: 'Teruel', lines: '' };
+  const nord = { id: 'renfe:65000', name: 'Nord', lines: 'C1,C2', allTrains: true };
+  const at = [-0.38, 39.46];
+  it('opens an all-trains station with no lines only when the switch is on, with an empty line list', () => {
+    expect(renfeTapStation(sorolla, at, true)).toEqual({ id: 'renfe:03216', name: 'Sorolla', lines: [], coordinates: at });
+    expect(renfeTapStation(sorolla, at, false)).toBeNull();
+  });
+  it('keeps a Regional-only station map-only, and a Cercanias station opening as before', () => {
+    expect(renfeTapStation(teruel, at, true)).toBeNull();
+    expect(renfeTapStation(nord, at, false)).toMatchObject({ lines: ['C1', 'C2'] });
+  });
+  it('carries the allTrains flag into the map features', () => {
+    const fc = renfeStationsGeoJSON([{ id: 'renfe:03216', name: 'S', lat: 1, lon: 2, lines: [], allTrains: true }]);
+    expect(fc.features[0].properties.allTrains).toBe(true);
   });
 });

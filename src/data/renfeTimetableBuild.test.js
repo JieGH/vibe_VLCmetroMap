@@ -34,6 +34,12 @@ describe('Renfe data (#213)', () => {
     expect(new Set(stations.map((s) => s.id)).size).toBe(stations.length);
     expect(stations.every((s) => /^renfe:\d+$/.test(s.id))).toBe(true);
   });
+  it('has Nord and Joaquín Sorolla as all-trains stations; Sorolla has no lines (#268)', () => {
+    const allTrains = stations.filter((s) => s.allTrains).map((s) => s.id).sort();
+    expect(allTrains).toEqual(['renfe:03216', 'renfe:65000']);
+    expect(stations.find((s) => s.id === 'renfe:03216')).toMatchObject({ lat: 39.459051, lon: -0.382923, lines: [] });
+    expect(stations.find((s) => s.id === 'renfe:65000').lines.length).toBeGreaterThan(0);
+  });
   it('resolves every timetable stop to a station', () => {
     const ids = new Set(stations.map((s) => s.id));
     for (const l of lines) for (const p of l.patterns) for (const s of p.s.split(' ')) expect(ids.has(`renfe:${s}`)).toBe(true);

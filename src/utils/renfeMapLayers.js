@@ -36,10 +36,19 @@ export const renfeStationsGeoJSON = (stations) => ({
   type: 'FeatureCollection',
   features: stations.map((st) => ({
     type: 'Feature',
-    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: st.lines.length ? colourOf(st.lines[0]) : CERCANIAS_RED },
+    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: st.lines.length ? colourOf(st.lines[0]) : CERCANIAS_RED, allTrains: !!st.allTrains },
     geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
   })),
 });
+
+/**
+ * The station a tap on a Renfe marker opens, or null. A Regional-only station (no lines) is map-only, except an all-trains
+ * station (Joaquin Sorolla, #268) while the All-trains switch is on; its line list is then empty, not [''].
+ */
+export const renfeTapStation = (props, coordinates, allTrainsOn) => {
+  if (!props.lines && !(props.allTrains && allTrainsOn)) return null;
+  return { id: props.id, name: props.name, lines: props.lines ? String(props.lines).split(',') : [], coordinates };
+};
 
 // Our own station glyph (not the Renfe logo file): a white rounded square with a bold Cercanias red "C" (owner, 2026-12-16).
 const drawStationImage = () => {

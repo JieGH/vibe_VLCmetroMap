@@ -1,5 +1,5 @@
 // Builds the bundled Renfe data (#213, ADR-0020) from two national GTFS feeds into src/data/renfe/:
-//   stations.json  [{ id: "renfe:<stop_id>", name, lat, lon, lines: ["C1", ...] }]
+//   stations.json  [{ id: "renfe:<stop_id>", name, lat, lon, lines: ["C1", ...], allTrains?: true }]
 //   shapes.json    { "40_C1": { line, coords: [[lon, lat], ...] }, ... }  (Douglas-Peucker, 3 m, like metro_lines.json)
 //   calendar.json  and L<line>.json  in the MetroBus format (see build_metrobus_timetables.cjs); pattern stops are bare
 //                  stop_ids, so a station is `renfe:` + the id.
@@ -26,6 +26,7 @@ const FEEDS = {
   avld: 'https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip',
 };
 const NUCLEO = '40';
+const ALL_TRAINS_STOPS = ['65000', '03216']; // Valencia-Estacio del Nord, Valencia Joaquin Sorolla
 const SHAPE_TOLERANCE_M = 3;
 
 /** One CSV line to trimmed fields; the feeds pad fields with spaces and a few names are quoted. */
@@ -262,7 +263,14 @@ const main = async () => {
   const stations = Object.entries(lineStations).map(([id, ls]) => {
     const s = stopInfo(id);
     return { id: `renfe:${id}`, name: s.stop_name, lat: Number(s.stop_lat), lon: Number(s.stop_lon), lines: [...ls].sort() };
-  }).sort((a, b) => a.id.localeCompare(b.id));
+  });
+  // All-trains stations (#268, ADR-0024): Nord keeps its Cercanias lines; Sorolla (AV/LD only) has none and is no planner stop.
+  for (const id of ALL_TRAINS_STOPS) {
+    const found = stations.find((s) => s.id === `renfe:${id}`);
+    if (found) found.allTrains = true;
+    else { const s = stopInfo(id); stations.push({ id: `renfe:${id}`, name: s.stop_name, lat: Number(s.stop_lat), lon: Number(s.stop_lon), lines: [], allTrains: true }); }
+  }
+  stations.sort((a, b) => a.id.localeCompare(b.id));
   write('stations.json', stations);
 
   const pts = {};

@@ -124,6 +124,20 @@ describe('plan', () => {
     expect(m.reason?.kind).not.toBe('regionalOnly');
   });
 
+  it('Joaquín Sorolla (all-trains, no lines) is no planner stop and no place near it is regional-only (#268)', async () => {
+    const { default: stations } = await import('../../data/renfe/stations.json');
+    const sorolla = stations.find((s) => s.id === 'renfe:03216');
+    // loadRenfe's shape: every station is a place, but only stops a pattern calls become planner stops
+    const places = Object.fromEntries(stations.map((s) => [s.id.slice(6), { name: s.name, coordinates: [s.lon, s.lat] }]));
+    const renfe = { calendar, lines: [{ line: 'C1', patterns: [{ h: 'N', s: '65000 64200', o: '0 10' }], starts: { S: { 0: [600] } }, numbers: { S: { 0: ['23001'] } } }], places };
+    const rnet = buildNetwork({ metro, renfe });
+    expect(rnet.stops.some((s) => s.id === '03216')).toBe(false);
+    expect(rnet.near([sorolla.lon, sorolla.lat], 300)).toEqual([]);
+    const p = plan(rnet, { kind: 'pin', name: 'P', coordinates: [sorolla.lon, sorolla.lat] }, { kind: 'pin', name: 'Q', coordinates: [-0.37, 39.54] }, at(3, 0, 30));
+    expect(p.reason?.kind).not.toBe('regionalOnly');
+    expect(p.journeys.flatMap((j) => j.legs).some((l) => l.from?.id === '03216' || l.to?.id === '03216')).toBe(false);
+  });
+
   it('drops ride Journeys arriving more than the cut-off after the best, never the best', () => {
     const rides = (pl) => pl.journeys.filter((j) => j.legs.some((l) => l.type === 'ride')); // the walk is always kept
     const p = plan(net, nearA, nearC, at(8, 55));
