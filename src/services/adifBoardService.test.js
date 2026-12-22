@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import nord from './fixtures/adif/nord.json';
 import sorolla from './fixtures/adif/sorolla.json';
-import { adifBoardRows, subscribeAdifBoard, setAdifSocketFactory, resetAdifBoardService } from './adifBoardService';
+import { adifBoardRows, madridDay, subscribeAdifBoard, setAdifSocketFactory, resetAdifBoardService } from './adifBoardService';
 
 const at = (iso) => Date.parse(iso);
 
@@ -238,5 +238,34 @@ describe('subscribeAdifBoard', () => {
     s.onmessage({ data: 'not json\x1e' });
     s.receive({ type: 1, target: 'ReceiveMessage', arguments: ['{broken'] });
     expect(onBoard).not.toHaveBeenCalled();
+  });
+});
+
+describe('Adif rows over many trains and midnight (#284)', () => {
+  const base = nord.trains.find((x) => x.class_stop !== 'destination');
+  const train = (iso, extra = {}) => ({ ...base, departure_time: iso, delay_out: 0, ...extra });
+  const rowsOf = (trains, nowIso) => adifBoardRows({ ...nord, trains }, at(nowIso));
+
+  it('keeps every departure, however many', () => {
+    const trains = Array.from({ length: 90 }, (_, i) => train(new Date(at('2026-12-22T11:00:00+01:00') + i * 600_000).toISOString()));
+    expect(rowsOf(trains, '2026-12-22T10:00:00+01:00')).toHaveLength(90);
+  });
+
+  it('gives two rows of one train number and time different keys, the same on the next call', () => {
+    const trains = [train('2026-12-22T11:00:00+01:00'), train('2026-12-22T11:00:00+01:00')];
+    const keys = rowsOf(trains, '2026-12-22T10:00:00+01:00').map((r) => r.key);
+    expect(new Set(keys).size).toBe(2);
+    expect(rowsOf(trains, '2026-12-22T10:05:00+01:00').map((r) => r.key)).toEqual(keys);
+  });
+
+  it('numbers the day in Madrid, so 23:30 UTC in summer is already the next day', () => {
+    expect(madridDay(at('2026-07-01T21:30:00Z'))).toBe(madridDay(at('2026-07-01T12:00:00Z')));
+    expect(madridDay(at('2026-07-01T22:30:00Z'))).toBe(madridDay(at('2026-07-01T12:00:00Z')) + 1);
+  });
+
+  it('keeps a delayed train on the day of its scheduled time', () => {
+    const [late, next] = rowsOf([train('2026-12-22T23:50:00+01:00', { delay_out: 30 }), train('2026-12-23T00:05:00+01:00')], '2026-12-22T23:00:00+01:00');
+    expect(next.day).toBe(late.day + 1);
+    expect(late.scheduledMs).toBeLessThan(next.scheduledMs);
   });
 });

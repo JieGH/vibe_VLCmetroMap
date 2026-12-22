@@ -507,6 +507,7 @@ export default {
     stationAria: 'Estación de Renfe {{name}}',
     scheduled: 'programado',
     platform: 'Vía {{platform}}',
+    tomorrow: 'Mañana',
     adifFootnote: 'Salidas: paneles de estación de Adif (no oficial)',
     adifUnavailable: 'Trenes de larga distancia no disponibles ahora mismo',
     delayed: '+{{min}} min',

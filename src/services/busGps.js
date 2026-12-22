@@ -26,7 +26,7 @@ let requestSeq = 0;
 export const busGpsRefusal = createRefusalTracker();
 
 // Europe/Madrid UTC offset in ms at a UTC instant (3600000 or 7200000).
-const madridOffsetMs = (utcMs) => {
+export const madridOffsetMs = (utcMs) => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
   }).formatToParts(new Date(utcMs));

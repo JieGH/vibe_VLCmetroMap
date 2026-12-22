@@ -1,5 +1,7 @@
 // Adif station-board client (ADR-0024): one shared SignalR-JSON WebSocket to the
 // station-screen hub, no key. Own client; the protocol is only the framing below.
+import { madridOffsetMs } from './busGps';
+
 const URL = 'wss://info.adif.es/InfoStation';
 const RS = '\x1e';
 const REASK_MS = 30_000;
@@ -125,10 +127,14 @@ export function resetAdifBoardService() {
   if (listening) { document.removeEventListener('visibilitychange', onVisibility); listening = false; }
 }
 
+/** The Madrid calendar day of a moment, as a day number: the "Tomorrow" line follows the wall clock there, not the device's zone. */
+export const madridDay = (ms) => Math.floor((ms + madridOffsetMs(ms)) / 86_400_000);
+
 const lineOf = (product) => /^C0?([1-6])/.exec(product)?.[1];
 
 export function adifBoardRows(board, nowMs) {
   const rows = [];
+  const seen = new Map();
   for (const t of board?.trains ?? []) {
     if (t.class_stop === 'destination') continue;
     const scheduledMs = Date.parse(t.departure_time);
@@ -139,7 +145,12 @@ export function adifBoardRows(board, nowMs) {
     const main = c ?? ids[0];
     const line = c ? `C${lineOf(c.product)}` : null;
     const last = t.destinations?.at(-1)?.code;
+    const id = `${main?.numbers?.[0] ?? ''}-${scheduledMs}`;
+    const n = seen.get(id) ?? 0; // two rows of one number and time stay apart, in list order
+    seen.set(id, n + 1);
     rows.push({
+      key: n ? `${id}-${n}` : id,
+      day: madridDay(scheduledMs),
       number: main?.numbers?.[0] ?? '',
       technicalNumber: t.technical_number_planif ?? null, // a road replacement has its own commercial number (84041) but the train's technical one (24041)
       product: line ?? main?.product ?? '',

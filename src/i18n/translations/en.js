@@ -511,6 +511,7 @@ export default {
     stationAria: 'Renfe station {{name}}',
     scheduled: 'scheduled',
     platform: 'Platform {{platform}}',
+    tomorrow: 'Tomorrow',
     adifFootnote: 'Departures: Adif station boards (unofficial)',
     adifUnavailable: 'Long-distance trains unavailable right now',
     delayed: '+{{min}} min',

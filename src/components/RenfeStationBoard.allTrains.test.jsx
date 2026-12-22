@@ -108,13 +108,48 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(table.queryByText('min')).toBeNull();
   });
 
-  it('shows at most BOARD_ROWS Adif departures', () => {
-    const t = nord.trains.find((x) => x.class_stop !== 'destination');
-    const many = { ...nord, trains: Array.from({ length: 20 }, (_, i) => ({ ...t, departure_time: `2026-12-22T11:${String(10 + i).padStart(2, '0')}:00+01:00` })) };
-    show(nordStation);
-    connect();
-    act(() => sockets[0].board(many));
-    expect(within(screen.getByTestId('adif-table')).getAllByRole('row').length).toBeLessThanOrEqual(15); // 14 rows + header
+  describe('the whole list (#284)', () => {
+    const base = nord.trains.find((x) => x.class_stop !== 'destination');
+    const at = (iso, extra = {}) => ({ ...base, class_stop: 'origin', delay_out: 0, departure_time: iso, ...extra, commercial_id: [{ numbers: [String(Date.parse(iso))], product: 'REG' }] });
+    const rowCount = () => within(screen.getByTestId('adif-table')).getAllByRole('row').length - 1; // minus the header
+    const send = (trains) => act(() => sockets[0].board({ ...nord, trains }));
+
+    it('shows all 90 departures with no limit', () => {
+      show(nordStation);
+      connect();
+      send(Array.from({ length: 90 }, (_, i) => at(new Date(Date.parse('2026-12-22T10:10:00+01:00') + i * 60_000).toISOString())));
+      expect(rowCount()).toBe(90);
+    });
+
+    it('puts the Tomorrow line before the first train of the next day, and a delayed train stays above it', () => {
+      vi.setSystemTime(new Date('2026-12-22T23:00:00+01:00'));
+      show(nordStation);
+      connect();
+      send([at('2026-12-22T23:50:00+01:00', { delay_out: 30 }), at('2026-12-23T00:05:00+01:00'), at('2026-12-23T06:00:00+01:00')]);
+      const rows = within(screen.getByTestId('adif-table')).getAllByRole('row').slice(1);
+      expect(rows.map((r) => r.textContent.includes('Tomorrow'))).toEqual([false, true, false, false]);
+      expect(rows[0].textContent).toContain('23:50'); // scheduled time, delay across midnight
+    });
+
+    it('shows no Tomorrow line after midnight for a train at 00:45 the same night', () => {
+      vi.setSystemTime(new Date('2026-12-23T00:30:00+01:00'));
+      show(nordStation);
+      connect();
+      send([at('2026-12-23T00:45:00+01:00')]);
+      expect(screen.queryByText('Tomorrow')).toBeNull();
+    });
+
+    it('keeps the same row elements when a new list arrives, so the scroll position stays', () => {
+      show(nordStation);
+      connect();
+      const list = Array.from({ length: 30 }, (_, i) => at(new Date(Date.parse('2026-12-22T11:00:00+01:00') + i * 60_000).toISOString()));
+      send(list);
+      const before = within(screen.getByTestId('adif-table')).getAllByRole('row');
+      send(list.slice(1)); // a train left
+      const after = within(screen.getByTestId('adif-table')).getAllByRole('row');
+      expect(after).toHaveLength(before.length - 1);
+      expect(after.slice(1).every((el, i) => el === before[i + 2])).toBe(true);
+    });
   });
 
   it('keeps the Cercanías rows when the Adif board has no departures left', () => {

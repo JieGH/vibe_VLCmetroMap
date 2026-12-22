@@ -3,7 +3,6 @@
 // failed is true on a client error or when no board came within ADIF_WAIT_MS (a later board still switches rows to Adif).
 import { useState, useEffect } from 'react';
 import { subscribeAdifBoard, adifBoardRows } from '../services/adifBoardService';
-import { BOARD_ROWS } from '../services/renfeBoard';
 
 export const ADIF_WAIT_MS = 4000;
 
@@ -21,6 +20,6 @@ export const useAdifRows = (code, enabled) => {
     return () => { clearTimeout(wait); clearInterval(tick); unsub(); };
   }, [code, enabled]);
   // A board with no departures left falls back to the Cercanías rows, not to an empty table.
-  const rows = board ? adifBoardRows(board, now).slice(0, BOARD_ROWS) : null;
+  const rows = board ? adifBoardRows(board, now) : null;
   return { rows: rows?.length ? rows : null, now, seenAt, failed: !board && (errored || timedOut), waiting: enabled && !board && !errored && !timedOut };
 };

@@ -16,6 +16,7 @@ import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 import { isRowLive } from '../utils/liveRow';
+import { madridDay } from '../services/adifBoardService';
 import { useAdifRows } from '../utils/useAdifRows';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { useJourneySheet } from './journey/useJourneySheet';
@@ -36,17 +37,21 @@ const AdifBadge = ({ row, theme }) => {
 };
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
-const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
+const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => {
+  const tomorrowAt = rows.findIndex((r) => r.day > madridDay(now)); // the first train of the next calendar day in Madrid
+  return (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
     <ArrivalsHead t={t} top={top} />
     <tbody>
-      {rows.map((r) => {
+      {rows.map((r, i) => {
         const dueSec = Math.max(0, ((r.scheduledMs + r.delayMin * 60000) - now) / 1000);
         // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
         const live = { isLive: Boolean(r.isLive || liveNumbers.has(r.number) || liveNumbers.has(r.technicalNumber)), seenAt };
         return (
-          <tr key={`${r.number}-${r.scheduledMs}`} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
+          <React.Fragment key={r.key}>
+          {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
+          <tr className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
             <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
               {r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : (
                 <AdifBadge row={r} theme={theme} />
@@ -60,11 +65,13 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
             </td>
             <ArrivalDueCell row={live} dueSec={dueSec} clock={clockAt(r.scheduledMs + r.delayMin * 60000)} theme={theme} now={now} t={t} />
           </tr>
+          </React.Fragment>
         );
       })}
     </tbody>
   </table>
-);
+  );
+};
 
 export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocation, getFix, liveFixChannel, onJourneyOverlayChange, onJourneyOpenChange }) => {
   const { t } = useTranslation();
