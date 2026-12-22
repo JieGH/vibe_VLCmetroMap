@@ -216,6 +216,14 @@ _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each of the non-Cercanías ones with a badge in its operator's colour (Renfe purple, Iryo red, Ouigo pink) and the train name in the app font, never a logo. If the hub fails, it falls back to the Cercanías board (ADR-0024). A row has the live mark only when Adif or Renfe's feeds show the train is under way, not merely because Adif lists it as running. Long-distance trains appear only here, never on the map or in a Journey.
 _Avoid_: Long-distance board, AVE board, station screen (that is the physical board it mirrors)
 
+**Cancelled Train**:
+A train that its operator says will not run today. It keeps its place on the board until its scheduled time, marked "Cancelled", and no Journey uses it. A train that only disappears from a list is not a Cancelled Train (ADR-0025).
+_Avoid_: Suppressed train, missing train, removed train
+
+**Service Note**:
+A text the station operator (Adif) sends with one train on an All-trains Board, such as "Por carretera desde Xátiva" when the trip runs by road. Shown in the operator's own words (ADR-0025).
+_Avoid_: Observation, alert, incident (those are about a station or a whole line)
+
 **Board Check**:
 How the app's own Cercanías board (timetable plus GTFS-RT) is compared with the Adif board, which is the station screen's data: the `check:board` script and the field test (ADR-0024).
 _Avoid_: Validation, verification board

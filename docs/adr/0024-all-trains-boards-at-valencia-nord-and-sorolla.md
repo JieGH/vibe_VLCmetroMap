@@ -14,7 +14,7 @@ Sources, checked 2026-12-22:
 - Renfe `salidas/estacion/{id}.json` lists Cercanías/Rodalies only: Nord gives C1/C2/C6 rows, `03216` is a 404. No long-distance sibling endpoint was found.
 - Adif's official board (`circulacion.api.adif.es`, info.adif.es) needs request signing with keys taken from Adif's app. It is unofficial and likely against its terms, so it is not used.
 - The AV/LD static GTFS (`https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip`, already read by `scripts/build_renfe_timetables.cjs`) has both stations. On a weekday that means about 99 stop rows at Nord and 45 at Sorolla. `route_short_name` gives the product: Regional, Intercity, AVE, AVANT, AVLO, AVE Euromed.
-- `trip_updates_LD.json` joins that GTFS by trip id (train number + date) and still sends `delay`. It only covers trains already running, and usually only for the next stop.
+- `trip_updates_LD.json` joins that GTFS by trip id (train number, route part and the start date of the timetable period, not the running day; see ADR-0025) and still sends `delay`. It only covers trains already running, and usually only for the next stop.
 - Ouigo has a static GTFS on the NAP, behind a free API key (mirror: Mobility Database `mdb-2785`). Iryo has no public feed.
 - Adif's station-screen hub `wss://info.adif.es/InfoStation` (SignalR, JSON protocol) needs no key and no special header. A test on 2026-12-22 with a plain client (`JoinInfo` + `GetLastMessage` on group `PRO-ECM-<code>`, codes `65000` and `03216`; since 2026-12-22 afternoon `3216` without the zero joins but gets no board) returned full boards: 38 departures at Sorolla (Renfe 23, Iryo 9, Ouigo 6) and 188 at Nord (Cercanías, Regional, Euromed, Intercity). Each row has the product and number, departure time, `delay_out`, `platform`, `status` and destination codes, and the board carries a code→name table. The open-source pantallas-estaciones client (`src/utils/stationHub.js`) connects to it from its own website. It is unofficial and undocumented, so Adif can change or block it at any time. See `docs/research/spanish-long-distance-realtime-sources.md`.
 
@@ -25,7 +25,7 @@ Sources, checked 2026-12-22:
 3. **Planner.** It stays Cercanías-only (ADR-0022). Sorolla has no Cercanías line, so it is not part of the planner network. It can still be the end of a walk, like any other place.
 4. **Map.** Long-distance, high-speed and Regional-only trains get no live marker (owner, 2026-12-22; done in `2cfee76`). Cercanías trains keep live tracking.
 5. **Departures only.** The board has no arrivals.
-6. **Row.** It shows the time, the product and train number (`AVE 03063`), the destination, the platform when known and the delay when known, within `BOARD_ROWS`.
+6. **Row.** It shows the time, the product and train number (`AVE 03063`), the destination, the platform when known and the delay when known, within `BOARD_ROWS`. (The cap goes with [ADR-0025](0025-cancelled-trains-and-service-notes.md), #284.)
 7. **Source and operators.** Each user's device (browser or app) connects directly to Adif's station-screen hub while the Nord or Sorolla board is open, so no server of ours sits in between. The board shows every operator: Renfe, Iryo and Ouigo, with Cercanías at Nord too. The signed Adif app API is not used.
 8. **Credit.** One footnote line: "Departures: Adif station boards (unofficial)."
 9. **No long-distance timetable build.** The hub gives the scheduled time of every train, so no long-distance timetable is bundled.
