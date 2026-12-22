@@ -213,11 +213,11 @@ One Renfe Cercanias or regional (Media Distancia) train in service. It shows on 
 _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
 **All-trains Board**:
-The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`). It lists every Renfe departure: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional), each with a neutral product badge. Iryo and Ouigo are not on it, and a footnote says so (ADR-0024). Long-distance trains appear only here, never on the map or in a Journey.
-_Avoid_: Long-distance board, AVE board, station screen (that is the physical board it is checked against)
+The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each with a neutral product badge. If the hub fails, it falls back to the Cercanías board (ADR-0024). Long-distance trains appear only here, never on the map or in a Journey.
+_Avoid_: Long-distance board, AVE board, station screen (that is the physical board it mirrors)
 
 **Board Check**:
-How an All-trains Board is checked against live data: the runtime cross-check with `salidas` and `trip_updates_LD`, the `check:board` script, and the field test against the station screen (ADR-0024).
+How the app's own Cercanías board (timetable plus GTFS-RT) is compared with the Adif board, which is the station screen's data: the `check:board` script and the field test (ADR-0024).
 _Avoid_: Validation, verification board
 
 **Connecting Trains**:
