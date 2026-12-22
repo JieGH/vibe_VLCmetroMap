@@ -12,12 +12,46 @@ import RenfeLineBadge from './RenfeLineBadge';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { useAdifRows } from '../utils/useAdifRows';
+import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
+
+const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
+const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+// Rows of the live Adif board: C rows keep the line chip, every other train gets one neutral badge with its product name. Rows are not tappable.
+const AdifTable = ({ rows, now, theme, t, top, name }) => (
+  <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+    <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
+    <ArrivalsHead t={t} top={top} />
+    <tbody>
+      {rows.map((r) => {
+        const dueSec = Math.max(0, ((r.scheduledMs + r.delayMin * 60000) - now) / 1000);
+        return (
+          <tr key={`${r.number}-${r.scheduledMs}`} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
+            <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
+              {r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : (
+                <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: '.7rem', fontWeight: 800, lineHeight: 1 }}>{r.product}</span>
+              )}
+            </td>
+            <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
+              <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                {[clock(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : r.status === 'scheduled' ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
+              </div>
+            </td>
+            <ArrivalDueCell row={{ isLive: false }} dueSec={dueSec} theme={theme} now={now} t={t} />
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+);
 
 export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocation, getFix, liveFixChannel, onJourneyOverlayChange, onJourneyOpenChange }) => {
   const { t } = useTranslation();
@@ -43,6 +77,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     setView(v);
   };
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
+  const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());
   // Switching Now/Timetable shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
@@ -166,10 +202,18 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           <ViewPill view={view} onChange={changeView} t={t} />
         </div>
-        {rows === null ? (
+        {adif.rows ? (
+          <>
+            <AdifTable rows={adif.rows} now={adif.now} theme={theme} t={t} top={pillHeight} name={station.name} />
+            <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
+          </>
+        ) : (
+          <>
+        {adif.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
+        {rows === null && !adif.failed ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
-        ) : rows.length === 0 ? (
-          <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
+        ) : !rows?.length ? (
+          adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
         ) : (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
             <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: station.name })}</caption>
@@ -195,6 +239,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
               })}
             </tbody>
           </table>
+        )}
+          </>
         )}
           </>
         )}
