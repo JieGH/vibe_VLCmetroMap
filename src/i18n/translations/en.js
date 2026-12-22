@@ -369,7 +369,7 @@ export default {
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
     itemOperatorsTitle: "See which operator runs your train",
-    itemOperatorsDesc: "On the València Nord and Joaquín Sorolla boards each train's name has its operator's colour: Renfe purple, Iryo red, Ouigo pink. Renfe stations on the map show a red train, and Joaquín Sorolla shows its three operators when you zoom in.",
+    itemOperatorsDesc: "On the València Nord and Joaquín Sorolla boards each train's name has its operator's colour: Renfe purple, Iryo red, Ouigo pink. Cercanías keep their line colours. Renfe stations on the map show a red train, and Joaquín Sorolla shows its three operators when you zoom in.",
     itemClockTitle: "Clock times for later departures",
     itemClockDesc: "A departure more than 60 minutes away now shows its time, such as 06:09, instead of a long count of minutes. Journeys say \"Leave by\" with the time.",
     itemAllTrainsTitle: "Every train at Nord and Sorolla",

@@ -183,6 +183,22 @@ describe('the operator block at a high-speed station (#282)', () => {
     expect(map.layerDefs['renfe-operators'].layout['icon-image']).toBe('renfe-operators-dark');
   });
 
+  it('a late app font redraws the block at its new width and moves the offset; only the first family is loaded', async () => {
+    let letter = 6;
+    const ctx = { scale() {}, translate() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, fill() {}, clip() {}, stroke() {}, fillRect() {},
+      fillText() {}, strokeText() {}, measureText: (t) => ({ width: t.length * letter }), getImageData: () => 'pixels' };
+    const load = vi.fn(async () => { letter = 8; });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }), documentElement: {}, fonts: { check: () => false, load } });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => "'Overpass', 'Overpass Fallback', system-ui" }));
+    vi.stubGlobal('Path2D', class {});
+    const images = new Set();
+    const map = { ...fakeMap(), hasImage: (id) => images.has(id), addImage: vi.fn((id) => { if (images.has(id)) throw new Error('exists'); images.add(id); }), removeImage: (id) => images.delete(id), setLayoutProperty: vi.fn() };
+    ensureRenfeLayers(map, { shapes, stations: [sorolla], dark: true });
+    await vi.waitFor(() => expect(map.setLayoutProperty).toHaveBeenCalledWith('renfe-operators', 'icon-offset', [-33, 0]));
+    expect(load).toHaveBeenCalledWith("700 11px 'Overpass'");
+    expect(map.addImage.mock.calls.filter(([id]) => id === 'renfe-operators-dark')).toHaveLength(2);
+  });
+
   it('leaves the basemap name of the station out from the zoom, so the name shows once', () => {
     const pois = buildVectorLabels('dark').filter((l) => l.id.startsWith('pois'));
     expect(pois.map((l) => [l.id, l.minzoom, l.maxzoom])).toEqual([['pois', undefined, OPERATOR_BLOCK_ZOOM], ['pois-with-block', OPERATOR_BLOCK_ZOOM, undefined]]);

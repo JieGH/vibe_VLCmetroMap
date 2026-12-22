@@ -213,7 +213,7 @@ One Renfe Cercanias or regional (Media Distancia) train in service. It shows on 
 _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
 **All-trains Board**:
-The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each with a badge in its operator's colour (Renfe purple, Iryo red, Ouigo pink) and the train name in the app font, never a logo. If the hub fails, it falls back to the Cercanías board (ADR-0024). A row has the live mark only when Adif or Renfe's feeds show the train is under way, not merely because Adif lists it as running. Long-distance trains appear only here, never on the map or in a Journey.
+The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each of the non-Cercanías ones with a badge in its operator's colour (Renfe purple, Iryo red, Ouigo pink) and the train name in the app font, never a logo. If the hub fails, it falls back to the Cercanías board (ADR-0024). A row has the live mark only when Adif or Renfe's feeds show the train is under way, not merely because Adif lists it as running. Long-distance trains appear only here, never on the map or in a Journey.
 _Avoid_: Long-distance board, AVE board, station screen (that is the physical board it mirrors)
 
 **Board Check**:

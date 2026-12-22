@@ -82,7 +82,8 @@ const drawStationImage = () => {
 // the station name to its right, centred on it. Drawn at 3x so it stays crisp on 2x and 3x screens; the white rim keeps the Renfe purple visible on the dark map.
 const BLOCK = { scale: 3, tagH: 17, padX: 8, rim: 2, radius: 7, font: 11, nameFont: 12, gap: 5, ring: 3 };
 const fontFamily = () => getComputedStyle(document.documentElement).getPropertyValue('--font-ui') || 'sans-serif';
-const fontCheck = () => `700 11px ${fontFamily()}`;
+// Only the first family: loading the whole list rejects where the fallback's local() font is missing.
+const fontCheck = () => `700 11px ${fontFamily().split(',')[0]}`;
 // highSpeed (#282): an all-trains station with no Cercanias line, today only Joaquin Sorolla; it shows the operator block.
 const isHighSpeed = (st) => !!st.allTrains && !st.lines.length;
 const drawOperatorImages = (name, dark) => {
@@ -158,7 +159,7 @@ export const ensureRenfeLayers = (map, { shapes, stations, dark = false }) => {
           map.addImage(imageId, again.block, { pixelRatio: BLOCK.scale });
           map.addImage(OPERATOR_RING_IMAGE, again.ring, { pixelRatio: BLOCK.scale });
           if (map.getLayer(RENFE_OPERATORS_LAYER)) map.setLayoutProperty(RENFE_OPERATORS_LAYER, 'icon-offset', [again.offsetX, 0]);
-        });
+        }).catch(() => {}); // no font: the block stays in the fallback font
       }
     }
   }
