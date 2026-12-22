@@ -177,3 +177,9 @@ describe('summarize, review fixes', () => {
     expect(s.atStart).toEqual({ '65000': 1 });
   });
 });
+
+it('stores the other parts of a cancelled Valencia train, by the app\'s own train number', () => {
+  const ent = (id, tripId, scheduleRelationship) => ({ id, tripUpdate: { trip: { tripId, scheduleRelationship } } });
+  const rows = createFeedTracker().onFeed('CI', { entity: [ent('a', '4054L24270C1', 'CANCELED'), ent('b', '4055L24270C1', 'SCHEDULED'), ent('c', '4054L24271C1', 'SCHEDULED')] }, 1, 1);
+  expect(rows.find((r) => r.k === 'cancel').parts).toEqual([{ tripId: '4055L24270C1', rel: 'SCHEDULED' }]);
+});

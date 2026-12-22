@@ -1,5 +1,7 @@
 // Pure logic of the board recorder (#286, ADR-0025 decision 8): turns Adif boards and Renfe trip_updates feeds into append-only rows.
 // No network, no disk. A train that is absent from a board is only called `vanished` when a board with trains proves the list was received.
+import { trainNumber } from '../src/utils/renfeTrainNumber.js';
+
 const MIN = 60000;
 const VANISH_LEAD_MIN = 2; // absent more than this long before its departure = vanished, else departed
 export const GAP_MS = 2 * MIN; // a station silent for longer is an unanswered period
@@ -62,8 +64,7 @@ export const interesting = (e) => {
 };
 // The relationship facts of an entity: a delay that moves is not one of them.
 const facts = (e) => [e.tripUpdate?.trip?.scheduleRelationship, (e.tripUpdate?.stopTimeUpdate ?? []).filter((s) => s.scheduleRelationship && s.scheduleRelationship !== 'SCHEDULED').map((s) => [s.stopId ?? s.stopSequence, s.scheduleRelationship])];
-// Train number inside a trip id: long distance = first five digits; Cercanías ids look like 2056X22358C3 (format seen, not documented).
-export const tripNumber = (feed, tripId = '') => (feed.endsWith('LD') ? tripId.slice(0, 5) : tripId.match(/X(\d+)/)?.[1] ?? tripId);
+const tripNumber = (tripId) => trainNumber(tripId) ?? tripId; // an id of an unknown shape stands for itself
 
 export function createFeedTracker() {
   const open = new Map(); // `${feed}|${id}` -> { first, last, raw, facts, parts }
@@ -78,7 +79,7 @@ export function createFeedTracker() {
       const rows = [{ k: 'feed', t: now, feed, ok: true, entities: ents.length, bytes }];
       const seen = new Set();
       const byNumber = new Map();
-      for (const e of ents) { const trip = e.tripUpdate?.trip; const n = tripNumber(feed, trip?.tripId); byNumber.set(n, [...(byNumber.get(n) ?? []), { id: e.id, tripId: trip?.tripId, rel: trip?.scheduleRelationship }]); }
+      for (const e of ents) { const trip = e.tripUpdate?.trip; const n = tripNumber(trip?.tripId); byNumber.set(n, [...(byNumber.get(n) ?? []), { id: e.id, tripId: trip?.tripId, rel: trip?.scheduleRelationship }]); }
       for (const e of ents) {
         const kind = interesting(e);
         if (!kind) continue;
@@ -86,7 +87,7 @@ export function createFeedTracker() {
         seen.add(id);
         const f = JSON.stringify(facts(e));
         // can one part of a train be cancelled while the rest runs? the other entities of the same number, trip id and relationship
-        const parts = kind === 'CANCELED' ? (byNumber.get(tripNumber(feed, e.tripUpdate.trip.tripId)) ?? []).filter((p) => p.id !== e.id).map(({ tripId, rel }) => ({ tripId, rel })).sort((a, b) => String(a.tripId).localeCompare(String(b.tripId))) : null;
+        const parts = kind === 'CANCELED' ? (byNumber.get(tripNumber(e.tripUpdate.trip.tripId)) ?? []).filter((p) => p.id !== e.id).map(({ tripId, rel }) => ({ tripId, rel })).sort((a, b) => String(a.tripId).localeCompare(String(b.tripId))) : null;
         const was = open.get(id);
         if (!was) {
           rows.push({ k: 'cancel', t: now, feed, id: e.id, tripId: e.tripUpdate?.trip?.tripId, kind, ...(atStart && { atStart }), parts, raw: e });
@@ -177,9 +178,7 @@ export function summarize(rows) {
   endOpen();
   out.vanished = [...vanished.values()];
   for (const c of cancels.values()) {
-    const digits = (c.tripId ?? '').match(/\d+/g) ?? [];
-    const cands = c.feed.endsWith('LD') ? [tripNumber('LD', c.tripId)] : [tripNumber('CI', c.tripId), ...digits.flatMap((d) => [d, d.slice(0, 5), d.slice(-5)])];
-    const adif = [...new Set(cands.flatMap((n) => byNumber.get(n) ?? []))];
+    const adif = [...new Set(byNumber.get(tripNumber(c.tripId)) ?? [])];
     out.cancelled.push({ ...c, first: Math.min(...c.episodes.map((e) => e.first)), adif, onAdif: adif.length > 0 });
   }
   const mins = [...conns.values()].reduce((s, c) => s + Math.max(0, c.lastT - c.open) / MIN, 0);
