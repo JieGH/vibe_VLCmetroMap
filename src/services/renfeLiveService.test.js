@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import vp from './fixtures/renfe/vehicle_positions.json';
 import tu from './fixtures/renfe/trip_updates.json';
 import salidas from './fixtures/renfe/salidas_65000.json';
+import { ROW_LIVE_MS } from '../utils/liveRow';
 import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX, trainNumber } from './renfeLiveService';
 
 const timetables = import.meta.glob('../data/renfe/L*.json', { eager: true, import: 'default' });
@@ -115,6 +116,16 @@ describe('fetchRenfeTrains', () => {
     expect((await fetchRenfeTrains()).length).toBe(2);
   });
 
+  it('returns the last good answer for 90 s after a failed poll, then an empty list', async () => {
+    stubFeeds();
+    expect((await fetchRenfeTrains()).length).toBe(2);
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+    vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
+    expect((await fetchRenfeTrains()).length).toBe(2);
+    vi.setSystemTime(NOW_MS + ROW_LIVE_MS + 1);
+    expect(await fetchRenfeTrains()).toEqual([]);
+  });
+
   it('ignores an HTML or malformed answer', async () => {
     stubFeeds({ 'vehicle_positions.json': new Response('<html>blocked</html>', { status: 200 }) });
     const trains = await fetchRenfeTrains();
@@ -143,6 +154,17 @@ describe('fetchRenfeSalidas', () => {
     expect(rows[0]).toMatchObject({ tripId: '4049X24035C2', line: 'C2', destination: 'Xàtiva', platform: '8', delaySec: 0 });
     expect(rows[2]).not.toHaveProperty('platform');
     expect(rows[2].delaySec).toBeNull(); // planned time only, no horaSalidaReal
+  });
+
+  it('returns the last good departures for 90 s after a failed ask, then an empty list', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(salidas)));
+    const good = await fetchRenfeSalidas('65000');
+    expect(good.length).toBeGreaterThan(0);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
+    expect(await fetchRenfeSalidas('65000')).toEqual(good);
+    vi.setSystemTime(NOW_MS + ROW_LIVE_MS + 1);
+    expect(await fetchRenfeSalidas('65000')).toEqual([]);
   });
 
   it('resolves to an empty list when the feed fails or the id is not a digit string', async () => {

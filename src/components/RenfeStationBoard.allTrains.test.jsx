@@ -61,16 +61,38 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
 
-  it('keeps the Cercanías rows while waiting, then adds the unavailable line after 8 s without a board', () => {
+  it('shows the loading dots, never the Cercanías rows, while waiting; the unavailable line comes after 4 s without a board', () => {
     show(nordStation);
     connect();
-    advance(7000);
-    expect(screen.getByText('Gandia')).toBeTruthy();
+    advance(3500);
+    expect(screen.getByTestId('arrivals-loading')).toBeTruthy();
+    expect(screen.queryByText('Gandia')).toBeNull();
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
-    advance(1500);
+    advance(1000);
     expect(screen.getByText('Gandia')).toBeTruthy();
     expect(screen.getByTestId('adif-unavailable').textContent).toBe('Long-distance trains unavailable right now');
     expect(screen.queryByTestId('adif-footnote')).toBeNull();
+  });
+
+  it('gives a C row the live mark from the Renfe rows by technical number, and turns it not-live after 90 s without a board', () => {
+    const base = nord.trains.find((x) => x.class_stop === 'intermediate' || x.class_stop === 'origin');
+    const train = { ...base, class_stop: 'origin', status: 'running', announced: false, delay_out: 0, technical_number_planif: '24037', departure_time: '2026-12-22T12:00:00+01:00' };
+    hook.useRenfeBoard.mockReturnValue({ rows: [{ ...cercanias[0], live: true, numbers: ['24037'] }], nowSec: 0 });
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board({ ...nord, trains: [train] }));
+    expect(within(screen.getByTestId('adif-table')).getByTestId('live')).toBeTruthy();
+    advance(91_000);
+    expect(within(screen.getByTestId('adif-table')).getByTestId('not-live')).toBeTruthy();
+    expect(within(screen.getByTestId('adif-table')).getByText(/Scheduled/i)).toBeTruthy();
+  });
+
+  it('marks an origin row not live when Renfe does not track it', () => {
+    const base = nord.trains.find((x) => x.class_stop !== 'destination');
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board({ ...nord, trains: [{ ...base, class_stop: 'origin', status: 'running', announced: false, delay_out: 0, technical_number_planif: '99999' }] }));
+    expect(within(screen.getByTestId('adif-table')).queryByTestId('live')).toBeNull();
   });
 
   it('shows at most BOARD_ROWS Adif departures', () => {
@@ -94,7 +116,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
   it('switches to the Adif rows when a board arrives after the timeout', () => {
     show(nordStation);
     connect();
-    advance(9000);
+    advance(5000);
     act(() => sockets[0].board(nord));
     expect(screen.getByText('Alcoi')).toBeTruthy();
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
@@ -112,7 +134,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
     show(sorollaStation);
     connect();
-    advance(8500);
+    advance(4500);
     expect(screen.getByTestId('adif-unavailable')).toBeTruthy();
     expect(screen.queryByTestId('arrivals-loading')).toBeNull();
     expect(screen.queryByTestId('no-live-arrivals')).toBeNull();

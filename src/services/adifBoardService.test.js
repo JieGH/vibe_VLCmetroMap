@@ -46,6 +46,16 @@ describe('adifBoardRows', () => {
     expect(adifBoardRows(nord, at('2026-12-22T10:36:00+01:00')).map((r) => r.number)).toEqual(['24037']);
   });
 
+  it('marks isLive: an origin train only with a delay or announced, an intermediate one when running', () => {
+    const base = nord.trains.find((x) => x.class_stop !== 'destination');
+    const live = (o) => adifBoardRows({ ...nord, trains: [{ ...base, delay_out: 0, announced: false, ...o }] }, nowMs)[0].isLive;
+    expect(live({ class_stop: 'origin', status: 'running' })).toBe(false);
+    expect(live({ class_stop: 'origin', status: 'running', announced: true })).toBe(true);
+    expect(live({ class_stop: 'origin', status: 'running', delay_out: 5 })).toBe(true);
+    expect(live({ class_stop: 'intermediate', status: 'running' })).toBe(true);
+    expect(live({ class_stop: 'intermediate', status: 'scheduled' })).toBe(false);
+  });
+
   it('returns no rows for a board without trains', () => {
     expect(adifBoardRows({ trains: [] }, nowMs)).toEqual([]);
     expect(adifBoardRows(null, nowMs)).toEqual([]);
@@ -171,7 +181,7 @@ describe('subscribeAdifBoard', () => {
     expect(onStatus).toHaveBeenLastCalledWith('connecting');
   });
 
-  it('reconnects at most twice with backoff, then reports error', () => {
+  it('reconnects twice with backoff, reports error, then retries every 30 s', () => {
     const onStatus = vi.fn();
     subscribeAdifBoard('65000', vi.fn(), onStatus);
     FakeSocket.all[0].open();
@@ -183,9 +193,11 @@ describe('subscribeAdifBoard', () => {
     vi.advanceTimersByTime(60_000);
     expect(FakeSocket.all).toHaveLength(3);
     FakeSocket.all[2].drop();
-    vi.advanceTimersByTime(60_000);
-    expect(FakeSocket.all).toHaveLength(3);
     expect(onStatus).toHaveBeenLastCalledWith('error');
+    vi.advanceTimersByTime(29_000);
+    expect(FakeSocket.all).toHaveLength(3);
+    vi.advanceTimersByTime(1_000);
+    expect(FakeSocket.all).toHaveLength(4);
   });
 
   it('ignores frames from a socket it already closed', () => {
@@ -206,7 +218,7 @@ describe('subscribeAdifBoard', () => {
     for (let i = 0; i < 3; i++) {
       connect();
       FakeSocket.all.at(-1).drop();
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(3_500);
     }
     expect(FakeSocket.all).toHaveLength(3);
     expect(onStatus).toHaveBeenLastCalledWith('error');

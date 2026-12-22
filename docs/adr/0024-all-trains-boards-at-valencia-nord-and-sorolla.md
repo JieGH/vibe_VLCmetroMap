@@ -29,7 +29,7 @@ Sources, checked 2026-12-22:
 7. **Source and operators.** Each user's device (browser or app) connects directly to Adif's station-screen hub while the Nord or Sorolla board is open, so no server of ours sits in between. The board shows every operator: Renfe, Iryo and Ouigo, with Cercanías at Nord too. The signed Adif app API is not used.
 8. **Credit.** One footnote line: "Departures: Adif station boards (unofficial)."
 9. **No long-distance timetable build.** The hub gives the scheduled time of every train, so no long-distance timetable is bundled.
-10. **Live and fallback.** The hub pushes updates. The client also asks again every 30 s while the board is visible and disconnects when the board closes or the page is hidden. If the hub fails or sends nothing within 8 s, the board falls back to today's Cercanías board (timetable, GTFS-RT, `salidas`) with one line: "Long-distance trains unavailable right now."
+10. **Live and fallback.** The hub pushes updates. The client also asks again every 30 s while the board is visible and disconnects when the board closes or the page is hidden. While the first board is awaited (the first board arrived in about 0.5 s), the board shows the loading dots, not the Cercanías rows, so the list is not swapped under the user. If the hub fails or sends nothing within 4 s, the board falls back to today's Cercanías board (timetable, GTFS-RT, `salidas`) with one line: "Long-distance trains unavailable right now." After two quick reconnects the client keeps reporting an error but tries again every 30 s while the board is visible, so an open board recovers.
 11. **Board Check.** The Adif board *is* the station screen, so it is the reference:
     - **Runtime.** At these two stations the board shows the Adif rows.
     - **Script.** `npm run check:board -- <stopId>` compares the app's own Cercanías board (timetable plus GTFS-RT, which every other station uses) with the Adif board and lists every difference: missing or extra trains, delay, platform, destination. That way the timetable path at the other stations is also checked against the real screen.
@@ -38,6 +38,7 @@ Sources, checked 2026-12-22:
 13. **No duplicates.** Adif lists each train once. On the fallback board, a Regional trip merged into a Cercanías twin (`24016|14410`) still shows once, as its C row.
 14. **Badge.** A non-Cercanías row has one neutral badge with the product name. C rows keep their line colours.
 15. **Rollout.** Built behind `?allTrains=1`, field-tested, then turned on by default, as with `?renfe=1`.
+16. **Live mark.** An Adif row shows the live mark when `status` is `running`; a train that starts here (`class_stop: origin`) also needs a delay other than 0 or `announced: true`. Measured on the hub on 2026-12-22: Adif sends `running` for every train that starts at the station, even tomorrow's, so it proves nothing there; for `intermediate` stops it is `scheduled` until the train is under way and `running` after; `announced` is set only for trains the station is handling now. A row is also live when Renfe's own feeds track the train (`live` on the Cercanías rows, matched by commercial or technical number). The mark turns not-live 90 s after the last board, and the word "scheduled" shows exactly when the mark is not live.
 
 ## Consequences
 

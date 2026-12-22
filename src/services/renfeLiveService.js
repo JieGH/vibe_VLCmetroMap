@@ -3,6 +3,7 @@
 // dedup (the emtArrivalService pattern) keeps repeated asks to one set of requests. A failing feed gives an empty
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
+import { ROW_LIVE_MS } from '../utils/liveRow.js';
 import { renfeStopId, renfeRawId } from '../utils/renfeTrainNumber.js';
 
 export { trainNumber } from '../utils/renfeTrainNumber.js';
@@ -67,6 +68,9 @@ function trainsOf(positions, updates) {
   return out;
 }
 
+// The last good answer while it is younger than ROW_LIVE_MS, else empty.
+const lastGood = (hit) => (hit && Date.now() - hit.at < ROW_LIVE_MS ? hit.trains ?? hit.rows : []);
+
 let cache = null; // { at, trains }
 let inFlight = null;
 
@@ -92,10 +96,10 @@ export function fetchRenfeTrains() {
     const startedAt = Date.now();
     inFlight = loadTrains()
       .then((trains) => {
-        if (trains) cache = { at: startedAt, trains };
-        return trains ?? [];
+        if (trains) { cache = { at: startedAt, trains }; return trains; }
+        return lastGood(cache); // one failed poll must not turn every row yellow; `at` stays, so the next ask refetches
       })
-      .catch(() => [])
+      .catch(() => lastGood(cache))
       .finally(() => { inFlight = null; });
   }
   return inFlight;
@@ -136,8 +140,8 @@ export function fetchRenfeSalidas(stationId) {
   if (!salidasInFlight.has(id)) {
     const startedAt = Date.now();
     salidasInFlight.set(id, loadSalidas(id)
-      .then(({ rows, ok }) => { if (ok) salidasCache.set(id, { at: startedAt, rows }); return rows; })
-      .catch(() => [])
+      .then(({ rows, ok }) => { if (ok) { salidasCache.set(id, { at: startedAt, rows }); return rows; } return lastGood(salidasCache.get(id)); })
+      .catch(() => lastGood(salidasCache.get(id)))
       .finally(() => salidasInFlight.delete(id)));
   }
   return salidasInFlight.get(id);

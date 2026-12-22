@@ -4,7 +4,7 @@ const URL = 'wss://info.adif.es/InfoStation';
 const RS = '\x1e';
 const REASK_MS = 30_000;
 const PING_MS = 15_000;
-const BACKOFF_MS = [1000, 3000]; // at most two reconnects
+const BACKOFF_MS = [1000, 3000]; // two quick reconnects, then one try every REASK_MS
 
 let makeSocket = (url) => new WebSocket(url);
 export const setAdifSocketFactory = (fn) => { makeSocket = fn; };
@@ -84,7 +84,7 @@ function open() {
     if (ws !== s) return;
     close();
     if (retries < BACKOFF_MS.length) retryTimer = setTimeout(open, BACKOFF_MS[retries++]);
-    else subs.forEach((_, code) => status(code, 'error'));
+    else { subs.forEach((_, code) => status(code, 'error')); retryTimer = setTimeout(open, REASK_MS); } // keep trying, an open board must not freeze; open() skips a hidden page
   };
 }
 
@@ -150,6 +150,8 @@ export function adifBoardRows(board, nowMs) {
       delayMin,
       platform: t.platform || null,
       status: t.status,
+      // A train that starts here is `running` even tomorrow, so origin needs a delay or `announced` (the station is handling it) as proof.
+      isLive: t.status === 'running' && (t.class_stop !== 'origin' || delayMin !== 0 || t.announced === true),
     });
   }
   return rows.sort((a, b) => a.scheduledMs - b.scheduledMs);

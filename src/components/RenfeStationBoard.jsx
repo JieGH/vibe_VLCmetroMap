@@ -12,6 +12,7 @@ import RenfeLineBadge from './RenfeLineBadge';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { isRowLive } from '../utils/liveRow';
 import { useAdifRows } from '../utils/useAdifRows';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { useJourneySheet } from './journey/useJourneySheet';
@@ -25,13 +26,15 @@ const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78re
 const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets one neutral badge with its product name. Rows are not tappable.
-const AdifTable = ({ rows, now, theme, t, top, name }) => (
+const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
     <ArrivalsHead t={t} top={top} />
     <tbody>
       {rows.map((r) => {
         const dueSec = Math.max(0, ((r.scheduledMs + r.delayMin * 60000) - now) / 1000);
+        // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
+        const live = { isLive: Boolean(r.isLive || liveNumbers.has(r.number) || liveNumbers.has(r.technicalNumber)), seenAt };
         return (
           <tr key={`${r.number}-${r.scheduledMs}`} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
             <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
@@ -42,10 +45,10 @@ const AdifTable = ({ rows, now, theme, t, top, name }) => (
             <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
               <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
               <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                {[clock(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : r.status === 'scheduled' ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
+                {[clock(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
               </div>
             </td>
-            <ArrivalDueCell row={{ isLive: false }} dueSec={dueSec} theme={theme} now={now} t={t} />
+            <ArrivalDueCell row={live} dueSec={dueSec} theme={theme} now={now} t={t} />
           </tr>
         );
       })}
@@ -77,6 +80,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     setView(v);
   };
   const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
   const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());
   // Switching Now/Timetable shows a new list: start at the top so the pill stays in view (like StationPanel).
@@ -204,13 +208,13 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         </div>
         {adif.rows ? (
           <>
-            <AdifTable rows={adif.rows} now={adif.now} theme={theme} t={t} top={pillHeight} name={station.name} />
+            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} theme={theme} t={t} top={pillHeight} name={station.name} />
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
           <>
         {adif.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
-        {rows === null && !adif.failed ? (
+        {(rows === null && !adif.failed) || adif.waiting ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
           adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
