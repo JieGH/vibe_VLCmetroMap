@@ -3,7 +3,6 @@ import {
   RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation, renfeMapStations, setRenfeSelected, OPERATOR_BLOCK_ZOOM,
 } from './renfeMapLayers';
 import { TRAIN_PATH } from './renfeTrainShape';
-import { adifBadge } from './adifOperator';
 import { setNetworkHidden } from './journeyMapLayers';
 import { buildVectorLabels } from './mapStyle';
 
@@ -154,7 +153,8 @@ describe('the operator block at a high-speed station (#282)', () => {
     const map = { getLayer: () => true, setFilter: (id, f) => { filters[id] = f; } };
     setRenfeSelected(map, 'renfe:03216');
     expect(filters['renfe-stations-selected']).toEqual(['==', ['get', 'id'], 'renfe:03216']);
-    expect(filters['renfe-operators-selected']).toEqual(['==', ['get', 'id'], 'renfe:03216']);
+    // the block outline is for a high-speed station only: the source holds every station, and a ring-only station must not get it
+    expect(filters['renfe-operators-selected']).toEqual(['all', ['==', ['get', 'id'], 'renfe:03216'], ['==', ['get', 'highSpeed'], true]]);
   });
 
   it('hides and returns with the other network layers during a Journey', () => {
@@ -175,7 +175,7 @@ describe('the operator block at a high-speed station (#282)', () => {
     vi.stubGlobal('Path2D', class {});
     const map = fakeMap();
     ensureRenfeLayers(map, { shapes, stations: [sorolla], dark: true });
-    expect(fills).toEqual(['Renfe', 'Iryo', 'Ouigo'].map((o) => adifBadge({ company: o }).colour));
+    expect(fills).toEqual(['#5B064B', '#E20613', '#E50A70']); // ADR-0024
     expect(texts.filter(([t]) => ['Renfe', 'Iryo', 'Ouigo'].includes(t)).map(([, f]) => f)).toEqual(['#ffffff', '#ffffff', '#ffffff']);
     expect(texts.map(([t]) => t).slice(0, 3)).toEqual(['Renfe', 'Iryo', 'Ouigo']); // top to bottom
     expect(texts.map(([t]) => t)).toContain('València Joaquín Sorolla');

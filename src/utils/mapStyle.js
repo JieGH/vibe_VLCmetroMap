@@ -7,7 +7,7 @@ const OPERATOR_BLOCK_BASEMAP_NAME = 'València Joaquín Sorolla';
  * The tiles give Metro and Renfe stations the same kind and no other tag, so the list is by name: Metro's Angel Guimera stays.
  * Only the dark flavour has this layer and the train_station sprite; the light one draws no POIs at all.
  */
-export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', 'València Joaquín Sorolla', 'València - Sant Isidre', 'Vallada'];
+export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', OPERATOR_BLOCK_BASEMAP_NAME, 'València - Sant Isidre', 'Vallada'];
 
 /**
  * Filtered label layers for the Protomaps vector basemap.

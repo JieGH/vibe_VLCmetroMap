@@ -42,12 +42,11 @@ export const renfeShapesGeoJSON = (shapes) => ({
     })),
 });
 
-// highSpeed (#282): an all-trains station with no Cercanias line, today only Joaquin Sorolla; it shows the operator block.
 export const renfeStationsGeoJSON = (stations) => ({
   type: 'FeatureCollection',
   features: stations.map((st) => ({
     type: 'Feature',
-    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: st.lines.length ? colourOf(st.lines[0]) : CERCANIAS_RED, allTrains: !!st.allTrains, highSpeed: !!st.allTrains && !st.lines.length },
+    properties: { id: st.id, name: st.name, lines: st.lines.join(','), color: st.lines.length ? colourOf(st.lines[0]) : CERCANIAS_RED, allTrains: !!st.allTrains, highSpeed: isHighSpeed(st) },
     geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
   })),
 });
@@ -83,7 +82,9 @@ const drawStationImage = () => {
 // the station name to its right, centred on it. Drawn at 3x so it stays crisp on 2x and 3x screens; the white rim keeps the Renfe purple visible on the dark map.
 const BLOCK = { scale: 3, tagH: 17, padX: 8, rim: 2, radius: 7, font: 11, nameFont: 12, gap: 5, ring: 3 };
 const fontFamily = () => getComputedStyle(document.documentElement).getPropertyValue('--font-ui') || 'sans-serif';
-const FONT_CHECK = '700 11px Overpass';
+const fontCheck = () => `700 11px ${fontFamily()}`;
+// highSpeed (#282): an all-trains station with no Cercanias line, today only Joaquin Sorolla; it shows the operator block.
+const isHighSpeed = (st) => !!st.allTrains && !st.lines.length;
 const drawOperatorImages = (name, dark) => {
   if (typeof document === 'undefined') return null; // unit tests have no canvas
   const { scale: k, tagH, padX, rim, radius, font, nameFont, gap, ring } = BLOCK;
@@ -137,7 +138,7 @@ export const ensureRenfeLayers = (map, { shapes, stations, dark = false }) => {
   const glyph = map.hasImage(STATION_IMAGE) ? null : drawStationImage();
   if (glyph) map.addImage(STATION_IMAGE, glyph, { pixelRatio: 2 });
   // shortcut: one operator image, for the first high-speed station; a second one would need an image per station.
-  const hs = stations.find((st) => st.allTrains && !st.lines.length);
+  const hs = stations.find(isHighSpeed);
   const imageId = operatorImageId(dark);
   let offsetX = 0;
   if (hs) {
@@ -148,8 +149,16 @@ export const ensureRenfeLayers = (map, { shapes, stations, dark = false }) => {
       map.addImage(imageId, drawn.block, { pixelRatio: BLOCK.scale });
       if (!map.hasImage(OPERATOR_RING_IMAGE)) map.addImage(OPERATOR_RING_IMAGE, drawn.ring, { pixelRatio: BLOCK.scale });
       // The name is drawn in the app font; if it is still loading, draw again once it is there.
-      if (document.fonts && !document.fonts.check(FONT_CHECK)) {
-        document.fonts.load(FONT_CHECK).then(() => { if (map.hasImage(imageId)) map.updateImage(imageId, drawOperatorImages(name, dark).block); });
+      // The text can come out wider, and updateImage rejects a new size, so the images are removed and added again and the layer offset follows.
+      if (document.fonts && !document.fonts.check(fontCheck())) {
+        document.fonts.load(fontCheck()).then(() => {
+          const again = drawOperatorImages(name, dark);
+          if (!map.hasImage(imageId)) return;
+          [imageId, OPERATOR_RING_IMAGE].forEach((id) => map.removeImage(id));
+          map.addImage(imageId, again.block, { pixelRatio: BLOCK.scale });
+          map.addImage(OPERATOR_RING_IMAGE, again.ring, { pixelRatio: BLOCK.scale });
+          if (map.getLayer(RENFE_OPERATORS_LAYER)) map.setLayoutProperty(RENFE_OPERATORS_LAYER, 'icon-offset', [again.offsetX, 0]);
+        });
       }
     }
   }
@@ -178,5 +187,8 @@ export const ensureRenfeLayers = (map, { shapes, stations, dark = false }) => {
 
 /** Rings the selected Renfe Station (null clears it). */
 export const setRenfeSelected = (map, id) => {
-  [SELECTED_LAYER, OPERATORS_SELECTED_LAYER].forEach((layer) => { if (map?.getLayer(layer)) map.setFilter(layer, ['==', ['get', 'id'], id || '']); });
+  const same = ['==', ['get', 'id'], id || ''];
+  if (map?.getLayer(SELECTED_LAYER)) map.setFilter(SELECTED_LAYER, same);
+  // The block outline only at a high-speed station: the source holds every station, and the ring above is theirs.
+  if (map?.getLayer(OPERATORS_SELECTED_LAYER)) map.setFilter(OPERATORS_SELECTED_LAYER, ['all', same, ['==', ['get', 'highSpeed'], true]]);
 };
