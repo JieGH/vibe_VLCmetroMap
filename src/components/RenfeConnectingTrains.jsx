@@ -17,7 +17,7 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
   const rows = all ? all.slice(0, MAX_ROWS) : [];
-  const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, coordinates: [station.lon, station.lat] });
+  const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, allTrains: !!station.allTrains, coordinates: [station.lon, station.lat] });
 
   return (
     <div

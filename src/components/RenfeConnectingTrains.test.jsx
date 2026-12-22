@@ -20,6 +20,7 @@ describe('Connecting Trains cards (#231)', () => {
     const arg = onSelectRenfeStation.mock.calls[0][0];
     expect(arg).toMatchObject({ name: expect.any(String), lines: expect.any(Array), coordinates: [expect.any(Number), expect.any(Number)] });
     expect(arg.id).toBeTruthy();
+    expect(arg).toMatchObject({ id: 'renfe:65000', allTrains: true }); // Nord keeps its All-trains flag (#269)
   });
 
   it('cards are keyboard reachable buttons only when they open something', () => {

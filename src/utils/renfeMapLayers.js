@@ -50,7 +50,7 @@ export const renfeMapStations = (stations, allTrainsOn) => (allTrainsOn ? statio
  */
 export const renfeTapStation = (props, coordinates, allTrainsOn) => {
   if (!props.lines && !(props.allTrains && allTrainsOn)) return null;
-  return { id: props.id, name: props.name, lines: props.lines ? String(props.lines).split(',') : [], coordinates };
+  return { id: props.id, name: props.name, lines: props.lines ? String(props.lines).split(',') : [], allTrains: !!props.allTrains, coordinates };
 };
 
 // Our own station glyph (not the Renfe logo file): a white rounded square with a bold Cercanias red "C" (owner, 2026-12-16).

@@ -88,12 +88,12 @@ describe('renfeTapStation (#268)', () => {
   const nord = { id: 'renfe:65000', name: 'Nord', lines: 'C1,C2', allTrains: true };
   const at = [-0.38, 39.46];
   it('opens an all-trains station with no lines only when the switch is on, with an empty line list', () => {
-    expect(renfeTapStation(sorolla, at, true)).toEqual({ id: 'renfe:03216', name: 'Sorolla', lines: [], coordinates: at });
+    expect(renfeTapStation(sorolla, at, true)).toEqual({ id: 'renfe:03216', name: 'Sorolla', lines: [], allTrains: true, coordinates: at });
     expect(renfeTapStation(sorolla, at, false)).toBeNull();
   });
   it('keeps a Regional-only station map-only, and a Cercanias station opening as before', () => {
     expect(renfeTapStation(teruel, at, true)).toBeNull();
-    expect(renfeTapStation(nord, at, false)).toMatchObject({ lines: ['C1', 'C2'] });
+    expect(renfeTapStation(nord, at, false)).toMatchObject({ lines: ['C1', 'C2'], allTrains: true }); // the board needs the flag (#269)
   });
   it('hides an all-trains station with no lines until the switch is on', () => {
     const list = [{ id: 'renfe:03216', lines: [], allTrains: true }, { id: 'renfe:67200', lines: [] }, { id: 'renfe:65000', lines: ['C1'], allTrains: true }];
