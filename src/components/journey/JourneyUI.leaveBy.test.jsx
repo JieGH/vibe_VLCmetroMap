@@ -39,6 +39,11 @@ describe('Leave within / Leave by past 60 minutes (#279)', () => {
     expect(screen.queryByText('61 min')).toBeNull();
   });
 
+  it('"Leave by" is a deadline: it floors, 678.7 shows 11:18 not 11:19', () => {
+    show(600, 678.7);
+    expect(screen.getByText('11:18')).toBeTruthy();
+  });
+
   it('the clock wraps after midnight: service-day minute 1455 is 00:15', () => {
     show(1380, 1455);
     expect(screen.getByText('00:15')).toBeTruthy();

@@ -139,11 +139,12 @@ describe('JourneyUI states', () => {
     expect(screen.getByText('4 min')).toBeTruthy();
   });
 
-  it('derives "Leave within" on the next-day path (negative plan base)', () => {
+  it('derives "Leave by" on the next-day path (negative plan base)', () => {
     const ride = { ...SAMPLE_JOURNEY_PLAN.journeys[0].legs.find((l) => l.type === 'ride') };
     const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 330, legs: [{ ...ride, departMin: 330, departures: [{ atMin: 330, live: false }] }] };
     withPlan({ status: 'noServiceNow', plannedAtMin: -360, journeys: [j] }, { plannedAtWallMs: Date.now() });
     render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText(/Leave by/)).toBeTruthy();
     expect(screen.getByText('05:30')).toBeTruthy();
   });
 

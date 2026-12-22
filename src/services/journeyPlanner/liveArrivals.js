@@ -36,7 +36,7 @@ const fetchRenfeArrivals = async (leg, toMin) => {
   return renfeBoardRows({ timetable, stationId, now, trains, salidas, withPassed: true })
     .filter((r) => !r.tomorrow && (r.passed || r.live || r.platform)) // tomorrow's run has today's number: it would overwrite today's row in the merge
     .map((r) => (r.passed ? { passed: true, number: r.number, line: r.line }
-      : { atMin: toMin(now.getTime() + (r.min - minutes) * 60000), live: r.live, number: r.number, line: r.line, headsign: r.destination, ...(r.platform && { platform: r.platform }) }));
+      : { atMin: toMin(Math.floor(now.getTime() / 60000) * 60000 + (r.min - minutes) * 60000), live: r.live, number: r.number, line: r.line, headsign: r.destination, ...(r.platform && { platform: r.platform }) }));
 };
 
 /**

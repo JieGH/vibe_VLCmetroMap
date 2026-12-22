@@ -49,11 +49,12 @@ const Chain = ({ legs }) => (
 function LeaveArrive({ journey, nowMin }) {
   const { t } = useTranslation();
   const within = leaveWithin(journey, nowMin);
+  const clock = showsClock(within * 60);
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '.78rem', color: 'var(--text-secondary)' }}>
       <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
         {firstRide(journey)
-          ? <>{t(showsClock(within * 60) ? 'journey.leaveBy' : 'journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{showsClock(within * 60) ? formatClock(journey.leaveMin) : `${within} ${t('common.min')}`}</b></>
+          ? <>{t(clock ? 'journey.leaveBy' : 'journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{clock ? formatClock(Math.floor(journey.leaveMin)) : `${within} ${t('common.min')}`}</b></>
           : t('journey.leaveNow')}
       </span>
       <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>
