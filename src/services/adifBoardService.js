@@ -140,7 +140,6 @@ export function adifBoardRows(board, nowMs) {
     rows.push({
       number: main?.numbers?.[0] ?? '',
       technicalNumber: t.technical_number_planif ?? null, // a road replacement has its own commercial number (84041) but the train's technical one (24041)
-      observation: t.observation ?? null,
       product: line ?? main?.product ?? '',
       company: t.company,
       line,

@@ -45,6 +45,7 @@ try {
   if (!trains.length && !salidas.length) console.warn('Warning: no GTFS-RT trains and no salidas rows answered; our board is timetable-only.');
 
   const rows = renfeBoardRows({ timetable, stationId: stopId, now, trains, salidas });
+  if (!rows.length) await fail(`Our board for ${stopId} is empty (no timetable rows); nothing to compare.`);
   const day = dateOfKey(serviceDayOf(now).key).getTime();
   const ours = rows.map((r) => ({ ...r, scheduledMs: day + r.scheduledMin * 60000 }));
   const adif = adifSvc.adifBoardRows(board, now.getTime());
