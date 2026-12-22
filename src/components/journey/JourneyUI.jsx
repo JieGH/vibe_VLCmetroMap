@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { WalkMark } from '../ModeMarks';
+import { showsClock } from '../../utils/countdownHeat';
 import { formatClock, leaveWithin, firstRide, isLive, plannedDeparture, isTransferWalk } from '../../services/journeyPlanner/journeyShape';
 import { sameTerminus } from '../../services/journeyPlanner/terminusName';
 import { useJourneyPlan } from './useJourneyPlan';
@@ -47,11 +48,12 @@ const Chain = ({ legs }) => (
 
 function LeaveArrive({ journey, nowMin }) {
   const { t } = useTranslation();
+  const within = leaveWithin(journey, nowMin);
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '.78rem', color: 'var(--text-secondary)' }}>
       <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
         {firstRide(journey)
-          ? <>{t('journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{leaveWithin(journey, nowMin)} {t('common.min')}</b></>
+          ? <>{t(showsClock(within * 60) ? 'journey.leaveBy' : 'journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{showsClock(within * 60) ? formatClock(journey.leaveMin) : `${within} ${t('common.min')}`}</b></>
           : t('journey.leaveNow')}
       </span>
       <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>

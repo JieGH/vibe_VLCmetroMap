@@ -28,4 +28,27 @@ describe('RenfeTrainPanel (#218)', () => {
     expect(container.textContent).toMatch(/7/);
     expect(container.querySelector('aside').style.opacity).toBe('0.6');
   });
+
+  describe('time to the next stop past 60 minutes (#279)', () => {
+    const rowAt = (min, dueMin) => hook.useRenfeBoard.mockReturnValue({ rows: [{ numbers: ['24037'], destination: 'Gandia', min, live: false }], nowSec: (min - dueMin) * 60 });
+    const panel = () => render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train()]} onClose={() => {}} />).container.textContent;
+    afterEach(() => hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 }));
+
+    it('60 minutes stays "60 min"', () => {
+      rowAt(1000, 60);
+      expect(panel()).toContain('· 60 min');
+    });
+
+    it('61 minutes shows the clock time of the stop instead', () => {
+      rowAt(1000, 61);
+      const text = panel();
+      expect(text).toContain('· 16:40');
+      expect(text).not.toContain('61 min');
+    });
+
+    it('the clock wraps after midnight: service-day minute 1455 is 00:15', () => {
+      rowAt(1455, 61);
+      expect(panel()).toContain('· 00:15');
+    });
+  });
 });

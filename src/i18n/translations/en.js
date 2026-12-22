@@ -153,6 +153,7 @@ export default {
     backToSheet: 'Back',
     allOptions: 'All journeys',
     leaveWithin: 'Leave within',
+    leaveBy: 'Leave by',
     leaveNow: 'Leave now',
     exercise: 'Walk all the way · good exercise',
     arrive: 'Arrive',

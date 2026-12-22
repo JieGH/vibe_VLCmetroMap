@@ -149,6 +149,7 @@ export default {
     backToSheet: 'Torna',
     allOptions: 'Tots els trajectes',
     leaveWithin: 'Ix en',
+    leaveBy: 'Ix abans de les',
     leaveNow: 'Ix ara',
     exercise: 'Tot a peu · bon exercici',
     arrive: 'Arribes',

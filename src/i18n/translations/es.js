@@ -149,6 +149,7 @@ export default {
     backToSheet: 'Volver',
     allOptions: 'Todos los trayectos',
     leaveWithin: 'Sal en',
+    leaveBy: 'Sal antes de las',
     leaveNow: 'Sal ahora',
     exercise: 'Todo a pie · buen ejercicio',
     arrive: 'Llegas',

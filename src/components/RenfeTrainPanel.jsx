@@ -8,6 +8,8 @@ import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { showsClock } from '../utils/countdownHeat';
+import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
 
 const nameOf = new Map(stations.map((s) => [s.id, s.name]));
@@ -45,7 +47,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
         {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
         {train.nextStop && (
           <div style={{ fontSize: '.85rem' }}>
-            {t('renfe.train.next')}: {nameOf.get(nextId) ?? nextId}{dueMin != null && ` · ${dueMin === 0 ? t('renfe.train.due') : `${dueMin} min`}`}
+            {t('renfe.train.next')}: {nameOf.get(nextId) ?? nextId}{dueMin != null && ` · ${dueMin === 0 ? t('renfe.train.due') : showsClock(dueMin * 60) ? formatClock(row.min) : `${dueMin} min`}`}
           </div>
         )}
         <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)' }}>

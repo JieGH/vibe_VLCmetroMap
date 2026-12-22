@@ -144,7 +144,7 @@ describe('JourneyUI states', () => {
     const j = { ...SAMPLE_JOURNEY_PLAN.journeys[0], leaveMin: 330, legs: [{ ...ride, departMin: 330, departures: [{ atMin: 330, live: false }] }] };
     withPlan({ status: 'noServiceNow', plannedAtMin: -360, journeys: [j] }, { plannedAtWallMs: Date.now() });
     render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
-    expect(screen.getByText('690 min')).toBeTruthy();
+    expect(screen.getByText('05:30')).toBeTruthy();
   });
 
   it('a Station sheet destination id resolves to a station in the router network', async () => {
