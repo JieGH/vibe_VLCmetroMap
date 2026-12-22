@@ -161,6 +161,7 @@ export function adifBoardRows(board, nowMs) {
       delayMin,
       platform: t.platform || null,
       status: t.status,
+      note: t.observation?.replace(/\s+/g, ' ').trim() || null, // the Service Note, in Adif's words
       // A train that starts here is `running` even tomorrow, so origin needs a delay or `announced` (the station is handling it) as proof.
       isLive: t.status === 'running' && (t.class_stop !== 'origin' || delayMin !== 0 || t.announced === true),
     });

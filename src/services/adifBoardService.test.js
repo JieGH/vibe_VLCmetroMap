@@ -31,6 +31,15 @@ describe('adifBoardRows', () => {
     expect(nordRows[0]).toMatchObject({ product: 'EUROMED', line: null, delayMin: 15, platform: '2' });
   });
 
+  it('carries the Service Note with extra spaces removed, and none for an empty or blank one (#285)', () => {
+    const note = (observation) => adifBoardRows({ ...nord, trains: [{ ...nord.trains[0], delay_out: 0, departure_time: '2026-12-22T11:00:00+01:00', observation }] }, nowMs)[0].note;
+    expect(note('Por carretera desde Xátiva')).toBe('Por carretera desde Xátiva');
+    expect(note('Por obras, el recorrido se hace por carretera.    Per carretera · Por carretera')).toBe('Por obras, el recorrido se hace por carretera. Per carretera · Por carretera');
+    expect(note('   ')).toBeNull();
+    expect(note('')).toBeNull();
+    expect(note(undefined)).toBeNull();
+  });
+
   it('keeps Iryo and Ouigo with their company', () => {
     expect(sorollaRows.find((r) => r.company === 'Iryo')).toMatchObject({ product: 'IRYO', number: '06103', platform: null });
     expect(sorollaRows.find((r) => r.company === 'Ouigo')).toMatchObject({ product: 'OUIGO', platform: '2' });

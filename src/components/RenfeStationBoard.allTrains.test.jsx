@@ -283,6 +283,48 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
   });
 });
 
+describe('Service Note on the All-trains Board (#285)', () => {
+  const base = nord.trains.find((x) => x.class_stop !== 'destination');
+  // Real notes seen on 2026-12-22/23. The long one (194 characters) is Adif's own: three languages, runs of spaces.
+  const SHORT = 'Por carretera desde Xátiva';
+  const LONG = 'Por obras, el recorrido entre Almuradiel y Córdoba se hace por carretera.    Per carretera entre Almuradiel-Viso del Marqués i Córdoba · Por carretera entre Almuradiel-Viso del Marqués y Córdoba';
+  const train = (n, extra) => ({ ...base, class_stop: 'origin', delay_out: 0, departure_time: '2026-12-22T11:00:00+01:00', commercial_id: [{ numbers: [n], product: 'REG' }], ...extra });
+  const send = (trains) => act(() => sockets[0].board({ ...nord, trains }));
+  const open = (trains) => { show(nordStation); connect(); send(trains); };
+  const rowOf = (n) => within(screen.getByTestId('adif-table')).getByText(new RegExp(n)).closest('tr');
+
+  it('shows the note inside its own train row, and a train without one has no extra line', () => {
+    open([train('11111', { observation: SHORT }), train('22222'), train('33333', { observation: '   ' })]);
+    expect(within(rowOf('11111')).getByText(SHORT)).toBeTruthy();
+    expect(rowOf('22222').querySelectorAll('td:nth-child(2) > div')).toHaveLength(2);
+    expect(rowOf('33333').querySelectorAll('td:nth-child(2) > div')).toHaveLength(2);
+  });
+
+  it('shows a long note as plain text on two lines at most, with the extra spaces removed', () => {
+    open([train('11111', { observation: LONG + '<b>x</b>' })]);
+    const el = within(rowOf('11111')).getByText(/Por obras/);
+    expect(el.textContent).toContain('carretera. Per carretera');
+    expect(el.querySelector('b')).toBeNull();
+    expect(el.style.webkitLineClamp).toBe('2');
+  });
+
+  it('adds the note to a train that has none yet without remounting any row', () => {
+    open([train('11111'), train('22222', { departure_time: '2026-12-22T11:05:00+01:00' })]);
+    const before = within(screen.getByTestId('adif-table')).getAllByRole('row');
+    send([train('11111', { observation: SHORT }), train('22222', { departure_time: '2026-12-22T11:05:00+01:00' })]);
+    const after = within(screen.getByTestId('adif-table')).getAllByRole('row');
+    expect(screen.getByText(SHORT)).toBeTruthy();
+    expect(after).toEqual(before);
+  });
+
+  it('hides the note of a Cancelled Train, which no longer runs', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24031']) });
+    open([train('24031', { observation: SHORT, commercial_id: [{ numbers: ['24031'], product: 'C2' }] })]);
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(screen.queryByText(SHORT)).toBeNull();
+  });
+});
+
 describe('Cancelled Train on the All-trains Board (#287)', () => {
   it('marks a Cercanías row the feed cancels, today only, and leaves long-distance rows and other numbers alone', () => {
     hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24031']) });
