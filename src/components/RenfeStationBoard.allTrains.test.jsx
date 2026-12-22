@@ -119,7 +119,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
   });
 
   it('is unchanged with the flag off: no socket, no footnote', () => {
-    localStorage.clear();
+    localStorage.setItem('xarxa_all_trains', '0');
     resetAllTrainsSwitch();
     show(nordStation);
     advance(9000);
