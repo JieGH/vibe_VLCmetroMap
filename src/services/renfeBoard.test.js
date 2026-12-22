@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renfeBoardRows } from './renfeBoard';
+import { renfeBoardRows, isCancelledAdifRow } from './renfeBoard';
 import calendar from '../data/renfe/calendar.json';
 import LC1 from '../data/renfe/LC1.json';
 
@@ -118,5 +118,70 @@ describe('renfeBoardRows', () => {
   it('never lists a Regional trip, whose numbers carry the build\'s "R" tag', () => {
     const regional = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['R10001', '10002|R10003'] } } }] };
     expect(renfeBoardRows({ timetable: regional, stationId: '65002', now, trains: [], salidas: [] }).map((r) => r.min)).toEqual([670]);
+  });
+
+  describe('Cancelled Train (#287)', () => {
+    // Real train 24270 of LC1 passes Sueca 69103 at 22:59.
+    const sueca = (at, extra = {}) => renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '69103', now: at, trains: [], salidas: [], ...extra });
+    const cancelled = new Set(['24270']);
+    const at2250 = new Date(2026, 11, 21, 22, 50);
+
+    it('keeps its place with its scheduled time, flagged, and no delay, live mark or platform', () => {
+      const live = { tripId: '4054L24270C1', line: 'C1', nextStop: 'renfe:69105', delaySec: 600, platform: '2' };
+      const all = sueca(at2250, { cancelled, trains: [live], salidas: [{ tripId: '4054L24270C1', delaySec: 600, platform: '2' }] });
+      const plain = sueca(at2250);
+      const row = all.find((r) => r.scheduledMin === 22 * 60 + 59);
+      expect(row).toMatchObject({ cancelled: true, live: false, delayMin: 0, min: 22 * 60 + 59 });
+      expect(row).not.toHaveProperty('platform');
+      expect(all.map((r) => r.key)).toEqual(plain.map((r) => r.key));
+    });
+
+    it('leaves the board at its scheduled time, however late the train would have been', () => {
+      expect(sueca(new Date(2026, 11, 21, 22, 59, 30), { cancelled }).some((r) => r.cancelled)).toBe(true);
+      expect(sueca(new Date(2026, 11, 21, 23, 1), { cancelled }).some((r) => r.cancelled)).toBe(false);
+    });
+
+    it('does not touch the same number tomorrow', () => {
+      const late = renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '69103', now: new Date(2026, 11, 21, 23, 30), trains: [], salidas: [], cancelled });
+      expect(late.filter((r) => r.scheduledMin >= 1440 + 22 * 60).some((r) => r.cancelled)).toBe(false);
+      const t2 = { calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } }, lines: timetable.lines };
+      const rows2 = renfeBoardRows({ timetable: t2, stationId: '65002', now: new Date(2026, 11, 16, 23, 0), trains: [], salidas: [], cancelled: new Set(['10001']) });
+      expect(rows2.map((r) => [r.min, Boolean(r.cancelled)])).toEqual([[2050, false], [2110, false]]);
+    });
+
+    it('marks only the trains it is given, and none without a feed', () => {
+      expect(sueca(at2250).some((r) => r.cancelled)).toBe(false);
+      expect(sueca(at2250, { cancelled: new Set(['99999']) }).some((r) => r.cancelled)).toBe(false);
+    });
+
+    it('does not change what a Journey reads: it passes no cancelled set, so its rows carry no flag and keep their platform', () => {
+      const withPlatform = sueca(at2250, { withPassed: true, salidas: [{ tripId: '4054L24270C1', platform: '2' }] }).find((r) => r.scheduledMin === 22 * 60 + 59);
+      expect(withPlatform).toMatchObject({ platform: '2', live: false });
+      expect(withPlatform).not.toHaveProperty('cancelled');
+    });
+  });
+});
+
+describe('isCancelledAdifRow (#287)', () => {
+  const at = (iso) => Date.parse(iso);
+  const row = (over) => ({ line: 'C1', number: '24031', technicalNumber: null, scheduledMs: at('2026-12-22T10:35:00+01:00'), ...over });
+  const cancelled = new Set(['24031']);
+  const now = at('2026-12-22T10:00:00+01:00');
+
+  it('matches a Cercanías row of today by its number or its technical number', () => {
+    expect(isCancelledAdifRow(row(), cancelled, now)).toBe(true);
+    expect(isCancelledAdifRow(row({ number: '84031', technicalNumber: '24031' }), cancelled, now)).toBe(true);
+  });
+
+  it('leaves tomorrow\'s train of the same number, a long-distance row and other numbers alone', () => {
+    expect(isCancelledAdifRow(row({ scheduledMs: at('2026-12-23T10:35:00+01:00') }), cancelled, now)).toBe(false);
+    expect(isCancelledAdifRow(row({ line: null }), cancelled, now)).toBe(false);
+    expect(isCancelledAdifRow(row({ number: '24032' }), cancelled, now)).toBe(false);
+    expect(isCancelledAdifRow(row(), undefined, now)).toBe(false);
+  });
+
+  it('counts a train after midnight as the previous Service Day', () => {
+    const lateNow = at('2026-12-22T23:30:00+01:00');
+    expect(isCancelledAdifRow(row({ scheduledMs: at('2026-12-23T00:35:00+01:00') }), cancelled, lateNow)).toBe(true);
   });
 });

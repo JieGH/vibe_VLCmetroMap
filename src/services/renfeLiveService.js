@@ -4,7 +4,7 @@
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
 import { ROW_LIVE_MS } from '../utils/liveRow.js';
-import { renfeStopId, renfeRawId } from '../utils/renfeTrainNumber.js';
+import { renfeStopId, renfeRawId, trainNumber } from '../utils/renfeTrainNumber.js';
 
 export { trainNumber } from '../utils/renfeTrainNumber.js';
 
@@ -71,7 +71,16 @@ function trainsOf(positions, updates) {
 // The last good answer while it is younger than ROW_LIVE_MS, else empty.
 const lastGood = (hit) => (hit && Date.now() - hit.at < ROW_LIVE_MS ? hit.trains ?? hit.rows : []);
 
-let cache = null; // { at, trains }
+// A Cercanias trip id starts with its network number: 40 is Valencia (ADR-0025).
+const VALENCIA_NETWORK = '40';
+/** Train numbers of the Valencia trips the feed marks CANCELED (it sends only a trip id, with no stop, time or running day). */
+const cancelledOf = (updates) => new Set((updates?.entity ?? [])
+  .map((e) => e?.tripUpdate?.trip)
+  .filter((trip) => trip?.scheduleRelationship === 'CANCELED' && trip.tripId?.startsWith(VALENCIA_NETWORK))
+  .map((trip) => trainNumber(trip.tripId))
+  .filter(Boolean));
+
+let cache = null; // { at, trains, cancelled }
 let inFlight = null;
 
 export function clearRenfeCache() {
@@ -86,7 +95,7 @@ async function loadTrains() {
   const [vp, tu] = await Promise.all(['vehicle_positions', 'trip_updates'].map((f) => getJson(`${g}/${f}.json`)));
   // Nothing answered: not cached, so the next ask tries again. Long-distance (_LD) feeds are not fetched: no long-distance trains on the map.
   if (!vp) return null;
-  return trainsOf(vp, tu);
+  return { trains: trainsOf(vp, tu), cancelled: cancelledOf(tu) };
 }
 
 /** Valencia-area Renfe trains from the two GTFS-RT feeds. Empty when no feed answers. */
@@ -95,8 +104,8 @@ export function fetchRenfeTrains() {
   if (!inFlight) {
     const startedAt = Date.now();
     inFlight = loadTrains()
-      .then((trains) => {
-        if (trains) { cache = { at: startedAt, trains }; return trains; }
+      .then((loaded) => {
+        if (loaded) { cache = { at: startedAt, ...loaded }; return loaded.trains; }
         return lastGood(cache); // one failed poll must not turn every row yellow; `at` stays, so the next ask refetches
       })
       .catch(() => lastGood(cache))
@@ -104,6 +113,9 @@ export function fetchRenfeTrains() {
   }
   return inFlight;
 }
+
+/** Cancelled Valencia train numbers from the last feed answer, with no request: the boards call it after fetchRenfeTrains. Empty once that answer is older than ROW_LIVE_MS. */
+export const cancelledTrainNumbers = () => (cache && Date.now() - cache.at < ROW_LIVE_MS ? cache.cancelled : new Set());
 
 // "16-12-2026 11:30:00" in Madrid time; both stamps share the zone, so their difference needs no conversion.
 const salidaMs = (s) => {

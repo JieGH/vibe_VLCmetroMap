@@ -282,3 +282,28 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     });
   });
 });
+
+describe('Cancelled Train on the All-trains Board (#287)', () => {
+  it('marks a Cercanías row the feed cancels, today only, and leaves long-distance rows and other numbers alone', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24031']) });
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board(nord));
+    const table = within(screen.getByTestId('adif-table'));
+    expect(table.getAllByText('Cancelled')).toHaveLength(1);
+    const row = table.getByText('Cancelled').closest('tr');
+    expect(row.textContent).toContain('10:35'); // keeps its scheduled time in the small line
+    expect(row.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
+    expect(within(row).queryByText(/Platform/)).toBeNull();
+    expect(row.querySelector('div[style*="line-through"]')).toBeTruthy();
+  });
+
+  it('drops a cancelled row at its scheduled time even when Adif shows it late', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24317']) });
+    show(nordStation);
+    connect();
+    const late = nord.trains.find((x) => x.commercial_id?.[0]?.numbers?.[0] === '24317');
+    act(() => sockets[0].board({ ...nord, trains: [{ ...late, class_stop: 'origin', departure_time: '2026-12-22T09:50:00+01:00', delay_out: 15 }] }));
+    expect(screen.queryByText('Cancelled')).toBeNull();
+  });
+});

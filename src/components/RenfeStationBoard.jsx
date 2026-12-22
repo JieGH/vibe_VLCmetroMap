@@ -6,7 +6,7 @@ import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
-import { clockAt } from '../utils/countdownHeat';
+import { clockAt, CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
 import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
@@ -15,6 +15,7 @@ import { adifBadge } from '../utils/adifOperator';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { isCancelledAdifRow } from '../services/renfeBoard';
 import { isRowLive } from '../utils/liveRow';
 import { madridDay } from '../services/adifBoardService';
 import { useAdifRows } from '../utils/useAdifRows';
@@ -37,8 +38,10 @@ const AdifBadge = ({ row, theme }) => {
 };
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
-const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => {
+const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, top, name }) => {
   const today = madridDay(now);
+  // A Cancelled Train leaves at its scheduled time, however late Adif would have shown it.
+  const rows = all.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
@@ -48,6 +51,7 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => {
       {rows.map((r, i) => {
         const dueSec = Math.max(0, ((r.scheduledMs + r.delayMin * 60000) - now) / 1000);
         // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
+        const off = isCancelledAdifRow(r, cancelled, now);
         const live = { isLive: Boolean(r.isLive || liveNumbers.has(r.number) || liveNumbers.has(r.technicalNumber)), seenAt };
         return (
           <React.Fragment key={r.key}>
@@ -59,12 +63,12 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => {
               )}
             </td>
             <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
-              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)', ...(off && CANCELLED_NAME_STYLE) }}>{r.destination}</div>
               <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {[clockAt(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
+                {off ? [clockAt(r.scheduledMs), r.number].join(' · ') : [clockAt(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
               </div>
             </td>
-            <ArrivalDueCell row={live} dueSec={dueSec} clock={clockAt(r.scheduledMs + r.delayMin * 60000)} theme={theme} now={now} t={t} />
+            <ArrivalDueCell row={live} dueSec={dueSec} clock={clockAt(r.scheduledMs + r.delayMin * 60000)} theme={theme} now={now} t={t} cancelled={off} />
           </tr>
           </React.Fragment>
         );
@@ -97,7 +101,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     }
     setView(v);
   };
-  const { rows, nowSec } = useRenfeBoard(stationId, station.lines);
+  const { rows, nowSec, cancelled } = useRenfeBoard(stationId, station.lines);
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
   const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());
@@ -226,7 +230,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         </div>
         {adif.rows ? (
           <>
-            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} theme={theme} t={t} top={pillHeight} name={station.name} />
+            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} />
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
@@ -249,13 +253,13 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
                       <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />
                     </td>
                     <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
-                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
+                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</div>
                       <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {r.live ? (r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : null) : t('renfe.scheduled')}
-                        {r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
+                        {r.cancelled ? formatClock(r.scheduledMin) : r.live ? (r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : null) : t('renfe.scheduled')}
+                        {!r.cancelled && r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
                       </div>
                     </td>
-                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} clock={formatClock(r.min)} theme={theme} now={Date.now()} t={t} />
+                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} clock={formatClock(r.min)} theme={theme} now={Date.now()} t={t} cancelled={r.cancelled} />
                   </tr>
                 );
               })}

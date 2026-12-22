@@ -508,6 +508,7 @@ export default {
     scheduled: 'programat',
     platform: 'Via {{platform}}',
     tomorrow: 'Demà',
+    cancelled: 'Cancel·lat',
     adifFootnote: "Eixides: panells d'estació d'Adif (no oficial)",
     adifUnavailable: 'Trens de llarga distància no disponibles ara mateix',
     delayed: '+{{min}} min',

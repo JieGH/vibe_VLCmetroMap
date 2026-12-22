@@ -27,9 +27,10 @@ export const withTimetableDelay = (trains, timetable) => trains.map((t) => {
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
  *   comes back as `{ passed: true, line, number, min }` and the list is not cut (the journey planner drops those trips, #237).
- * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform? }`, sorted by new time.
+ *   `cancelled`: numbers of Cancelled Trains (cancelledTrainNumbers); today's rows of those come back `cancelled: true`, on time and with no live mark or platform (#287). The journey planner passes none.
+ * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform?, cancelled? }`, sorted by new time.
  */
-export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], withPassed = false }) {
+export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], cancelled = new Set(), withPassed = false }) {
   const { key, minutes } = serviceDayOf(now);
   // Late in the evening the board fills from the next Service Day, as the Metro and MetroBus Now tab does (timetableFill).
   const nextDate = dateOfKey(key);
@@ -52,6 +53,12 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
       const numbers = d.number ? d.number.split('|') : [];
       if (isRegionalTrip(d)) return null;
+      const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
+      const key = `${d.line}-${d.number ?? d.start}-${d.min}`;
+      // The feed names no running day, so a cancellation holds for today's Service Day only.
+      if (!d.tomorrow && numbers.some((n) => cancelled.has(n))) {
+        return { key, line: d.line, destination, number: numbers[0], numbers, min: d.min, scheduledMin: d.min, delayMin: 0, live: false, tomorrow: false, cancelled: true };
+      }
       const train = d.tomorrow ? null : numbers.map((n) => liveByNumber.get(n)).find(Boolean);
       // The next-stop delay holds for every later stop, but not for the stops the train has already passed.
       const nextAt = train?.nextStop ? d.stops.indexOf(renfeRawId(train.nextStop)) : -1;
@@ -59,9 +66,8 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       if (nextAt > d.at) return withPassed ? { passed: true, line: d.line, number: numbers[0], min: d.min } : null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
       const platform = numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined); // the label is of the train's next stop
-      const destination = numbers.map((n) => nameByNumber.get(n)).find(Boolean) ?? d.headsign; // live names are the standard
       return {
-        key: `${d.line}-${d.number ?? d.start}-${d.min}`, line: d.line, destination, number: numbers[0], numbers,
+        key, line: d.line, destination, number: numbers[0], numbers,
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, tomorrow: d.tomorrow, ...(platform && { platform }),
       };
     })
@@ -69,3 +75,8 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
     .sort((a, b) => a.min - b.min)
     .slice(0, withPassed ? undefined : BOARD_ROWS);
 }
+
+/** An Adif row of the All-trains Board is a Cancelled Train when it is a Cercanías row (a C line) of the current Service Day whose number the feed cancels (#287). */
+export const isCancelledAdifRow = (r, cancelled, nowMs) => Boolean(r.line && cancelled
+  && (cancelled.has(r.number) || cancelled.has(r.technicalNumber))
+  && serviceDayOf(new Date(r.scheduledMs)).key === serviceDayOf(new Date(nowMs)).key);

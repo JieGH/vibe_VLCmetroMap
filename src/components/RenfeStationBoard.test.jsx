@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { setRenfeRoute, resetRenfeRouteSwitch } from '../utils/renfeRouteSwitch';
 import RenfeStationBoard from './RenfeStationBoard';
@@ -118,5 +118,24 @@ describe('RenfeStationBoard (#232)', () => {
     fireEvent.click(screen.getByTestId('get-me-here'));
     expect(JSON.parse(screen.getByTestId('journey-ui').textContent)).toMatchObject({ kind: 'station', network: 'renfe', id: station.id, coordinates: [-0.3774, 39.4669] });
     resetRenfeRouteSwitch();
+  });
+});
+
+describe('Cancelled Train on the Renfe Station board (#287)', () => {
+  it('draws the destination struck through and the word in place of the time, with no live mark, delay or platform', () => {
+    hook.useRenfeBoard.mockReturnValue({
+      nowSec: 0,
+      rows: [
+        { key: 'a', line: 'C1', destination: 'Gandia', min: 10, live: false, delayMin: 0 },
+        { key: 'b', line: 'C1', destination: 'Xativa', min: 20, scheduledMin: 20, live: false, delayMin: 0, cancelled: true },
+      ],
+    });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    const row = screen.getByText('Xativa').closest('tr');
+    expect(screen.getByText('Xativa').style.textDecoration).toBe('line-through');
+    expect(within(row).getByText('Cancelled')).toBeTruthy();
+    expect(row.querySelector('[data-testid="live"], [data-testid="not-live"], [data-testid="station-arriving-dot"]')).toBeNull();
+    expect(screen.getByText('Gandia').style.textDecoration).not.toBe('line-through');
+    expect(screen.getAllByText('Cancelled')).toHaveLength(1);
   });
 });

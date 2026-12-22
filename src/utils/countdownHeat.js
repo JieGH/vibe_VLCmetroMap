@@ -90,3 +90,7 @@ export const countdownUnit = (seconds) => {
 };
 
 export default countdownHeat;
+
+// The one look of a Cancelled Train (#287): the destination is struck through and the word replaces the time, in the due red (contrast-tested on both themes).
+export const CANCELLED_NAME_STYLE = { textDecoration: 'line-through' };
+export const cancelledWordStyle = (theme) => ({ color: countdownHeat(0, theme), fontWeight: 700 });

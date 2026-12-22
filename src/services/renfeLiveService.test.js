@@ -3,7 +3,7 @@ import vp from './fixtures/renfe/vehicle_positions.json';
 import tu from './fixtures/renfe/trip_updates.json';
 import salidas from './fixtures/renfe/salidas_65000.json';
 import { ROW_LIVE_MS } from '../utils/liveRow';
-import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX, trainNumber } from './renfeLiveService';
+import { fetchRenfeTrains, fetchRenfeSalidas, cancelledTrainNumbers, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX, trainNumber } from './renfeLiveService';
 
 const timetables = import.meta.glob('../data/renfe/L*.json', { eager: true, import: 'default' });
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -28,6 +28,35 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe('cancelledTrainNumbers (#287)', () => {
+  const cancel = (tripId) => ({ id: `TUCANCEL_${tripId}`, tripUpdate: { trip: { tripId, scheduleRelationship: 'CANCELED' } } });
+  const withCancelled = (...ids) => stubFeeds({ 'trip_updates.json': { ...tu, entity: [...tu.entity, ...ids.map(cancel)] } });
+
+  it('holds the train numbers of cancelled Valencia trips and no other region', async () => {
+    withCancelled('4054L24270C1', '1054L24270C1', '2056X22358C3'); // 24270 is a real LC1 train; 10 and 20 are Madrid and another network
+    await fetchRenfeTrains();
+    expect([...cancelledTrainNumbers()]).toEqual(['24270']);
+  });
+
+  it('is empty when no trip is cancelled or the feed fails, and makes no request of its own', async () => {
+    const fetchMock = stubFeeds();
+    await fetchRenfeTrains();
+    expect(cancelledTrainNumbers().size).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    clearRenfeCache();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+    await fetchRenfeTrains();
+    expect(cancelledTrainNumbers().size).toBe(0);
+  });
+
+  it('forgets a cancellation once the feed has been silent for 90 s', async () => {
+    withCancelled('4054L24270C1');
+    await fetchRenfeTrains();
+    vi.setSystemTime(NOW_MS + ROW_LIVE_MS + 1);
+    expect(cancelledTrainNumbers().size).toBe(0);
+  });
 });
 
 describe('fetchRenfeTrains', () => {

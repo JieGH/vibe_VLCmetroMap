@@ -7,6 +7,7 @@ import StationPanel from './StationPanel';
 vi.mock('../services/renfeLiveService', () => ({
   fetchRenfeTrains: vi.fn(() => Promise.resolve([])),
   fetchRenfeSalidas: vi.fn(() => Promise.resolve([])),
+  cancelledTrainNumbers: () => new Set(),
   RENFE_CACHE_TTL_MS: 20000,
 }));
 

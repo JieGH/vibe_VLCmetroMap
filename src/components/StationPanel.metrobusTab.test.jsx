@@ -12,7 +12,7 @@ vi.mock('../services/emtArrivalService', async (orig) => ({
 }));
 vi.mock('../services/metrobusArrivalService', async (orig) => ({ ...(await orig()), fetchMetrobusArrivals: (...a) => h.mb(...a) }));
 vi.mock('../services/renfeLiveService', () => ({
-  fetchRenfeTrains: vi.fn(() => Promise.resolve([])), fetchRenfeSalidas: vi.fn(() => Promise.resolve([])), RENFE_CACHE_TTL_MS: 20000,
+  fetchRenfeTrains: vi.fn(() => Promise.resolve([])), fetchRenfeSalidas: vi.fn(() => Promise.resolve([])), cancelledTrainNumbers: () => new Set(), RENFE_CACHE_TTL_MS: 20000,
 }));
 vi.mock('../data/useMetrobus', () => ({ useMetrobus: () => h.metrobus }));
 

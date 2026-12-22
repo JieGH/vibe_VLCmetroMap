@@ -512,6 +512,7 @@ export default {
     scheduled: 'scheduled',
     platform: 'Platform {{platform}}',
     tomorrow: 'Tomorrow',
+    cancelled: 'Cancelled',
     adifFootnote: 'Departures: Adif station boards (unofficial)',
     adifUnavailable: 'Long-distance trains unavailable right now',
     delayed: '+{{min}} min',

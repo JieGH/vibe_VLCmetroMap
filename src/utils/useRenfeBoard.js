@@ -2,7 +2,7 @@
 // refreshed every RENFE_CACHE_TTL_MS. Failures leave the empty answer, so rows stay "scheduled" (ADR-0020 decision 16).
 import { useState, useEffect, useMemo } from 'react';
 import { renfeBoardRows } from '../services/renfeBoard';
-import { fetchRenfeTrains, fetchRenfeSalidas, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
+import { fetchRenfeTrains, fetchRenfeSalidas, cancelledTrainNumbers, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
 import { loadRenfeTimetable } from '../services/stationTimetableData';
 import { secondsOfDay } from './renfeBoardTime';
 
@@ -20,11 +20,11 @@ export const useRenfeBoard = (stationId, lines) => {
     loadRenfeTimetable(lineKey ? lineKey.split(',') : []).then((d) => { if (alive) setTimetable(d); }).catch(() => {});
     return () => { alive = false; };
   }, [lineKey]);
-  const [live, setLive] = useState({ trains: [], salidas: [] });
+  const [live, setLive] = useState({ trains: [], salidas: [], cancelled: new Set() });
   useEffect(() => {
     let alive = true;
     const load = () => {
-      fetchRenfeTrains().then((trains) => alive && setLive((p) => ({ ...p, trains })));
+      fetchRenfeTrains().then((trains) => alive && setLive((p) => ({ ...p, trains, cancelled: cancelledTrainNumbers() })));
       fetchRenfeSalidas(stationId).then((salidas) => alive && setLive((p) => ({ ...p, salidas })));
     };
     load();
@@ -32,8 +32,8 @@ export const useRenfeBoard = (stationId, lines) => {
     return () => { alive = false; clearInterval(id); };
   }, [stationId]);
   const rows = useMemo(
-    () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas }) : null),
+    () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled }) : null),
     [timetable, stationId, now, live],
   );
-  return { rows, nowSec: secondsOfDay(new Date(now)) };
+  return { rows, nowSec: secondsOfDay(new Date(now)), cancelled: live.cancelled };
 };

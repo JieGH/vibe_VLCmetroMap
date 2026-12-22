@@ -12,6 +12,7 @@ vi.mock('../utils/useRenfeBoard', async (importOriginal) => {
 vi.mock('../services/renfeLiveService', () => ({
   fetchRenfeTrains: vi.fn(() => Promise.resolve([])),
   fetchRenfeSalidas: vi.fn(() => Promise.resolve([])),
+  cancelledTrainNumbers: () => new Set(),
   RENFE_CACHE_TTL_MS: 20000,
 }));
 
@@ -65,5 +66,22 @@ describe('Connecting Trains countdown (#278)', () => {
     const c = show(true);
     expect(within(c).getAllByText('01:01').length).toBeGreaterThan(0);
     expect(within(c).getAllByText('′').length).toBe(within(c).getAllByText('59').length + within(c).getAllByText('60').length);
+  });
+});
+
+describe('Connecting Trains Cancelled Train (#287)', () => {
+  const rows = [
+    { key: 'a', line: 'C1', destination: 'Gandia', min: 5, live: false, delayMin: 0 },
+    { key: 'b', line: 'C1', destination: 'Xativa', min: 9, scheduledMin: 9, live: false, delayMin: 0, cancelled: true },
+  ];
+  it.each([false, true])('shows the word and a struck destination, also in the narrow view (compact %s)', (compact) => {
+    board.override = { nowSec: 0, rows };
+    const { container } = render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} compact={compact} />);
+    const word = within(container).getAllByText('Cancelled')[0];
+    expect(word).toBeTruthy();
+    const line = word.parentElement;
+    expect(within(line).getByText('Xativa').style.textDecoration).toBe('line-through');
+    expect(line.textContent).toBe('C1XativaCancelled'); // no countdown, unit or clock
+    expect(within(container).getAllByText('Gandia')[0].style.textDecoration).not.toBe('line-through');
   });
 });

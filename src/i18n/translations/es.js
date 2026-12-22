@@ -508,6 +508,7 @@ export default {
     scheduled: 'programado',
     platform: 'Vía {{platform}}',
     tomorrow: 'Mañana',
+    cancelled: 'Cancelado',
     adifFootnote: 'Salidas: paneles de estación de Adif (no oficial)',
     adifUnavailable: 'Trenes de larga distancia no disponibles ahora mismo',
     delayed: '+{{min}} min',
