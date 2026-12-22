@@ -2,12 +2,13 @@
 // Renfe's trip_updates and trip_updates_LD once a minute, appended to recordings/boards/<start date>.jsonl (git-ignored).
 //   node scripts/record_boards.mjs --hours 24        record (or --minutes 3 for a smoke run); Ctrl-C stops cleanly
 //   node scripts/record_boards.mjs --summary [file...]   print the facts of a recording (default: every file of the folder)
-// Identity: Node's own default client name, no browser User-Agent. A refusal (403/429, decoy page, closed handshake) stops the run.
+// Identity: Node's own default client name, no browser User-Agent. A refusal (401/403/429, a decoy page before any good answer, or no Adif board 5 min after the first
+// error) stops the run. 5 min without any board: the Adif client is reset and subscribed again (a dead socket after sleep or a network change). A write error ends the run (exit 4).
 import tls from 'node:tls';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'vite';
-import { createBoardTracker, createFeedTracker, gapBefore, GAP_MS, summarize } from './boardRecorderCore.mjs';
+import { createBoardTracker, createFeedTracker, gapBefore, GAP_MS, summarize, watchdogDue, refusalDue } from './boardRecorderCore.mjs';
 
 // The app's own Adif client is loaded through Vite, as check_board does (its imports are extensionless).
 const DIR = 'recordings/boards';
@@ -22,13 +23,19 @@ if (process.argv.includes('--summary')) {
   const s = summarize(rows);
   const iso = (ms) => new Date(ms).toISOString();
   console.log(`Files: ${list.join(', ')}  runs: ${s.runs}`);
-  console.log('Boards received:', s.boards, ' empty (no list):', s.empty, ' distinct trains:', s.trains);
+  console.log('Boards received:', s.boards, ' empty (no list):', s.empty, ' distinct trains:', s.trains, ' already on the first board of a run:', s.atStart);
   console.log('Unanswered time per station (min):', Object.fromEntries(Object.entries(s.gaps).map(([k, v]) => [k, Math.round(v / 60000)])));
-  console.log(`\nVanished before departure (${s.vanished.length}):`);
+  console.log(`\nVanished before departure (${s.vanished.length}; ${s.cameBack} more vanished and came back on the same station; ${s.unknownGone} left after a gap, reason unknown):`);
   s.vanished.forEach((v) => console.log(`  ${v.st} ${v.key} status ${v.status} last seen ${iso(v.last)} lead ${v.leadMin} min`));
   console.log(`\nCANCELED / skipped-stop entities (${s.cancelled.length}):`);
-  s.cancelled.forEach((c) => console.log(`  ${c.feed} ${c.kind} ${c.tripId} first ${iso(c.first)} last ${iso(c.last)} number on Adif list: ${c.onAdif}`));
-  console.log('\nAdif status values:', s.status, '\nAdif observation values:', s.observation, '\nFields that changed:', s.changedFields);
+  const end = (e) => (e.end === 'cleared' ? `cleared, last held ${iso(e.last)}` : e.end === 'stop' ? `still set at the clean stop (${iso(e.endT)})` : 'end unknown (crash, no cancel_end)');
+  s.cancelled.forEach((c) => {
+    console.log(`  ${c.feed} ${c.kind} ${c.tripId} first ${iso(c.first)}  on Adif list: ${c.onAdif}`);
+    c.episodes.forEach((e, i) => console.log(`    episode ${i + 1}: from ${iso(e.first)}${e.atStart ? ' (already there at the start of the run)' : ''}, ${end(e)}`));
+    if (c.parts) console.log(`    other parts of the number (${c.partsChanged ?? 0} changes): ${JSON.stringify(c.parts)}`);
+    c.adif.forEach((a) => console.log(`    Adif ${a.st} departs ${a.dep}, seen ${iso(a.seenT)}, ${a.left ? `left the list ${iso(a.left.t)} (${a.left.reason})` : 'still on the list at the end'}`));
+  });
+  console.log('\nAdif status values per company:', JSON.stringify(s.status), '\nAdif observation values per company:', JSON.stringify(s.observation), '\nFields that changed:', s.changedFields);
   console.log('\nRenfe feeds:', s.feeds, '\nAdif bytes:', s.bytes);
   process.exit(0);
 }
@@ -40,7 +47,12 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false, 
 const { subscribeAdifBoard, resetAdifBoardService, setAdifSocketFactory } = await server.ssrLoadModule('/src/services/adifBoardService.js');
 fs.mkdirSync(DIR, { recursive: true });
 const file = path.join(DIR, `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })}.jsonl`);
-const write = (rows) => rows.length && fs.appendFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); // sync append: a crash loses nothing
+let writeFailed = false;
+const write = (rows) => {
+  if (!rows.length || writeFailed) return;
+  try { fs.appendFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); } // sync append: a crash loses nothing
+  catch (e) { writeFailed = true; console.error(`${new Date().toISOString()} cannot write ${file}: ${e.message}`); finish(`write error: ${e.message}`, 4); } // finish skips its own writes now: no loop
+};
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 // Wire bytes: Node's WebSocket hides its socket, so watch the TLS socket opened to Adif (its bytesRead counts what came over the wire, compressed).
@@ -55,10 +67,10 @@ let everBoard = false;
 let stopping = false;
 setAdifSocketFactory((url) => {
   const s = new WebSocket(url);
-  conn++; connAt = Date.now(); textBytes = 0;
-  s.addEventListener('open', () => { write([{ k: 'conn', t: Date.now(), ev: 'open', conn }]); log('adif open'); });
+  const id = ++conn; connAt = Date.now(); textBytes = 0; // the listeners keep their own number: a reset opens the next socket before the old one's close event
+  s.addEventListener('open', () => { write([{ k: 'conn', t: Date.now(), ev: 'open', conn: id }]); log('adif open'); });
   s.addEventListener('message', (e) => { textBytes += Buffer.byteLength(String(e.data)); });
-  s.addEventListener('close', (e) => { write([{ k: 'conn', t: Date.now(), ev: 'close', conn, code: e.code }]); log('adif close', e.code); });
+  s.addEventListener('close', (e) => { write([{ k: 'conn', t: Date.now(), ev: 'close', conn: id, code: e.code }]); log('adif close', e.code); });
   return s;
 });
 
@@ -70,26 +82,46 @@ const boards = createBoardTracker();
 const feeds = createFeedTracker();
 const lastAt = {};
 let lastStatus = '';
-for (const code of Object.keys(STATIONS)) {
-  const st = String(Number(code)); // the board's own code, without the zero
-  lastAt[st] = start;
-  subscribeAdifBoard(code, (board) => {
-    const now = Date.now();
-    const gap = gapBefore(lastAt[st], now);
-    if (gap) { write([{ k: 'gap', st, ...gap }]); log(`${STATIONS[code]} unanswered for ${Math.round(gap.ms / 1000)} s`); }
-    lastAt[st] = now;
-    everBoard = true;
-    const rows = boards.onBoard(st, board, now);
-    if (rows[0].k === 'board') Object.assign(rows[0], { conn, connAt, wire: adifTls?.bytesRead ?? null, text: textBytes });
-    write(rows);
-  }, (s) => {
-    if (s === lastStatus) return;
-    lastStatus = s;
-    write([{ k: 'status', t: Date.now(), s }]);
-    log('adif', s);
-    if (s === 'error' && !everBoard) finish('Adif did not answer the handshake three times in a row (refused or closed). Not working around it.', 3);
-  });
+let lastBoardAt = start;
+let lastResetAt = start;
+let firstErrorAt = null;
+function subscribeAll() {
+  for (const code of Object.keys(STATIONS)) {
+    const st = String(Number(code)); // the board's own code, without the zero
+    lastAt[st] ??= start;
+    subscribeAdifBoard(code, (board) => {
+      const now = Date.now();
+      const gap = gapBefore(lastAt[st], now);
+      if (gap) { write([{ k: 'gap', st, ...gap }]); log(`${STATIONS[code]} unanswered for ${Math.round(gap.ms / 1000)} s`); }
+      lastAt[st] = lastBoardAt = now;
+      everBoard = true;
+      firstErrorAt = null; // a board came: it was a short outage, not a refusal
+      const rows = boards.onBoard(st, board, now);
+      if (rows[0].k === 'board') Object.assign(rows[0], { conn, connAt, wire: adifTls?.bytesRead ?? null, text: textBytes });
+      write(rows);
+    }, (s) => {
+      if (s === 'error' && !everBoard) firstErrorAt ??= Date.now();
+      if (s === lastStatus) return;
+      lastStatus = s;
+      write([{ k: 'status', t: Date.now(), s }]);
+      log('adif', s);
+    });
+  }
 }
+subscribeAll();
+
+// Every 10 s: no board 5 min after the first error = refusal; no board at all for 5 min = reconnect (the factory set above survives the reset).
+const watchTimer = setInterval(() => {
+  const now = Date.now();
+  if (refusalDue(firstErrorAt, now)) finish('Adif sent no board for 5 minutes after the first error (refused or closed). Not working around it.', 3);
+  else if (watchdogDue(lastBoardAt, lastResetAt, now)) {
+    write([{ k: 'watchdog', t: now, silentMs: now - lastBoardAt }]);
+    log(`no Adif board for ${Math.round((now - lastBoardAt) / 1000)} s: reset and subscribe again`);
+    resetAdifBoardService();
+    lastResetAt = now; lastStatus = '';
+    subscribeAll();
+  }
+}, 10000);
 
 async function poll() {
   for (const [feed, url] of Object.entries(FEEDS)) {
@@ -99,7 +131,8 @@ async function poll() {
       const text = await res.text();
       let json = null;
       try { json = JSON.parse(text); } catch { /* decoy or error page */ }
-      if (res.ok && !json && !pollsDone) return finish(`Renfe ${feed} answered with a page that is not JSON (decoy?). Not working around it.`, 3);
+      if (res.ok && !json && !goodFeed) return finish(`Renfe ${feed} answered with a page that is not JSON (decoy?). Not working around it.`, 3);
+      if (res.ok && json) goodFeed = true;
       write(feeds.onFeed(feed, res.ok ? json : null, Date.now(), Buffer.byteLength(text)));
       if (!res.ok) log(`Renfe ${feed} HTTP ${res.status}`);
     } catch (e) {
@@ -107,9 +140,8 @@ async function poll() {
       log(`Renfe ${feed} failed: ${e.message}`);
     }
   }
-  pollsDone++;
 }
-let pollsDone = 0;
+let goodFeed = false; // after the first good answer a 5xx, a timeout or a non-JSON page is only a failed poll
 const pollTimer = setInterval(poll, 60000);
 poll();
 const endTimer = setTimeout(() => finish('duration reached', 0), ms);
@@ -117,14 +149,19 @@ const endTimer = setTimeout(() => finish('duration reached', 0), ms);
 function finish(reason, code) {
   if (stopping) return;
   stopping = true;
-  clearInterval(pollTimer); clearTimeout(endTimer);
-  resetAdifBoardService();
-  server.close();
-  const now = Date.now();
-  for (const [st, at] of Object.entries(lastAt)) if (now - at > GAP_MS) write([{ k: 'gap', st, from: at, to: now, ms: now - at, open: true }]);
-  write([...feeds.close(now), { k: 'stop', t: now, reason }]);
+  try {
+    clearInterval(pollTimer); clearInterval(watchTimer); clearTimeout(endTimer);
+    resetAdifBoardService();
+    server.close();
+    const now = Date.now();
+    for (const [st, at] of Object.entries(lastAt)) if (now - at > GAP_MS) write([{ k: 'gap', st, from: at, to: now, ms: now - at, open: true }]);
+    write([...feeds.close(now), { k: 'stop', t: now, reason }]);
+  } catch (e) { console.error(`error while stopping: ${e.message}`); }
   log(`stop: ${reason}`);
-  process.exit(code);
+  process.exit(writeFailed ? 4 : code);
 }
 process.on('SIGINT', () => finish('Ctrl-C', 0));
 process.on('SIGTERM', () => finish('SIGTERM', 0));
+process.on('SIGHUP', () => finish('SIGHUP', 0));
+process.on('unhandledRejection', (e) => finish(`unhandled rejection: ${e?.stack ?? e}`, 5));
+process.on('uncaughtException', (e) => finish(`uncaught exception: ${e?.stack ?? e}`, 5));
