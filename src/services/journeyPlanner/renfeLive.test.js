@@ -71,6 +71,16 @@ describe('fetchLegArrivals: Renfe', () => {
     ]);
   });
 
+  it('atMin is the whole service-day minute even when "now" has seconds (#279)', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 16, 9, 55, 50), toFake: ['Date'] });
+    fetchRenfeTrains.mockResolvedValue([{ tripId: '4049X10001C1', nextStop: 'renfe:65001', delaySec: 300 }]);
+    fetchRenfeSalidas.mockResolvedValue([]);
+    const midnight = new Date(2026, 11, 16).getTime();
+    const out = await fetchLegArrivals(leg, (ms) => (ms - midnight) / 60000);
+    vi.useRealTimers();
+    expect(out.find((r) => r.number === '10001').atMin).toBe(615);
+  });
+
   it('tomorrow\'s run of the same number does not replace today\'s delayed row', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 16, 9, 55), toFake: ['Date'] });
     fetchRenfeTrains.mockResolvedValue([{ tripId: '4049X10001C1', nextStop: 'renfe:65001', delaySec: 300 }]);

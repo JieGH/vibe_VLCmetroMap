@@ -6,10 +6,6 @@ vi.mock('../emtArrivalService', () => ({ fetchStopArrivals: vi.fn() }));
 const { fetchMetrobusMock } = vi.hoisted(() => ({ fetchMetrobusMock: vi.fn() }));
 vi.mock('../metrobusArrivalService', async (importOriginal) => ({ ...(await importOriginal()), fetchMetrobusArrivals: fetchMetrobusMock }));
 vi.mock('../../data/metrobusData', async (importOriginal) => ({ ...(await importOriginal()), getMetrobusStops: async () => [{ stopCode: '777', lines: ['150', '161'] }] }));
-vi.mock('../stationTimetableData', async (importOriginal) => { const real = await importOriginal(); return { ...real, loadRenfeTimetable: vi.fn(real.loadRenfeTimetable) }; });
-vi.mock('../renfeLiveService', async (importOriginal) => ({ ...(await importOriginal()), fetchRenfeTrains: vi.fn(async () => []), fetchRenfeSalidas: vi.fn(async () => []) }));
-const { renfeBoardRowsMock } = vi.hoisted(() => ({ renfeBoardRowsMock: vi.fn() }));
-vi.mock('../renfeBoard', async (importOriginal) => ({ ...(await importOriginal()), renfeBoardRows: renfeBoardRowsMock }));
 vi.mock('../arrivalStore', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, default: Object.assign(Object.create(real.default), { getStationArrivals: vi.fn() }) };
@@ -18,7 +14,6 @@ vi.mock('../arrivalStore', async (importOriginal) => {
 const { fetchLegArrivals, metroLiveId } = await import('./liveArrivals');
 const { default: arrivalStore } = await import('../arrivalStore');
 const { fetchStopArrivals } = await import('../emtArrivalService');
-const { loadRenfeTimetable } = await import('../stationTimetableData');
 const { getNetwork } = await vi.importActual('./index');
 
 beforeEach(() => vi.clearAllMocks());
@@ -99,16 +94,5 @@ describe('fetchLegArrivals', () => {
     const leg = { mode: 'metro', lines: ['5'], headsign: 'x', from: { id: '1', name: 'Nowhere' }, departures: [] };
     expect(await fetchLegArrivals(leg, toMin)).toEqual([]);
     expect(arrivalStore.getStationArrivals).not.toHaveBeenCalled();
-  });
-
-  it('Renfe: atMin is the row\'s exact minute, the seconds of "now" do not push it to the next minute (#279)', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 22, 10, 0, 50)); // 10:00:50, service-day minute 600
-    vi.mocked(loadRenfeTimetable).mockResolvedValueOnce({});
-    renfeBoardRowsMock.mockReturnValue([{ min: 690, live: true, number: '30716', line: 'C1', destination: 'Gandia' }]); // 11:30
-    const leg = { mode: 'renfe', lines: ['C1'], from: { id: 'renfe:65000' }, departures: [] };
-    const out = await fetchLegArrivals(leg, (ms) => ms / 60000 - new Date(2026, 11, 22).getTime() / 60000);
-    vi.useRealTimers();
-    expect(out[0].atMin).toBe(690);
   });
 });

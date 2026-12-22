@@ -49,12 +49,12 @@ const Chain = ({ legs }) => (
 function LeaveArrive({ journey, nowMin }) {
   const { t } = useTranslation();
   const within = leaveWithin(journey, nowMin);
-  const clock = showsClock(within * 60);
+  const byClock = showsClock(within * 60);
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '.78rem', color: 'var(--text-secondary)' }}>
       <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
         {firstRide(journey)
-          ? <>{t(clock ? 'journey.leaveBy' : 'journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{clock ? formatClock(Math.floor(journey.leaveMin)) : `${within} ${t('common.min')}`}</b></>
+          ? <>{t(byClock ? 'journey.leaveBy' : 'journey.leaveWithin')} <Live on={isLive(journey) || null} /><b style={{ color: 'var(--text-primary)' }}>{byClock ? formatClock(Math.floor(journey.leaveMin)) /* a deadline never rounds up */ : `${within} ${t('common.min')}`}</b></>
           : t('journey.leaveNow')}
       </span>
       <span>{t('journey.arrive')} <b style={{ color: 'var(--text-primary)' }}>{formatClock(journey.arriveMin)}</b></span>
@@ -195,7 +195,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const stepLeg = step?.legIndex;
   const stepKind = step?.kind;
   // What the bus marker needs (#192): the Journey as planned, before the live merge, the clock, and the user's choice of departure.
-  // Timetable minutes are put on the wall clock from the minute the plan was made in: plannedAtMin is floored, plannedAtWallMs is not.
+  // Timetable minutes are put on the wall clock from the minute the plan was made in: plannedAtWallMs is the start of plannedAtMin's minute.
   const plannedOf = selected && plan?.journeys.find((j) => j.id === selected.id);
   const plannedAtMin = plan?.plannedAtMin;
   const { wallMs, choiceKey } = live;

@@ -25,3 +25,16 @@ describe('useJourneyPlan replan', () => {
     expect(result.current.plan).toBe(second);
   });
 });
+
+describe('useJourneyPlan clock (#279)', () => {
+  it('plannedAtWallMs is the start of the minute the plan was asked for, not when it resolved', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 22, 10, 0, 50));
+    planJourney.mockImplementationOnce(async () => { vi.setSystemTime(new Date(2026, 11, 22, 10, 0, 58)); return { journeys: [] }; });
+    const { result } = renderHook(() => useJourneyPlan(origin, dest));
+    await waitFor(() => expect(result.current.plan).not.toBeNull());
+    vi.useRealTimers();
+    expect(result.current.plannedAtWallMs).toBe(new Date(2026, 11, 22, 10, 0, 0).getTime());
+    expect(planJourney.mock.calls.at(-1)[2].getTime()).toBe(new Date(2026, 11, 22, 10, 0, 50).getTime());
+  });
+});
