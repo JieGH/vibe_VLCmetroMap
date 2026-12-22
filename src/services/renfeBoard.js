@@ -27,7 +27,7 @@ export const withTimetableDelay = (trains, timetable) => trains.map((t) => {
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
  *   comes back as `{ passed: true, line, number, min }` and the list is not cut (the journey planner drops those trips, #237).
- *   `cancelled`: numbers of Cancelled Trains (cancelledTrainNumbers); today's rows of those come back `cancelled: true`, on time and with no live mark or platform (#287). The journey planner passes none.
+ *   `cancelled`: numbers of Cancelled Trains (cancelledTrainNumbers); today's rows of those come back `cancelled: true`, on time and with no live mark or platform (#287). The journey planner passes them too (#288).
  * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform?, cancelled? }`, sorted by new time.
  */
 export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], cancelled = new Set(), withPassed = false }) {

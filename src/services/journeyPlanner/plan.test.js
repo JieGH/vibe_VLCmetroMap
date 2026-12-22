@@ -614,7 +614,17 @@ describe('Renfe Ride Leg', () => {
 
   it('plans around a Cancelled Train of today, by any of its numbers (#288)', () => {
     const j = plan(renfeNet, nearA, toGandia, at(8, 55), { cancelled: new Set(['14016']) }).journeys.find((x) => x.legs.some((l) => l.mode === 'renfe'));
-    expect(j.legs.find((l) => l.mode === 'renfe').departures.map((d) => d.number)).toEqual(['41234']);
+    expect(j.legs.find((l) => l.mode === 'renfe').departures.map((d) => [d.atMin, d.number, d.cancelled])).toEqual([[560, '30716', true], [610, '41234', undefined]]); // still listed, so the change is explained
+    expect(j.legs.find((l) => l.mode === 'renfe').departMin).toBe(610);
+  });
+
+  it('lists a cancelled train whose pattern has no other train today, and not one that left before the user is there (#288)', () => {
+    const alone = structuredClone(r);
+    alone.lines[0].patterns.push({ h: 'Gandia', s: '900 901', o: '0 25' });
+    alone.lines[0].starts.S[1] = [570, -60];
+    alone.lines[0].numbers.S[1] = ['50001', '50002'];
+    const ride = plan(buildNetwork({ metro, bus, renfe: alone }), nearA, toGandia, at(8, 55), { cancelled: new Set(['50001', '50002']) }).journeys.flatMap((x) => x.legs).find((l) => l.mode === 'renfe');
+    expect(ride.departures.map((d) => [d.number, d.cancelled])).toEqual([['30716', undefined], ['50001', true], ['41234', undefined]]);
   });
 
   it('a cancelled number does not touch tomorrow\'s trains of the same number (#288)', () => {

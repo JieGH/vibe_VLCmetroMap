@@ -53,18 +53,20 @@ const routesFor = (net, dayKey) => {
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
     const runs = []; // [start minute, service id, train number (Renfe)]
+    const gone = []; // [start minute, train number] of Cancelled Trains: never ridden, only listed
     for (const sid of servicesOnDay(net.calendars[p.mode], dayKey)) {
       let t = 0;
       (p.starts[sid]?.[p.idx] || []).forEach((delta, k) => {
         t += delta;
         const number = p.numbers?.[sid]?.[p.idx]?.[k];
-        if (!number?.split('|').some((n) => off?.has(n))) runs.push([t, sid, number]);
+        if (off && number?.split('|').some((n) => off.has(n))) gone.push([t, number]);
+        else runs.push([t, sid, number]);
       });
     }
-    if (!runs.length) continue;
+    if (!runs.length && !gone.length) continue;
     runs.sort((a, b) => a[0] - b[0]);
     p.stops.forEach((s, pos) => byStop[s].push([routes.length, pos]));
-    routes.push({ pattern: p, trips: runs.map((r) => r[0]), services: runs.map((r) => r[1]), numbers: runs.map((r) => r[2]) });
+    routes.push({ pattern: p, trips: runs.map((r) => r[0]), services: runs.map((r) => r[1]), numbers: runs.map((r) => r[2]), gone });
   }
   const day = { routes, byStop };
   net.dayRoutes.set(dayKey, day);
@@ -186,11 +188,16 @@ const rideLeg = (net, day, label) => {
   // variant a few minutes off. Same line, headsign and start minute under another service id = one vehicle. The data keeps both: fix in the build when EMT's feed says which is valid.
   const vehicles = [];
   const lines = new Set();
+  const cancelled = new Map(); // by number and minute: Cancelled Trains the user could have caught, listed to explain the change (#288)
   for (const [r, pos] of day.byStop[slice[0]]) {
     const o = day.routes[r];
     const { line, headsign } = o.pattern;
     if (o.pattern.mode !== pattern.mode) continue;
     if (!slice.every((s, n) => o.pattern.stops[pos + n] === s)) continue;
+    for (const [start, number] of o.gone) {
+      const atMin = start + o.pattern.offsets[pos];
+      if (atMin >= label.from.arr) cancelled.set(`${number}-${atMin}`, { atMin, live: false, cancelled: true, line, headsign, number: firstTrainNumber(number) });
+    }
     const first = lowerBound(o.trips, departMin - o.pattern.offsets[pos]);
     if (first >= o.trips.length) continue;
     lines.add(line);
@@ -205,7 +212,8 @@ const rideLeg = (net, day, label) => {
       own.add(v);
     }
   }
-  const kept = vehicles.map((v) => v.d).sort((x, y) => x.atMin - y.atMin);
+  const kept = vehicles.map((v) => v.d).sort((x, y) => x.atMin - y.atMin).slice(0, NEXT_DEPARTURES);
+  const until = kept.length < NEXT_DEPARTURES ? Infinity : kept.at(-1).atMin;
   const names = slice.map((s) => net.stops[s].name);
   return {
     type: 'ride', mode: pattern.mode,
@@ -215,7 +223,7 @@ const rideLeg = (net, day, label) => {
     stopIds: slice.map((s) => net.stops[s].id), stopNames: names,
     departMin, departLine: pattern.line, departHeadsign: pattern.headsign, arriveMin: trips[label.trip] + offsets[label.alightPos],
     stopOffsets: offsets.slice(label.boardPos, label.alightPos + 1).map((o) => o - offsets[label.boardPos]),
-    departures: kept.slice(0, NEXT_DEPARTURES),
+    departures: [...kept, ...[...cancelled.values()].filter((d) => d.atMin <= until)].sort((x, y) => x.atMin - y.atMin),
   };
 };
 

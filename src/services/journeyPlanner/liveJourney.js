@@ -20,14 +20,14 @@ const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this clo
 export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
 
 // Renfe (#237): a live row belongs to the departure of the same train number (the departure carries the first of a merged twin), not by terminus.
-// A passed train leaves the list, a delayed one moves, an unmatched one stays scheduled, a cancelled one stays listed and flagged (#288).
+// A passed train leaves the list, a delayed one moves, an unmatched one stays scheduled, a cancelled one stays listed and flagged (#288) until a row says it runs again.
 // A cancelled row is of today: a departure of the same number a day later is far from its minute, so it is not matched.
 const mergeRenfe = (leg, live) => {
   const by = new Map(live.map((r) => [r.number, r]));
   return leg.departures.filter((d) => !by.get(d.number)?.passed).map((d) => {
     const r = by.get(d.number);
     if (r?.cancelled) return Math.abs(r.atMin - d.atMin) <= LOCK_MATCH_MIN ? { ...d, cancelled: true } : d;
-    return r ? { ...d, ...(r.live && { atMin: r.atMin, live: true }), ...(r.platform && { platform: r.platform }) } : d;
+    return r ? { ...d, cancelled: undefined, ...(r.live && { atMin: r.atMin, live: true }), ...(r.platform && { platform: r.platform }) } : d;
   }).sort((a, b) => a.atMin - b.atMin);
 };
 
@@ -213,7 +213,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       departures: departures.map((d) => ({ ...d, missed: d.atMin < missedBefore })),
     };
     // missedMin: the promised time, only when its departure really left; a slipped or chosen-later train is not missed.
-    const left = departures.some((d) => d.atMin < clock && d.atMin >= leg.departMin - LOCK_MATCH_MIN && d.atMin !== departMin); // not the one the user waits for
+    const left = departures.some((d) => !d.cancelled && d.atMin < clock && d.atMin >= leg.departMin - LOCK_MATCH_MIN && d.atMin !== departMin); // not the one the user waits for
     if (!picked && left && leg.departMin < clock && leg.departMin < departMin) next.missedMin = leg.departMin;
     if (current && trip.kind === 'ride' && trip.missed?.[i] != null) next.missedMin = trip.missed[i]; // the note of the boarding stays
     const planned = plannedDeparture(next);
