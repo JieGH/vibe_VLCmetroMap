@@ -38,7 +38,7 @@ export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
             data-testid="station-arriving-dot"
             style={{ width: 7, height: 7, borderRadius: '50%', background: heat, display: 'inline-block' }}
           />
-          {countdownLabel(dueSec, t('common.due'), clock)}
+          {countdownLabel(dueSec, t('common.due'))}
         </span>
       ) : (
         <>

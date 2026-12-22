@@ -11,6 +11,7 @@ import {
   EMT_TIMEOUT_MS,
 } from './emtArrivalService';
 import { fetchFeederArrivals } from './feederArrivalFetch';
+import { clockAt } from '../utils/countdownHeat';
 
 const busXml = (line, minutos, hora = '', dest = 'Dest') =>
   `<bus><linea>${line}</linea><destino><![CDATA[${dest}]]></destino><minutos>${minutos}</minutos><horaLlegada>${hora}</horaLlegada><error/><adaptado>0</adaptado></bus>`;
@@ -42,6 +43,12 @@ describe('countdown parsing variations (#90)', () => {
   it('prefers minutos over horaLlegada when both are present', () => {
     const res = parseEmtArrivalXml(wrap(busXml('9', '3 min.', '16:25')), at(16, 10));
     expect(res[0].dueSeconds).toBe(180);
+  });
+
+  it('shows the minute EMT sent for a late-night bus, fetched mid-second (#278)', () => {
+    const now = new Date(2026, 5, 15, 21, 0, 10, 700);
+    const [row] = parseEmtArrivalXml(wrap(busXml('9', '', '22:31')), now);
+    expect(clockAt(row.targetTimestamp)).toBe('22:31');
   });
 
   it('drops a bus with no readable time instead of showing it as arriving (#188 L5)', () => {

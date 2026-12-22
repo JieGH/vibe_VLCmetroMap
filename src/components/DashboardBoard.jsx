@@ -188,7 +188,7 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
             <span style={{
               fontSize: 'clamp(15px, 2.2vw, 34px)', color: dim,
               fontVariantNumeric: 'tabular-nums', minWidth: '5ch', textAlign: 'right',
-            }} data-testid={showsClock(a.seconds) ? 'board-time-slot' : undefined}>
+            }} data-testid="board-time-slot">
               {!showsClock(a.seconds) && new Date(a.targetTimestamp).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' })}
             </span>
 

@@ -6,7 +6,7 @@ import RowLive from './RowLive';
 import { ServiceEndedText } from './StationTimetable';
 import { lineColor } from '../utils/lineColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { expectedClock, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
+import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import { WALK_RADIUS_METRO_METRES, walkRadiusMinutes } from '../utils/walkRadius';
 import { SPLIT_HEADER, badgeGridStyle, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
@@ -222,6 +222,7 @@ const CompactMetroSection = ({
                     const heat = countdownHeat(arr.seconds, theme);
                     const bg = lineColor(arr.line);
                     const isArriving = arr.seconds <= 30;
+                    const clock = clockAt(arr.targetTimestamp ?? (now ?? Date.now()) + arr.seconds * 1000);
 
                     return (
                       <div
@@ -301,7 +302,7 @@ const CompactMetroSection = ({
                                   boxShadow: `0 0 5px ${heat}`,
                                 }}
                               />
-                              {countdownLabel(arr.seconds, t('common.due'), expectedClock(arr.targetTimestamp, arr.seconds, now ?? Date.now()))}
+                              {countdownLabel(arr.seconds, t('common.due'))}
                             </span>
                           ) : (
                             <span
@@ -313,7 +314,7 @@ const CompactMetroSection = ({
                                 whiteSpace: 'nowrap',
                               }}
                             >
-                              {countdownLabel(arr.seconds, dueLabel, expectedClock(arr.targetTimestamp, arr.seconds, now ?? Date.now()))}
+                              {countdownLabel(arr.seconds, dueLabel, clock)}
                               {countdownUnit(arr.seconds) && (
                                 <span style={timeUnitStyle({ compact, unit: countdownUnit(arr.seconds), baseFontSize: '0.68rem' })}>
                                   {unitText(arr.seconds)}
@@ -407,6 +408,7 @@ const CompactMetroSection = ({
         const heat = countdownHeat(arrival.seconds, theme);
         const bg = lineColor(arrival.line);
         const isArriving = arrival.seconds <= 30;
+        const clock = clockAt(arrival.targetTimestamp ?? (now ?? Date.now()) + arrival.seconds * 1000);
 
         return (
           <div
@@ -493,7 +495,7 @@ const CompactMetroSection = ({
                       boxShadow: `0 0 6px ${heat}`,
                     }}
                   />
-                  {countdownLabel(arrival.seconds, t('common.due'), expectedClock(arrival.targetTimestamp, arrival.seconds, now ?? Date.now()))}
+                  {countdownLabel(arrival.seconds, t('common.due'))}
                 </span>
               ) : (
                 <span
@@ -505,7 +507,7 @@ const CompactMetroSection = ({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {countdownLabel(arrival.seconds, dueLabel, expectedClock(arrival.targetTimestamp, arrival.seconds, now ?? Date.now()))}
+                  {countdownLabel(arrival.seconds, dueLabel, clock)}
                   {countdownUnit(arrival.seconds) && (
                     <span style={timeUnitStyle({ compact, unit: countdownUnit(arrival.seconds), baseFontSize: '0.70rem' })}>
                       {unitText(arrival.seconds)}

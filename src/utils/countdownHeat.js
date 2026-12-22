@@ -48,21 +48,16 @@ export const countdownHeat = (seconds, theme) => {
 
 // Past this many minutes a countdown stops counting and shows the clock time (#278).
 // The one copy of the rule: ask showsClock, never compare against 60 elsewhere.
-export const COUNTDOWN_MAX_MINUTES = 60;
+const COUNTDOWN_MAX_MINUTES = 60;
 
 /** True when the rounded minutes would read more than 60, so 3629 s is "60" and 3630 s is the clock. */
 export const showsClock = (seconds) => Math.round(seconds / 60) > COUNTDOWN_MAX_MINUTES;
 
-const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-/** 'HH:MM' (24-hour, device time) of an epoch-ms moment, such as a row's targetTimestamp. */
-export const clockAt = (ms) => hhmm(new Date(ms));
-
-/** 'HH:MM' of `seconds` from `nowMs`, rounded to the nearest minute, for rows that only know seconds. */
-export const clockIn = (seconds, nowMs) => clockAt(Math.round((nowMs + seconds * 1000) / 60000) * 60000);
-
-/** The clock a row shows: its own targetTimestamp when it has one, else `seconds` from `nowMs`. */
-export const expectedClock = (targetMs, seconds, nowMs) => (targetMs != null ? clockAt(targetMs) : clockIn(seconds, nowMs));
+/** 'HH:MM' (24-hour, device time) of an epoch-ms moment, rounded to the nearest minute like the journey clock. */
+export const clockAt = (ms) => {
+  const d = new Date(Math.round(ms / 60000) * 60000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
 
 /**
  * The number this ramp is drawn next to: `dueLabel` ("Arriving" in English) inside
@@ -72,14 +67,13 @@ export const expectedClock = (targetMs, seconds, nowMs) => (targetMs != null ? c
  * drift between the map's expanded marker, the Station panel, and the board.
  * `dueLabel` defaults to the English word so callers that don't pass a
  * translation keep their existing behaviour. A caller that omits `clock`
- * throws past 60 minutes rather than print a wrong time.
+ * gets the boards' '···' placeholder past 60 minutes, never a wrong time.
  */
 export const countdownLabel = (seconds, dueLabel = 'Arriving', clock) => {
   if (seconds <= DUE_THRESHOLD_SECONDS) return dueLabel;
   if (seconds < 60) return String(Math.round(seconds));
   if (showsClock(seconds)) {
-    if (!clock) throw new Error('countdownLabel: past 60 minutes it needs the clock time');
-    return clock;
+    return clock || '···';
   }
   return String(Math.round(seconds / 60));
 };

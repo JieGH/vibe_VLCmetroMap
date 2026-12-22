@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
-import { expectedClock } from '../utils/countdownHeat';
+import { clockAt } from '../utils/countdownHeat';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
@@ -605,7 +605,7 @@ export const BusStopBoard = ({
                         )}
                       </div>
                     </td>
-                    <ArrivalDueCell row={a} dueSec={dueSec} clock={expectedClock(a.targetTimestamp, dueSec, now)} theme={theme} now={now} t={t} />
+                    <ArrivalDueCell row={a} dueSec={dueSec} clock={clockAt(a.targetTimestamp ?? now + dueSec * 1000)} theme={theme} now={now} t={t} />
                   </tr>
                 );
               })}
