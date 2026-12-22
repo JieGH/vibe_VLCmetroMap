@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countdownHeat, countdownLabel, countdownUnit, HEAT_BANDS, HEAT_BACKDROP, DUE_THRESHOLD_SECONDS } from './countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt, clockIn, HEAT_BANDS, HEAT_BACKDROP, DUE_THRESHOLD_SECONDS } from './countdownHeat';
 
 // WCAG 2.2 SC 1.4.3 (Contrast Minimum), the 4.5:1 text threshold.
 const relativeLuminance = (hex) => {
@@ -78,5 +78,34 @@ describe('countdown label and unit', () => {
 
   it('uses the supplied due label', () => {
     expect(countdownLabel(5, 'Llegando')).toBe('Llegando');
+  });
+});
+
+describe('clock time past 60 minutes (#278)', () => {
+  it('counts 60 minutes (3629 s) but shows the clock from 3630 s', () => {
+    expect(showsClock(3600)).toBe(false);
+    expect(showsClock(3629)).toBe(false);
+    expect(showsClock(3630)).toBe(true);
+    expect(countdownLabel(3600, 'Due', '22:10')).toBe('60');
+    expect(countdownLabel(3629, 'Due', '22:10')).toBe('60');
+    expect(countdownUnit(3629)).toBe('min');
+    expect(countdownLabel(3630, 'Due', '22:10')).toBe('22:10');
+    expect(countdownUnit(3630)).toBeNull();
+    expect(countdownLabel(3540, 'Due')).toBe('59');
+  });
+
+  it('refuses to guess when a caller forgets the clock', () => {
+    expect(() => countdownLabel(3700, 'Due')).toThrow();
+  });
+
+  it('formats a moment as 24-hour local HH:MM', () => {
+    expect(clockAt(new Date(2026, 11, 22, 21, 58, 30).getTime())).toBe('21:58');
+    expect(clockAt(new Date(2026, 11, 23, 0, 15).getTime())).toBe('00:15');
+  });
+
+  it('rounds to the nearest minute when only seconds are known', () => {
+    const now = new Date(2026, 11, 22, 20, 55, 0).getTime();
+    expect(clockIn(170, now)).toBe('20:58'); // 20:57:50
+    expect(clockIn(200, now)).toBe('20:58'); // 20:58:20
   });
 });

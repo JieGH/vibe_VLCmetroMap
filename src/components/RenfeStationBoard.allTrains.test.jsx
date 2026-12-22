@@ -95,6 +95,19 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(within(screen.getByTestId('adif-table')).queryByTestId('live')).toBeNull();
   });
 
+  it('shows the expected clock time, delay included, past 60 minutes (#278)', () => {
+    vi.setSystemTime(new Date(2026, 11, 22, 19, 0));
+    const base = nord.trains.find((x) => x.class_stop !== 'destination');
+    const late = { ...base, status: 'running', announced: false, delay_out: 6, departure_time: new Date(2026, 11, 22, 21, 52).toISOString() };
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board({ ...nord, trains: [late] }));
+    const table = within(screen.getByTestId('adif-table'));
+    expect(table.getByText('21:58')).toBeTruthy(); // due cell
+    expect(table.getByText(/21:52/)).toBeTruthy(); // the small line keeps the scheduled time
+    expect(table.queryByText('min')).toBeNull();
+  });
+
   it('shows at most BOARD_ROWS Adif departures', () => {
     const t = nord.trains.find((x) => x.class_stop !== 'destination');
     const many = { ...nord, trains: Array.from({ length: 20 }, (_, i) => ({ ...t, departure_time: `2026-12-22T11:${String(10 + i).padStart(2, '0')}:00+01:00` })) };

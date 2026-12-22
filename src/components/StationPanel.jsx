@@ -9,7 +9,7 @@ import React, { useEffect, useState, useMemo, useRef, useCallback, lazy, Suspens
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
-import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
+import { expectedClock, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
 import { useJourneySheet } from './journey/useJourneySheet';
@@ -931,12 +931,12 @@ const StationPanel = ({
                                   background: countdownHeat(a.seconds, theme), display: 'inline-block',
                                 }}
                               />
-                              {countdownLabel(a.seconds, t('common.due'))}
+                              {countdownLabel(a.seconds, t('common.due'), expectedClock(a.targetTimestamp, a.seconds, now))}
                             </span>
                           ) : (
                             <>
                               <RowLive row={a} now={now} gap={5} />
-                              <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'))}</span>
+                              <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'), expectedClock(a.targetTimestamp, a.seconds, now))}</span>
                               {countdownUnit(a.seconds) && (
                                 <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
                                   {t(`common.${countdownUnit(a.seconds)}`)}

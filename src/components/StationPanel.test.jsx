@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
@@ -263,6 +263,53 @@ describe('StationPanel component', () => {
     expect(html.match(/data-testid="live"/g)).toHaveLength(1);
     expect(html.match(/data-testid="not-live"/g)).toHaveLength(1);
     expect(html.indexOf('data-testid="live"')).toBeLessThan(html.indexOf('data-testid="not-live"'));
+  });
+
+  describe('clock time past 60 minutes (#278)', () => {
+    afterEach(() => vi.useRealTimers());
+    const at = (h, m, day = 22) => new Date(2026, 11, day, h, m).getTime();
+    const frozen = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(at(20, 57)); };
+
+    it('the Station panel shows the expected clock, no min, from 61 minutes and wraps after midnight', () => {
+      frozen();
+      const kept = arrivalStore.memory.get('10'); // later tests lean on this entry
+      arrivalStore.memory.set('10', {
+        stationId: 10, stationName: 'Xàtiva', fetchedAt: at(20, 57),
+        arrivals: [
+          { line: '3', destination: 'Rafelbunyol', lineColor: '#E2001A', lineName: 'Line 3', targetTimestamp: at(21, 57), isLive: true },
+          { line: '3', destination: 'Aeroport', lineColor: '#E2001A', lineName: 'Line 3', targetTimestamp: at(21, 58), isLive: true },
+          { line: '5', destination: 'Night', lineColor: '#E2001A', lineName: 'Line 5', targetTimestamp: at(0, 15, 23), isLive: true },
+        ],
+      });
+      const html = renderToStaticMarkup(<StationPanel station={sampleStation} theme="dark" onClose={() => {}} />);
+      if (kept) arrivalStore.memory.set('10', kept); else arrivalStore.memory.delete('10');
+      expect(html).toContain('>60<');
+      expect(html).toContain('>21:58<');
+      expect(html).toContain('>00:15<');
+      expect(html.match(/>min</g)).toHaveLength(1);
+    });
+
+    const metroRow = (targetTimestamp, seconds) => ({ line: '3', destination: 'Rafelbunyol', seconds, targetTimestamp, isLive: true });
+
+    it('the nearby Metro cards count to 60 then show the clock; the narrow view prints no tick after it', () => {
+      const now = at(20, 57);
+      const nearbyMetro = [{ name: 'Colón', lines: ['3'], walkMin: 2, arrivals: [metroRow(at(21, 56), 3540), metroRow(at(21, 57), 3600), metroRow(at(21, 58), 3660)] }];
+      const html = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} compact />);
+      expect(html).toContain('>59<');
+      expect(html).toContain('>60<');
+      expect(html).toContain('>21:58<');
+      expect(html.match(/′/g)).toHaveLength(2);
+      const wide = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} />);
+      expect(wide).toContain('>21:58<');
+      expect(wide.match(/>min</g)).toHaveLength(2);
+    });
+
+    it('the main Metro list shows the clock after midnight as 00:15', () => {
+      const now = at(23, 10);
+      const html = renderToStaticMarkup(<CompactMetroSection stationName="Colón" arrivals={[metroRow(at(0, 15, 23), 3900)]} nearbyMetro={[]} now={now} compact />);
+      expect(html).toContain('>00:15<');
+      expect(html).not.toContain('′');
+    });
   });
 
   it('has no footer or recentre button', () => {

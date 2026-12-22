@@ -239,6 +239,18 @@ describe('BusStopBoard countdown formatting and states (#90)', () => {
     expect(sched).not.toContain('station-arriving-dot pulse');
   });
 
+  it('counts 59 and 60 minutes, then shows the expected clock time with no unit from 61 (#278)', () => {
+    const at = (h, m) => new Date(2026, 11, 22, h, m).getTime();
+    expect(board([row({ dueSeconds: 3540 })])).toContain('>59<');
+    const sixty = board([row({ dueSeconds: 3600 })]);
+    expect(sixty).toContain('>60<');
+    expect(sixty).toContain('>min<');
+    const html = board([row({ dueSeconds: 3660, targetTimestamp: at(21, 58) }), row({ dueSeconds: 5400, targetTimestamp: at(0, 15) + 86400000, destination: 'Night' })]);
+    expect(html).toContain('>21:58<');
+    expect(html).toContain('>00:15<');
+    expect(html).not.toContain('>min<');
+  });
+
   it('omits the accessible icon for non-wheelchair buses', () => {
     expect(board([row({})])).not.toContain('aria-label="Accessible"');
   });

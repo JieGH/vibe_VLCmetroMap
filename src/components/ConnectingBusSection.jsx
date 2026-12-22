@@ -6,7 +6,7 @@ import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import RowLive from './RowLive';
 import { ServiceEndedText } from './StationTimetable';
-import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
+import { expectedClock, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import { FEEDER_FETCH_BATCH, visibleFeederCodes, fetchFeederArrivals, createLatestGuard } from '../services/feederArrivalFetch';
@@ -449,10 +449,10 @@ export const ConnectingBusSection = ({
                               ? <WaveDots size={4} />
                               : <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>···</span>
                           ) : dueSec <= 30 ? (
-                            countdownLabel(dueSec, dueLabel)
+                            countdownLabel(dueSec, dueLabel, expectedClock(busObj.targetTimestamp, dueSec, now))
                           ) : (
                             <>
-                              {countdownLabel(dueSec, dueLabel)}
+                              {countdownLabel(dueSec, dueLabel, expectedClock(busObj.targetTimestamp, dueSec, now))}
                               {countdownUnit(dueSec) && (
                                 <span style={timeUnitStyle({ compact, unit: countdownUnit(dueSec), baseFontSize: '0.70rem' })}>
                                   {compact && countdownUnit(dueSec) === 'min' ? '′' : t(`common.${countdownUnit(dueSec)}`)}

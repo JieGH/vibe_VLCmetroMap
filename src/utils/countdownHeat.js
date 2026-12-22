@@ -46,27 +46,51 @@ export const countdownHeat = (seconds, theme) => {
   return band[ramp];
 };
 
+// Past this many minutes a countdown stops counting and shows the clock time (#278).
+// The one copy of the rule: ask showsClock, never compare against 60 elsewhere.
+export const COUNTDOWN_MAX_MINUTES = 60;
+
+/** True when the rounded minutes would read more than 60, so 3629 s is "60" and 3630 s is the clock. */
+export const showsClock = (seconds) => Math.round(seconds / 60) > COUNTDOWN_MAX_MINUTES;
+
+const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** 'HH:MM' (24-hour, device time) of an epoch-ms moment, such as a row's targetTimestamp. */
+export const clockAt = (ms) => hhmm(new Date(ms));
+
+/** 'HH:MM' of `seconds` from `nowMs`, rounded to the nearest minute, for rows that only know seconds. */
+export const clockIn = (seconds, nowMs) => clockAt(Math.round((nowMs + seconds * 1000) / 60000) * 60000);
+
+/** The clock a row shows: its own targetTimestamp when it has one, else `seconds` from `nowMs`. */
+export const expectedClock = (targetMs, seconds, nowMs) => (targetMs != null ? clockAt(targetMs) : clockIn(seconds, nowMs));
+
 /**
  * The number this ramp is drawn next to: `dueLabel` ("Arriving" in English) inside
- * `DUE_THRESHOLD_SECONDS`, whole seconds under a minute, or whole minutes.
+ * `DUE_THRESHOLD_SECONDS`, whole seconds under a minute, whole minutes up to 60,
+ * and past that the `clock` ('HH:MM' of the expected time, delay included).
  * Every countdown display in the app reads off this, so the wording can't
  * drift between the map's expanded marker, the Station panel, and the board.
  * `dueLabel` defaults to the English word so callers that don't pass a
- * translation keep their existing behaviour.
+ * translation keep their existing behaviour. A caller that omits `clock`
+ * throws past 60 minutes rather than print a wrong time.
  */
-export const countdownLabel = (seconds, dueLabel = 'Arriving') => {
+export const countdownLabel = (seconds, dueLabel = 'Arriving', clock) => {
   if (seconds <= DUE_THRESHOLD_SECONDS) return dueLabel;
   if (seconds < 60) return String(Math.round(seconds));
+  if (showsClock(seconds)) {
+    if (!clock) throw new Error('countdownLabel: past 60 minutes it needs the clock time');
+    return clock;
+  }
   return String(Math.round(seconds / 60));
 };
 
 /**
  * The unit to display beside `countdownLabel`'s number, as an `i18n`
- * `common.*` key suffix ('sec' or 'min'), or null once the train reads as
- * Due (no unit to show).
+ * `common.*` key suffix ('sec' or 'min'), or null when the label is the
+ * Due word or a clock time (no unit to show).
  */
 export const countdownUnit = (seconds) => {
-  if (seconds <= DUE_THRESHOLD_SECONDS) return null;
+  if (seconds <= DUE_THRESHOLD_SECONDS || showsClock(seconds)) return null;
   if (seconds < 60) return 'sec';
   return 'min';
 };

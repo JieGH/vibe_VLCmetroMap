@@ -18,8 +18,8 @@ export const ArrivalsHead = ({ t, top = 0 }) => (
   </thead>
 );
 
-// The due cell: heat colour, live dot under 30 s, live mark, number and unit. row carries isLive (and seenAt).
-export const ArrivalDueCell = ({ row, dueSec, theme, now, t }) => {
+// The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt).
+export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
   const heat = countdownHeat(dueSec, theme);
   return (
     <td
@@ -38,13 +38,13 @@ export const ArrivalDueCell = ({ row, dueSec, theme, now, t }) => {
             data-testid="station-arriving-dot"
             style={{ width: 7, height: 7, borderRadius: '50%', background: heat, display: 'inline-block' }}
           />
-          {countdownLabel(dueSec, t('common.due'))}
+          {countdownLabel(dueSec, t('common.due'), clock)}
         </span>
       ) : (
         <>
           <RowLive row={row} now={now} gap={5} />
           <span className="station-arrival-num">
-            {countdownLabel(dueSec, t('common.due'))}
+            {countdownLabel(dueSec, t('common.due'), clock)}
           </span>
           {countdownUnit(dueSec) && (
             <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>

@@ -5,7 +5,7 @@ import { MetroMark, EmtMark, MetrobusMark, RenfeMark, WalkMark } from '../ModeMa
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import RenfeLineBadge from '../RenfeLineBadge';
-import { countdownHeat, countdownLabel, countdownUnit } from '../../utils/countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit, showsClock } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
@@ -121,7 +121,7 @@ export const Mins = ({ value, live }) => {
   );
 };
 
-// One departure as a row body: line badge, headsign (one line), clock time, countdown.
+// One departure as a row body: line badge, headsign (one line), clock time, countdown. Past 60 minutes the countdown is the clock, so it shows once.
 export function DepartureLine({ leg, d, nowMin, theme, state }) {
   const { t } = useTranslation();
   return (
@@ -130,7 +130,7 @@ export function DepartureLine({ leg, d, nowMin, theme, state }) {
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
       {d.number && <span style={quiet}>{d.number}</span>}
       {d.platform && <span style={quiet}>{t('renfe.platform', { platform: d.platform })}</span>}
-      <span style={quiet}>{formatClock(d.atMin)}</span>
+      {!showsClock(Math.max(0, (d.atMin - nowMin) * 60)) && <span style={quiet}>{formatClock(d.atMin)}</span>}
       <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
     </>
   );
@@ -151,7 +151,7 @@ export function Countdown({ departure, state, compact, nowMin, theme }) {
     >
       <Live on={Boolean(departure.live)} />
       <span style={{ fontSize: '0.86rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: countdownHeat(seconds, theme), whiteSpace: 'nowrap' }}>
-        {countdownLabel(seconds, t('common.due'))}
+        {countdownLabel(seconds, t('common.due'), formatClock(departure.atMin))}
         {unit && <span style={timeUnitStyle({ compact: false, unit, baseFontSize: '0.68rem' })}>{t(`common.${unit}`)}</span>}
       </span>
     </span>

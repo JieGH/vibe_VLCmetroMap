@@ -12,7 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import arrivalStore, { NETWORK_SYNC_INTERVAL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
-import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { useTranslation } from '../i18n';
 
@@ -187,9 +187,9 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
                 you plan around when you are not leaving this minute. */}
             <span style={{
               fontSize: 'clamp(15px, 2.2vw, 34px)', color: dim,
-              fontVariantNumeric: 'tabular-nums',
-            }}>
-              {new Date(a.targetTimestamp).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' })}
+              fontVariantNumeric: 'tabular-nums', minWidth: '5ch', textAlign: 'right',
+            }} data-testid={showsClock(a.seconds) ? 'board-time-slot' : undefined}>
+              {!showsClock(a.seconds) && new Date(a.targetTimestamp).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' })}
             </span>
 
             <span style={{
@@ -198,7 +198,7 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
               minWidth: 'clamp(96px, 13vw, 210px)',
               color: countdownHeat(a.seconds, theme),
             }}>
-              {countdownLabel(a.seconds, t('common.due'))}
+              {countdownLabel(a.seconds, t('common.due'), clockAt(a.targetTimestamp))}
               {countdownUnit(a.seconds) && (
                 <span style={{ fontSize: '.42em', fontWeight: 600, marginLeft: 4 }}>
                   {t(`common.${countdownUnit(a.seconds)}`)}

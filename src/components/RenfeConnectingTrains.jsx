@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { WalkMark } from './ModeMarks';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
+import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { renfeRawId } from '../utils/renfeTrainNumber';
@@ -48,7 +49,7 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>{r.destination}</span>
             <span style={{ fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: countdownHeat(dueSec, theme) }}>
-              {countdownLabel(dueSec, t('common.due'))}
+              {countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
               {unit && <span style={timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' })}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
             </span>
           </div>

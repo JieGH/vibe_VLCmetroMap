@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import RenfeConnectingTrains from './RenfeConnectingTrains';
 
+const board = vi.hoisted(() => ({ override: null }));
+vi.mock('../utils/useRenfeBoard', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useRenfeBoard: (...a) => board.override ?? actual.useRenfeBoard(...a) };
+});
 vi.mock('../services/renfeLiveService', () => ({
   fetchRenfeTrains: vi.fn(() => Promise.resolve([])),
   fetchRenfeSalidas: vi.fn(() => Promise.resolve([])),
   RENFE_CACHE_TTL_MS: 20000,
 }));
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); board.override = null; });
 
 describe('Connecting Trains cards (#231)', () => {
   it('open the Renfe Station board, with the station the map passes', () => {
@@ -36,5 +41,29 @@ describe('Connecting Trains cards (#231)', () => {
     unmount();
     render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} />);
     expect(screen.getAllByTestId('renfe-card')[0].getAttribute('role')).toBeNull();
+  });
+});
+
+describe('Connecting Trains countdown (#278)', () => {
+  const show = (compact) => {
+    board.override = {
+      nowSec: 0,
+      rows: [59, 60, 61, 1455].map((min) => ({ key: `m${min}`, line: 'C1', destination: `D${min}`, min })),
+    };
+    return render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} compact={compact} />).container;
+  };
+
+  it('counts to 60 minutes, then shows the clock, wrapping after midnight', () => {
+    const c = show(false);
+    expect(within(c).getAllByText('59').length).toBeGreaterThan(0);
+    expect(within(c).getAllByText('60').length).toBeGreaterThan(0);
+    expect(within(c).getAllByText('01:01').length).toBeGreaterThan(0);
+    expect(within(c).getAllByText('00:15').length).toBeGreaterThan(0);
+  });
+
+  it('the narrow view prints the clock without a tick', () => {
+    const c = show(true);
+    expect(within(c).getAllByText('01:01').length).toBeGreaterThan(0);
+    expect(within(c).getAllByText('′').length).toBe(within(c).getAllByText('59').length + within(c).getAllByText('60').length);
   });
 });

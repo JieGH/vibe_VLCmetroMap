@@ -159,6 +159,21 @@ describe('ConnectingBusSection countdown formatting and states (#90)', () => {
     expect(html).toContain('>min<');
   });
 
+  it('counts to 60 minutes, then shows the expected clock with no unit or tick, narrow view included (#278)', () => {
+    const at = (h, m, day = 22) => new Date(2026, 11, day, h, m).getTime();
+    const html = (compact) => renderToStaticMarkup(<ConnectingBusSection compact={compact} theme="dark" feeders={feeder([
+      arr({ dueSeconds: 3540 }), arr({ dueSeconds: 3600 }), arr({ dueSeconds: 3660, targetTimestamp: at(21, 58) }),
+    ])} />);
+    expect(html(false)).toContain('>59<');
+    expect(html(false)).toContain('>60<');
+    expect(html(false)).toContain('>21:58<');
+    expect(html(false).match(/>min</g)).toHaveLength(2);
+    expect(html(true)).toContain('>21:58<');
+    expect(html(true).match(/′/g)).toHaveLength(2);
+    const late = renderToStaticMarkup(<ConnectingBusSection theme="dark" feeders={feeder([arr({ dueSeconds: 5400, targetTimestamp: at(0, 15, 23) })])} />);
+    expect(late).toContain('>00:15<');
+  });
+
   it('formats sub-minute departures in seconds', () => {
     const html = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({ dueSeconds: 50 })])} theme="dark" />);
     expect(html).toContain('>50<');

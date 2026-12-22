@@ -6,6 +6,8 @@ import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
+import { clockAt } from '../utils/countdownHeat';
+import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
@@ -24,7 +26,6 @@ import JourneyUI from './journey/JourneyUI';
 import { useGetMeHere } from './journey/useGetMeHere';
 
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
-const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // Operator-coloured badge with the train name; an unknown operator keeps the grey one. The dark-theme outline is a box-shadow, so the badge keeps its size.
 const AdifBadge = ({ row, theme }) => {
@@ -54,10 +55,10 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
             <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
               <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
               <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {[clock(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
+                {[clockAt(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
               </div>
             </td>
-            <ArrivalDueCell row={live} dueSec={dueSec} theme={theme} now={now} t={t} />
+            <ArrivalDueCell row={live} dueSec={dueSec} clock={clockAt(r.scheduledMs + r.delayMin * 60000)} theme={theme} now={now} t={t} />
           </tr>
         );
       })}
@@ -246,7 +247,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
                         {r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
                       </div>
                     </td>
-                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} theme={theme} now={Date.now()} t={t} />
+                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} clock={formatClock(r.min)} theme={theme} now={Date.now()} t={t} />
                   </tr>
                 );
               })}

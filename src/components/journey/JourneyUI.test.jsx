@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import StationPanel from '../StationPanel';
 import JourneyUI from './JourneyWithPill';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
+import { DepartureLine, Countdown } from './journeyParts';
 import * as planHook from './useJourneyPlan';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
@@ -445,5 +446,34 @@ describe('departure identity and titles', () => {
     const { whiteSpace, textOverflow } = screen.getByText('Aeroport / Torrent').style;
     expect([whiteSpace, textOverflow]).not.toContain('nowrap');
     expect(textOverflow).not.toBe('ellipsis');
+  });
+});
+
+describe('clock time past 60 minutes (#278)', () => {
+  const leg = { type: 'ride', lines: ['5'], headsign: 'Aeroport' };
+  const row = (atMin, nowMin, extra = {}) => render(<DepartureLine leg={leg} d={{ line: '5', atMin, ...extra }} nowMin={nowMin} theme="dark" state="next" />).container;
+  const times = (c) => c.textContent.match(/\d{2}:\d{2}/g) ?? [];
+
+  it('counts 59 and 60 minutes and keeps the clock beside them', () => {
+    expect(row(1260 + 59, 1260).textContent).toContain('59min');
+    expect(times(row(1260 + 59, 1260))).toEqual(['21:59']);
+    expect(row(1260 + 60, 1260).textContent).toContain('60min');
+  });
+
+  it('from 61 minutes shows the planned time once, with no unit, whatever the real clock says', () => {
+    const c = row(1318, 1257); // planned for 21:00, departs 21:58
+    expect(times(c)).toEqual(['21:58']);
+    expect(c.textContent).not.toContain('min');
+  });
+
+  it('a departure after midnight reads 00:15, and the Live mark stays beside it', () => {
+    const c = row(1455, 1380, { live: true });
+    expect(times(c)).toEqual(['00:15']);
+    expect(c.querySelector('[data-testid="live"]')).toBeTruthy();
+  });
+
+  it('the Countdown alone (On trip) shows the clock from atMin and no tick in the narrow view', () => {
+    const { container } = render(<Countdown departure={{ atMin: 1318 }} nowMin={1257} compact theme="dark" state="next" />);
+    expect(container.textContent).toBe('21:58');
   });
 });

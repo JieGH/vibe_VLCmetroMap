@@ -59,6 +59,19 @@ describe('RenfeStationBoard (#232)', () => {
     expect(body.scrollTop).toBe(0);
   });
 
+  it('counts 59 and 60 minutes, then shows the clock from 61, wrapping after midnight (#278)', () => {
+    hook.useRenfeBoard.mockReturnValue({
+      nowSec: 0,
+      rows: [59, 60, 61, 1455].map((min) => ({ key: `m${min}`, line: 'C1', destination: `D${min}`, min, live: false, delayMin: 0 })),
+    });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    expect(screen.getByText('59')).toBeTruthy();
+    expect(screen.getByText('60')).toBeTruthy();
+    expect(screen.getByText('01:01')).toBeTruthy();
+    expect(screen.getByText('00:15')).toBeTruthy();
+    expect(screen.getAllByText('min')).toHaveLength(2);
+  });
+
   it('marks a live row with the live dot and a timetable row as scheduled', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
