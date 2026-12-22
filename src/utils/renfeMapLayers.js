@@ -41,6 +41,9 @@ export const renfeStationsGeoJSON = (stations) => ({
   })),
 });
 
+// Sorolla (no Cercanias line) appears on the map only while the All-trains switch is on (#268).
+export const renfeMapStations = (stations, allTrainsOn) => (allTrainsOn ? stations : stations.filter((st) => st.lines.length || !st.allTrains));
+
 /**
  * The station a tap on a Renfe marker opens, or null. A Regional-only station (no lines) is map-only, except an all-trains
  * station (Joaquin Sorolla, #268) while the All-trains switch is on; its line list is then empty, not [''].

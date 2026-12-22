@@ -56,7 +56,7 @@ import {
   createFeederStopMarker,
 } from '../utils/busMapLayers';
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
-import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, renfeTapStation } from '../utils/renfeMapLayers';
+import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
@@ -1992,7 +1992,7 @@ const MapView = ({
       if (!live) return;
       draw = () => {
         if (!map.isStyleLoaded()) { map.once('idle', draw); return; }
-        ensureRenfeLayers(map, { shapes: sh.default, stations: st.default });
+        ensureRenfeLayers(map, { shapes: sh.default, stations: renfeMapStations(st.default, allTrainsOn()) });
         setRenfeSelected(map, renfeSelectedRef.current);
         applyRenfeDim(map);
       };
@@ -2004,7 +2004,8 @@ const MapView = ({
 
   // Live Renfe trains (#218): only for the selected Renfe station, so nothing is polled without one.
   // MapView unmounts under the dashboard. Deselecting the station stops the polling; App closes the train panel at the same time, and a panel left open when the feed stops answering shows its last data faded.
-  const renfeLinesKey = selectedRenfeStation ? selectedRenfeStation.lines.join(',') : null;
+  // No Cercanias line (Sorolla) means no live trains to draw (ADR-0024 decision 4).
+  const renfeLinesKey = selectedRenfeStation?.lines.length ? selectedRenfeStation.lines.join(',') : null;
   useEffect(() => {
     if (!readyMap || renfeLinesKey == null) return undefined;
     const layer = startRenfeTrains(readyMap, { stationLines: renfeLinesKey.split(','), onTrains: (trains) => onRenfeTrainsRef.current?.(trains) });

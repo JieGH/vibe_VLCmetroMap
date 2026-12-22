@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation,
+  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation, renfeMapStations,
 } from './renfeMapLayers';
 
 const shapes = {
@@ -94,6 +94,11 @@ describe('renfeTapStation (#268)', () => {
   it('keeps a Regional-only station map-only, and a Cercanias station opening as before', () => {
     expect(renfeTapStation(teruel, at, true)).toBeNull();
     expect(renfeTapStation(nord, at, false)).toMatchObject({ lines: ['C1', 'C2'] });
+  });
+  it('hides an all-trains station with no lines until the switch is on', () => {
+    const list = [{ id: 'renfe:03216', lines: [], allTrains: true }, { id: 'renfe:67200', lines: [] }, { id: 'renfe:65000', lines: ['C1'], allTrains: true }];
+    expect(renfeMapStations(list, false).map((s) => s.id)).toEqual(['renfe:67200', 'renfe:65000']);
+    expect(renfeMapStations(list, true)).toHaveLength(3);
   });
   it('carries the allTrains flag into the map features', () => {
     const fc = renfeStationsGeoJSON([{ id: 'renfe:03216', name: 'S', lat: 1, lon: 2, lines: [], allTrains: true }]);
