@@ -46,9 +46,6 @@ describe('marker props', () => {
     expect(trainMarkerProps(fix({ line: 'C2', delaySec: 269 }), now)).toMatchObject({ label: 'C2', color: '#F8C431', darkText: true, badge: '' });
     expect(trainMarkerProps(fix({ delaySec: 300 }), now)).toMatchObject({ label: 'C1', badge: '+5', darkText: false });
   });
-  it('labels a regional train R', () => {
-    expect(trainMarkerProps(fix({ line: 'Regional' }), now).label).toBe('R');
-  });
   it('fades a fix older than 3 minutes', () => {
     expect(trainMarkerProps(fix(), 1_000_000 + STALE_MS).faded).toBe(false);
     expect(trainMarkerProps(fix(), 1_000_000 + STALE_MS + 1).faded).toBe(true);
@@ -125,15 +122,6 @@ describe('which trains show for a selected station', () => {
   it('shows a train of one of the station lines only', () => {
     expect(trainShownFor(fix({ line: 'C1' }), ['C1', 'C2'], shapes)).toBe(true);
     expect(trainShownFor(fix({ line: 'C5' }), ['C1', 'C2'], shapes)).toBe(false);
-  });
-  it('shows a Regional train when a station line runs within the snap window of it', () => {
-    expect(trainShownFor(fix({ line: 'Regional' }), ['C1'], shapes)).toBe(true);
-    expect(trainShownFor(fix({ line: 'Regional', lat: 39.5002 }), ['C1'], trunk)).toBe(true); // C3 is nearer, C1 within the window
-    expect(trainShownFor(fix({ line: 'Regional', lat: 39.5002 }), ['C3'], trunk)).toBe(true);
-  });
-  it('hides a Regional train that is only near lines the station lacks, or near none', () => {
-    expect(trainShownFor(fix({ line: 'Regional' }), ['C2'], shapes)).toBe(false);
-    expect(trainShownFor(fix({ line: 'Regional', lat: 39.9 }), ['C1'], shapes)).toBe(false);
   });
 });
 

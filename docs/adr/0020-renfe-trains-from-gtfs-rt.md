@@ -48,5 +48,9 @@ Renfe publishes an official real-time feed (`https://gtfsrt.renfe.com/{vehicle_p
 
 ## Open points
 
-1. Whether to verify the LD feed's timestamp offset and trip-id format when the live issues (#214 onward) read it.
+1. (Closed 2026-12-22, see the note below.) Whether to verify the LD feed's timestamp offset and trip-id format.
 2. Whether the trains' attribution line (CC BY 4.0) goes in the app's credits.
+
+## Note 2026-12-22: no long-distance trains on the map
+
+The app no longer fetches `vehicle_positions_LD` or `trip_updates_LD`, because the user does not want long-distance trains on the map. Only the two Cercanias feeds are read, so a Regional train that serves Cercanias shows once, under its C-line label, and the live `Regional` line and the `R` marker are gone. The static Regional timetable handling (decisions on regional trips above) is unchanged.

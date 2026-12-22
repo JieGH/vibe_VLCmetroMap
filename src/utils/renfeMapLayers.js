@@ -5,7 +5,7 @@
 export const RENFE_COLORS = { C1: '#5EAFE4', C2: '#F8C431', C3: '#813380', C5: '#00934B', C6: '#27317C' };
 /** Lines whose badge takes dark text on the official map (the light yellow one). */
 export const RENFE_DARK_TEXT_LINES = new Set(['C2']);
-/** Cercanias red; also the colour of the Regional trains. */
+/** Cercanias red. */
 export const CERCANIAS_RED = '#D93139';
 const FALLBACK = '#6b6b6b';
 

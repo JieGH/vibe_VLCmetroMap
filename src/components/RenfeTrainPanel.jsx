@@ -1,7 +1,6 @@
 // Tap panel of a live Renfe train (#218): destination, next station with its ETA, delay and platform. A compact card; the
 // next-station row comes from the same board data as the station board (useRenfeBoard), so it works from the bundled timetable
-// and the live delay alike. A Regional trip that duplicates a Cercanias trip is merged into it at build time, so a
-// Regional train loads every Cercanias line to find that merged row. The panel reads its train from the latest poll (`trains`) by tripId; when the train
+// and the live delay alike. The panel reads its train from the latest poll (`trains`) by tripId; when the train
 // leaves the feed it keeps the last data, faded.
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
@@ -10,11 +9,8 @@ import stations from '../data/renfe/stations.json';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
-import { RENFE_COLORS } from '../utils/renfeMapLayers';
 
 const nameOf = new Map(stations.map((s) => [s.id, s.name]));
-
-const CERCANIAS_LINES = Object.keys(RENFE_COLORS);
 
 export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const { t } = useTranslation();
@@ -23,7 +19,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   if (found) last.current = found;
   const train = found ?? last.current;
   const nextId = train?.nextStop ? renfeRawId(train.nextStop) : '';
-  const { rows, nowSec } = useRenfeBoard(nextId, train?.line === 'Regional' ? CERCANIAS_LINES : [train?.line].filter(Boolean));
+  const { rows, nowSec } = useRenfeBoard(nextId, [train?.line].filter(Boolean));
   const number = trainNumber(tripId);
   const row = rows?.find((r) => r.numbers?.includes(number));
   const p = train ? trainMarkerProps(train, Date.now()) : null;

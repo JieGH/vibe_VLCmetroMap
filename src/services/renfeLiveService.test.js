@@ -1,14 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import vp from './fixtures/renfe/vehicle_positions.json';
 import tu from './fixtures/renfe/trip_updates.json';
-import vpLd from './fixtures/renfe/vehicle_positions_LD.json';
-import tuLd from './fixtures/renfe/trip_updates_LD.json';
 import salidas from './fixtures/renfe/salidas_65000.json';
 import { fetchRenfeTrains, fetchRenfeSalidas, clearRenfeCache, RENFE_CACHE_TTL_MS, VALENCIA_BOX, trainNumber } from './renfeLiveService';
 
 const timetables = import.meta.glob('../data/renfe/L*.json', { eager: true, import: 'default' });
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const feeds = { 'vehicle_positions.json': vp, 'trip_updates.json': tu, 'vehicle_positions_LD.json': vpLd, 'trip_updates_LD.json': tuLd };
+const feeds = { 'vehicle_positions.json': vp, 'trip_updates.json': tu };
 const stubFeeds = (override = {}) => {
   const fetchMock = vi.fn(async (url) => {
     const name = String(url).split('/').pop();
@@ -35,7 +33,7 @@ describe('fetchRenfeTrains', () => {
   it('keeps only trains inside the Valencia box, joined to their trip update', async () => {
     stubFeeds();
     const trains = await fetchRenfeTrains();
-    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15', '4049X24036C2', '4049X24037C2']);
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['4049X24036C2', '4049X24037C2']);
     expect(VALENCIA_BOX.minLat).toBeLessThan(39.47);
     expect(VALENCIA_BOX.maxLat).toBeGreaterThan(39.47);
   });
@@ -56,21 +54,6 @@ describe('fetchRenfeTrains', () => {
     expect(t.line).toBe('C2');
   });
 
-  it('corrects the LD header timestamp that runs about an hour behind', async () => {
-    stubFeeds();
-    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '0414312026-12-16');
-    expect(t.line).toBe('Regional');
-    expect(t.ts).toBe((Number(vpLd.header.timestamp) + 3600) * 1000);
-    expect(t.delaySec).toBe(420);
-    expect(t.nextStop).toBe('renfe:60600');
-  });
-
-  it('does not shift the LD timestamp once Renfe fixes its clock', async () => {
-    stubFeeds({ 'vehicle_positions_LD.json': { ...vpLd, header: { ...vpLd.header, timestamp: String(NOW_MS / 1000 - 5) } } });
-    const t = (await fetchRenfeTrains()).find((x) => x.tripId === '0414312026-12-16');
-    expect(t.ts).toBe(NOW_MS - 5000);
-  });
-
   it('keeps the absolute predicted arrival and its stop when trip_updates has no delay (#253)', async () => {
     const noDelay = { stopTimeUpdate: [{ arrival: { time: '1797889307' }, stopId: '69107' }] };
     stubFeeds({ 'trip_updates.json': { ...tu, entity: [{ tripUpdate: { trip: { tripId: '4049X24036C2' }, ...noDelay } }] } });
@@ -89,7 +72,7 @@ describe('fetchRenfeTrains', () => {
   it('skips a malformed entity and keeps the rest of the feed', async () => {
     stubFeeds({ 'vehicle_positions.json': { ...vp, entity: [{ id: 'x', vehicle: { position: { latitude: 39.47, longitude: -0.37 } } }, { id: 'y' }, ...vp.entity] } });
     const trains = await fetchRenfeTrains();
-    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15', '4049X24036C2', '4049X24037C2']);
+    expect(trains.map((t) => t.tripId).sort()).toEqual(['4049X24036C2', '4049X24037C2']);
   });
 
   it('takes the position from the vehicle stop, the first trip update stop is the one after it', async () => {
@@ -116,18 +99,12 @@ describe('fetchRenfeTrains', () => {
   it('serves repeats inside 30 s from one set of requests, and refetches after', async () => {
     const fetchMock = stubFeeds();
     await Promise.all([fetchRenfeTrains(), fetchRenfeTrains()]);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     await fetchRenfeTrains();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     vi.setSystemTime(NOW_MS + RENFE_CACHE_TTL_MS + 1);
     await fetchRenfeTrains();
-    expect(fetchMock).toHaveBeenCalledTimes(8);
-  });
-
-  it('keeps the trains of a feed that works when another fails', async () => {
-    stubFeeds({ 'vehicle_positions_LD.json': new Response('nope', { status: 503 }) });
-    const trains = await fetchRenfeTrains();
-    expect(trains.map((t) => t.tripId).sort()).toEqual(['4049X24036C2', '4049X24037C2']);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it('resolves to an empty list when every feed fails, without caching the failure', async () => {
@@ -135,22 +112,25 @@ describe('fetchRenfeTrains', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await fetchRenfeTrains()).toEqual([]);
     stubFeeds();
-    expect((await fetchRenfeTrains()).length).toBe(4);
+    expect((await fetchRenfeTrains()).length).toBe(2);
   });
 
   it('ignores an HTML or malformed answer', async () => {
     stubFeeds({ 'vehicle_positions.json': new Response('<html>blocked</html>', { status: 200 }) });
     const trains = await fetchRenfeTrains();
-    expect(trains.map((t) => t.tripId).sort()).toEqual(['0414312026-12-16', '1440412026-12-15']);
+    expect(trains).toEqual([]);
   });
 
   it('calls the same-origin /api/renfe route in the browser', async () => {
     const fetchMock = stubFeeds();
     await fetchRenfeTrains();
-    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
-      '/api/renfe/trip_updates.json', '/api/renfe/trip_updates_LD.json',
-      '/api/renfe/vehicle_positions.json', '/api/renfe/vehicle_positions_LD.json',
-    ]);
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(['/api/renfe/trip_updates.json', '/api/renfe/vehicle_positions.json']);
+  });
+
+  it('never fetches a long-distance (_LD) feed', async () => {
+    const fetchMock = stubFeeds();
+    await fetchRenfeTrains();
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('_LD'))).toBe(false);
   });
 });
 
@@ -211,11 +191,9 @@ describe('trainNumber', () => {
     stubFeeds();
     const trains = await fetchRenfeTrains();
     const bundled = new Set(Object.values(timetables).flatMap((l) => Object.values(l.numbers ?? {}).flatMap((m) => Object.values(m).flat())).flatMap((n) => n.replace(/R/g, '').split('|')));
-    // 0414312026-12-16 (Albacete line) has one stop in the box, so the build drops it by design.
-    for (const id of ['4049X24037C2', '1440412026-12-15']) {
-      expect(trains.some((t) => t.tripId === id)).toBe(true);
-      expect(bundled.has(trainNumber(id))).toBe(true);
-    }
+    const id = '4049X24037C2';
+    expect(trains.some((t) => t.tripId === id)).toBe(true);
+    expect(bundled.has(trainNumber(id))).toBe(true);
   });
 });
 

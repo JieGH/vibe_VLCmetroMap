@@ -12,14 +12,9 @@ afterEach(() => { cleanup(); hook.useRenfeBoard.mockClear(); });
 const train = (over = {}) => ({ tripId: '4049X24037C2', line: 'C2', ts: Date.now(), nextStop: 'renfe:65001', delaySec: 0, ...over });
 
 describe('RenfeTrainPanel (#218)', () => {
-  it('loads every Cercanias line for a Regional train', () => {
-    render(<RenfeTrainPanel tripId="1440412026-12-15" trains={[train({ tripId: '1440412026-12-15', line: 'Regional' })]} onClose={() => {}} />);
-    expect(hook.useRenfeBoard.mock.calls[0][1]).toEqual(['C1', 'C2', 'C3', 'C5', 'C6']);
-  });
-
   it('joins the train to a row under any number of a merged trip', () => {
     hook.useRenfeBoard.mockReturnValue({ rows: [{ number: '35419', numbers: ['35419', '14404'], destination: 'Gandia', min: 600, live: false }], nowSec: 0 });
-    render(<RenfeTrainPanel tripId="1440412026-12-15" trains={[train({ tripId: '1440412026-12-15', line: 'Regional' })]} onClose={() => {}} />);
+    render(<RenfeTrainPanel tripId="1440412026-12-15" trains={[train({ tripId: '1440412026-12-15', line: 'C2' })]} onClose={() => {}} />);
     expect(screen.getByText(/Gandia/)).toBeTruthy();
     hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 });
   });

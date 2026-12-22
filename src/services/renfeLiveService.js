@@ -12,11 +12,6 @@ const FETCH_TIMEOUT_MS = 8000;
 // The service area: the box around the Valencia Cercanias stations (#213) plus a margin; a test keeps it in step with stations.json,
 // which is not imported here so this service never loads it.
 export const VALENCIA_BOX = { minLat: 38.8577, maxLat: 40.4917, minLon: -1.2225, maxLon: 0.4758 };
-// The LD feed's header timestamp runs about an hour behind (observed 2026-12-16). Only a lag near that is corrected,
-// so the fix does nothing once Renfe repairs its clock.
-const LD_OFFSET_S = 3600;
-const LD_LAG_RANGE_S = [1800, 5400];
-const REGIONAL_LINE = 'Regional';
 
 // Native calls Renfe directly (CapacitorHttp has no CORS limit, as for FGV); the browser goes through /api/renfe.
 const BASE = {
@@ -42,14 +37,10 @@ const inBox = (p) => p
   && p.latitude >= VALENCIA_BOX.minLat && p.latitude <= VALENCIA_BOX.maxLat
   && p.longitude >= VALENCIA_BOX.minLon && p.longitude <= VALENCIA_BOX.maxLon;
 
-/** Trains of one feed pair, inside the box. `isLd`: no per-train timestamp, no line label, header clock to correct. */
-function trainsOf(positions, updates, isLd) {
+/** Trains of the feed pair, inside the box. */
+function trainsOf(positions, updates) {
   const byTrip = new Map((updates?.entity ?? []).map((e) => [e?.tripUpdate?.trip?.tripId, e.tripUpdate]));
-  let headerTs = Number(positions?.header?.timestamp);
-  if (isLd) {
-    const lag = Date.now() / 1000 - headerTs;
-    if (lag > LD_LAG_RANGE_S[0] && lag < LD_LAG_RANGE_S[1]) headerTs += LD_OFFSET_S;
-  }
+  const headerTs = Number(positions?.header?.timestamp);
   const out = [];
   for (const { vehicle: v } of (positions?.entity ?? []).filter(Boolean)) {
     if (!v?.trip?.tripId || !inBox(v.position)) continue; // a malformed entity is skipped, not fatal
@@ -57,15 +48,16 @@ function trainsOf(positions, updates, isLd) {
     const next = update?.stopTimeUpdate?.[0];
     const label = v.vehicle?.label ?? '';
     const platform = /PLATF\.\((\w+)\)/.exec(label)?.[1];
-    const ts = (isLd ? headerTs : Number(v.timestamp) || headerTs) * 1000;
+    const ts = (Number(v.timestamp) || headerTs) * 1000;
     out.push({
       tripId: v.trip.tripId,
-      line: isLd ? REGIONAL_LINE : (/^([A-Za-z]+\d+[a-z]?)-/.exec(label)?.[1] ?? null),
+      line: /^([A-Za-z]+\d+[a-z]?)-/.exec(label)?.[1] ?? null,
       lat: v.position.latitude,
       lon: v.position.longitude,
       ts,
       // The vehicle's own stop is the current or incoming one; the first stopTimeUpdate is the stop after it.
       nextStop: (v.stopId ?? next?.stopId) ? renfeStopId(v.stopId ?? next?.stopId) : null,
+      // Kept for a feed that sends delay again.
       delaySec: update?.delay ?? next?.arrival?.delay ?? null,
       // Since 2026-12 trip_updates has only the predicted arrival, no delay (#253); `withTimetableDelay` works the delay out against the timetable for the board, markers and train panel.
       ...(next?.arrival?.time && next.stopId && { nextArrival: { stopId: renfeStopId(next.stopId), at: Number(next.arrival.time) * 1000 } }),
@@ -87,15 +79,13 @@ export function clearRenfeCache() {
 
 async function loadTrains() {
   const g = BASE.gtfsrt;
-  const [vp, tu, vpLd, tuLd] = await Promise.all(
-    ['vehicle_positions', 'trip_updates', 'vehicle_positions_LD', 'trip_updates_LD'].map((f) => getJson(`${g}/${f}.json`)),
-  );
-  // Nothing answered: not cached, so the next ask tries again.
-  if (!vp && !vpLd) return null;
-  return [...trainsOf(vp, tu, false), ...trainsOf(vpLd, tuLd, true)];
+  const [vp, tu] = await Promise.all(['vehicle_positions', 'trip_updates'].map((f) => getJson(`${g}/${f}.json`)));
+  // Nothing answered: not cached, so the next ask tries again. Long-distance (_LD) feeds are not fetched: no long-distance trains on the map.
+  if (!vp) return null;
+  return trainsOf(vp, tu);
 }
 
-/** Valencia-area Renfe trains from the four GTFS-RT feeds. Empty when no feed answers. */
+/** Valencia-area Renfe trains from the two GTFS-RT feeds. Empty when no feed answers. */
 export function fetchRenfeTrains() {
   if (cache && Date.now() - cache.at < RENFE_CACHE_TTL_MS) return Promise.resolve(cache.trains);
   if (!inFlight) {
