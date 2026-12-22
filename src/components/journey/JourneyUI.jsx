@@ -93,7 +93,7 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
   // Selected by object, never by minute: two Lines can leave in the same minute.
   const stateOf = (d) => ((d.missed ?? d.atMin < leg.departMin) ? 'missed' : d === planned ? 'next' : 'later');
   // Anchor on the first catchable departure, not the chosen one, so picking a later row keeps the earlier ones on screen.
-  const at = Math.max(0, leg.departures.findIndex((d) => !(d.missed ?? d.atMin < leg.departMin)));
+  const at = Math.max(0, leg.departures.findIndex((d) => !d.cancelled && !(d.missed ?? d.atMin < leg.departMin)));
   const shown = leg.departures.length ? leg.departures.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 4) : [planned]; // one missed row for context
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -103,7 +103,7 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
         const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
         const key = `${d.atMin}-${d.line ?? ''}-${d.headsign ?? ''}`;
-        return onChoose && state !== 'missed' ? (
+        return onChoose && state !== 'missed' && !d.cancelled ? ( // a Cancelled Train is a plain row: no tap, no focus, no key
           <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
         ) : (
           <div key={key} data-testid="ride-departure" style={style}>{content}</div>

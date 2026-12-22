@@ -20,11 +20,13 @@ const SAME_VEHICLE_MIN = 0.5; // two live rows of one line and terminus this clo
 export const ROW_ENDED_MIN = 20 / 60; // a row is over this long past due: the limit estimateBus and the bus marker use (20 s)
 
 // Renfe (#237): a live row belongs to the departure of the same train number (the departure carries the first of a merged twin), not by terminus.
-// A passed train leaves the list, a delayed one moves, an unmatched one stays scheduled.
+// A passed train leaves the list, a delayed one moves, an unmatched one stays scheduled, a cancelled one stays listed and flagged (#288).
+// A cancelled row is of today: a departure of the same number a day later is far from its minute, so it is not matched.
 const mergeRenfe = (leg, live) => {
   const by = new Map(live.map((r) => [r.number, r]));
   return leg.departures.filter((d) => !by.get(d.number)?.passed).map((d) => {
     const r = by.get(d.number);
+    if (r?.cancelled) return Math.abs(r.atMin - d.atMin) <= LOCK_MATCH_MIN ? { ...d, cancelled: true } : d;
     return r ? { ...d, ...(r.live && { atMin: r.atMin, live: true }), ...(r.platform && { platform: r.platform }) } : d;
   }).sort((a, b) => a.atMin - b.atMin);
 };
@@ -169,9 +171,9 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     // its timetable minute (no row yet) is gone once past due when the feed shows a later bus of its Line and terminus.
     const lockedHere = Boolean((trip ? current && trip.kind === 'board' : firstRide) && locked?.departMin != null && (locked.legIndex ?? i) === i);
     const heldRow = lockedHere ? followRow(matching(departures, locked, leg.mode), locked.departMin, locked.siblings) : null;
-    const heldGone = lockedHere && !heldRow && nowMin > locked.departMin + ROW_ENDED_MIN && (locked.seenMs != null
+    const heldGone = lockedHere && (heldRow?.cancelled || (!heldRow && nowMin > locked.departMin + ROW_ENDED_MIN && (locked.seenMs != null // a Cancelled Train is gone at once (#288)
       ? (arrivals[arrivalsKey(leg)] ?? []).some((r) => r.seenMs > locked.seenMs)
-      : isBusLeg(leg) && departures.some((d) => d.live && d.seenMs != null && d.atMin > locked.departMin && sameBus(d, locked)));
+      : isBusLeg(leg) && departures.some((d) => d.live && d.seenMs != null && d.atMin > locked.departMin && sameBus(d, locked)))));
     // A hold made on a timetable minute (bus, no live row ever, not the user's choice) is provisional: the first live answer of its Line and
     // terminus with no row that matches it hands the hold to the Journey's catchable departure; from then on the identity rules above apply.
     const explicit = chosen?.departMin != null && Math.abs(locked?.departMin - chosen.departMin) <= LOCK_MATCH_MIN;
@@ -192,12 +194,12 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       missedBefore = departMin;
       picked = chosen?.departMin != null && Math.abs(departMin - chosen.departMin) <= LOCK_MATCH_MIN; // the lock holds the user's choice
     } else {
-      const catchable = departures.find((d) => d.atMin >= clock && !(heldGone && d.atMin <= locked.departMin)); // a gone bus hands over to the next departure
+      const catchable = departures.find((d) => d.atMin >= clock && !d.cancelled && !(heldGone && d.atMin <= locked.departMin)); // a gone bus hands over to the next departure
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
-      const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock), chosen.departMin) : null;
+      const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock && !d.cancelled), chosen.departMin) : null;
       picked = pick != null;
       const kept = !trip && firstRide && previewHold && isBusLeg(leg) ? followRow(matching(departures, previewHold, leg.mode), previewHold.departMin, previewHold.siblings) : null;
-      departure = pick ?? (kept && kept.atMin >= clock ? kept : null) ?? catchable ?? departures.at(-1); // the kept bus only while it is catchable on foot
+      departure = pick ?? (kept && kept.atMin >= clock ? kept : null) ?? catchable ?? departures.findLast((d) => !d.cancelled) ?? departures.at(-1); // the kept bus only while it is catchable on foot
       departMin = departure?.atMin ?? Math.max(leg.departMin, clock);
       missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed
     }

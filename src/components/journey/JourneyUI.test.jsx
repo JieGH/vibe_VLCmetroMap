@@ -267,6 +267,18 @@ describe('visual refinement (#176)', () => {
     expect(screen.queryByText(/Scheduled/)).toBeNull();
   });
 
+  it('a Cancelled Train stays in the list, struck through with "Cancelled", and cannot be chosen (#288)', () => {
+    const ride = metroJ.legs[1];
+    const off = ride.departures.map((d, i) => (i === 2 ? { ...d, cancelled: true } : d));
+    withPlan([{ ...metroJ, legs: [metroJ.legs[0], { ...ride, departures: off }] }]);
+    openFirst();
+    const row = screen.getAllByTestId('ride-departure').find((r) => r.textContent.includes('Cancelled'));
+    expect(row.tagName).not.toBe('BUTTON'); // a plain row: no click, no focus, no Enter
+    expect(row.getAttribute('aria-pressed')).toBeNull();
+    expect(row.querySelector('span[style*="line-through"]')).not.toBeNull();
+    expect(row.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
   it('choosing a later departure on the first ride leg re-times Leave within and Arrive', () => {
     withPlan([metroJ]);
     openFirst();

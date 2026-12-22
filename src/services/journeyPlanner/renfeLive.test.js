@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { liveJourney, arrivalsKey } from './liveJourney';
 
-vi.mock('../renfeLiveService', () => ({ fetchRenfeTrains: vi.fn(), fetchRenfeSalidas: vi.fn() }));
+vi.mock('../renfeLiveService', () => ({ fetchRenfeTrains: vi.fn(), fetchRenfeSalidas: vi.fn(), cancelledTrainNumbers: vi.fn(() => new Set()) }));
 vi.mock('../stationTimetableData', () => ({
   loadRenfeTimetable: async () => ({
     calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } },
@@ -10,7 +10,7 @@ vi.mock('../stationTimetableData', () => ({
   }),
 }));
 const { fetchLegArrivals } = await import('./liveArrivals');
-const { fetchRenfeTrains, fetchRenfeSalidas } = await import('../renfeLiveService');
+const { fetchRenfeTrains, fetchRenfeSalidas, cancelledTrainNumbers } = await import('../renfeLiveService');
 
 const AT = 600;
 const dep = (atMin, number) => ({ atMin, live: false, line: 'C1', headsign: 'Gandia', number });
@@ -47,6 +47,49 @@ describe('Renfe live re-timing (#237)', () => {
   it('the platform of the live row shows on its departure', () => {
     const out = run([{ atMin: AT + 10, number: '10001', line: 'C1', platform: '3' }]);
     expect(out.legs[0].departures[0].platform).toBe('3');
+  });
+});
+
+// #288: a Cancelled Train is listed (flagged) but never planned, chosen or waited for; none left re-plans like a missed one.
+describe('Renfe Cancelled Train in the Journey (#288)', () => {
+  const off = { atMin: AT + 10, number: '10001', line: 'C1', cancelled: true };
+  const board = { legIndex: 0, kind: 'board', since: AT };
+
+  it('cannot be the planned departure, and the next one is planned', () => {
+    const out = run([off]);
+    expect(out.legs[0].departMin).toBe(AT + 70);
+    expect(out.legs[0].departures[0]).toMatchObject({ number: '10001', cancelled: true });
+    expect(out.stale).toBeUndefined();
+  });
+
+  it('cannot be chosen', () => {
+    const out = liveJourney(journey, { nowMin: AT, arrivals: { [key]: [off] }, chosen: { departMin: AT + 10, line: 'C1', headsign: 'Gandia' } });
+    expect(out.legs[0].departMin).toBe(AT + 70);
+  });
+
+  it('cancelled after planning: the held departure moves to the next one', () => {
+    const held = { legIndex: 0, departMin: AT + 10, line: 'C1', headsign: 'Gandia' };
+    expect(liveJourney(journey, { nowMin: AT, arrivals: { [key]: [] }, locked: held, trip: board }).legs[0].departMin).toBe(AT + 10);
+    expect(liveJourney(journey, { nowMin: AT, arrivals: { [key]: [off] }, locked: held, trip: board }).legs[0].departMin).toBe(AT + 70);
+  });
+
+  it('none left: the Journey is stale, so it plans again as for a missed train', () => {
+    const only = { ...journey, legs: [{ ...ride, departures: [dep(AT + 10, '10001')] }] };
+    const out = liveJourney(only, { nowMin: AT, arrivals: { [key]: [off] } });
+    expect(out.stale).toBe(true);
+  });
+
+  it('a user already on board is not affected', () => {
+    const out = liveJourney(journey, { nowMin: AT + 11, arrivals: { [key]: [off] }, trip: { legIndex: 0, kind: 'ride', departMin: AT + 10 } });
+    expect(out.legs[0].departMin).toBe(AT + 10);
+    expect(out.stale).toBeUndefined();
+  });
+
+  it('a train of tomorrow with the same number stays usable', () => {
+    const tomorrow = { ...ride, departures: [dep(AT + 10 + 1440, '10001')], departMin: AT + 10 + 1440 };
+    const out = liveJourney({ ...journey, legs: [tomorrow] }, { nowMin: AT, arrivals: { [key]: [off] } });
+    expect(out.legs[0].departures[0].cancelled).toBeUndefined();
+    expect(out.stale).toBeUndefined();
   });
 });
 
@@ -88,6 +131,16 @@ describe('fetchLegArrivals: Renfe', () => {
     const out = await fetchLegArrivals(leg, (ms) => ms / 60000 - Date.now() / 60000 + 595);
     vi.useRealTimers();
     expect(out.filter((r) => r.number === '10001')).toEqual([expect.objectContaining({ atMin: 615, live: true })]);
+  });
+
+  it('a Cancelled Train of today comes back as a cancelled row (#288)', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 16, 9, 55), toFake: ['Date'] });
+    fetchRenfeTrains.mockResolvedValue([]);
+    fetchRenfeSalidas.mockResolvedValue([]);
+    cancelledTrainNumbers.mockReturnValueOnce(new Set(['10001']));
+    const out = await fetchLegArrivals(leg, (ms) => ms / 60000 - Date.now() / 60000 + 595);
+    vi.useRealTimers();
+    expect(out).toEqual([expect.objectContaining({ number: '10001', line: 'C1', atMin: 610, cancelled: true })]);
   });
 
   it('unmatched trains give no row: they stay scheduled', async () => {

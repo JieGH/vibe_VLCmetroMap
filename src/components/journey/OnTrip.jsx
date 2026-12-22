@@ -160,7 +160,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
           if (step.kind === 'board') {
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
             // Same Line and headsign: the second time has no badge of its own.
-            const following = leg.departures.find((d) => d.atMin > departure.atMin && sameBus(d, departure));
+            const following = leg.departures.find((d) => d.atMin > departure.atMin && !d.cancelled && sameBus(d, departure));
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>

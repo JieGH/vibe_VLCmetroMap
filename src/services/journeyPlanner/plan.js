@@ -48,13 +48,18 @@ const placeOf = (stop) => ({ kind: isStationMode(stop.mode) ? 'station' : 'busSt
 /** The day's runnable routes (one per pattern with trips) and, per stop, where each route calls. Cached per day. */
 const routesFor = (net, dayKey) => {
   if (net.dayRoutes.has(dayKey)) return net.dayRoutes.get(dayKey);
+  const off = net.cancelledToday?.key === dayKey ? net.cancelledToday.numbers : null; // a Renfe cancellation holds for today's Service Day only (ADR-0025)
   const routes = [];
   const byStop = net.stops.map(() => []);
   for (const p of net.patterns) {
     const runs = []; // [start minute, service id, train number (Renfe)]
     for (const sid of servicesOnDay(net.calendars[p.mode], dayKey)) {
       let t = 0;
-      (p.starts[sid]?.[p.idx] || []).forEach((delta, k) => { t += delta; runs.push([t, sid, p.numbers?.[sid]?.[p.idx]?.[k]]); });
+      (p.starts[sid]?.[p.idx] || []).forEach((delta, k) => {
+        t += delta;
+        const number = p.numbers?.[sid]?.[p.idx]?.[k];
+        if (!number?.split('|').some((n) => off?.has(n))) runs.push([t, sid, number]);
+      });
     }
     if (!runs.length) continue;
     runs.sort((a, b) => a[0] - b[0]);
@@ -434,13 +439,16 @@ const walkJourney = (origin, destination, plannedAt, pace, direct) => {
 
 /**
  * @param {object} net from buildNetwork
- * @param {{ walks?: { access: Map<number, number>, egress: Map<number, number>, direct: number | null } }} [options]
+ * @param {{ cancelled?: Set<string>, walks?: { access: Map<number, number>, egress: Map<number, number>, direct: number | null } }} [options]
+ *   `cancelled`: numbers of today's Cancelled Trains (cancelledTrainNumbers), left out of today's rides; tomorrow's trains of the same number stay.
  *   `walks`: real walking metres from the Origin to stops (access), from stops to the Destination (egress) and
  *   Origin to Destination (direct); any missing value falls back to the straight line x DETOUR.
  * @returns {import('./journeyShape').JourneyPlan}
  */
-export const plan = (net, origin, destination, when = new Date(), { paceMps = WALKING_SPEED_MPS, walks } = {}) => {
+export const plan = (net, origin, destination, when = new Date(), { paceMps = WALKING_SPEED_MPS, walks, cancelled } = {}) => {
   const { key, minutes: plannedAt } = serviceDayOf(when);
+  // With cancellations the day's routes are rebuilt on a copy of the network, so the shared cache never holds them.
+  if (cancelled?.size) net = { ...net, dayRoutes: new Map(), cancelledToday: { key, numbers: cancelled } };
   const walk = walkJourney(origin, destination, plannedAt, paceMps, walks?.direct);
   const base = { origin, destination, serviceDate: dashed(key), plannedAtMin: plannedAt };
   const radius = destination.kind === 'station' ? WALK_RADIUS_METRO_METRES : WALK_RADIUS_BUS_METRES;

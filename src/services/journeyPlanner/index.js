@@ -7,6 +7,7 @@ import { routeWalk, walkLengths, pathLength } from './walkRoute';
 import { getDistance } from '../../utils/geoUtils';
 import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
 import { renfeRawId } from '../../utils/renfeTrainNumber';
+import { cancelledTrainNumbers } from '../renfeLiveService';
 
 const ACCESS_PATH_MAX_METRES = 2 * ACCESS_MAX_METRES; // a street walk up to twice the straight reach
 const DIRECT_MAX_METRES = 3000; // straight line: farther than this, a walk-only Journey is not worth routing
@@ -63,7 +64,7 @@ export { getNetwork };
  */
 export const planJourney = async (from, to, when = new Date()) => {
   const net = await getNetwork();
-  return plan(net, from, to, when, { walks: await walksFor(net, from, to) });
+  return plan(net, from, to, when, { walks: await walksFor(net, from, to), cancelled: cancelledTrainNumbers() }); // the last feed answer, no request: empty when nothing is cached
 };
 
 /** Real walking metres from the walk graph tiles. Any failure leaves that part out and plan() estimates it. */

@@ -5,7 +5,7 @@ import { MetroMark, EmtMark, MetrobusMark, RenfeMark, WalkMark } from '../ModeMa
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import RenfeLineBadge from '../RenfeLineBadge';
-import { countdownHeat, countdownLabel, countdownUnit, showsClock } from '../../utils/countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit, showsClock, CANCELLED_NAME_STYLE, cancelledWordStyle } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
@@ -127,11 +127,15 @@ export function DepartureLine({ leg, d, nowMin, theme, state }) {
   return (
     <>
       <LegBadge leg={leg} line={d.line ?? leg.lines[0]} />
-      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.headsign ?? leg.headsign}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(d.cancelled && CANCELLED_NAME_STYLE) }}>{d.headsign ?? leg.headsign}</span>
       {d.number && <span style={quiet}>{d.number}</span>}
-      {d.platform && <span style={quiet}>{t('renfe.platform', { platform: d.platform })}</span>}
-      {!showsClock((d.atMin - nowMin) * 60) && <span style={quiet}>{formatClock(d.atMin)}</span>}
-      <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+      {d.cancelled ? <span style={{ ...cancelledWordStyle(theme), fontSize: '0.86rem', whiteSpace: 'nowrap' }}>{t('renfe.cancelled')}</span> : (
+        <>
+          {d.platform && <span style={quiet}>{t('renfe.platform', { platform: d.platform })}</span>}
+          {!showsClock((d.atMin - nowMin) * 60) && <span style={quiet}>{formatClock(d.atMin)}</span>}
+          <Countdown departure={d} nowMin={nowMin} theme={theme} state={state} />
+        </>
+      )}
     </>
   );
 }

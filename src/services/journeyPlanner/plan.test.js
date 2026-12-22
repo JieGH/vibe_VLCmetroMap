@@ -611,4 +611,16 @@ describe('Renfe Ride Leg', () => {
     const ride = journey().legs.find((l) => l.mode === 'renfe');
     expect(ride.departures.map((d) => [d.atMin, d.number])).toEqual([[560, '30716'], [610, '41234']]);
   });
+
+  it('plans around a Cancelled Train of today, by any of its numbers (#288)', () => {
+    const j = plan(renfeNet, nearA, toGandia, at(8, 55), { cancelled: new Set(['14016']) }).journeys.find((x) => x.legs.some((l) => l.mode === 'renfe'));
+    expect(j.legs.find((l) => l.mode === 'renfe').departures.map((d) => d.number)).toEqual(['41234']);
+  });
+
+  it('a cancelled number does not touch tomorrow\'s trains of the same number (#288)', () => {
+    const p = plan(renfeNet, nearA, toGandia, at(8, 55, 27), { cancelled: new Set(['30716', '41234']) });
+    const numbers = p.journeys.flatMap((x) => x.legs).filter((l) => l.mode === 'renfe').flatMap((l) => l.departures.map((d) => d.number));
+    expect(p.serviceDate).toBe('2026-11-28'); // every train of the 27th is cancelled, so the plan falls to tomorrow
+    expect(numbers).toContain('30716');
+  });
 });

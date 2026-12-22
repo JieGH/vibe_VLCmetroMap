@@ -6,7 +6,7 @@ import { fetchStopArrivals } from '../emtArrivalService';
 import { fetchMetrobusArrivals } from '../metrobusArrivalService';
 import { getMetrobusStops } from '../../data/metrobusData';
 import { loadRenfeTimetable } from '../stationTimetableData';
-import { fetchRenfeTrains, fetchRenfeSalidas } from '../renfeLiveService';
+import { fetchRenfeTrains, fetchRenfeSalidas, cancelledTrainNumbers } from '../renfeLiveService';
 import { renfeBoardRows } from '../renfeBoard';
 import { serviceDayOf } from '../stationTimetable';
 import { renfeRawId } from '../../utils/renfeTrainNumber';
@@ -27,17 +27,18 @@ const metrobusLinesAt = async (leg) => {
 export const metroLiveId = (stop) => arrivalStore.apiIdForName(stop.name);
 
 // Renfe (#237): the board's own matching (renfeBoard) by train number, through the services' 30 s cache; the boarding station only, on demand.
-// Rows: a delayed train `{ atMin, number, line, headsign, platform? }`, a train already past the station `{ passed, number, line }`, a scheduled train that has a platform `{ live: false, ... }`.
+// Rows: a delayed train `{ atMin, number, line, headsign, platform? }`, a train already past the station `{ passed, number, line }`, a scheduled train that has a platform `{ live: false, ... }`,
+// a Cancelled Train of today `{ cancelled, atMin (its scheduled minute), number, line, headsign }` (#288; the set is read from the services' cache, no request).
 const fetchRenfeArrivals = async (leg, toMin) => {
   const stationId = renfeRawId(leg.from.id);
   const now = new Date();
   const [timetable, trains, salidas] = await Promise.all([loadRenfeTimetable(leg.lines), fetchRenfeTrains(), fetchRenfeSalidas(stationId)]);
   const { minutes } = serviceDayOf(now);
   const nowMs = Math.floor(now.getTime() / 60000) * 60000; // the service-day minute has no seconds
-  return renfeBoardRows({ timetable, stationId, now, trains, salidas, withPassed: true })
-    .filter((r) => !r.tomorrow && (r.passed || r.live || r.platform)) // tomorrow's run has today's number: it would overwrite today's row in the merge
+  return renfeBoardRows({ timetable, stationId, now, trains, salidas, cancelled: cancelledTrainNumbers(), withPassed: true })
+    .filter((r) => !r.tomorrow && (r.passed || r.live || r.platform || r.cancelled)) // tomorrow's run has today's number: it would overwrite today's row in the merge
     .map((r) => (r.passed ? { passed: true, number: r.number, line: r.line }
-      : { atMin: toMin(nowMs + (r.min - minutes) * 60000), live: r.live, number: r.number, line: r.line, headsign: r.destination, ...(r.platform && { platform: r.platform }) }));
+      : { atMin: toMin(nowMs + (r.min - minutes) * 60000), live: r.live, ...(r.cancelled && { cancelled: true }), number: r.number, line: r.line, headsign: r.destination, ...(r.platform && { platform: r.platform }) }));
 };
 
 /**
