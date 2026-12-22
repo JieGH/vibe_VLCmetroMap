@@ -27,6 +27,8 @@ const FEEDS = {
 };
 const NUCLEO = '40';
 const ALL_TRAINS_STOPS = ['65000', '03216']; // Valencia-Estacio del Nord, Valencia Joaquin Sorolla
+// The basemap draws Sorolla's station 184 m from Renfe's feed point; use the map's, so there is one place, not two (#281, read from public/basemap tiles).
+const MAP_POINTS = { '03216': { lat: 39.460045, lon: -0.381206 } };
 const SHAPE_TOLERANCE_M = 3;
 
 /** One CSV line to trimmed fields; the feeds pad fields with spaces and a few names are quoted. */
@@ -270,6 +272,7 @@ const main = async () => {
     if (found) found.allTrains = true;
     else { const s = stopInfo(id); stations.push({ id: `renfe:${id}`, name: s.stop_name, lat: Number(s.stop_lat), lon: Number(s.stop_lon), lines: [], allTrains: true }); }
   }
+  for (const [id, point] of Object.entries(MAP_POINTS)) Object.assign(stations.find((s) => s.id === `renfe:${id}`), point);
   stations.sort((a, b) => a.id.localeCompare(b.id));
   write('stations.json', stations);
 

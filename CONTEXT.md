@@ -205,7 +205,7 @@ _Avoid_: GPS stream, MetroBus GPS, ETA
 ### Renfe Trains
 
 **Renfe Station**:
-A stop of Renfe Cercanias Valencia (nucleo 40: lines C1, C2, C3, C5, C6) or a stop that regional trains serve inside the same bounding box, keyed `renfe:<stop_id>` (ADR-0020). Built by `scripts/build_renfe_timetables.cjs` into `src/data/renfe/`. A Renfe Station is not a Metro Station, even when the two stand side by side. Only a Renfe Station that a Cercanias line serves can be a Destination; the regional-only ones (no line) cannot (ADR-0022).
+A stop of Renfe Cercanias Valencia (nucleo 40: lines C1, C2, C3, C5, C6) or a stop that regional trains serve inside the same bounding box, keyed `renfe:<stop_id>` (ADR-0020). Built by `scripts/build_renfe_timetables.cjs` into `src/data/renfe/`. A Renfe Station is not a Metro Station, even when the two stand side by side. On the map every Renfe Station has one icon: a red front-view train on a white rounded square (`RenfeMark` in panels), and the basemap's own train icon is not drawn for it (#281). Joaquín Sorolla stands at the basemap's station point, not at Renfe's feed point 184 m away. Only a Renfe Station that a Cercanias line serves can be a Destination; the regional-only ones (no line) cannot (ADR-0022).
 _Avoid_: Train stop, Cercanias station (it may be regional-only), Metro station
 
 **Renfe Train**:

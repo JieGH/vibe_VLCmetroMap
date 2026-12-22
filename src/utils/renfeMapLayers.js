@@ -1,3 +1,4 @@
+import { TRAIN_PATH, TRAIN_VIEWBOX } from './renfeTrainShape';
 // Renfe Cercanias tracks and Renfe Stations on the map (#215) (roadmap #212).
 // Tracks are casing + fill line layers inserted beneath the Metro lines, so the Variant A look is unchanged.
 
@@ -53,7 +54,7 @@ export const renfeTapStation = (props, coordinates, allTrainsOn) => {
   return { id: props.id, name: props.name, lines: props.lines ? String(props.lines).split(',') : [], allTrains: !!props.allTrains, coordinates };
 };
 
-// Our own station glyph (not the Renfe logo file): a white rounded square with a bold Cercanias red "C" (owner, 2026-12-16).
+// Our own station glyph (#281): the shared front-view train in Cercanias red on a white rounded square with a thin red edge.
 const drawStationImage = () => {
   if (typeof document === 'undefined') return null; // unit tests have no canvas
   const size = 48;
@@ -62,8 +63,9 @@ const drawStationImage = () => {
   const c = canvas.getContext('2d');
   c.fillStyle = CERCANIAS_RED; c.beginPath(); c.roundRect(2, 2, 44, 44, 12); c.fill(); // red edge keeps the white square visible on the light basemap
   c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(5, 5, 38, 38, 9); c.fill();
-  c.fillStyle = CERCANIAS_RED; c.font = '900 30px Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('C', 24, 26);
+  const scale = 1.5; // the train fills the square the way the 24-unit shape fills its box
+  c.translate((size - TRAIN_VIEWBOX * scale) / 2, (size - TRAIN_VIEWBOX * scale) / 2); c.scale(scale, scale);
+  c.fillStyle = CERCANIAS_RED; c.fill(new Path2D(TRAIN_PATH), 'evenodd');
   return c.getImageData(0, 0, size, size);
 };
 

@@ -1,6 +1,13 @@
 import { labels, noLabels } from 'protomaps-themes-base';
 
 /**
+ * The basemap's own spelling of the train stations that are Renfe Stations of ours (tile `pois` layer, kind "station").
+ * The tiles give Metro and Renfe stations the same kind and no other tag, so the list is by name: Metro's Angel Guimera stays.
+ * Only the dark flavour has this layer and the train_station sprite; the light one draws no POIs at all.
+ */
+export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', 'València Joaquín Sorolla', 'València - Sant Isidre', 'Vallada'];
+
+/**
  * Filtered label layers for the Protomaps vector basemap.
  * Removes public libraries to minimize visual clutter while preserving parks, gardens,
  * nature reserves, and key transit/civic landmarks.
@@ -13,6 +20,8 @@ export const buildVectorLabels = (flavour, lang = 'en') =>
   labels('protomaps', flavour, lang).map((layer) => {
     if (layer.id === 'pois' && Array.isArray(layer.filter)) {
       const cloned = JSON.parse(JSON.stringify(layer));
+      // Our Renfe Station icon replaces the basemap's train icon (#281); the name stays, as does every other POI.
+      cloned.layout['icon-image'] = ['case', ['in', ['coalesce', ['get', 'name'], ''], ['literal', RENFE_BASEMAP_STATIONS]], '', cloned.layout['icon-image']];
       try {
         // Protomaps POIs filter structure:
         // ['all', ['in', ['get', 'kind'], ['literal', [...kinds]]], ['>=', ['zoom'], ...]]
@@ -25,7 +34,7 @@ export const buildVectorLabels = (flavour, lang = 'en') =>
         /* fallback to explicit inequality check */
       }
       return {
-        ...layer,
+        ...cloned,
         filter: ['all', layer.filter, ['!=', ['get', 'kind'], 'library']],
       };
     }

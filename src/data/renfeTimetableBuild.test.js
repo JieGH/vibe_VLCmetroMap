@@ -37,7 +37,7 @@ describe('Renfe data (#213)', () => {
   it('has Nord and Joaquín Sorolla as all-trains stations; Sorolla has no lines (#268)', () => {
     const allTrains = stations.filter((s) => s.allTrains).map((s) => s.id).sort();
     expect(allTrains).toEqual(['renfe:03216', 'renfe:65000']);
-    expect(stations.find((s) => s.id === 'renfe:03216')).toMatchObject({ lat: 39.459051, lon: -0.382923, lines: [] });
+    expect(stations.find((s) => s.id === 'renfe:03216')).toMatchObject({ lat: 39.460045, lon: -0.381206, lines: [] }); // the basemap's own station point (#281), not Renfe's 180 m away
     expect(stations.find((s) => s.id === 'renfe:65000').lines.length).toBeGreaterThan(0);
   });
   it('resolves every timetable stop to a station', () => {

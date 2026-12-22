@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation, renfeMapStations,
 } from './renfeMapLayers';
+import { TRAIN_PATH } from './renfeTrainShape';
 
 const shapes = {
   '40_C1': { line: 'C1', coords: [[0, 1], [1, 2]] },
@@ -79,6 +80,22 @@ describe('ensureRenfeLayers', () => {
     const busy = fakeMap({ ready: false });
     ensureRenfeLayers(busy, { shapes, stations });
     expect(busy.addLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('the station image (#281)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('is the shared train shape on white, with no letter drawn', () => {
+    const ctx = { beginPath: vi.fn(), roundRect: vi.fn(), fill: vi.fn(), translate: vi.fn(), scale: vi.fn(), fillText: vi.fn(), getImageData: vi.fn(() => 'pixels') };
+    const paths = [];
+    vi.stubGlobal('Path2D', class { constructor(d) { paths.push(d); } });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations });
+    expect(paths).toEqual([TRAIN_PATH]);
+    expect(ctx.fillText).not.toHaveBeenCalled();
+    expect(ctx.fill).toHaveBeenCalledWith(expect.anything(), 'evenodd');
+    expect(map.addImage).toHaveBeenCalledWith('renfe-station', 'pixels', { pixelRatio: 2 });
   });
 });
 

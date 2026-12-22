@@ -2,6 +2,8 @@
 // Extra props (className, data-testid, aria-label, title, onClick) pass to the root element.
 import React from 'react';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
+import { CERCANIAS_RED } from '../utils/renfeMapLayers';
+import { TRAIN_PATH, TRAIN_VIEWBOX } from '../utils/renfeTrainShape';
 
 /** Red circle with the italic "m". `size` is the diameter in px; `fontSize` overrides the derived letter size. */
 export const MetroMark = ({ size = 14, fontSize, style, ...rest }) => (
@@ -31,17 +33,19 @@ export const EmtMark = ({ size = 14, fontSize, style, ...rest }) => (
   </span>
 );
 
-/** White rounded square with a bold Renfe-red "C", as the station glyph on the map. */
-export const RenfeMark = ({ size = 14, fontSize, style, ...rest }) => (
+/** White rounded square with a thin Cercanias red edge and the red front-view train, as the station icon on the map (#281). `size` is the side in px. */
+export const RenfeMark = ({ size = 14, style, ...rest }) => (
   <span
     {...rest}
     style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       width: size, height: size, minWidth: size, borderRadius: size * 0.25,
-      background: '#FFFFFF', color: '#E2001A', boxShadow: 'none', flexShrink: 0, verticalAlign: 'middle', ...style,
+      background: '#FFFFFF', boxShadow: `inset 0 0 0 ${size > 20 ? 1.5 : 1}px ${CERCANIAS_RED}`, flexShrink: 0, verticalAlign: 'middle', ...style,
     }}
   >
-    <span style={{ fontSize: fontSize ?? size * 0.75, fontWeight: 900, fontFamily: 'var(--font-ui)', lineHeight: 1, userSelect: 'none' }}>C</span>
+    <svg width={size * 0.75} height={size * 0.75} viewBox={`0 0 ${TRAIN_VIEWBOX} ${TRAIN_VIEWBOX}`} aria-hidden="true">
+      <path d={TRAIN_PATH} fill={CERCANIAS_RED} fillRule="evenodd" />
+    </svg>
   </span>
 );
 

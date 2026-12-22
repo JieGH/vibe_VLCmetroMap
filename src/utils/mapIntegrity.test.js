@@ -7,7 +7,8 @@ import metroData from '../data/metro_lines.json';
 import paradasData from '../data/paradas_api.json';
 import gtfsData from '../data/gtfs_expanded.json';
 import { probeOfflineBasemap } from './basemapProbe';
-import { buildVectorLabels, buildVectorNoLabels } from './mapStyle';
+import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
+import renfeStations from '../data/renfe/stations.json';
 
 function hashFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
@@ -60,6 +61,26 @@ describe('MapLibre GL & Basemap Integrity', () => {
     expect(kinds).toContain('park');
     expect(kinds).toContain('garden');
     expect(kinds).toContain('forest');
+  });
+
+  it('draws no train icon for the Renfe stations the basemap carries, and keeps their names and every other place (#281)', () => {
+    const poi = buildVectorLabels('dark', 'en').find(l => l.id === 'pois');
+    const icon = poi.layout['icon-image'];
+    expect(icon[0]).toBe('case');
+    expect(icon[1]).toEqual(['in', ['coalesce', ['get', 'name'], ''], ['literal', RENFE_BASEMAP_STATIONS]]);
+    expect(icon[2]).toBe('');
+    expect(icon[3]).toEqual(['match', ['get', 'kind'], 'station', 'train_station', ['get', 'kind']]); // the basemap's own choice for everything else
+    expect(poi.layout['text-field']).toBeDefined();
+    // The Renfe names are the basemap's own spelling; Metro stations such as Angel Guimera are not in the list.
+    expect(RENFE_BASEMAP_STATIONS).toContain('València Joaquín Sorolla');
+    expect(RENFE_BASEMAP_STATIONS).not.toContain('Àngel Guimerà');
+  });
+
+  it('every hidden station name is a Renfe Station of ours, within 600 m of its basemap point (#281)', () => {
+    const where = { 'València - Estació del Nord': [-0.377194, 39.466912], 'València Joaquín Sorolla': [-0.381206, 39.460045], 'València - Sant Isidre': [-0.405024, 39.451239], Vallada: [-0.685326, 38.911339] }; // read from public/basemap tiles
+    const metres = (a, b) => Math.hypot((a[0] - b[0]) * 85900, (a[1] - b[1]) * 111200);
+    expect(Object.keys(where).sort()).toEqual([...RENFE_BASEMAP_STATIONS].sort());
+    for (const p of Object.values(where)) expect(renfeStations.some(s => metres(p, [s.lon, s.lat]) < 600)).toBe(true);
   });
 
   describe('Offline Basemap Probe & SPA Guard', () => {

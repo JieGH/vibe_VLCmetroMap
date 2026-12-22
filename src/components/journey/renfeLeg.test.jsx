@@ -30,8 +30,9 @@ describe('Renfe Ride Leg (#241)', () => {
     expect(row({ platform: '3' })).not.toBe(row({}));
   });
 
-  it('marks a Renfe station endpoint with the red C glyph, not the Metro m', () => {
+  it('marks a Renfe station endpoint with the red train icon, not the Metro m', () => {
     const { container } = render(<PlaceMark place={{ kind: 'station', network: 'renfe', id: '65000', name: 'Nord', coordinates: [0, 0] }} />);
-    expect(container.textContent).toBe('C');
+    expect(container.textContent).toBe('');
+    expect(container.querySelector('svg path')).not.toBeNull();
   });
 });
