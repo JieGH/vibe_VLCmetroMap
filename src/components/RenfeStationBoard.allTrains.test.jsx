@@ -317,11 +317,11 @@ describe('Service Note on the All-trains Board (#285)', () => {
     expect(after).toEqual(before);
   });
 
-  it('hides the note of a Cancelled Train, which no longer runs', () => {
+  it('keeps the note of a Cancelled Train, which may name the replacement', () => {
     hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24031']) });
     open([train('24031', { observation: SHORT, commercial_id: [{ numbers: ['24031'], product: 'C2' }] })]);
     expect(screen.getByText('Cancelled')).toBeTruthy();
-    expect(screen.queryByText(SHORT)).toBeNull();
+    expect(screen.getByText(SHORT)).toBeTruthy();
   });
 });
 
