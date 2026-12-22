@@ -71,3 +71,6 @@ data/landmarks_raw/
 
 # Renfe GTFS downloads for `npm run build:renfe-timetables` (refetchable input, ADR-0003; stop_times is 277 MB)
 .cache/
+
+# Board recordings (#286) stay local
+recordings/
