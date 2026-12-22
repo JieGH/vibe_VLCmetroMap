@@ -85,6 +85,7 @@ let lastStatus = '';
 let lastBoardAt = start;
 let lastResetAt = start;
 let firstErrorAt = null;
+let oddBoard = false;
 function subscribeAll() {
   for (const code of Object.keys(STATIONS)) {
     const st = String(Number(code)); // the board's own code, without the zero
@@ -96,9 +97,15 @@ function subscribeAll() {
       lastAt[st] = lastBoardAt = now;
       everBoard = true;
       firstErrorAt = null; // a board came: it was a short outage, not a refusal
-      const rows = boards.onBoard(st, board, now);
-      if (rows[0].k === 'board') Object.assign(rows[0], { conn, connAt, wire: adifTls?.bytesRead ?? null, text: textBytes });
-      write(rows);
+      try {
+        const rows = boards.onBoard(st, board, now);
+        if (rows[0].k === 'board') Object.assign(rows[0], { conn, connAt, wire: adifTls?.bytesRead ?? null, text: textBytes });
+        write(rows);
+      } catch (e) { // the app's client swallows a callback's error: a board of an unknown shape must show in the file (raw once)
+        write([{ k: 'error', t: now, st, msg: String(e), ...(!oddBoard && { raw: board }) }]);
+        log(`${STATIONS[code]} board not readable: ${e.message}`);
+        oddBoard = true;
+      }
     }, (s) => {
       if (s === 'error' && !everBoard) firstErrorAt ??= Date.now();
       if (s === lastStatus) return;
@@ -110,10 +117,10 @@ function subscribeAll() {
 }
 subscribeAll();
 
-// Every 10 s: no board 5 min after the first error = refusal; no board at all for 5 min = reconnect (the factory set above survives the reset).
+// Every 10 s: no board 5 min after the first error, or after a silent start = refusal; no board at all for 5 min = reconnect (the factory set above survives the reset).
 const watchTimer = setInterval(() => {
   const now = Date.now();
-  if (refusalDue(firstErrorAt, now)) finish('Adif sent no board for 5 minutes after the first error (refused or closed). Not working around it.', 3);
+  if (refusalDue(firstErrorAt ?? (everBoard ? null : start), now)) finish('Adif sent no board for 5 minutes (refused, closed or silent). Not working around it.', 3);
   else if (watchdogDue(lastBoardAt, lastResetAt, now)) {
     write([{ k: 'watchdog', t: now, silentMs: now - lastBoardAt }]);
     log(`no Adif board for ${Math.round((now - lastBoardAt) / 1000)} s: reset and subscribe again`);
@@ -131,8 +138,8 @@ async function poll() {
       const text = await res.text();
       let json = null;
       try { json = JSON.parse(text); } catch { /* decoy or error page */ }
-      if (res.ok && !json && !goodFeed) return finish(`Renfe ${feed} answered with a page that is not JSON (decoy?). Not working around it.`, 3);
-      if (res.ok && json) goodFeed = true;
+      if (res.ok && !json && !goodFeed[feed]) return finish(`Renfe ${feed} answered with a page that is not JSON (decoy?). Not working around it.`, 3);
+      if (res.ok && json) goodFeed[feed] = true;
       write(feeds.onFeed(feed, res.ok ? json : null, Date.now(), Buffer.byteLength(text)));
       if (!res.ok) log(`Renfe ${feed} HTTP ${res.status}`);
     } catch (e) {
@@ -141,7 +148,7 @@ async function poll() {
     }
   }
 }
-let goodFeed = false; // after the first good answer a 5xx, a timeout or a non-JSON page is only a failed poll
+const goodFeed = {}; // per feed: after its first good answer a 5xx, a timeout or a non-JSON page is only a failed poll
 const pollTimer = setInterval(poll, 60000);
 poll();
 const endTimer = setTimeout(() => finish('duration reached', 0), ms);
