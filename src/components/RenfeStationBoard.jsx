@@ -9,6 +9,7 @@ import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } 
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
+import { adifBadge } from '../utils/adifOperator';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
@@ -25,7 +26,14 @@ import { useGetMeHere } from './journey/useGetMeHere';
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
-// Rows of the live Adif board: C rows keep the line chip, every other train gets one neutral badge with its product name. Rows are not tappable.
+// Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
+// Operator-coloured badge with the train name; an unknown operator keeps the grey one. The dark-theme outline is a box-shadow, so the badge keeps its size.
+const AdifBadge = ({ row, theme }) => {
+  const { text, colour } = adifBadge(row);
+  const look = colour ? { background: colour, color: '#fff', boxShadow: colour === '#5B064B' && theme === 'dark' ? '0 0 0 1px rgba(255,255,255,.55)' : undefined } : { background: 'var(--bg-hover)', color: 'var(--text-primary)' };
+  return <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: '.7rem', fontWeight: 800, lineHeight: 1, ...look }}>{text}</span>;
+};
+
 const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
@@ -39,7 +47,7 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
           <tr key={`${r.number}-${r.scheduledMs}`} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
             <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
               {r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : (
-                <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: '.7rem', fontWeight: 800, lineHeight: 1 }}>{r.product}</span>
+                <AdifBadge row={r} theme={theme} />
               )}
             </td>
             <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>

@@ -47,14 +47,14 @@ afterEach(() => {
 });
 
 describe('All-trains Board in the Renfe Station board (#269)', () => {
-  it('shows the Adif rows with C chips, a neutral product badge, platform, delay and the footnote', () => {
+  it('shows the Adif rows with C chips, an operator badge, platform, delay and the footnote', () => {
     show(nordStation);
     connect();
     act(() => sockets[0].board(nord));
     expect(screen.queryByText('Gandia')).toBeNull();
     expect(screen.getByText('Alcoi')).toBeTruthy();
     expect(within(screen.getByTestId('adif-table')).getAllByText('C2')[0].className).toContain('station-line-badge');
-    expect(screen.getByText('EUROMED')).toBeTruthy();
+    expect(screen.getByText('Euromed')).toBeTruthy();
     expect(screen.getAllByText(/Platform \d/).length).toBeGreaterThan(0);
     expect(screen.getByText(/\+15 min/)).toBeTruthy();
     expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures: Adif station boards (unofficial)');
@@ -165,5 +165,64 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     act(() => { /* service reset closes the shared socket */ });
     advance(9000);
     expect(sockets).toHaveLength(1);
+  });
+
+  describe('operator badges (#277)', () => {
+    const euromed = nord.trains.find((x) => x.commercial_id[0].product === 'EUROMED');
+    const row = (n, product, company) => ({ ...euromed, id: `t${n}`, company, class_stop: 'origin', delay_out: 0, departure_time: `2026-12-22T11:${String(10 + n).padStart(2, '0')}:00+01:00`, commercial_id: [{ numbers: [`9000${n}`], product }] });
+    const badge = (text) => within(screen.getByTestId('adif-table')).getByText(text);
+    const showTrains = (trains, theme) => {
+      render(<RenfeStationBoard station={nordStation} theme={theme} onClose={() => {}} />);
+      connect();
+      act(() => sockets[0].board({ ...nord, trains }));
+    };
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const contrastWithWhite = (rgb) => 1.05 / (lum(rgb) + 0.05);
+
+    it('fills the badge with the operator colour and writes the train name', () => {
+      showTrains([row(1, 'AVE', 'Renfe'), row(2, 'AVLO', 'Renfe'), row(3, 'AVANT', 'Renfe'), row(4, 'EUROMED', 'Renfe'), row(5, 'IRYO', 'Iryo'), row(6, 'OUIGO', 'Ouigo')]);
+      for (const name of ['AVE', 'Avlo', 'Avant', 'Euromed']) {
+        expect(badge(name).style.backgroundColor).toBe('rgb(91, 6, 75)');
+        expect(badge(name).style.color).toBe('rgb(255, 255, 255)');
+      }
+      expect(badge('Iryo').style.backgroundColor).toBe('rgb(226, 6, 19)');
+      expect(badge('Iryo').style.color).toBe('rgb(255, 255, 255)');
+      expect(badge('Ouigo').style.backgroundColor).toBe('rgb(229, 10, 112)');
+      expect(badge('Ouigo').style.color).toBe('rgb(255, 255, 255)');
+    });
+
+    it('shows the Adif codes ICITY and REG as Intercity and Regional', () => {
+      showTrains([row(1, 'ICITY', 'Renfe'), row(2, 'REG', 'Renfe')]);
+      expect(badge('Intercity').style.backgroundColor).toBe('rgb(91, 6, 75)');
+      expect(badge('Regional').style.backgroundColor).toBe('rgb(91, 6, 75)');
+    });
+
+    it('keeps the grey badge with the product name for an unknown operator', () => {
+      showTrains([row(1, 'ALVIA', 'Otra')]);
+      expect(badge('ALVIA').style.background).toBe('var(--bg-hover)');
+    });
+
+    it('leaves a Cercanías row with its line chip', () => {
+      showTrains([row(1, 'C02RODVAL', 'Renfe')]);
+      expect(badge('C2').className).toContain('station-line-badge');
+      expect(badge('C2').style.backgroundColor).not.toBe('rgb(91, 6, 75)');
+    });
+
+    it('outlines the purple badge in the dark theme only', () => {
+      showTrains([row(1, 'AVE', 'Renfe'), row(2, 'IRYO', 'Iryo')], 'dark');
+      expect(badge('AVE').style.boxShadow).toContain('255, 255, 255');
+      expect(badge('Iryo').style.boxShadow).toBe('');
+      expect([badge('AVE').style.height, badge('AVE').style.padding]).toEqual(['24px', '0px 6px']);
+    });
+
+    it('has no outline and the same size in the light theme', () => {
+      showTrains([row(1, 'AVE', 'Renfe')], 'light');
+      expect(badge('AVE').style.boxShadow).toBe('');
+      expect([badge('AVE').style.height, badge('AVE').style.padding]).toEqual(['24px', '0px 6px']);
+    });
+
+    it('has white text at 4.5:1 or more on each operator colour', () => {
+      for (const rgb of [[91, 6, 75], [226, 6, 19], [229, 10, 112]]) expect(contrastWithWhite(rgb)).toBeGreaterThanOrEqual(4.5);
+    });
   });
 });
