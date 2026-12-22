@@ -212,6 +212,14 @@ _Avoid_: Train stop, Cercanias station (it may be regional-only), Metro station
 One Renfe Cercanias or regional (Media Distancia) train in service. It shows on the map from the GTFS-RT feed (real GPS fixes, polled every 30 s) in its line colour, and on the boards as a Scheduled Departure plus its live delay (worked out from the predicted arrival, else the `salidas` real time). Not a Vehicle of the Metro and not a Simulated Train.
 _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
+**All-trains Board**:
+The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`). It lists every Renfe departure: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional), each with a neutral product badge. Iryo and Ouigo are not on it, and a footnote says so (ADR-0024). Long-distance trains appear only here, never on the map or in a Journey.
+_Avoid_: Long-distance board, AVE board, station screen (that is the physical board it is checked against)
+
+**Board Check**:
+How an All-trains Board is checked against live data: the runtime cross-check with `salidas` and `trip_updates_LD`, the `check:board` script, and the field test against the station screen (ADR-0024).
+_Avoid_: Validation, verification board
+
 **Connecting Trains**:
 The section of a Metro station board that lists Renfe Trains from Renfe Stations within the Metro walk radius (450 m, `src/utils/walkRadius.js`), as ConnectingBusSection does for buses.
 It also fills the station sheet's **Train tab** (ADR-0021), which appears only when the list is not empty; a card opens its Renfe Station board.
