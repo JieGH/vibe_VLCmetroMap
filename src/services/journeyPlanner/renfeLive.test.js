@@ -85,6 +85,19 @@ describe('Renfe Cancelled Train in the Journey (#288)', () => {
     expect(out.stale).toBeUndefined();
   });
 
+  it('a train listed as cancelled by the plan is usable again once a live row shows it running', () => {
+    const planned = { ...journey, legs: [{ ...ride, departMin: AT + 70, departures: [{ ...dep(AT + 10, '10001'), cancelled: true }, dep(AT + 70, '10002')] }] };
+    const out = liveJourney(planned, { nowMin: AT, arrivals: { [key]: [{ atMin: AT + 12, live: true, number: '10001', line: 'C1' }] } });
+    expect(out.legs[0].departures[0].cancelled).toBeUndefined();
+    expect(out.legs[0].departMin).toBe(AT + 12);
+  });
+
+  it('a Cancelled Train whose time has passed is not reported as missed', () => {
+    const at = (rows) => liveJourney(journey, { nowMin: AT + 12, arrivals: { [key]: rows } }).legs[0].missedMin;
+    expect(at([])).toBe(AT + 10);
+    expect(at([off])).toBeUndefined();
+  });
+
   it('a train of tomorrow with the same number stays usable', () => {
     const tomorrow = { ...ride, departures: [dep(AT + 10 + 1440, '10001')], departMin: AT + 10 + 1440 };
     const out = liveJourney({ ...journey, legs: [tomorrow] }, { nowMin: AT, arrivals: { [key]: [off] } });
