@@ -118,7 +118,7 @@ describe('subscribeAdifBoard', () => {
     expect(onStatus).toHaveBeenLastCalledWith('connecting');
     const other = vi.fn();
     subscribeAdifBoard('65000', other, vi.fn());
-    const s = connect('PRO-ECM-3216', 'PRO-ECM-65000');
+    const s = connect('PRO-ECM-03216', 'PRO-ECM-65000');
     s.board('03216');
     expect(onBoard).toHaveBeenCalledTimes(1);
     expect(onBoard.mock.calls[0][0].station_settings.code).toBe('03216');
@@ -133,12 +133,12 @@ describe('subscribeAdifBoard', () => {
     s.handshake();
     subscribeAdifBoard('3216', vi.fn(), vi.fn());
     expect(FakeSocket.all).toHaveLength(1);
-    expect(s.invocations()).toEqual(['JoinInfo:PRO-ECM-65000', 'JoinInfo:PRO-ECM-3216']);
+    expect(s.invocations()).toEqual(['JoinInfo:PRO-ECM-65000', 'JoinInfo:PRO-ECM-03216']);
   });
 
   it('asks again every 30 s while visible and pings every 15 s', () => {
     subscribeAdifBoard('3216', vi.fn(), vi.fn());
-    const s = connect('PRO-ECM-3216');
+    const s = connect('PRO-ECM-03216');
     vi.advanceTimersByTime(30_000);
     expect(s.invocations().filter((i) => i.startsWith('GetLastMessage'))).toHaveLength(2);
     expect(s.frames().filter((f) => f.type === 6).length).toBeGreaterThanOrEqual(2);
@@ -147,7 +147,7 @@ describe('subscribeAdifBoard', () => {
   it('closes when the last subscriber leaves, not before', () => {
     const a = subscribeAdifBoard('65000', vi.fn(), vi.fn());
     const b = subscribeAdifBoard('3216', vi.fn(), vi.fn());
-    const s = connect('PRO-ECM-65000', 'PRO-ECM-3216');
+    const s = connect('PRO-ECM-65000', 'PRO-ECM-03216');
     a();
     expect(s.closed).toBe(false);
     b();

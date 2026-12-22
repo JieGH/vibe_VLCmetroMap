@@ -29,9 +29,11 @@ const invoke = (target, arg, then) => {
   if (then) pending.set(invocationId, then);
   ws.send(frame({ type: 1, invocationId, target, arguments: [arg] }));
 };
-const getLast = (code) => invoke('GetLastMessage', `PRO-ECM-${code}`);
+// The hub wants the 5-digit code (PRO-ECM-03216); 3216 joins but never gets a board.
+const group = (code) => `PRO-ECM-${code.padStart(5, '0')}`;
+const getLast = (code) => invoke('GetLastMessage', group(code));
 // Sending both at once got no board, so ask only after the join completes.
-const join = (code) => invoke('JoinInfo', `PRO-ECM-${code}`, () => getLast(code));
+const join = (code) => invoke('JoinInfo', group(code), () => getLast(code));
 
 function handle(msg) {
   if (msg.type === 3) { const cb = pending.get(msg.invocationId); pending.delete(msg.invocationId); cb?.(); return; }
