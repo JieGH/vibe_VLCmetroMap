@@ -364,7 +364,7 @@ export default {
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
     itemAllTrainsTitle: "Todos los trenes en Nord y Sorolla",
-    itemAllTrainsDesc: "Los paneles de València Nord y Joaquín Sorolla muestran ahora todos los trenes de las pantallas de Adif: Cercanías, Regionales y larga distancia (AVE, Euromed, Intercity), con número y vía. En Sorolla, Adif no siempre responde; entonces el panel lo indica. Los trenes de larga distancia ya no aparecen en el mapa.",
+    itemAllTrainsDesc: "Los paneles de València Nord y Joaquín Sorolla muestran ahora todos los trenes de las pantallas de Adif: Cercanías, Regionales y larga distancia (AVE, Euromed, Intercity), con número y vía. Si Adif no envía nada, el panel lo indica. Los trenes de larga distancia ya no aparecen en el mapa.",
     itemFarJourneysTitle: "Viajes más lejos",
     itemFarJourneysDesc: "Cuando no hay ningún trayecto cerca, el planificador busca ahora una parada hasta a 5 km y ofrece un paseo de hasta 120 minutos marcado como \"Caminata larga\". Si sigue sin encontrar nada, explica por qué. Los autobuses vuelven a funcionar en el planificador, con la nueva red de EMT (las líneas 50, 51 y 58 sustituyen a la 8, la 10 y la 11).",
     itemRenfeDelayTitle: "Vuelven los retrasos de Renfe",

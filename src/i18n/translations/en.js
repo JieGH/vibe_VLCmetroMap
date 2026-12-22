@@ -368,7 +368,7 @@ export default {
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
     itemAllTrainsTitle: "Every train at Nord and Sorolla",
-    itemAllTrainsDesc: "The boards at València Nord and Joaquín Sorolla now list every train from Adif's station screens: Cercanías, Regional and long-distance (AVE, Euromed, Intercity), with number and platform. At Sorolla, Adif does not always answer; the board then says so. Long-distance trains no longer appear on the map.",
+    itemAllTrainsDesc: "The boards at València Nord and Joaquín Sorolla now list every train from Adif's station screens: Cercanías, Regional and long-distance (AVE, Euromed, Intercity), with number and platform. If Adif sends nothing, the board says so. Long-distance trains no longer appear on the map.",
     itemFarJourneysTitle: "Journeys farther out",
     itemFarJourneysDesc: "When no ride is close, the planner now looks up to 5 km around you for a stop, and offers a walk of up to 120 minutes marked \"Long walk\". If it still finds nothing, it says why. Buses also run in the planner again, on the new EMT network (lines 50, 51 and 58 replace 8, 10 and 11).",
     itemRenfeDelayTitle: "Renfe delays are back",
