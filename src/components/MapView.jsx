@@ -56,7 +56,7 @@ import {
   createFeederStopMarker,
 } from '../utils/busMapLayers';
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
-import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
+import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, RENFE_OPERATORS_LAYER, RENFE_STATIONS_HS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
@@ -1218,11 +1218,10 @@ const MapView = ({
             : null;
 
         // A tapped Renfe Station ; nearest-wins against the Metro target, like nearestFeature.
-        const renfeHit = map.getLayer(RENFE_STATIONS_LAYER)
-          ? map.queryRenderedFeatures(event.point, { layers: [RENFE_STATIONS_LAYER] })[0]
-          : null;
+        const renfeLayers = [RENFE_STATIONS_LAYER, RENFE_STATIONS_HS_LAYER, RENFE_OPERATORS_LAYER].filter((id) => map.getLayer(id)); // an empty list would query every layer
+        const renfeHit = renfeLayers.length ? map.queryRenderedFeatures(event.point, { layers: renfeLayers })[0] : null;
         const metroHit = nearest && nearest.distance <= radiusM;
-        if (metroHit && !(renfeHit && getDistance([lng, lat], renfeHit.geometry.coordinates) < nearest.distance)) {
+        if (metroHit && !(renfeHit && (renfeHit.layer.id === RENFE_OPERATORS_LAYER || getDistance([lng, lat], renfeHit.geometry.coordinates) < nearest.distance))) {
           selectStRef.current(nearest.feature);
           return;
         }
@@ -1992,7 +1991,7 @@ const MapView = ({
       if (!live) return;
       draw = () => {
         if (!map.isStyleLoaded()) { map.once('idle', draw); return; }
-        ensureRenfeLayers(map, { shapes: sh.default, stations: renfeMapStations(st.default, allTrainsOn()) });
+        ensureRenfeLayers(map, { shapes: sh.default, stations: renfeMapStations(st.default, allTrainsOn()), dark: themeRef.current === 'dark' });
         setRenfeSelected(map, renfeSelectedRef.current);
         applyRenfeDim(map);
       };

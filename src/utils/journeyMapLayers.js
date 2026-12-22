@@ -12,7 +12,7 @@ import { DISC_GROUP_PX, placeLabels, groupStops, focusLeg, screenLength, collide
 export const JOURNEY_SOURCE = 'journey-overlay-src';
 const LAYERS = ['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring'];
 // The Lines (and the EMT ribbons and walk links that share the bus layers) hidden while a Journey shows.
-const NETWORK_LAYERS = ['renfe-casing', 'renfe-fill', 'renfe-stations', 'renfe-stations-selected', 'metro-casing', 'metro-fill', 'bus-routes-casing', 'bus-routes-fill', 'bus-feeder-walk-layer', 'bus-walk-radius-fill', 'bus-walk-radius-line'];
+const NETWORK_LAYERS = ['renfe-casing', 'renfe-fill', 'renfe-stations', 'renfe-stations-hs', 'renfe-stations-selected', 'renfe-operators', 'renfe-operators-selected', 'metro-casing', 'metro-fill', 'bus-routes-casing', 'bus-routes-fill', 'bus-feeder-walk-layer', 'bus-walk-radius-fill', 'bus-walk-radius-line'];
 /** index.css hides Stations, EMT stops, live Vehicles and the Map Ping under this class. */
 export const ACTIVE_CLASS = 'journey-overlay-on';
 // What a fit keeps between the route and the screen edge or a fixed element: a sign disc is 24 px and the blue dot 16.

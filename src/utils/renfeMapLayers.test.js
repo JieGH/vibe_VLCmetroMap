@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation, renfeMapStations,
+  RENFE_COLORS, CERCANIAS_RED, renfeShapesGeoJSON, renfeStationsGeoJSON, ensureRenfeLayers, RENFE_LAYER_IDS, renfeTapStation, renfeMapStations, setRenfeSelected, OPERATOR_BLOCK_ZOOM,
 } from './renfeMapLayers';
 import { TRAIN_PATH } from './renfeTrainShape';
+import { adifBadge } from './adifOperator';
+import { setNetworkHidden } from './journeyMapLayers';
+import { buildVectorLabels } from './mapStyle';
 
 const shapes = {
   '40_C1': { line: 'C1', coords: [[0, 1], [1, 2]] },
@@ -120,5 +123,70 @@ describe('renfeTapStation (#268)', () => {
   it('carries the allTrains flag into the map features', () => {
     const fc = renfeStationsGeoJSON([{ id: 'renfe:03216', name: 'S', lat: 1, lon: 2, lines: [], allTrains: true }]);
     expect(fc.features[0].properties.allTrains).toBe(true);
+  });
+});
+
+describe('the operator block at a high-speed station (#282)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const sorolla = { id: 'renfe:03216', name: 'València-Joaquín Sorolla', lat: 39.46, lon: -0.38, lines: [], allTrains: true };
+  const nord = { id: 'renfe:65000', name: 'València-Estació del Nord', lat: 39.4669, lon: -0.3772, lines: ['C1'], allTrains: true };
+
+  it('marks only an all-trains station with no Cercanias line as high-speed', () => {
+    const flags = renfeStationsGeoJSON([sorolla, nord, stations[0]]).features.map((f) => f.properties.highSpeed);
+    expect(flags).toEqual([true, false, false]);
+  });
+
+  it('adds the block and its outline above the stations; the block and the train icon split exactly at the zoom, so never both and never neither', () => {
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations: [sorolla, nord] });
+    expect(map.added.map(([id]) => id).slice(-2)).toEqual(['renfe-operators', 'renfe-operators-selected']);
+    const { layerDefs: l } = map;
+    expect(l['renfe-operators'].minzoom).toBe(OPERATOR_BLOCK_ZOOM);
+    expect(l['renfe-operators'].filter).toEqual(['==', ['get', 'highSpeed'], true]);
+    expect(l['renfe-stations-hs'].maxzoom).toBe(OPERATOR_BLOCK_ZOOM); // maxzoom is exclusive, minzoom inclusive: no gap, no overlap
+    expect(l['renfe-stations-hs'].filter).toEqual(['get', 'highSpeed']);
+    expect(l['renfe-stations'].filter).toEqual(['!', ['get', 'highSpeed']]); // every other station is as before
+    expect(l['renfe-stations'].maxzoom).toBeUndefined();
+  });
+
+  it('selects through the circle ring and the block ring together', () => {
+    const filters = {};
+    const map = { getLayer: () => true, setFilter: (id, f) => { filters[id] = f; } };
+    setRenfeSelected(map, 'renfe:03216');
+    expect(filters['renfe-stations-selected']).toEqual(['==', ['get', 'id'], 'renfe:03216']);
+    expect(filters['renfe-operators-selected']).toEqual(['==', ['get', 'id'], 'renfe:03216']);
+  });
+
+  it('hides and returns with the other network layers during a Journey', () => {
+    const set = vi.fn();
+    const map = { getContainer: () => ({ classList: { toggle: () => {} } }), getLayer: () => true, setLayoutProperty: set };
+    setNetworkHidden(map, true);
+    expect(set).toHaveBeenCalledWith('renfe-operators', 'visibility', 'none');
+    expect(set).toHaveBeenCalledWith('renfe-operators-selected', 'visibility', 'none');
+    RENFE_LAYER_IDS.forEach((id) => expect(set).toHaveBeenCalledWith(id, 'visibility', 'none'));
+  });
+
+  it('draws one tag per operator, stacked, in the board colours, white text, no logo, and adds the image per theme', () => {
+    const fills = []; const texts = [];
+    const ctx = { scale() {}, translate() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, fill() {}, clip() {}, stroke() {}, fillRect() { fills.push(this.fillStyle); },
+      fillText(t) { texts.push([t, this.fillStyle]); }, strokeText() {}, measureText: (t) => ({ width: t.length * 6 }), getImageData: () => 'pixels' };
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }), documentElement: {}, fonts: { check: () => true } });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => 'Overpass' }));
+    vi.stubGlobal('Path2D', class {});
+    const map = fakeMap();
+    ensureRenfeLayers(map, { shapes, stations: [sorolla], dark: true });
+    expect(fills).toEqual(['Renfe', 'Iryo', 'Ouigo'].map((o) => adifBadge({ company: o }).colour));
+    expect(texts.filter(([t]) => ['Renfe', 'Iryo', 'Ouigo'].includes(t)).map(([, f]) => f)).toEqual(['#ffffff', '#ffffff', '#ffffff']);
+    expect(texts.map(([t]) => t).slice(0, 3)).toEqual(['Renfe', 'Iryo', 'Ouigo']); // top to bottom
+    expect(texts.map(([t]) => t)).toContain('València Joaquín Sorolla');
+    expect(map.addImage).toHaveBeenCalledWith('renfe-operators-dark', 'pixels', { pixelRatio: 3 });
+    expect(map.layerDefs['renfe-operators'].layout['icon-image']).toBe('renfe-operators-dark');
+  });
+
+  it('leaves the basemap name of the station out from the zoom, so the name shows once', () => {
+    const pois = buildVectorLabels('dark').filter((l) => l.id.startsWith('pois'));
+    expect(pois.map((l) => [l.id, l.minzoom, l.maxzoom])).toEqual([['pois', undefined, OPERATOR_BLOCK_ZOOM], ['pois-with-block', OPERATOR_BLOCK_ZOOM, undefined]]);
+    expect(JSON.stringify(pois[1].filter)).toContain('València Joaquín Sorolla');
+    expect(JSON.stringify(pois[0].filter)).not.toContain('València Joaquín Sorolla');
   });
 });
