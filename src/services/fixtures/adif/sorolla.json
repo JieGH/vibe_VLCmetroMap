@@ -1,0 +1,188 @@
+{
+ "station_settings": {
+  "code": "3216",
+  "name": "València Joaquín Sorolla"
+ },
+ "trains": [
+  {
+   "id": "34343",
+   "status": "running",
+   "commercial_id": [
+    {
+     "numbers": [
+      "05101"
+     ],
+     "product": "AVE",
+     "show_pic": true,
+     "restricted": "none"
+    },
+    {
+     "numbers": [
+      "34301"
+     ],
+     "product": "AVANT",
+     "show_pic": true,
+     "pic_filename": "AVANT",
+     "restricted": "commercial"
+    }
+   ],
+   "company": "Renfe",
+   "class_stop": "origin",
+   "departure_time": "2026-12-22T10:32:00+01:00",
+   "platform": "3",
+   "delay_out": 0,
+   "destinations": [
+    {
+     "code": "17000"
+    }
+   ],
+   "origins": [
+    {
+     "code": "3216"
+    }
+   ]
+  },
+  {
+   "id": "34336",
+   "status": "running",
+   "commercial_id": [
+    {
+     "numbers": [
+      "06103"
+     ],
+     "product": "IRYO",
+     "show_pic": true,
+     "restricted": "none"
+    }
+   ],
+   "company": "Iryo",
+   "class_stop": "origin",
+   "departure_time": "2026-12-22T10:57:00+01:00",
+   "platform": "",
+   "delay_out": 0,
+   "destinations": [
+    {
+     "code": "17000"
+    }
+   ],
+   "origins": [
+    {
+     "code": "3216"
+    }
+   ]
+  },
+  {
+   "id": "34342",
+   "status": "running",
+   "commercial_id": [
+    {
+     "numbers": [
+      "06503"
+     ],
+     "product": "OUIGO",
+     "show_pic": true,
+     "restricted": "none"
+    }
+   ],
+   "company": "Ouigo",
+   "class_stop": "origin",
+   "departure_time": "2026-12-22T10:27:00+01:00",
+   "platform": "2",
+   "delay_out": 0,
+   "destinations": [
+    {
+     "code": "17000"
+    }
+   ],
+   "origins": [
+    {
+     "code": "3216"
+    }
+   ]
+  },
+  {
+   "id": "34346",
+   "status": "scheduled",
+   "commercial_id": [
+    {
+     "numbers": [
+      "06572"
+     ],
+     "product": "OUIGO",
+     "show_pic": true,
+     "restricted": "none"
+    }
+   ],
+   "company": "Ouigo",
+   "class_stop": "destination",
+   "departure_time": "2026-12-22T19:39:00+01:00",
+   "platform": "",
+   "delay_out": 0,
+   "destinations": [
+    {
+     "code": "3216"
+    }
+   ],
+   "origins": [
+    {
+     "code": "17000"
+    }
+   ]
+  },
+  {
+   "id": "34344",
+   "status": "running",
+   "commercial_id": [
+    {
+     "numbers": [
+      "05080"
+     ],
+     "product": "AVE",
+     "show_pic": true,
+     "restricted": "none"
+    }
+   ],
+   "company": "Renfe",
+   "class_stop": "destination",
+   "departure_time": "2026-12-22T10:24:00+01:00",
+   "platform": "6",
+   "delay_out": 41,
+   "destinations": [
+    {
+     "code": "3216"
+    }
+   ],
+   "origins": [
+    {
+     "code": "11014"
+    }
+   ]
+  }
+ ],
+ "stations": {
+  "11014": {
+   "name": [
+    "Burgos Rosa Manzano",
+    "Burgos Rosa Manzano"
+   ]
+  },
+  "3216": {
+   "name": [
+    "València Joaquín Sorolla",
+    "València Joaquín Sorolla",
+    "València Joaq. Sorolla"
+   ]
+  },
+  "17000": {
+   "name": [
+    "Madrid Chamartín Clara Campoamor",
+    "Madrid ChamartínClara Campoamor",
+    "Madrid Chamartín Cl. Campoamor",
+    "Madrid Chamartín Cl. Campoam.",
+    "Madrid Chamartín Cl. Camp.",
+    "Madrid Chamartín Cl. C.",
+    "Madrid Chamartín Cl.C."
+   ]
+  }
+ }
+}

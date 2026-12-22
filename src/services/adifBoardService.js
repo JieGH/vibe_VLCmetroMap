@@ -1,0 +1,152 @@
+// Adif station-board client (ADR-0024): one shared SignalR-JSON WebSocket to the
+// station-screen hub, no key. Own client; the protocol is only the framing below.
+const URL = 'wss://info.adif.es/InfoStation';
+const RS = '\x1e';
+const REASK_MS = 30_000;
+const PING_MS = 15_000;
+const BACKOFF_MS = [1000, 3000]; // at most two reconnects
+
+let makeSocket = (url) => new WebSocket(url);
+export const setAdifSocketFactory = (fn) => { makeSocket = fn; };
+
+const subs = new Map(); // code -> Set<{ onBoard, onStatus }>
+const lastBoard = new Map();
+let ws = null;
+let ready = false;
+let retries = 0;
+let nextId = 0;
+let timers = [];
+let retryTimer = null;
+let listening = false;
+const pending = new Map(); // invocationId -> callback
+
+const norm = (code) => String(code).replace(/^0+/, '');
+const hidden = () => typeof document !== 'undefined' && document.hidden;
+const status = (code, s) => subs.get(code)?.forEach((x) => x.onStatus?.(s));
+const frame = (obj) => JSON.stringify(obj) + RS;
+const invoke = (target, arg, then) => {
+  const invocationId = String(++nextId);
+  if (then) pending.set(invocationId, then);
+  ws.send(frame({ type: 1, invocationId, target, arguments: [arg] }));
+};
+const getLast = (code) => invoke('GetLastMessage', `PRO-ECM-${code}`);
+// Sending both at once got no board, so ask only after the join completes.
+const join = (code) => invoke('JoinInfo', `PRO-ECM-${code}`, () => getLast(code));
+
+function handle(msg) {
+  if (msg.type === 3) { const cb = pending.get(msg.invocationId); pending.delete(msg.invocationId); cb?.(); return; }
+  if (msg.type === 7) { ws?.close(); return; }
+  if (msg.type === 1 && msg.target === 'ReceiveMessage') {
+    let board;
+    try { board = JSON.parse(msg.arguments[0]); } catch { return; }
+    const code = norm(board?.station_settings?.code ?? '');
+    if (!subs.has(code)) return;
+    lastBoard.set(code, board);
+    subs.get(code).forEach((x) => x.onBoard(board));
+    status(code, 'live');
+    return;
+  }
+  if (!ready && msg.type === undefined) { // handshake reply `{}`
+    ready = true;
+    retries = 0;
+    subs.forEach((_, code) => join(code));
+    timers = [
+      setInterval(() => ws.send(frame({ type: 6 })), PING_MS),
+      setInterval(() => subs.forEach((_, code) => getLast(code)), REASK_MS),
+    ];
+  }
+}
+
+function stopTimers() { timers.forEach(clearInterval); timers = []; }
+
+function close() {
+  stopTimers();
+  clearTimeout(retryTimer);
+  pending.clear();
+  ready = false;
+  const s = ws;
+  ws = null;
+  if (s) { s.onclose = null; s.onerror = null; s.close(); }
+}
+
+function open() {
+  if (ws || !subs.size || hidden()) return;
+  subs.forEach((_, code) => status(code, 'connecting'));
+  const s = makeSocket(URL);
+  ws = s;
+  s.onopen = () => s.send(frame({ protocol: 'json', version: 1 }));
+  s.onmessage = (e) => String(e.data).split(RS).filter(Boolean).forEach((part) => {
+    try { handle(JSON.parse(part)); } catch { /* skip a malformed frame */ }
+  });
+  s.onerror = s.onclose = () => {
+    if (ws !== s) return;
+    close();
+    if (retries < BACKOFF_MS.length) retryTimer = setTimeout(open, BACKOFF_MS[retries++]);
+    else subs.forEach((_, code) => status(code, 'error'));
+  };
+}
+
+function onVisibility() {
+  if (hidden()) close();
+  else { retries = 0; open(); }
+}
+
+export function subscribeAdifBoard(code, onBoard, onStatus) {
+  const key = norm(code);
+  const sub = { onBoard, onStatus };
+  if (!subs.has(key)) subs.set(key, new Set());
+  subs.get(key).add(sub);
+  if (!listening && typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibility);
+    listening = true;
+  }
+  onStatus?.('connecting');
+  if (lastBoard.has(key)) { onBoard(lastBoard.get(key)); onStatus?.('live'); }
+  if (ws && ready) join(key);
+  else open();
+  return () => {
+    const set = subs.get(key);
+    set?.delete(sub);
+    if (set?.size) return;
+    subs.delete(key);
+    lastBoard.delete(key);
+    if (!subs.size) resetAdifBoardService();
+  };
+}
+
+export function resetAdifBoardService() {
+  close();
+  subs.clear();
+  lastBoard.clear();
+  retries = 0;
+  if (listening) { document.removeEventListener('visibilitychange', onVisibility); listening = false; }
+}
+
+const lineOf = (product) => /^C0?([1-6])/.exec(product)?.[1];
+
+export function adifBoardRows(board, nowMs) {
+  const rows = [];
+  for (const t of board?.trains ?? []) {
+    if (t.class_stop === 'destination') continue;
+    const scheduledMs = Date.parse(t.departure_time);
+    const delayMin = t.delay_out || 0;
+    if (!(scheduledMs + delayMin * 60_000 >= nowMs)) continue;
+    const ids = t.commercial_id ?? [];
+    const c = ids.find((x) => lineOf(x.product));
+    const main = c ?? ids[0];
+    const line = c ? `C${lineOf(c.product)}` : null;
+    const last = t.destinations?.at(-1)?.code;
+    rows.push({
+      number: main?.numbers?.[0] ?? '',
+      product: line ?? main?.product ?? '',
+      company: t.company,
+      line,
+      destination: board.stations?.[last]?.name?.[0] ?? last ?? '',
+      scheduledMs,
+      delayMin,
+      platform: t.platform || null,
+      status: t.status,
+    });
+  }
+  return rows.sort((a, b) => a.scheduledMs - b.scheduledMs);
+}

@@ -1,0 +1,199 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import nord from './fixtures/adif/nord.json';
+import sorolla from './fixtures/adif/sorolla.json';
+import { adifBoardRows, subscribeAdifBoard, setAdifSocketFactory, resetAdifBoardService } from './adifBoardService';
+
+const at = (iso) => Date.parse(iso);
+
+describe('adifBoardRows', () => {
+  const nowMs = at('2026-12-22T10:00:00+01:00');
+  const nordRows = adifBoardRows(nord, nowMs);
+  const sorollaRows = adifBoardRows(sorolla, nowMs);
+
+  it('drops arrivals and sorts departures by time', () => {
+    expect(nordRows.map((r) => r.number)).toEqual(['01071', '24031', '24037']);
+    expect(sorollaRows.map((r) => r.number)).toEqual(['06503', '05101', '06103']);
+  });
+
+  it('turns a Cercanías product into the line and keeps its train number', () => {
+    expect(nordRows[2]).toMatchObject({
+      number: '24037', product: 'C2', line: 'C2', company: 'Renfe',
+      scheduledMs: at('2026-12-22T12:00:00+01:00'), delayMin: 0, platform: null, status: 'running',
+    });
+  });
+
+  it('names the destination from the stations table', () => {
+    expect(nordRows[2].destination).toBe('Alcoi');
+  });
+
+  it('reads delay and platform, and leaves line null for long-distance', () => {
+    expect(nordRows[0]).toMatchObject({ product: 'EUROMED', line: null, delayMin: 15, platform: '2' });
+  });
+
+  it('keeps Iryo and Ouigo with their company', () => {
+    expect(sorollaRows.find((r) => r.company === 'Iryo')).toMatchObject({ product: 'IRYO', number: '06103', platform: null });
+    expect(sorollaRows.find((r) => r.company === 'Ouigo')).toMatchObject({ product: 'OUIGO', platform: '2' });
+  });
+
+  it('uses the first product of a two-product long-distance row', () => {
+    expect(sorollaRows[1]).toMatchObject({ product: 'AVE', number: '05101', platform: '3' });
+  });
+
+  it('drops a train that has already left, counting its delay', () => {
+    // EUROMED is scheduled 10:20 with 15 min delay: it leaves 10:35, so it is still shown at 10:30.
+    expect(adifBoardRows(nord, at('2026-12-22T10:30:00+01:00')).map((r) => r.number)).toEqual(['01071', '24031', '24037']);
+    expect(adifBoardRows(nord, at('2026-12-22T10:36:00+01:00')).map((r) => r.number)).toEqual(['24037']);
+  });
+
+  it('returns no rows for a board without trains', () => {
+    expect(adifBoardRows({ trains: [] }, nowMs)).toEqual([]);
+    expect(adifBoardRows(null, nowMs)).toEqual([]);
+  });
+});
+
+class FakeSocket {
+  static all = [];
+  constructor(url) {
+    this.url = url;
+    this.sent = [];
+    this.closed = false;
+    FakeSocket.all.push(this);
+  }
+  send(s) { this.sent.push(s); }
+  close() { this.closed = true; }
+  open() { this.onopen?.(); }
+  receive(obj) { this.onmessage?.({ data: `${JSON.stringify(obj)}\x1e` }); }
+  drop() { this.onclose?.(); }
+  frames() { return this.sent.flatMap((s) => s.split('\x1e').filter(Boolean).map((f) => JSON.parse(f))); }
+  invocations() { return this.frames().filter((f) => f.type === 1).map((f) => `${f.target}:${f.arguments[0]}`); }
+  complete(target, code) {
+    const f = this.frames().find((x) => x.type === 1 && x.target === target && x.arguments[0] === code);
+    this.receive({ type: 3, invocationId: f.invocationId, result: null });
+  }
+  // Runs the whole join for a station: handshake, join, completion, get.
+  handshake() { this.receive({}); }
+  board(code, extra = {}) {
+    this.receive({ type: 1, target: 'ReceiveMessage', arguments: [JSON.stringify({ station_settings: { code }, trains: [], ...extra })] });
+  }
+}
+
+const connect = (...codes) => {
+  const s = FakeSocket.all.at(-1);
+  s.open();
+  s.handshake();
+  codes.forEach((c) => s.complete('JoinInfo', c));
+  return s;
+};
+
+describe('subscribeAdifBoard', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    FakeSocket.all = [];
+    resetAdifBoardService();
+    setAdifSocketFactory((url) => new FakeSocket(url));
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  });
+  afterEach(() => {
+    resetAdifBoardService();
+    vi.useRealTimers();
+  });
+
+  it('opens the hub, sends the protocol handshake, then joins and waits before asking', () => {
+    subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    const s = FakeSocket.all[0];
+    expect(s.url).toBe('wss://info.adif.es/InfoStation');
+    s.open();
+    expect(s.sent[0]).toBe('{"protocol":"json","version":1}\x1e');
+    s.handshake();
+    expect(s.invocations()).toEqual(['JoinInfo:PRO-ECM-65000']);
+    s.complete('JoinInfo', 'PRO-ECM-65000');
+    expect(s.invocations()).toEqual(['JoinInfo:PRO-ECM-65000', 'GetLastMessage:PRO-ECM-65000']);
+  });
+
+  it('routes a board to the subscriber of its normalised code and reports live', () => {
+    const onBoard = vi.fn();
+    const onStatus = vi.fn();
+    subscribeAdifBoard('03216', onBoard, onStatus);
+    expect(onStatus).toHaveBeenLastCalledWith('connecting');
+    const other = vi.fn();
+    subscribeAdifBoard('65000', other, vi.fn());
+    const s = connect('PRO-ECM-3216', 'PRO-ECM-65000');
+    s.board('03216');
+    expect(onBoard).toHaveBeenCalledTimes(1);
+    expect(onBoard.mock.calls[0][0].station_settings.code).toBe('03216');
+    expect(other).not.toHaveBeenCalled();
+    expect(onStatus).toHaveBeenLastCalledWith('live');
+  });
+
+  it('shares one socket between two stations', () => {
+    subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    const s = FakeSocket.all[0];
+    s.open();
+    s.handshake();
+    subscribeAdifBoard('3216', vi.fn(), vi.fn());
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(s.invocations()).toEqual(['JoinInfo:PRO-ECM-65000', 'JoinInfo:PRO-ECM-3216']);
+  });
+
+  it('asks again every 30 s while visible and pings every 15 s', () => {
+    subscribeAdifBoard('3216', vi.fn(), vi.fn());
+    const s = connect('PRO-ECM-3216');
+    vi.advanceTimersByTime(30_000);
+    expect(s.invocations().filter((i) => i.startsWith('GetLastMessage'))).toHaveLength(2);
+    expect(s.frames().filter((f) => f.type === 6).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('closes when the last subscriber leaves, not before', () => {
+    const a = subscribeAdifBoard('65000', vi.fn(), vi.fn());
+    const b = subscribeAdifBoard('3216', vi.fn(), vi.fn());
+    const s = connect('PRO-ECM-65000', 'PRO-ECM-3216');
+    a();
+    expect(s.closed).toBe(false);
+    b();
+    expect(s.closed).toBe(true);
+    vi.advanceTimersByTime(120_000);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it('closes when the page is hidden and reopens when visible', () => {
+    const onStatus = vi.fn();
+    subscribeAdifBoard('65000', vi.fn(), onStatus);
+    const s = connect('PRO-ECM-65000');
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(s.closed).toBe(true);
+    vi.advanceTimersByTime(120_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(onStatus).toHaveBeenLastCalledWith('connecting');
+  });
+
+  it('reconnects at most twice with backoff, then reports error', () => {
+    const onStatus = vi.fn();
+    subscribeAdifBoard('65000', vi.fn(), onStatus);
+    FakeSocket.all[0].open();
+    FakeSocket.all[0].drop();
+    expect(FakeSocket.all).toHaveLength(1);
+    vi.advanceTimersByTime(1000);
+    expect(FakeSocket.all).toHaveLength(2);
+    FakeSocket.all[1].drop();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(3);
+    FakeSocket.all[2].drop();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(3);
+    expect(onStatus).toHaveBeenLastCalledWith('error');
+  });
+
+  it('ignores malformed frames', () => {
+    const onBoard = vi.fn();
+    subscribeAdifBoard('65000', onBoard, vi.fn());
+    const s = connect('PRO-ECM-65000');
+    s.onmessage({ data: 'not json\x1e' });
+    s.receive({ type: 1, target: 'ReceiveMessage', arguments: ['{broken'] });
+    expect(onBoard).not.toHaveBeenCalled();
+  });
+});
