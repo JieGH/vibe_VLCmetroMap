@@ -137,8 +137,8 @@ describe('renfeBoardRows', () => {
     });
 
     it('leaves the board at its scheduled time, with no extra dwell minute, while a normal train stays one minute', () => {
-      expect(sueca(new Date(2026, 11, 21, 22, 59, 30), { cancelled }).some((r) => r.cancelled)).toBe(true);
-      expect(sueca(new Date(2026, 11, 21, 23, 0, 0), { cancelled }).some((r) => r.cancelled)).toBe(false);
+      expect(sueca(new Date(2026, 11, 21, 22, 58, 30), { cancelled }).some((r) => r.cancelled)).toBe(true);
+      expect(sueca(new Date(2026, 11, 21, 22, 59, 0), { cancelled }).some((r) => r.cancelled)).toBe(false);
       expect(sueca(new Date(2026, 11, 21, 23, 0, 0)).some((r) => r.scheduledMin === 22 * 60 + 59)).toBe(true);
     });
 

@@ -71,7 +71,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, tomorrow: d.tomorrow, ...(platform && { platform }),
       };
     })
-    .filter((r) => r && r.min >= minutes - (r.cancelled ? 0 : DWELL_MIN)) // a Cancelled Train leaves at its scheduled time
+    .filter((r) => r && (r.cancelled ? r.min > minutes : r.min >= minutes - DWELL_MIN)) // a Cancelled Train leaves at its scheduled time
     .sort((a, b) => a.min - b.min)
     .slice(0, withPassed ? undefined : BOARD_ROWS);
 }

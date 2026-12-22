@@ -114,9 +114,9 @@ export function fetchRenfeTrains() {
       .then((loaded) => {
         if (loaded) {
           // trip_updates failing alone keeps the last set until it is ROW_LIVE_MS old, counted from the last good trip_updates.
-          const fresh = loaded.cancelled !== null;
-          const kept = cache && Date.now() - cache.cancelledAt < ROW_LIVE_MS;
-          cache = { at: startedAt, trains: loaded.trains, cancelled: fresh ? loaded.cancelled : kept ? cache.cancelled : new Set(), cancelledAt: fresh ? startedAt : kept ? cache.cancelledAt : startedAt };
+          const kept = cache && Date.now() - cache.cancelledAt < ROW_LIVE_MS ? cache : null;
+          const { cancelled, cancelledAt } = loaded.cancelled ? { cancelled: loaded.cancelled, cancelledAt: startedAt } : kept ?? { cancelled: new Set(), cancelledAt: startedAt };
+          cache = { at: startedAt, trains: loaded.trains, cancelled, cancelledAt };
           return loaded.trains;
         }
         return lastGood(cache); // one failed poll must not turn every row yellow; `at` stays, so the next ask refetches

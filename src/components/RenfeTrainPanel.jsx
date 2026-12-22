@@ -23,7 +23,7 @@ export const RenfeTrainPanel = ({ tripId, trains, theme = 'dark', onClose }) => 
   const nextId = train?.nextStop ? renfeRawId(train.nextStop) : '';
   const { rows, nowSec, cancelled } = useRenfeBoard(nextId, [train?.line].filter(Boolean));
   const number = trainNumber(tripId);
-  const off = Boolean(cancelled?.has(trainNumber(tripId))); // a Cancelled Train (#287): the word replaces the time, delay and live wording
+  const off = Boolean(cancelled?.has(number)); // a Cancelled Train (#287): the word replaces the time, delay and live wording
   const row = rows?.find((r) => r.numbers?.includes(number));
   const p = train ? trainMarkerProps(train, Date.now()) : null;
   const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
