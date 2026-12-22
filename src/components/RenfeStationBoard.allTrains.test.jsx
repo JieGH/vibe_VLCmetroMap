@@ -73,6 +73,24 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.queryByTestId('adif-footnote')).toBeNull();
   });
 
+  it('shows at most BOARD_ROWS Adif departures', () => {
+    const t = nord.trains.find((x) => x.class_stop !== 'destination');
+    const many = { ...nord, trains: Array.from({ length: 20 }, (_, i) => ({ ...t, departure_time: `2026-12-22T11:${String(10 + i).padStart(2, '0')}:00+01:00` })) };
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board(many));
+    expect(within(screen.getByTestId('adif-table')).getAllByRole('row').length).toBeLessThanOrEqual(15); // 14 rows + header
+  });
+
+  it('keeps the Cercanías rows when the Adif board has no departures left', () => {
+    show(nordStation);
+    connect();
+    act(() => sockets[0].board({ ...nord, trains: [] }));
+    expect(screen.getByText('Gandia')).toBeTruthy();
+    expect(screen.queryByTestId('adif-table')).toBeNull();
+    expect(screen.queryByTestId('adif-unavailable')).toBeNull();
+  });
+
   it('switches to the Adif rows when a board arrives after the timeout', () => {
     show(nordStation);
     connect();
