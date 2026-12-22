@@ -385,7 +385,7 @@ export default {
     itemRenfeFixTitle: "Cleaner Renfe boards",
     itemRenfeFixDesc: "Boards list Cercanías trains only. Estació del Nord no longer shows an empty C5, and stations served only by Regional trains (Barracas to Teruel, Xàtiva to Alcoi) stay on the map without a board. The platform comes from the live train when the station board does not give it.",
     itemRenfeTitle: "Renfe trains on the map",
-    itemRenfeDesc: "Renfe Cercanías (C1, C2, C3, C5, C6) and Regional trains are on the map, in the official Renfe colours, with a red C on a white square for each station. Tap a station to highlight its lines and see the live trains on them, with a delay badge from 5 minutes. Tap a train for its destination, next station with arrival time, delay and platform.",
+    itemRenfeDesc: "Renfe Cercanías (C1, C2, C3, C5, C6) and Regional trains are on the map, in the official Renfe colours, with a red train on a white square for each station. Tap a station to highlight its lines and see the live trains on them, with a delay badge from 5 minutes. Tap a train for its destination, next station with arrival time, delay and platform.",
     itemRenfeBoardTitle: "Renfe departure board",
     itemRenfeBoardDesc: "Tap a Renfe station for a board built from the bundled timetable, with the live delay and platform added. If the live feed fails, the markers fade and the board keeps the timetable.",
     itemRenfeConnectTitle: "Connecting trains",

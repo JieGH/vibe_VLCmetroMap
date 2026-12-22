@@ -381,7 +381,7 @@ export default {
     itemRenfeFixTitle: "Panells de Renfe més nets",
     itemRenfeFixDesc: "Els panells mostren només trens de Rodalies. Estació del Nord ja no mostra una C5 buida, i les estacions amb només trens Regionals (de Barracas a Terol, de Xàtiva a Alcoi) continuen en el mapa sense panell. La via ve del tren en directe quan el panell de l'estació no la dona.",
     itemRenfeTitle: "Trens de Renfe en el mapa",
-    itemRenfeDesc: "Els Rodalies de Renfe (C1, C2, C3, C5, C6) i els trens Regionals ja són en el mapa, amb els colors oficials de Renfe i una C roja sobre un quadrat blanc a cada estació. Toca una estació per ressaltar-ne les línies i veure els trens en directe, amb una etiqueta de retard a partir de 5 minuts. Toca un tren per veure'n la destinació, la pròxima estació amb l'hora d'arribada, el retard i la via.",
+    itemRenfeDesc: "Els Rodalies de Renfe (C1, C2, C3, C5, C6) i els trens Regionals ja són en el mapa, amb els colors oficials de Renfe i un tren roig sobre un quadrat blanc a cada estació. Toca una estació per ressaltar-ne les línies i veure els trens en directe, amb una etiqueta de retard a partir de 5 minuts. Toca un tren per veure'n la destinació, la pròxima estació amb l'hora d'arribada, el retard i la via.",
     itemRenfeBoardTitle: "Panell d'eixides de Renfe",
     itemRenfeBoardDesc: "Toca una estació de Renfe per veure un panell amb l'horari inclòs en l'app, al qual se sumen el retard i la via en directe. Si falla el directe, els marcadors es difuminen i el panell conserva l'horari.",
     itemRenfeConnectTitle: "Trens d'enllaç",

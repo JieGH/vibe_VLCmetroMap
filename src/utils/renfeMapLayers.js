@@ -1,6 +1,6 @@
-import { TRAIN_PATH, TRAIN_VIEWBOX } from './renfeTrainShape';
 // Renfe Cercanias tracks and Renfe Stations on the map (#215) (roadmap #212).
 // Tracks are casing + fill line layers inserted beneath the Metro lines, so the Variant A look is unchanged.
+import { TRAIN_PATH, TRAIN_VIEWBOX } from './renfeTrainShape';
 
 /** Renfe Cercanias Valencia line colours, read from Renfe's official map (Mapa_Valencia_Cercanias_junio_2025.pdf; badges and tracks agree). */
 export const RENFE_COLORS = { C1: '#5EAFE4', C2: '#F8C431', C3: '#813380', C5: '#00934B', C6: '#27317C' };
@@ -63,7 +63,7 @@ const drawStationImage = () => {
   const c = canvas.getContext('2d');
   c.fillStyle = CERCANIAS_RED; c.beginPath(); c.roundRect(2, 2, 44, 44, 12); c.fill(); // red edge keeps the white square visible on the light basemap
   c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(5, 5, 38, 38, 9); c.fill();
-  const scale = 1.5; // the train fills the square the way the 24-unit shape fills its box
+  const scale = 1.5; // 36 of 48 px, the same share as in RenfeMark
   c.translate((size - TRAIN_VIEWBOX * scale) / 2, (size - TRAIN_VIEWBOX * scale) / 2); c.scale(scale, scale);
   c.fillStyle = CERCANIAS_RED; c.fill(new Path2D(TRAIN_PATH), 'evenodd');
   return c.getImageData(0, 0, size, size);

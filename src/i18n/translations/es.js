@@ -381,7 +381,7 @@ export default {
     itemRenfeFixTitle: "Paneles de Renfe más limpios",
     itemRenfeFixDesc: "Los paneles muestran solo trenes de Cercanías. Estació del Nord ya no muestra una C5 vacía, y las estaciones con solo trenes Regionales (de Barracas a Teruel, de Xàtiva a Alcoi) siguen en el mapa sin panel. La vía viene del tren en directo cuando el panel de la estación no la da.",
     itemRenfeTitle: "Trenes de Renfe en el mapa",
-    itemRenfeDesc: "Los Cercanías de Renfe (C1, C2, C3, C5, C6) y los trenes Regionales ya están en el mapa, con los colores oficiales de Renfe y una C roja sobre un cuadrado blanco en cada estación. Toca una estación para resaltar sus líneas y ver los trenes en directo, con una etiqueta de retraso a partir de 5 minutos. Toca un tren para ver su destino, la próxima estación con la hora de llegada, el retraso y la vía.",
+    itemRenfeDesc: "Los Cercanías de Renfe (C1, C2, C3, C5, C6) y los trenes Regionales ya están en el mapa, con los colores oficiales de Renfe y un tren rojo sobre un cuadrado blanco en cada estación. Toca una estación para resaltar sus líneas y ver los trenes en directo, con una etiqueta de retraso a partir de 5 minutos. Toca un tren para ver su destino, la próxima estación con la hora de llegada, el retraso y la vía.",
     itemRenfeBoardTitle: "Panel de salidas de Renfe",
     itemRenfeBoardDesc: "Toca una estación de Renfe para ver un panel con el horario incluido en la app, al que se suman el retraso y la vía en directo. Si falla el directo, los marcadores se difuminan y el panel conserva el horario.",
     itemRenfeConnectTitle: "Trenes de enlace",
