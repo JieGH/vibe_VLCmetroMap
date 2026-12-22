@@ -177,7 +177,8 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
       act(() => sockets[0].board({ ...nord, trains }));
     };
     const lum = ([r, g, b]) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
-    const contrastWithWhite = (rgb) => 1.05 / (lum(rgb) + 0.05);
+    const rgbOf = (css) => css.match(/\d+/g).map(Number);
+    const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
     it('fills the badge with the operator colour and writes the train name', () => {
       showTrains([row(1, 'AVE', 'Renfe'), row(2, 'AVLO', 'Renfe'), row(3, 'AVANT', 'Renfe'), row(4, 'EUROMED', 'Renfe'), row(5, 'IRYO', 'Iryo'), row(6, 'OUIGO', 'Ouigo')]);
@@ -221,8 +222,15 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
       expect([badge('AVE').style.height, badge('AVE').style.padding]).toEqual(['24px', '0px 6px']);
     });
 
-    it('has white text at 4.5:1 or more on each operator colour', () => {
-      for (const rgb of [[91, 6, 75], [226, 6, 19], [229, 10, 112]]) expect(contrastWithWhite(rgb)).toBeGreaterThanOrEqual(4.5);
+    it('has text at 4.5:1 or more on each rendered operator colour', () => {
+      showTrains([row(1, 'AVE', 'Renfe'), row(2, 'IRYO', 'Iryo'), row(3, 'OUIGO', 'Ouigo')]);
+      for (const name of ['AVE', 'Iryo', 'Ouigo']) expect(contrast(rgbOf(badge(name).style.color), rgbOf(badge(name).style.backgroundColor))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('clips the small line under the destination with an ellipsis', () => {
+      showTrains([row(1, 'REG', 'Renfe')]);
+      const line = within(screen.getByTestId('adif-table')).getByText(/90001/);
+      expect([line.style.overflow, line.style.textOverflow]).toEqual(['hidden', 'ellipsis']);
     });
   });
 });

@@ -26,14 +26,15 @@ import { useGetMeHere } from './journey/useGetMeHere';
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
-// Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
 // Operator-coloured badge with the train name; an unknown operator keeps the grey one. The dark-theme outline is a box-shadow, so the badge keeps its size.
 const AdifBadge = ({ row, theme }) => {
   const { text, colour } = adifBadge(row);
-  const look = colour ? { background: colour, color: '#fff', boxShadow: colour === '#5B064B' && theme === 'dark' ? '0 0 0 1px rgba(255,255,255,.55)' : undefined } : { background: 'var(--bg-hover)', color: 'var(--text-primary)' };
+  const outline = row.company === 'Renfe' && theme === 'dark' ? '0 0 0 1px rgba(255,255,255,.55)' : undefined;
+  const look = colour ? { background: colour, color: '#fff', boxShadow: outline } : { background: 'var(--bg-hover)', color: 'var(--text-primary)' };
   return <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: '.7rem', fontWeight: 800, lineHeight: 1, ...look }}>{text}</span>;
 };
 
+// Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
 const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
   <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
@@ -52,7 +53,7 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, theme, t, top, name }) => (
             </td>
             <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
               <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
-              <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {[clock(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
               </div>
             </td>
@@ -240,7 +241,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
                     </td>
                     <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
                       <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)' }}>{r.destination}</div>
-                      <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {r.live ? (r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : null) : t('renfe.scheduled')}
                         {r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
                       </div>
