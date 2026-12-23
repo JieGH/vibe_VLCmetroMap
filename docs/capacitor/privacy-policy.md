@@ -24,7 +24,7 @@ The app and the website send these events through Xarxa's server (`xarxa.net`):
 
 Each event also carries the time, a Session id, the platform (web, iOS or Android), your language, the app version and the approximate location (city, region, country) that our server derives from your IP address.
 
-A **Session id** is a random code that groups the events of one visit. The app keeps it only in memory, never on your phone, in a cookie or in an address. It ends after 30 minutes without an event or when you close the page or the app, and then a new one starts. It does not identify you, and we cannot see who comes back.
+A **Session id** is a random code that groups the events of one visit. The app keeps it only in memory and never saves it on your phone, in a cookie or in a web address. It ends after 30 minutes without an event or when you close the page or the app, and then a new one starts. It does not identify you, and we cannot see who comes back.
 
 ## Where it goes, and how long it stays
 
