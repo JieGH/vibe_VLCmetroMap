@@ -6,7 +6,7 @@
 // tablet that is where a thumb rests; bottom in portrait, because on a phone it
 // is the only place a thumb reaches at all.
 import React, { useEffect, useState, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
-import { X, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Maximize2, Minimize2, Plane } from 'lucide-react';
 import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -148,6 +148,7 @@ const StationPanel = ({
   onSelectFeederStop,
   onSelectStation,
   onSelectRenfeStation,
+  onOpenFlights,
   userLocation,
   isPin,
   getFix,
@@ -737,6 +738,22 @@ const StationPanel = ({
           </button>
         </div>
       </header>
+
+      {onOpenFlights && station.properties?.name === 'Aeroport' && !journey.open && (
+        <button
+          type="button"
+          onClick={onOpenFlights}
+          className="pressable"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, minHeight: 44, margin: '0 10px 6px', padding: '0 12px',
+            borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
+            fontFamily: 'inherit', fontSize: '.86rem', fontWeight: 700, cursor: 'pointer',
+          }}
+        >
+          <Plane size={16} aria-hidden="true" />
+          {t('stationPanel.flights')}
+        </button>
+      )}
 
       {/* Body Container */}
       {journey.open && journeyDestination ? (

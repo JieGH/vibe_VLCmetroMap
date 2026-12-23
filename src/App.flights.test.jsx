@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+// The Flight Board in App (#303): two ways in, ?mode=flights with Back, forward and reload, the switches, and nothing else is disturbed.
+import React, { useEffect } from 'react';
+import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const h = vi.hoisted(() => ({ map: null, sheet: null, back: null, mounts: 0 }));
+
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+vi.mock('@capacitor/app', () => ({
+  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn() },
+}));
+vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
+vi.mock('./components/MapView', () => {
+  const MapStub = (p) => { h.map = p; useEffect(() => { h.mounts += 1; }, []); return <div data-testid="map" />; };
+  return { default: MapStub };
+});
+vi.mock('./components/StationPanel', () => ({
+  default: (p) => { h.sheet = p; return <div data-testid="station-sheet">{p.onOpenFlights && <button onClick={p.onOpenFlights}>panel-flights</button>}</div>; },
+}));
+vi.mock('./components/Sidebar', () => ({
+  default: (p) => (
+    <div data-testid="sidebar">
+      <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
+      {p.onOpenFlights && <button onClick={p.onOpenFlights}>menu-flights</button>}
+    </div>
+  ),
+}));
+vi.mock('./components/FlightBoard', () => ({ default: (p) => <button data-testid="board" onClick={p.onClose}>close-board</button> }));
+vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
+vi.mock('./components/SearchBar', () => ({ default: () => null }));
+vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
+vi.mock('./components/MovedNotice', () => ({ default: () => null }));
+vi.mock('./components/LocateButton', () => ({ default: () => null }));
+vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
+vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
+vi.mock('./services/autoLocate', () => ({ createAutoLocator: () => ({ start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }) }));
+vi.mock('./services/liveTracking', () => ({
+  createLiveTracker: () => ({ start() {}, stop() {}, setForeground() {} }),
+  createLiveFixChannel: () => ({ publish() {}, subscribe: () => () => {} }),
+}));
+vi.mock('./services/userLocation', () => ({ locate: () => new Promise(() => {}), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 450 }));
+vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false } }));
+vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [] } }));
+vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
+vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
+vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
+vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {} }));
+vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnceForNewBuild: () => false, setupChunkErrorRecovery() {} }));
+
+import App from './App';
+import { resetFlightBoardSwitch } from './utils/flightBoardSwitch';
+import { setFlightBoardOff } from './services/flightBoardOff';
+
+const AEROPORT = { properties: { name: 'Aeroport', lines: [] }, geometry: { type: 'Point', coordinates: [-0.47, 39.49] } };
+const act0 = (fn) => act(async () => { await fn(); });
+const open = (search) => { window.history.replaceState({}, '', `/${search}`); resetFlightBoardSwitch(); };
+const renderApp = async () => { await act0(async () => { render(<App />); }); await act0(async () => {}); };
+const board = () => screen.queryByTestId('board');
+
+beforeEach(() => {
+  h.map = null; h.sheet = null; h.back = null; h.mounts = 0;
+  localStorage.clear();
+  open('');
+  act(() => setFlightBoardOff(false));
+});
+afterEach(cleanup);
+
+describe('the ways in', () => {
+  it('opens from the menu, puts ?mode=flights in the address and keeps the other parameters', async () => {
+    open('?lang=ca');
+    await renderApp();
+    expect(board()).toBeNull();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    expect(board()).not.toBeNull();
+    expect(window.location.search).toBe('?lang=ca&mode=flights');
+  });
+
+  it('closes with Back and the address loses only mode, and forward opens it again', async () => {
+    open('?lang=ca');
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(window.location.search).toBe('?lang=ca');
+    await act0(async () => { window.history.forward(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).not.toBeNull();
+  });
+
+  it('opens from ?mode=flights on load (a reload), and its close button takes only mode out of the address', async () => {
+    open('?mode=flights&lang=ca');
+    await renderApp();
+    expect(board()).not.toBeNull();
+    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    expect(board()).toBeNull();
+    expect(window.location.search).toBe('?lang=ca');
+  });
+
+  it('opens from the panel of the metro station Aeroport and leaves the panel and the map as they are', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    const mounts = h.mounts;
+    await act0(() => fireEvent.click(screen.getByText('panel-flights')));
+    expect(board()).not.toBeNull();
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+    expect(h.mounts).toBe(mounts);
+  });
+
+  it('closes with Android Back before the menu or the sheets', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => h.back());
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+  });
+
+  it('keeps ?mode=dashboard working', async () => {
+    open('?mode=dashboard');
+    await renderApp();
+    expect(screen.getByTestId('dashboard')).toBeTruthy();
+    expect(board()).toBeNull();
+  });
+});
+
+describe('the switches', () => {
+  it('?flightBoard=0 removes both ways in and ?mode=flights does not open the board', async () => {
+    open('?flightBoard=0&mode=flights');
+    await renderApp();
+    expect(board()).toBeNull();
+    expect(screen.queryByText('menu-flights')).toBeNull();
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    expect(screen.queryByText('panel-flights')).toBeNull();
+  });
+
+  it("the server's off switch hides both ways in", async () => {
+    await renderApp();
+    expect(screen.queryByText('menu-flights')).not.toBeNull();
+    await act0(() => setFlightBoardOff(true));
+    expect(screen.queryByText('menu-flights')).toBeNull();
+  });
+});

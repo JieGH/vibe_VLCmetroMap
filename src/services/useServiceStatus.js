@@ -2,6 +2,7 @@
 // background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, or null before the first answer.
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { setFlightBoardOff } from './flightBoardOff';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -16,6 +17,7 @@ export async function fetchServiceStatus(fetchFn = fetch) {
     if (!res.ok) throw new Error(`service-status ${res.status}`);
     const body = await res.json();
     if (!body?.networks || typeof body.networks !== 'object') throw new Error('service-status: not the expected answer');
+    setFlightBoardOff(body.flightBoard === false); // the one other field the answer carries: the server's off switch of the Flight Board (#303)
     return body.networks;
   } finally { clearTimeout(timer); }
 }

@@ -10,6 +10,7 @@ export const BACK_PRIORITY = [
   ['downloadOpen', 'close-download'],
   ['aboutOpen', 'close-about'],
   ['welcomeVisible', 'dismiss-welcome'],
+  ['flightBoardOpen', 'close-flight-board'], // a full-screen dialog over the map, the sheets and the menu, under the dialogs above
   ['dashboardMode', 'exit-dashboard'],
   ['searchFocused', 'close-search'],
   ['statusPanelOpen', 'close-status-panel'], // above the menu and the sheets (z-index 60), under the search and the dialogs

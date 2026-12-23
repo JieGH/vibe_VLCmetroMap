@@ -1,0 +1,55 @@
+/* The Flight Board (#303, ADR-0027, variant B of the prototype): a full-screen hall that is always dark, whatever the app theme. */
+.fb {
+  --fb-bg: #0a0e14; --fb-panel: #101722; --fb-line: rgba(255, 255, 255, .12); --fb-text: #f2f3f5; --fb-dim: #9aa4b2;
+  --fb-amber: #ffb224; --fb-green: #3dd68c;
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+  background: var(--fb-bg); color: var(--fb-text); font-variant-numeric: tabular-nums;
+}
+.fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fb a, .fb button { font-family: inherit; }
+.fb :focus-visible { outline: 3px solid var(--fb-amber); outline-offset: 2px; }
+
+.fb-head { display: flex; align-items: center; gap: 10px; }
+.fb-title { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
+.fb-title span { color: var(--fb-dim); }
+.fb-close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--fb-text); cursor: pointer; }
+
+.fb-switch { display: flex; padding: 3px; border-radius: 10px; background: var(--fb-panel); }
+.fb-switch button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--fb-text); font-weight: 700; font-size: .95rem; cursor: pointer; }
+.fb-switch button[aria-pressed='true'] { background: var(--fb-amber); color: #111; }
+
+.fb-note { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--fb-amber); }
+.fb-note svg { flex: none; }
+.fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--fb-text); font-weight: 700; }
+.fb-message { margin: 0; padding: 16px 10px; color: var(--fb-dim); }
+.fb-credit { margin: 0; text-align: center; font-size: .75rem; color: var(--fb-dim); }
+
+.fb-boards { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.fb-board { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-panel); border-radius: 10px; overflow: hidden; }
+.fb-boards[data-dir='departures'] .fb-board-arrivals, .fb-boards[data-dir='arrivals'] .fb-board-departures { display: none; }
+.fb-board h2 { margin: 0; padding: 8px 10px; font-size: .95rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fb-amber); }
+.fb-board h3 { margin: 0; padding: 8px 10px 4px; font-size: .8rem; letter-spacing: .06em; color: var(--fb-dim); border-top: 1px solid var(--fb-line); }
+.fb-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 900px) {
+  .fb-switch { display: none; }
+  .fb-boards[data-dir] .fb-board { display: flex; }
+}
+
+/* One two-line row: time over expected time, city over flight number, gate or belt, status over delay. The roles keep the table for a screen reader. */
+.fb-row {
+  display: grid; grid-template-columns: 3.4em minmax(0, 1fr) 4.6em minmax(5.6em, 7.4em); grid-template-areas: 'time city place status' 'exp flight place status';
+  column-gap: 8px; align-items: center; min-height: 44px; padding: 5px 10px; border-top: 1px solid var(--fb-line); font-size: .85rem;
+}
+.fb-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-head-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.fb-time { grid-area: time; }
+.fb-exp { grid-area: exp; color: var(--fb-amber); }
+.fb-city { grid-area: city; font-weight: 700; text-transform: uppercase; }
+.fb-no { grid-area: flight; color: var(--fb-dim); font-size: .78rem; }
+.fb-place { grid-area: place; }
+.fb-status { grid-area: status; font-weight: 700; font-size: .78rem; text-transform: uppercase; white-space: normal; line-height: 1.25; }
+.fb-status small { display: block; font-size: .72rem; font-weight: 400; text-transform: none; color: var(--fb-amber); }
+.fb-status-good { color: var(--fb-green); }
+.fb-status-warn { color: var(--fb-amber); }
+.fb-status-dim { color: var(--fb-dim); }

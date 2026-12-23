@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, Sparkles, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, LayoutDashboard, Plane, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, Sparkles, RefreshCw } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
 import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -35,6 +35,24 @@ const useIsMobile = () => {
   return isMobile;
 };
 
+const MenuRow = ({ onClick, title, icon, label }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="pressable"
+    title={title}
+    style={{
+      display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '44px',
+      padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border-color)',
+      background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600,
+      cursor: 'pointer',
+    }}
+  >
+    {icon}
+    {label}
+  </button>
+);
+
 const Sidebar = ({
   isOpen,
   onToggleSidebar,
@@ -44,6 +62,7 @@ const Sidebar = ({
   onOpenFeedback,
   onOpenWhatsNew,
   onOpenDashboard,
+  onOpenFlights,
   onOpenAppDownload,
   update,
   fontSize = 'default',
@@ -257,22 +276,10 @@ const Sidebar = ({
           </div>
 
           {onOpenDashboard && (
-            <button
-              type="button"
-              onClick={onOpenDashboard}
-              className="pressable"
-              title={t('app.dashboardModeTitle')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '44px',
-                padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border-color)',
-                background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <LayoutDashboard size={16} aria-hidden="true" />
-              {t('sidebar.dashboard')}
-            </button>
+            <MenuRow onClick={onOpenDashboard} title={t('app.dashboardModeTitle')} icon={<LayoutDashboard size={16} aria-hidden="true" />} label={t('sidebar.dashboard')} />
           )}
+
+          {onOpenFlights && <MenuRow onClick={onOpenFlights} icon={<Plane size={16} aria-hidden="true" />} label={t('sidebar.flights')} />}
 
           {offerable && (
             <button

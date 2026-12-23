@@ -494,4 +494,13 @@ describe('StationPanel component', () => {
       expect(opened).toBe(1);
     });
   });
+
+  it('has a Flight Board row at the metro station Aeroport only, and only when it is offered', () => {
+    const render = (name, onOpenFlights) => renderToStaticMarkup(
+      <StationPanel station={{ properties: { name, lines: ['3', '5'], apiId: 1 } }} theme="dark" onClose={() => {}} onOpenFlights={onOpenFlights} />
+    );
+    expect(render('Aeroport', () => {})).toContain('Flights at Valencia Airport');
+    expect(render('Aeroport')).not.toContain('Flights at Valencia Airport');
+    expect(render('Xàtiva', () => {})).not.toContain('Flights at Valencia Airport');
+  });
 });

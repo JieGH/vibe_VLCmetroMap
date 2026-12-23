@@ -151,4 +151,11 @@ describe('Sidebar contact and signature', () => {
     expect(html).not.toContain('sidebar.liveNetwork');
     expect(html).not.toContain('Live Network');
   });
+
+  it('has a Flight Board row under the departures board row, only when it is offered', () => {
+    const rows = (props) => renderToStaticMarkup(<Sidebar isOpen onToggleSidebar={() => {}} {...props} />);
+    const html = rows({ onOpenDashboard: () => {}, onOpenFlights: () => {} });
+    expect(html.indexOf('Airport flights')).toBeGreaterThan(html.indexOf('Departures board'));
+    expect(rows({ onOpenDashboard: () => {} })).not.toContain('Airport flights');
+  });
 });

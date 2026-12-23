@@ -55,8 +55,11 @@ import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
 import ServiceStatusBar from './components/ServiceStatusBar';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
+import { flightBoardOn } from './utils/flightBoardSwitch';
+import { useFlightBoardOff } from './services/flightBoardOff';
 const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
+const FlightBoard = lazy(() => import('./components/FlightBoard')); // its own chunk, loaded when opened (#303)
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -74,6 +77,9 @@ const LOCATE_NOTICE_MS = 6000;
 const readMode = () =>
   new URLSearchParams(window.location.search).get('mode') === 'dashboard' ? 'dashboard' : 'map';
 
+// The Flight Board opens over the map, so it is not a `mode`: the map, the journey and the open sheet stay where they are (#303).
+const readFlights = () => flightBoardOn() && new URLSearchParams(window.location.search).get('mode') === 'flights';
+
 function App() {
   const { t } = useTranslation();
   const android = isAndroid();
@@ -87,6 +93,8 @@ function App() {
   const [themeMode, setThemeMode] = useState('system');
   const [rationale, setRationale] = useState(null);
   const [mode, setMode] = useState(readMode);
+  const [flightsOpen, setFlightsOpen] = useState(readFlights);
+  const flightsOff = useFlightBoardOff();
   const [activeBusLine, setActiveBusLine] = useState(null);
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
@@ -832,6 +840,7 @@ function App() {
     downloadOpen: isAppDownloadOpen,
     aboutOpen: isAboutOpen,
     welcomeVisible: showWelcome,
+    flightBoardOpen: flightsOpen,
     dashboardMode: mode === 'dashboard',
     statusPanelOpen: Boolean(statusNetwork),
     sidebarOpen: isSidebarOpen,
@@ -859,6 +868,20 @@ function App() {
     }
   };
   const closeBusLine = () => setActiveBusLine(null);
+  // Opening adds a history entry so Back closes the board; a board opened by a reload or a link has none to go back to, so the parameter is taken out in place.
+  const openFlights = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', 'flights');
+    window.history.pushState({ flightBoard: true }, '', url);
+    setFlightsOpen(true);
+  };
+  const closeFlights = () => {
+    if (window.history.state?.flightBoard) { window.history.back(); return; }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('mode');
+    window.history.replaceState(window.history.state, '', url);
+    setFlightsOpen(false);
+  };
   const runBackClose = (action) => (action === 'close-bus-stop' ? closeBusStop() : closeStation());
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
   const guarded = (source, fn) => (...args) =>
@@ -887,6 +910,7 @@ function App() {
         case 'close-download': setIsAppDownloadOpen(false); break;
         case 'close-about': setIsAboutOpen(false); break;
         case 'dismiss-welcome': setShowWelcome(false); break;
+        case 'close-flight-board': closeFlights(); break;
         case 'exit-dashboard': selectModeRef.current('map'); break;
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-status-panel': setStatusNetwork(null); break;
@@ -935,7 +959,7 @@ function App() {
   // Back and forward have to land on the mode the URL names, or a bookmarked
   // dashboard stops being a reliable place to return to.
   useEffect(() => {
-    const onPopState = () => setMode(readMode());
+    const onPopState = () => { setMode(readMode()); setFlightsOpen(readFlights()); };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -1001,6 +1025,7 @@ function App() {
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
         onOpenDashboard={guarded('ui', () => selectMode('dashboard'))}
+        onOpenFlights={flightBoardOn() && !flightsOff ? openFlights : undefined}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
         update={update}
         fontSize={fontSize}
@@ -1160,6 +1185,7 @@ function App() {
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           onSelectRenfeStation={handleSelectRenfeStationFromHub}
+          onOpenFlights={flightBoardOn() && !flightsOff ? openFlights : undefined}
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
@@ -1254,6 +1280,8 @@ function App() {
           onClose={() => setIsAppDownloadOpen(false)}
         />
       )}
+
+      {flightsOpen && <Suspense fallback={null}><FlightBoard onClose={closeFlights} /></Suspense>}
 
       {/* About, Legal & Licenses Modal */}
       <AboutModal
