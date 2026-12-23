@@ -66,6 +66,9 @@ const LineChips = ({ network, lines }) => {
 const LangTag = ({ shown, wanted, t }) => (shown !== wanted
   ? <span className="ss-langtag" title={t('serviceStatus.langTag', { lang: shown.toUpperCase() })}>{languageCode(shown)}</span> : null);
 
+// The operators link PDFs from a notice (MetroBus mostly); the user is told before the tap.
+const isPdf = (href) => /\.pdf$/i.test(new URL(href).pathname);
+
 const dateOf = (iso, language, now) => {
   const ms = Date.parse(iso);
   const f = formatsFor(language);
@@ -102,7 +105,7 @@ const Notice = ({ network, n, language, now, t }) => {
           {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />
         </button>
       ) : body && <p className="ss-text">{body}</p>}
-      {link && <a className="ss-link" href={link} target="_blank" rel="noopener noreferrer">{t('serviceStatus.readAt')}<ExternalLink size={14} aria-hidden="true" /></a>}
+      {link && <a className="ss-link" href={link} target="_blank" rel="noopener noreferrer">{t(isPdf(link) ? 'serviceStatus.readAtPdf' : 'serviceStatus.readAt')}<ExternalLink size={14} aria-hidden="true" /></a>}
     </article>
   );
 };
@@ -203,6 +206,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
           </div>
         </div>
         <div className="ss-panel-foot">
+          {entries[network]?.updatedAt && <span>{t('serviceStatus.updated', { date: dateOf(entries[network].updatedAt, language, now) })}</span>}
           {checkedAt && <span>{t('serviceStatus.checked', { time: formatsFor(language).time.format(Date.parse(checkedAt)) })}</span>}
           <span>{t('serviceStatus.operatorTexts')}</span>
         </div>

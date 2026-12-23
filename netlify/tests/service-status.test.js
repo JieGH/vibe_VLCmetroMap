@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
-import { createServiceStatus } from '../functions/service-status.js';
+import { createServiceStatus, SOURCES } from '../functions/service-status.js';
+
+// These tests are about the engine and Renfe: the other operators have their own test files, so here they are listed but not read.
+const RENFE_ONLY = SOURCES.map(s => (s.key === 'renfe' ? s : { key: s.key, network: s.network }));
 
 const feed = JSON.parse(fs.readFileSync(new URL('./fixtures/renfe-alerts.json', import.meta.url), 'utf8'));
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -14,7 +17,7 @@ const alert = (text, extra = {}) => ({ entity: [{ id: 'A1', alert: {
 function setup(answer = () => json(feed)) {
   let t = Date.parse('2026-12-23T10:00:00Z');
   const fetch = vi.fn(async () => answer());
-  const handler = createServiceStatus({ fetch, now: () => t });
+  const handler = createServiceStatus({ fetch, now: () => t, sources: RENFE_ONLY });
   const get = async () => (await handler(new Request('https://xarxa.net/api/service-status'))).json();
   return { fetch, get, handler, advance: (ms) => { t += ms; } };
 }
@@ -212,7 +215,7 @@ const fakeCache = () => {
 
 describe('caching across isolates', () => {
   const T0 = Date.parse('2026-12-23T10:00:00Z');
-  const isolate = (cache, fetch, clock) => createServiceStatus({ fetch, now: () => clock.t, cache });
+  const isolate = (cache, fetch, clock) => createServiceStatus({ fetch, now: () => clock.t, cache, sources: RENFE_ONLY });
   const call = (h, ctx) => h(new Request('https://xarxa.net/api/service-status'), ctx).then(r => r.json());
 
   it('two isolates sharing a cache read the source once per ttl', async () => {

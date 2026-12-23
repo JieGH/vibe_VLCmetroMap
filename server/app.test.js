@@ -353,7 +353,7 @@ describe('service status', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect((await res.json()).networks.renfe.notices).toEqual([]);
-    expect(upstream.mock.calls[0][0]).toBe('https://gtfsrt.renfe.com/alerts.json');
+    expect(upstream.mock.calls.map((c) => c[0])).toContain('https://gtfsrt.renfe.com/alerts.json');
     expect((await get('/api/service-status', {}, 'POST')).status).toBe(405);
   });
 });

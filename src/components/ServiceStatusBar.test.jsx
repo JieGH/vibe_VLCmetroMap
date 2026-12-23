@@ -244,3 +244,34 @@ describe('asking the server', () => {
     expect(strip('Renfe').getAttribute('aria-label')).toBe('Renfe: No data');
   });
 });
+
+describe('MetroBus notices from Met Go (#296)', () => {
+  const metgo = (title, link) => ({ id: title, kind: null, lines: [], start: null, end: null, texts: { es: { title, body: '' } }, link });
+  const open = async (language, updatedAt = '2026-12-22') => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    respond = () => answer([], { metrobus: { checkedAt: new Date(NOW - 60_000).toISOString(), updatedAt, notices: [
+      metgo('Desvíos por obras en Pobla de Farnals', 'https://metgovalencia.com/wp-content/uploads/a.pdf'),
+      metgo('Aviso sin enlace', null),
+    ] } });
+    await mount();
+    fireEvent.click(strip('MetroBus'));
+    return screen.getByRole('dialog');
+  };
+
+  it.each([
+    ['en', 'Read it at the operator (PDF)', 'Operator’s last update: 22 Dec'],
+    ['es', 'Leerlo en el operador (PDF)', 'Última actualización del operador: 22 dic'],
+    ['ca', 'Llig-ho a l’operador (PDF)', 'Última actualització de l’operador: 22 de des.'],
+  ])('names a PDF link as such, and shows the operator’s last update, in %s', async (language, pdf, updated) => {
+    const panel = await open(language);
+    expect(within(panel).getByRole('link', { name: pdf }).getAttribute('href')).toBe('https://metgovalencia.com/wp-content/uploads/a.pdf');
+    expect(within(panel).getByText(updated)).toBeTruthy();
+  });
+
+  it('shows no date on a notice without one, and no update line when the operator gave none', async () => {
+    const panel = await open('en', null);
+    expect(within(panel).queryByText(/Since|Until|From/)).toBeNull();
+    expect(within(panel).queryByText(/last update/)).toBeNull();
+    expect(within(panel).getAllByRole('link')).toHaveLength(2); // the official page and the one PDF
+  });
+});

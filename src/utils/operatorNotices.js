@@ -33,6 +33,7 @@ const LISTS = {
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
   whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line, the service or a strike as well
+  stopList: '^(?:(?:las|les|the) )?(?:paradas|stops)(?![a-z]) (?:de|en|del|in|of)(?![a-z])', // "Paradas en el entorno de…": a list, unless another word of `change` is in it
   oneStop: '^(?:(?:la|las|les|the) )?(?:parad|stop)', // EMT: "La parada 680 está fuera de servicio" is a closed stop, not a cut
 };
 // A list that starts with ^ is about the start of the clause; the others match where a word starts.
@@ -55,6 +56,7 @@ function clauseKind(c) {
   if (R.notRestored.test(c) || (cut && !R.unaffected.test(c))) return 'disruption';
   if (R.oneTrain.test(c)) return 'info';
   if (R.reopened.test(c) && !R.shut.test(c)) return 'resolved';
+  if (R.stopList.test(c) && !R.change.test(c.replace(/parad\w*/g, ''))) return 'info';
   if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
   if (lift) return 'access';
   if (ended || R.resolved.test(c)) return 'resolved';

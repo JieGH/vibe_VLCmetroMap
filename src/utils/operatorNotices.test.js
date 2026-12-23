@@ -136,6 +136,11 @@ const CASES = [
   ['SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera.', 'change'],
   ['Dispositivo especial los días 24 y 31 de diciembre.', 'info'],
   ['Horarios de atención a la ciudadanía en Navidad.', 'info'],
+  // MetroBus (Met Go) titles: a list of stops is information, a stop that moves or closes is a change
+  ['Paradas en el entorno de la calle Bailén', 'info'],
+  ['Paradas de subida en el entorno de la plaza España y GV Fernando el Católico', 'info'],
+  ['Paradas en la calle Colón cerradas por obras', 'change'],
+  ['Paradas de la línea 4 trasladadas', 'change'],
   ['Servicio de las líneas 62, 63, 73 y 98 en Navidad.', 'info'],
   ['Plan de movilidad en Navidad: facilitamos tu acceso al centro.', 'info'],
   ['Recarga del Bono Oro y EMT AmbTu 2027.', 'info'],
