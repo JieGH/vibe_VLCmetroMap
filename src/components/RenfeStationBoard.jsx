@@ -24,6 +24,7 @@ import EndTripDialog from './journey/EndTripDialog';
 import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
+import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
 
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
@@ -89,7 +90,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
-      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+      if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: station.name ?? null }); wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
     }
     setView(v);
   };

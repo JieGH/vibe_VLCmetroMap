@@ -10,6 +10,7 @@ import { lineColor } from '../utils/lineColor';
 import { readableText } from '../utils/readableText';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { useServiceStatus } from '../services/useServiceStatus';
+import { reportUsage } from '../utils/telemetry';
 import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
@@ -239,7 +240,7 @@ export default function ServiceStatusBar({ open, setOpen }) {
     <>
       <button ref={buttonRef} type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-haspopup="dialog" aria-expanded={Boolean(open)}
         aria-label={`${t('serviceStatus.title')}: ${NETWORKS.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
-        onClick={(e) => { opener.current = e.currentTarget; setOpen(open ? null : worst); }}>
+        onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
         <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
       </button>
       {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} inBar={buttonRef} />}

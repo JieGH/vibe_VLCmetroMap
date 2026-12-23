@@ -107,6 +107,31 @@ export function getSessionId(now = Date.now()) {
   return session.id;
 }
 
+const peekSessionId = (now = Date.now()) => (session.id && now - session.lastEventAt <= SESSION_IDLE_MS ? session.id : null);
+
+// What was already sent in this Session, kept beside the Session id so that it ends with it. sessionStorage would not:
+// it lives for days in the native app's webview, and a later Session would then send nothing (ADR-0029).
+let sent = { id: null, keys: new Set() };
+/** True the first time a key is seen in the current Session. Asking does not count as an event, so it cannot renew a lapsed Session. */
+const claim = (key) => {
+  const live = peekSessionId();
+  if (!live || sent.id !== live) sent = { id: null, keys: new Set() };
+  if (sent.keys.has(key)) return false;
+  sent.keys.add(key);
+  sent.id = getSessionId(); // the first event after a lapse starts the next Session
+  return true;
+};
+// A send that fails is not marked as sent, so the next attempt tries again.
+const sendOnce = async (key, payload) => {
+  if (!claim(key)) return;
+  try {
+    await postTelemetry(payload);
+  } catch (err) {
+    sent.keys.delete(key);
+    throw err;
+  }
+};
+
 const postTelemetry = (payload) =>
   fetch(Capacitor.isNativePlatform() ? 'https://xarxa.net/api/telemetry' : '/api/telemetry', {
     method: 'POST',
@@ -133,11 +158,6 @@ export async function reportNormalUserVisit(options = {}) {
       return;
     }
 
-    // Only report once per browser session
-    if (window.sessionStorage?.getItem('xarxa_user_visit_reported') === '1') {
-      return;
-    }
-
     if (!isNormalUserEnvironment()) {
       return;
     }
@@ -157,9 +177,7 @@ export async function reportNormalUserVisit(options = {}) {
       userAgent: navigator.userAgent,
     };
 
-    await postTelemetry(payload);
-
-    window.sessionStorage?.setItem('xarxa_user_visit_reported', '1');
+    await sendOnce('visit', payload);
   } catch {
     // Non-fatal telemetry failure
   }
@@ -178,11 +196,6 @@ export async function reportStationAccess(stationName, extra = {}) {
       return;
     }
 
-    const key = `xarxa_st_reported_${stationName}`;
-    if (window.sessionStorage?.getItem(key) === '1') {
-      return;
-    }
-
     if (!isNormalUserEnvironment()) {
       return;
     }
@@ -198,9 +211,7 @@ export async function reportStationAccess(stationName, extra = {}) {
       userAgent: navigator.userAgent,
     };
 
-    await postTelemetry(payload);
-
-    window.sessionStorage?.setItem(key, '1');
+    await sendOnce(`station:${stationName}`, payload);
   } catch {
     // Non-fatal
   }
@@ -238,14 +249,13 @@ export async function reportRoute({ journey, origin, destination, stage }) {
 
   try {
     if (isDeveloperClient() || !isNormalUserEnvironment()) return;
-    const key = `xarxa_route_reported_${stage}_${journey.id}_${destination.coordinates.join(',')}`;
-    if (window.sessionStorage?.getItem(key) === '1') return;
+    const key = `route:${stage}_${journey.id}_${destination.coordinates.join(',')}`;
 
     const isUserFix = (p) => p.kind === 'user'
       || (origin.kind === 'user' && getDistance(p.coordinates, origin.coordinates) < NEAR_USER_M);
     const place = (p) => ({ name: p.name, kind: p.kind, coordinates: isUserFix(p) ? roundTo100m(p.coordinates) : p.coordinates });
 
-    await postTelemetry({
+    await sendOnce(key, {
       type: 'route',
       stage,
       origin: place(origin),
@@ -259,7 +269,35 @@ export async function reportRoute({ journey, origin, destination, stage }) {
       platform: getPlatform(),
       userAgent: navigator.userAgent,
     });
-    window.sessionStorage?.setItem(key, '1');
+  } catch {
+    // Non-fatal
+  }
+}
+
+/** A stop's name for the Usage Log; a MetroBus-only stop says so, because the two networks name stops alike. */
+export const usageStopName = (stop) => {
+  const name = stop?.name || stop?.stopName || null;
+  return name && stop.network === 'metrobus' ? `MetroBus · ${name}` : name;
+};
+/** A bus line's public label, with its network ("EMT 1", "MetroBus 161A"). */
+export const usageLineName = (line) => (line?.id ? `${line.network === 'metrobus' ? 'MetroBus' : 'EMT'} ${line.id}` : null);
+
+/**
+ * Reports what a person did or missed, for the Usage Log only (ADR-0029): the server never turns these into Telegram messages.
+ *   reportUsage('feature_open', { feature, name })  once per feature and name per Session; name is a stop, line or station, else null
+ *   reportUsage('unmet_need', { need, reason })     the caller sends it once per search; neither field holds what the person typed
+ * Call it from the person's tap, never from an effect that also runs on a restore, a refresh or a re-render.
+ */
+export async function reportUsage(type, fields) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (isDeveloperClient() || !isNormalUserEnvironment()) return;
+    const payload = type === 'feature_open'
+      ? { type, feature: fields.feature, name: fields.name ?? null }
+      : { type, need: fields.need, reason: fields.reason ?? null };
+    const common = { platform: getPlatform(), userAgent: navigator.userAgent };
+    if (type === 'feature_open') await sendOnce(`feature_open:${payload.feature}:${payload.name ?? ''}`, { ...payload, ...common });
+    else await postTelemetry({ ...payload, ...common });
   } catch {
     // Non-fatal
   }

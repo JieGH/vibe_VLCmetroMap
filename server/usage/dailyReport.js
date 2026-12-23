@@ -25,6 +25,14 @@ const FEATURE_LABELS = {
   flight_board: 'Flight Board', network_status: 'Network Status', search: 'Search', locate: 'Locate', timetable: 'Timetable', dashboard: 'Dashboard',
 };
 
+const NEED_LABELS = { no_journey: 'No journey found', no_results: 'Search without results' };
+const REASON_LABELS = { regional_only: 'regional trains only', no_stop_near: 'no stop near' };
+const needText = (x, e) => {
+  const need = NEED_LABELS[x.name] ?? x.name ?? 'Unknown'; // an event without a name must not print "null"
+  const reason = x.name === 'no_journey' ? REASON_LABELS[x.reason] : null; // no_journey says it all; an unknown reason is not printed
+  return `${e(need, 30)}${reason ? ` (${reason})` : ''}`;
+};
+
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 /** One Madrid day's numbers as plain objects, from one batch of SQL statements. */
@@ -84,7 +92,7 @@ export function reportText(r) {
     section('Features (Sessions, share of all Sessions)', r.features.map((x) => `• ${e(FEATURE_LABELS[x.name] ?? x.name, 30)}: ${x.n}${share(x.n)}`)),
     section('Top stations and stops (Sessions)', ranked(r.places, 0, (x) => `${e(x.name, 50)} (${FEATURE_LABELS[x.kind]})`)),
     section('Top routes (Sessions)', ranked(r.routes, 70)),
-    section('Unmet Needs (Sessions)', ranked(r.unmet, 0, (x) => `${e(x.name, 20)}${x.reason ? ` (${e(x.reason, 60)})` : ''}`)),
+    section('Unmet Needs (Sessions)', ranked(r.unmet, 0, (x) => needText(x, e))),
   ].filter(Boolean);
   const errors = section('Errors (times)', [
     ...ranked(r.incidents, 80, (x) => `Incident ${e(x.name, 80)}`),

@@ -141,6 +141,24 @@ describe('rows', () => {
     expect(JSON.stringify(row)).not.toMatch(/someone@example|iPhone|1x1/);
   });
 
+  it('keep a feature open as its feature and name, and an Unmet Need as its need and reason', async () => {
+    const [open] = await store({ type: 'feature_open', feature: 'bus_stop', name: 'Colón'.repeat(40), session: SESSION, platform: 'Web Desktop' });
+    expect(open).toMatchObject({ type: 'feature_open', session: SESSION });
+    expect(open.name).toHaveLength(100);
+    expect(JSON.parse(open.detail)).toEqual({ feature: 'bus_stop' });
+    const [flight] = await store({ type: 'feature_open', feature: 'flight_board' });
+    expect(flight.name).toBeNull();
+    const [need] = await store({ type: 'unmet_need', need: 'no_journey', reason: 'no_stop_near' });
+    expect(need.name).toBe('no_journey');
+    expect(JSON.parse(need.detail)).toEqual({ reason: 'no_stop_near' });
+    expect(JSON.parse((await store({ type: 'unmet_need', need: 'no_results', reason: 'my own words' }))[0].detail)).toEqual({ reason: null });
+  });
+
+  it('store nothing for a feature or need that is not on the lists', async () => {
+    for (const feature of ['hacked', undefined, '__proto__', 'BUS_STOP', 7]) expect(await store({ type: 'feature_open', feature, name: 'x' })).toEqual([]);
+    for (const need of ['hacked', undefined, '__proto__', 'No_Journey']) expect(await store({ type: 'unmet_need', need, reason: 'no_journey' })).toEqual([]);
+  });
+
   it('store nothing for a missing or unknown type', async () => {
     for (const type of [undefined, 'x', '__proto__', 'constructor', 42, 'USER_VISIT']) expect(await store({ type })).toEqual([]);
   });
@@ -186,6 +204,28 @@ describe('through the handlers', () => {
     expect(stored).not.toContain(IP);
     expect(stored).not.toContain('user@example.com');
     expect(stored).not.toMatch(/Mozilla|iPhone|AppleWebKit/);
+  });
+
+  it('store a feature open and an Unmet Need, answer ok with their type, and never call Telegram', async () => {
+    const USAGE_DB = memoryD1();
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'live');
+    const fetchMock = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't' };
+    const common = { session: SESSION, platform: 'Web Desktop', userAgent: UA };
+    const open = await tele({ type: 'feature_open', feature: 'renfe_station', name: 'Cabanyal', query: 'calle secreta 5', coordinates: [-0.37, 39.47], ...common }, env);
+    const need = await tele({ type: 'unmet_need', need: 'no_results', reason: null, query: 'calle secreta 5', ...common }, env);
+    expect(await open.json()).toEqual({ ok: true, type: 'feature_open' });
+    expect(await need.json()).toEqual({ ok: true, type: 'unmet_need' });
+    expect(USAGE_DB.rows().map((r) => r.type)).toEqual(['feature_open', 'unmet_need']);
+    expect(JSON.stringify(USAGE_DB.rows())).not.toMatch(/secreta|39\.47|Mozilla|iPhone/); // only the listed fields are kept
+    // not for the owner's device, a bot or a noLog event either
+    await tele({ type: 'feature_open', feature: 'search', isDev: true, ...common }, env);
+    await tele({ type: 'feature_open', feature: 'search', noLog: true, ...common }, env);
+    await tele({ type: 'feature_open', feature: 'search', ...common, userAgent: 'curl/8' }, env, undefined, '79.1.1.1');
+    expect(USAGE_DB.rows()).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('store nothing for bots, developers, bad requests and a feedback that gets 429, and nothing for a body without type', async () => {

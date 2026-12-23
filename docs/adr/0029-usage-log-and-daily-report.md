@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321) and the daily report with the deletion (decisions 6, 9 and 10, #322) are built on branch `feat/320-usage-log` and not released. The rest is not built.
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321), the daily report with the deletion (decisions 6, 9 and 10, #322) and the feature opens and Unmet Needs (decisions 7 and 8, #323) are built on branch `feat/320-usage-log` and not released. The rest is not built.
 
 ## Context
 
@@ -25,7 +25,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 6. **Events are deleted after 90 days** by the daily run. Reports hold totals and feedback texts and are kept.
 
 ### What is new to measure
-7. **Feature opens:** bus stop, bus line, Renfe Station board, Renfe Train, Flight Board, Network Status, search, locate, Timetable tab, dashboard. One event per feature and name per Session.
+7. **Feature opens:** bus stop, bus line, Renfe Station board, Renfe Train, Flight Board, Network Status, search, locate, Timetable tab, dashboard. One event per feature and name per Session, sent from the tap and never from a restore, a refresh or Back. The visit, station and route events are also sent once per Session, kept in page memory beside the Session id: `sessionStorage` lives for days in the native app's webview, so a later Session there would have sent nothing.
 8. **Unmet Needs:** "No journey found" (with its reason) and a search without results. The search text is not sent; the privacy policy promises that.
 
 ### The report

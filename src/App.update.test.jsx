@@ -59,7 +59,7 @@ vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
 vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
 vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
 vi.mock('./utils/telemetry', () => ({
-  setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {},
+  setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {}, reportUsage() {}, usageStopName: (s) => s?.name ?? null, usageLineName: (l) => l?.id ?? null,
 }));
 vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnceForNewBuild: () => false, setupChunkErrorRecovery() {} }));
 

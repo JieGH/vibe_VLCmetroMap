@@ -71,7 +71,7 @@ vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFro
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
 vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
 vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
-vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {} }));
+vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportApiTrouble() {}, reportUsage() {}, usageStopName: (s) => s?.name ?? null, usageLineName: (l) => l?.id ?? null }));
 vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnceForNewBuild: () => false, setupChunkErrorRecovery() {} }));
 
 import App from './App';

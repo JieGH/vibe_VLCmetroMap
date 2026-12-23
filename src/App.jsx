@@ -46,7 +46,7 @@ import setupInputScrollDragPrevention from './utils/preventInputScrollDrag';
 import { isChunkLoadError, reloadOnceForNewBuild, setupChunkErrorRecovery } from './utils/chunkReload';
 import { startRegionCheck } from './services/regionCheck';
 import { useNetworkNotice } from './services/useNetworkNotice';
-import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble } from './utils/telemetry';
+import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble, reportUsage, usageStopName, usageLineName } from './utils/telemetry';
 import { watchApiTrouble } from './services/apiTroubleWatch';
 import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
 import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
@@ -243,14 +243,19 @@ function App() {
     setupChunkErrorRecovery();
     // Telegram alert when EMT or FGV starts refusing this client (#144).
     const stopApiWatch = watchApiTrouble({ report: reportApiTrouble });
-    const timer = setTimeout(() => {
-      const initialStation = selectedStationRef.current?.properties?.name || selectedStationRef.current?.name;
-      reportNormalUserVisit({ station: initialStation });
-    }, 2000);
-    return () => { clearTimeout(timer); stopApiWatch(); };
+    const visit = () => {
+      const station = selectedStationRef.current?.properties?.name || selectedStationRef.current?.name;
+      reportNormalUserVisit({ station });
+    };
+    const timer = setTimeout(visit, 2000);
+    // Coming back after 30 minutes is a new Session (ADR-0029); inside one Session this sends nothing.
+    const onVisible = () => { if (document.visibilityState === 'visible') visit(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); stopApiWatch(); };
   }, []);
 
   const handleSelectBusLine = (busLine) => {
+    if (busLine) reportUsage('feature_open', { feature: 'bus_line', name: usageLineName(busLine) });
     registerPick();
     setActiveBusLine(busLine);
     setSelectedStation(null);
@@ -259,6 +264,7 @@ function App() {
 
   const handleSelectRenfeTrain = (train) => {
     if (train) {
+      reportUsage('feature_open', { feature: 'renfe_train', name: train.line ?? null });
       registerPick();
       setReturnCtx(null);
       setSelectedStation(null);
@@ -273,6 +279,7 @@ function App() {
   // A Renfe Station (#215) shows a ring and its board (#216); picking it makes the other sheets and the pin make way, like a bus stop does.
   const handleSelectRenfeStation = (renfe, ctx = null) => {
     if (renfe) {
+      reportUsage('feature_open', { feature: 'renfe_station', name: renfe.name ?? null });
       registerPick();
       setReturnCtx(ctx);
       setSelectedStation(null);
@@ -314,7 +321,7 @@ function App() {
   }, [selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation]);
 
   const openBusStop = (busStop, ctx) => {
-    if (busStop) registerPick();
+    if (busStop) { reportUsage('feature_open', { feature: 'bus_stop', name: usageStopName(busStop) }); registerPick(); }
     setReturnCtx(ctx || null);
     setSelectedBusStop(busStop);
     if (busStop) {
@@ -546,6 +553,7 @@ function App() {
   // ask, and answering "where am I" without moving the map would answer
   // nothing. It is the only exception.
   const handleLocate = async () => {
+    reportUsage('feature_open', { feature: 'locate' }); // every press of the button; the launch-time locate does not come through here
     // On trip the button recenters on the current step and resumes following; it takes no fix.
     if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.
@@ -903,6 +911,7 @@ function App() {
     retryFlightBoard();
     flightBackingRef.current = false;
     if (backStateRef.current.flightBoardOpen) return; // already open: one history entry is enough
+    reportUsage('feature_open', { feature: 'flight_board' }); // a button, not the ?mode=flights that a reload or a link restores
     const url = new URL(window.location.href);
     url.searchParams.set('mode', 'flights');
     window.history.pushState({ flightBoard: true }, '', url);
@@ -1077,7 +1086,7 @@ function App() {
         onOpenAbout={() => setIsAboutOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
-        onOpenDashboard={guarded('ui', () => selectMode('dashboard'))}
+        onOpenDashboard={guarded('ui', () => { reportUsage('feature_open', { feature: 'dashboard' }); selectMode('dashboard'); })}
         onOpenFlights={onOpenFlights}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
         update={update}

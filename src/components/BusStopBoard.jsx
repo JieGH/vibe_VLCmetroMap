@@ -14,6 +14,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
+import { reportUsage, usageStopName } from '../utils/telemetry';
 import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
@@ -265,7 +266,7 @@ export const BusStopBoard = ({
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
-      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+      if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: usageStopName(stop) }); wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
     }
     setViewState({ id: cleanCode, view: v });
   };

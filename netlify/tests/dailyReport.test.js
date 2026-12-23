@@ -97,6 +97,19 @@ describe('reportText', () => {
   it('still reports a day without events', async () => {
     expect(reportText(await readDay(memoryD1(), DAY))).toContain('No events were recorded');
   });
+  it('names Unmet Needs and their reasons in words, and never prints null', () => {
+    const base = { day: DAY, events: 5, sessions: 3, noSession: 0, average: null, platforms: [], langs: [], features: [], places: [], routes: [], incidents: [], troubles: [], feedbackTotal: 0, feedback: [] };
+    const text = reportText({ ...base, unmet: [
+      { name: 'no_journey', reason: 'no_stop_near', n: 2 }, { name: 'no_journey', reason: 'regional_only', n: 1 },
+      { name: 'no_journey', reason: 'no_journey', n: 1 }, { name: 'no_results', reason: '', n: 4 }, { name: null, reason: '', n: 1 },
+    ] });
+    expect(text).toContain('• No journey found (no stop near): 2');
+    expect(text).toContain('• No journey found (regional trains only): 1');
+    expect(text).toContain('• No journey found: 1');
+    expect(text).toContain('• Search without results: 4');
+    expect(text).not.toMatch(/null/);
+  });
+
   it('stays under 4,096 characters with hostile and very long input in every section', () => {
     const hostile = '<b>&amp;"\'</b>&'.repeat(400);
     const row = (extra = {}) => ({ name: hostile, n: 99999, ...extra });

@@ -153,7 +153,7 @@ describe('telemetry utility', () => {
     // First visit in session
     await reportNormalUserVisit();
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockSessionStorage.setItem).toHaveBeenCalledWith('xarxa_user_visit_reported', '1');
+    expect(mockSessionStorage.setItem).not.toHaveBeenCalled(); // the dedupe lives in page memory, not in storage
 
     // Subsequent call in same session is deduplicated
     await reportNormalUserVisit();
@@ -174,7 +174,7 @@ describe('telemetry utility', () => {
         body: expect.stringContaining('"station":"Colón"'),
       })
     );
-    expect(mockSessionStorage.setItem).toHaveBeenCalledWith('xarxa_st_reported_Colón', '1');
+    expect(mockSessionStorage.setItem).not.toHaveBeenCalled();
 
     // Clicking same station in same session is deduplicated
     await reportStationAccess('Colón');
@@ -298,7 +298,7 @@ describe('Session id', () => {
   it('goes with every event, with the language and the app version, whichever sender is used', async () => {
     const { fetchMock } = stubs();
     vi.setSystemTime(Date.parse('2026-12-23T10:00:00Z'));
-    await reportStationAccess('Colón');
+    await reportStationAccess('Benimaclet');
     await reportMapPin([-0.34, 39.48]);
     await reportIncident({ error: 'boom one' });
     await reportApiTrouble({ api: 'bus', kind: 'blocked' });
@@ -344,5 +344,125 @@ describe('Session id', () => {
     expect(body(fetchMock, 1)).toMatchObject({ type: 'api_trouble', noLog: true });
     await reportIncident({ error: 'boom', source: 'a.js:1:2' });
     expect(body(fetchMock, 2)).toMatchObject({ type: 'incident', noLog: true });
+  });
+});
+
+describe('Usage events (ADR-0029)', () => {
+  let t;
+  let fetchMock;
+  const MIN = 60_000;
+  const at = (min) => vi.setSystemTime(Date.parse('2026-12-23T10:00:00Z') + min * MIN);
+  const body = (i) => JSON.parse(fetchMock.mock.calls[i][1].body);
+  const stubs = ({ hostname = 'xarxa.net', ua = 'Mozilla/5.0 (Macintosh)' } = {}) => {
+    vi.stubGlobal('navigator', { userAgent: ua, language: 'es', languages: ['es'] });
+    vi.stubGlobal('window', {
+      screen: { width: 1200, height: 800 }, innerWidth: 1200, innerHeight: 800,
+      sessionStorage: { getItem: vi.fn(() => null), setItem: vi.fn() }, localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: '/', search: '', hash: '', hostname, href: `https://${hostname}/` },
+    });
+    vi.stubGlobal('document', { referrer: '' });
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+  };
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.resetModules(); // each test starts with an empty Session and an empty memory of what was sent
+    t = await import('./telemetry');
+    stubs();
+    at(0);
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('sends a feature open as its feature and name, and a name that is absent as null', async () => {
+    await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Colón' });
+    await t.reportUsage('feature_open', { feature: 'flight_board' });
+    expect(body(0)).toMatchObject({ type: 'feature_open', feature: 'bus_stop', name: 'Colón', platform: 'Web Desktop' });
+    expect(body(1)).toMatchObject({ type: 'feature_open', feature: 'flight_board', name: null });
+    expect(body(0).session).toBe(body(1).session);
+    expect(window.sessionStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('sends a feature and name once per Session, and again in the next Session', async () => {
+    await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Colón' });
+    at(10); await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Colón' });
+    await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Xàtiva' });
+    await t.reportUsage('feature_open', { feature: 'bus_line', name: 'Colón' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    at(41); await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Colón' }); // 31 minutes after the last event
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(body(3).session).not.toBe(body(0).session);
+  });
+
+  it('does not count a repeated tap as an event, so it does not keep a Session alive', async () => {
+    await t.reportUsage('feature_open', { feature: 'search' });
+    at(20); await t.reportUsage('feature_open', { feature: 'search' }); // nothing sent
+    at(31); await t.reportUsage('feature_open', { feature: 'search' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(body(1).session).not.toBe(body(0).session);
+  });
+
+  it('does not mark a failed send as sent', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await t.reportUsage('feature_open', { feature: 'locate' });
+    await t.reportUsage('feature_open', { feature: 'locate' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await t.reportUsage('feature_open', { feature: 'locate' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends an Unmet Need with its reason and leaves the once-per-search rule to the caller', async () => {
+    await t.reportUsage('unmet_need', { need: 'no_journey', reason: 'no_stop_near' });
+    await t.reportUsage('unmet_need', { need: 'no_results' });
+    expect(body(0)).toMatchObject({ type: 'unmet_need', need: 'no_journey', reason: 'no_stop_near' });
+    expect(body(1)).toMatchObject({ type: 'unmet_need', need: 'no_results', reason: null });
+    await t.reportUsage('unmet_need', { need: 'no_results' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends nothing from the owner\'s device or an automated browser, and never throws', async () => {
+    stubs({ hostname: 'localhost' });
+    await t.reportUsage('feature_open', { feature: 'search' });
+    await t.reportUsage('unmet_need', { need: 'no_results' });
+    stubs({ ua: 'Mozilla/5.0 HeadlessChrome/120' });
+    await t.reportUsage('feature_open', { feature: 'search' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    stubs();
+    fetchMock.mockImplementation(() => { throw new Error('boom'); });
+    await expect(t.reportUsage('unmet_need', { need: 'no_results' })).resolves.toBeUndefined();
+  });
+
+  it('names a bus stop and line with their network', () => {
+    expect(t.usageStopName({ name: 'Colón' })).toBe('Colón');
+    expect(t.usageStopName({ stopName: 'Colón', network: 'emt' })).toBe('Colón');
+    expect(t.usageStopName({ name: 'Colón', network: 'metrobus' })).toBe('MetroBus · Colón');
+    expect(t.usageStopName({})).toBeNull();
+    expect(t.usageLineName({ id: '1' })).toBe('EMT 1');
+    expect(t.usageLineName({ id: '161A', network: 'metrobus' })).toBe('MetroBus 161A');
+    expect(t.usageLineName(null)).toBeNull();
+  });
+
+  it('sends the visit, a station and a route again in a new Session, with no storage key', async () => {
+    const origin = { kind: 'user', name: 'Your location', coordinates: [-0.34, 39.46] };
+    const destination = { kind: 'station', name: 'Colón', coordinates: [-0.37, 39.47] };
+    const journey = { id: 'j1', totalMin: 5, transfers: 0, walkMetres: 0, legs: [{ type: 'ride', mode: 'metro', lines: ['5'], from: origin, to: destination }] };
+    const all = async () => {
+      await t.reportNormalUserVisit();
+      await t.reportStationAccess('Colón');
+      await t.reportRoute({ journey, origin, destination, stage: 'opened' });
+    };
+    await all();
+    at(5); await all();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    at(40); await all();
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(new Set([body(0).session, body(3).session, body(5).session]).size).toBe(2);
+    expect(window.sessionStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('does not mark a failed visit as sent', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await t.reportNormalUserVisit();
+    await t.reportNormalUserVisit();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

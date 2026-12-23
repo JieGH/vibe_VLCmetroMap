@@ -16,7 +16,7 @@ import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import ToField from './ToField';
 import PlanningTrain from './PlanningTrain';
-import { reportRoute } from '../../utils/telemetry';
+import { reportRoute, reportUsage } from '../../utils/telemetry';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
@@ -222,6 +222,15 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     setPinned(origin); setOpenedTo(destination.coordinates?.join()); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
     reportRoute({ journey, origin, destination, stage: 'opened' });
   };
+  // "No journey found" is an Unmet Need (ADR-0029), once per search: a Destination whose plan came back empty, not each refresh of that plan.
+  const unmetFor = useRef(null);
+  const emptyKey = !loading && plan?.status === 'noJourney' ? `${destination.id ?? ''}|${destination.coordinates?.join(',')}` : null;
+  useEffect(() => {
+    if (!emptyKey || unmetFor.current === emptyKey) return;
+    unmetFor.current = emptyKey;
+    const kind = plan.reason?.kind;
+    reportUsage('unmet_need', { need: 'no_journey', reason: kind === 'regionalOnly' ? 'regional_only' : kind === 'noStopNear' ? 'no_stop_near' : 'no_journey' });
+  }, [emptyKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the reason of this plan; a refresh of it must not count again
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
 

@@ -4,7 +4,11 @@
 import { madridDay } from '../../src/utils/operatorNotices.js';
 import { isEventRateLimited } from './clientFilters.js';
 
-const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback']);
+const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback', 'feature_open', 'unmet_need']);
+// Fixed lists, so a client cannot write its own words into the log through these two.
+const FEATURES = new Set(['bus_stop', 'bus_line', 'renfe_station', 'renfe_train', 'flight_board', 'network_status', 'search', 'locate', 'timetable', 'dashboard']);
+const NEEDS = new Set(['no_journey', 'no_results']);
+const NEED_REASONS = new Set(['no_journey', 'regional_only', 'no_stop_near']);
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
 // Also used by the Telegram message of the telemetry handler, so the two lists cannot drift apart.
 export const TROUBLE_APIS = { bus: 'EMT bus (SAE)', train: 'FGV metro' };
@@ -45,7 +49,7 @@ function legOf(l) {
   return { type: 'ride', mode: str(l?.mode, 60), lines: strList(l?.lines, 6, 60), from: str(l?.from, 60), to: str(l?.to, 60) };
 }
 
-/** [name, detail] of a known event type. */
+/** [name, detail] of a known event type; null when its fixed fields are not on the list, so nothing is stored. */
 function nameAndDetail(data) {
   switch (data.type) {
     case 'user_visit':
@@ -73,6 +77,10 @@ function nameAndDetail(data) {
       }];
     case 'feedback': // the message only, never the email
       return [null, { text: str(data.message, 1000) }];
+    case 'feature_open':
+      return FEATURES.has(data.feature) ? [str(data.name, 100), { feature: data.feature }] : null;
+    case 'unmet_need':
+      return NEEDS.has(data.need) ? [data.need, { reason: NEED_REASONS.has(data.reason) ? data.reason : null }] : null;
     default:
       return [null, null];
   }
@@ -85,7 +93,9 @@ async function write({ env, clientInfo, data, now }) {
     if (isEventRateLimited(`usage:${clientInfo?.ip}`, now, IP_LIMIT) || isEventRateLimited('usage:*', now, GLOBAL_LIMIT)) return;
     const meta = data.type === 'feedback' && data.metadata && typeof data.metadata === 'object' ? data.metadata : data;
     const at = new Date(now);
-    const [name, detail] = nameAndDetail(data);
+    const known = nameAndDetail(data);
+    if (!known) return;
+    const [name, detail] = known;
     await env.USAGE_DB
       .prepare('INSERT INTO events (at, day, session, type, name, platform, lang, country, city, version, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(

@@ -33,6 +33,8 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import RowLive from './RowLive';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
+import { reportUsage } from '../utils/telemetry';
+import { isHubStation } from '../utils/returnContext';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
@@ -351,7 +353,7 @@ const StationPanel = ({
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
-      if (v === 'timetable') { wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+      if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: isHubStation(station) ? null : stationId }); wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
     }
     setViewState({ id: stationId, view: v });
   };

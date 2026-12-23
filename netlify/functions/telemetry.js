@@ -377,6 +377,15 @@ export default async (req, env, ctx) => {
       });
     }
 
+    // Only for the Usage Log: they never become a Telegram message (ADR-0029 decision 7 and 8).
+    if (data?.type === 'feature_open' || data?.type === 'unmet_need') {
+      await log();
+      return new Response(JSON.stringify({ ok: true, type: data.type }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     if (data?.type === 'station_access') {
       await log();
       const stationKey = `${clientInfo.ip}:${data?.station}`;
