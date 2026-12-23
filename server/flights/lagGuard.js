@@ -7,7 +7,7 @@ import { flightKey } from '../../src/utils/flightBoard.js';
 
 export const HOLD_MS = 5 * 60_000;
 const KEEP_MS = 30 * 60_000; // how long the history of a flight that left stays
-const GAP_MS = 90_000; // more than this between two kept reads: nobody watched in between, so that time does not count towards a hold
+const GAP_MS = 90_000; // more than this between two kept reads: nobody watched in between, so only this much counts towards a hold
 const SEEN_MAX = 6; // other values remembered per field
 
 // A field is its flight's property, or two that move together.
@@ -34,7 +34,7 @@ export function settle(prev, next) {
   // After a pause longer than the hold nobody has seen the old state for long, and it would hold the new one back: start again.
   if (!prev?.history || next.at - prev.at > HOLD_MS) return { ...next, history: {} };
   const at = next.at;
-  const gap = at - prev.at > GAP_MS;
+  const unwatched = Math.max(0, at - prev.at - GAP_MS); // added to every waiting mark. Starting the wait again instead would let a wrong state stay for ever when someone looks only every few minutes.
   const was = new Map(prev.flights.map((f) => [flightKey(f), f]));
   const flights = [];
   const history = {};
@@ -45,7 +45,7 @@ export function settle(prev, next) {
     const key = flightKey(read);
     here.add(key);
     const { missing: _missing, ...h } = prev.history[key] ?? {}; // it is in this answer
-    if (gap) delete h.back;
+    if (h.back) h.back += unwatched;
     const shown = was.get(key);
     if (!shown) {
       // Never known, or dropped: a dropped flight that a lagging answer still has must be read without a break first.
@@ -60,7 +60,7 @@ export function settle(prev, next) {
     for (const [field, names] of Object.entries(FIELDS)) {
       const v = read[field];
       const e = { o: [], ...h[field] };
-      if (gap) delete e.s; // what was seen stays remembered; the waiting starts again
+      if (e.s) e.s += unwatched;
       if (v === shown[field]) delete e.s;
       else {
         e.s ??= at;
@@ -81,7 +81,7 @@ export function settle(prev, next) {
   for (const [key, f] of was) {
     if (here.has(key)) continue;
     const h = { ...prev.history[key] };
-    if (gap) delete h.missing;
+    if (h.missing) h.missing += unwatched;
     h.missing ??= at;
     if (at - h.missing < HOLD_MS) { flights.push(f); keep(key, h); } else history[key] = { gone: at }; // missing from every answer for 5 minutes
   }

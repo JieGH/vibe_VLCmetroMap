@@ -169,7 +169,7 @@ describe('settle', () => {
     expect(feedOne('air', 'diverted')).toBe('diverted');
   });
 
-  describe('time in which nobody read does not count towards a hold', () => {
+  describe('of the time in which nobody read, only 90 s count towards a hold', () => {
     const six = flight({ gate: '6' });
     const seven = flight({ gate: '7' });
     it('shown 6, real 7 at minute 1, stale 6 at 2 and 3, nothing for 4 minutes, stale 6 at 7: it stays 7', () => {
@@ -180,8 +180,20 @@ describe('settle', () => {
       const at = [0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13].map((m) => T0 + m * MIN);
       const gates = feed([[six], [seven], [six], [six], [six], [six], [six], [six], [six], [six], [six]], at).map((k) => k.flights[0].gate);
       expect(gates.slice(0, 5)).toEqual(['6', '7', '7', '7', '7']);
-      expect(gates.at(-1)).toBe('6'); // read without a break from minute 7, shown at minute 12
-      expect(gates.at(-3)).toBe('7');
+      expect(gates[6]).toBe('7'); // minute 9: 1 min + 90 s of the pause + 2 min
+      expect(gates[7]).toBe('6'); // minute 10
+    });
+    it.each([91, 120, 180, 240])('read only every %i s, a real step back still shows, and a flight that left leaves', (every) => {
+      const two = flight({ no: 'FR2', scheduled: T0 + 80 * MIN, expected: T0 + 80 * MIN });
+      const until = (first, then, done) => { // reads until the change shows
+        const n = 12;
+        const kept = feed([...first, ...Array(n).fill(then)], Array.from({ length: first.length + n }, (_, i) => T0 + i * every * 1000)).slice(first.length);
+        return kept.findIndex((k) => done(k.flights)) + 1;
+      };
+      expect(until([[six], [seven]], [six], ([f]) => f.gate === '6')).toBeOneOf([4, 5]);
+      expect(until([[flight({ status: 'cancelled' })]], [flight()], ([f]) => f.status === 'ontime')).toBeOneOf([4, 5]);
+      expect(until([[six]], [flight()], ([f]) => f.gate === null)).toBeOneOf([4, 5]);
+      expect(until([[flight(), two]], [flight()], (l) => l.length === 1)).toBeOneOf([4, 5]);
     });
     it('a flight missing from the answers is not counted as gone over a pause', () => {
       const one = flight();
