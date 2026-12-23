@@ -1,6 +1,11 @@
 // Spanish (Spain, es-ES) UI strings. Mirrors the key shape of en.js exactly —
 // see translate.js for how a missing key falls back to the English string.
 export default {
+  loadFailed: {
+    map: 'No se pudo cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.',
+    part: 'No se pudo cargar esta parte. Comprueba tu conexión e inténtalo de nuevo.',
+    retry: 'Inténtalo de nuevo',
+  },
   common: {
     min: 'min',
     sec: 's',

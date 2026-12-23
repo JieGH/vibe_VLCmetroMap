@@ -5,6 +5,11 @@
 // never touches the language switcher and for tests that render a component
 // with no I18nProvider ancestor (the context's default value is this file).
 export default {
+  loadFailed: {
+    map: 'The map could not load. Check your connection and try again.',
+    part: 'This part could not load. Check your connection and try again.',
+    retry: 'Try again',
+  },
   common: {
     min: 'min',
     sec: 's',

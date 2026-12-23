@@ -1,6 +1,11 @@
 // Valencian (ca-ES-valencia) UI strings. Mirrors the key shape of en.js exactly —
 // see translate.js for how a missing key falls back to the English string.
 export default {
+  loadFailed: {
+    map: 'No s\'ha pogut carregar el mapa. Comprova la teua connexió i torna-ho a provar.',
+    part: 'No s\'ha pogut carregar esta part. Comprova la teua connexió i torna-ho a provar.',
+    retry: 'Torna-ho a provar',
+  },
   common: {
     min: 'min',
     sec: 's',

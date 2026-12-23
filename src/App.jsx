@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { lazyPart } from './components/lazyPart';
+import LoadFailed from './components/LoadFailed';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
 const mapViewPromise = import('./components/MapView');
-// A chunk that 404s after a deploy reloads once to pick up the new build; the pending promise keeps the
-// splash up meanwhile. If the reload was already tried, the error reaches the ErrorBoundary.
-const MapView = lazy(() =>
-  mapViewPromise.catch((err) => {
-    if (isChunkLoadError(err) && reloadOnceForNewBuild()) return new Promise(() => {});
-    throw err;
-  }),
+mapViewPromise.catch(() => {}); // the failure is handled when the map renders; this only keeps it from being reported as unhandled
+// The first load uses the early preload; a retry imports again.
+let loadMapView = () => { loadMapView = () => import('./components/MapView'); return mapViewPromise; };
+const MapView = lazyPart(
+  () => loadMapView(),
+  (p) => <LoadFailed {...p} textKey="loadFailed.map" style={{ position: 'absolute', inset: 0, justifyContent: 'center', background: 'var(--bg-canvas)' }} />,
+  <div className="map-loading-placeholder" style={{ position: 'absolute', inset: 0, background: 'var(--bg-canvas)' }} />,
 );
 import Sidebar from './components/Sidebar';
 import SearchBar from './components/SearchBar';
@@ -61,8 +63,10 @@ import { FLIGHT_BACK } from './utils/flightBoard';
 import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import FlightSheet from './components/FlightSheet';
-const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
-const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
+// The first paint never loads these; a failure shows a small card above the map.
+const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 16, background: 'var(--bg-panel)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
+const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), PartFailed);
+const RenfeTrainPanel = lazyPart(() => import('./components/RenfeTrainPanel'), PartFailed);
 // Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load
 // and can be closed; the next opening tries again, because lazy() would keep the failure for ever.
 let flightBoardFailed = false;
@@ -1050,32 +1054,30 @@ function App() {
         <WelcomeScreen ready={mapReady} onComplete={() => setShowWelcome(false)} />
       )}
       {/* Full-screen interactive map */}
-      <Suspense fallback={<div className="map-loading-placeholder" style={{ position: 'absolute', inset: 0, background: 'var(--bg-canvas)' }} />}>
-        <MapView
-          theme={theme}
-          selectedStation={selectedStation}
-          onSelectStation={mapSelectStation}
-          onOpenFlights={onOpenFlights}
-          activeLineFilter={activeLineFilter}
-          hoverLine={hoverLine}
-          userLocation={userLocation}
-          onReady={() => setMapReady(true)}
-          onUserInteract={() => { autoLocatorRef.current?.interrupt(); setFollowing(false); }}
-          liveFixChannel={liveFixChannelRef.current}
-          following={following}
-          centrePinActive={centrePinActive}
-          gpsFix={gpsFix}
-          journeyOverlay={journeyOverlay}
-          journeyRecenter={journeyRecenter}
-          selectedBusStop={selectedBusStop}
-          onSelectBusStop={guarded('map', handleSelectBusStop)}
-          selectedRenfeStation={selectedRenfeStation}
-          onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
-          onSelectRenfeTrain={guarded('map', handleSelectRenfeTrain)}
-          onRenfeTrains={selectedRenfeTrain ? setRenfeTrains : null /* polls reach App only while a train panel is open: no App re-render every 30 s */}
-          busLineRoutes={activeBusLine?.routes}
-        />
-      </Suspense>
+      <MapView
+        theme={theme}
+        selectedStation={selectedStation}
+        onSelectStation={mapSelectStation}
+        onOpenFlights={onOpenFlights}
+        activeLineFilter={activeLineFilter}
+        hoverLine={hoverLine}
+        userLocation={userLocation}
+        onReady={() => setMapReady(true)}
+        onUserInteract={() => { autoLocatorRef.current?.interrupt(); setFollowing(false); }}
+        liveFixChannel={liveFixChannelRef.current}
+        following={following}
+        centrePinActive={centrePinActive}
+        gpsFix={gpsFix}
+        journeyOverlay={journeyOverlay}
+        journeyRecenter={journeyRecenter}
+        selectedBusStop={selectedBusStop}
+        onSelectBusStop={guarded('map', handleSelectBusStop)}
+        selectedRenfeStation={selectedRenfeStation}
+        onSelectRenfeStation={guarded('map', handleSelectRenfeStation)}
+        onSelectRenfeTrain={guarded('map', handleSelectRenfeTrain)}
+        onRenfeTrains={selectedRenfeTrain ? setRenfeTrains : null /* polls reach App only while a train panel is open: no App re-render every 30 s */}
+        busLineRoutes={activeBusLine?.routes}
+      />
 
       {/* Collapsible Sidebar */}
       <Sidebar
@@ -1291,9 +1293,9 @@ function App() {
         />
       )}
 
-      {selectedRenfeTrain && <Suspense fallback={null}><RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} /></Suspense>}
+      {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} />}
       {selectedRenfeStation && (
-        <Suspense fallback={null}><RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} /></Suspense>
+        <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} />
       )}
 
       {rationale && (
