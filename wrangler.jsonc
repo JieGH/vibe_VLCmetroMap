@@ -40,7 +40,8 @@
   "observability": {
     "logs": {
       "enabled": true,
-      "invocation_logs": true
+      // Off: these logs keep each request's headers, with the visitor's IP address (ADR-0029). Our own error lines stay.
+      "invocation_logs": false
     },
     "traces": {
       "enabled": false

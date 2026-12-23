@@ -3,6 +3,7 @@ import { isAndroid } from './platform';
 import { isIosDevice } from './appDownload';
 import { isChunkLoadError, isOpaqueScriptError } from './chunkReload';
 import { reportsOn } from './reportsSwitch';
+import { PUBLIC_KINDS, PRIVATE_PLACE, siteOf } from './publicPlace';
 
 const getAppMode = () => {
   try {
@@ -175,7 +176,7 @@ export async function reportNormalUserVisit(options = {}) {
       language: navigator.language || 'unknown',
       languages: (navigator.languages || []).join(', '),
       timezone: Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || 'unknown',
-      referrer: document.referrer || 'Direct',
+      referrer: siteOf(document.referrer) ?? 'Direct',
       path: window.location.pathname, // never the query string; the mode goes in its own field
       mode: getAppMode(),
       userAgent: navigator.userAgent,
@@ -241,8 +242,6 @@ export async function reportMapPin(coordinates) {
 }
 
 const roundTo100m = (c) => c.map((v) => Math.round(v * 1000) / 1000);
-const PUBLIC_KINDS = new Set(['station', 'busStop']);
-const PRIVATE_PLACE = 'Pin or address';
 
 /**
  * Reports a navigation route the user opened or started, once per session per stage, route and destination.

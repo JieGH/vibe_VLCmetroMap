@@ -312,7 +312,18 @@ describe('map_pin and route events', () => {
   });
 });
 
-describe('no IP address, exact position or query string in Telegram (ADR-0029 decisions 16)', () => {
+describe('no IP address, exact position or query string in Telegram (ADR-0029 decision 16)', () => {
+  it('shows only the site of a referrer, only the frames of a stack, and stays short on hostile fields', () => {
+    const visit = formatVisitTelegramMessage({ clientInfo: {}, data: { referrer: 'https://geo.es/search/Carrer%20Colon%205?q=x', station: 'x'.repeat(5000), languages: 'y'.repeat(5000) }, timestamp: 't' });
+    expect(visit).toContain('https://geo.es');
+    expect(visit).not.toContain('Colon');
+    expect(visit.length).toBeLessThan(1000);
+    const stack = 'Error: Failed https://geo.es/search/Carrer%20Colon%205\n    at f (https://xarxa.net/assets/app.js?v=1:10:5)\ng@https://xarxa.net/assets/b.js:2:7';
+    const incident = formatIncidentTelegramMessage({ clientInfo: {}, data: { error: 'boom', stack }, timestamp: 't' });
+    expect(incident).not.toContain('Colon');
+    expect(incident).toContain('assets/app.js:10:5');
+    expect(incident).toContain('assets/b.js:2:7');
+  });
   const clientInfo = { ip: '85.50.12.34', city: 'Valencia', region: 'Valencian Community', country: 'ES' };
 
   it('leaves the IP address out of every message type and keeps the place', () => {

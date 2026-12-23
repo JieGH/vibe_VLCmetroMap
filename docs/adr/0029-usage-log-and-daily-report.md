@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321), the daily report with the deletion (decisions 6, 9 and 10, #322), the feature opens and Unmet Needs (decisions 7 and 8, #323) and `npm run usage` with the weekly review (decisions 11 and 12, #324) are built on branch `feat/320-usage-log` and not released. The rest is not built.
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321), the daily report with the deletion (decisions 6, 9 and 10, #322), the feature opens and Unmet Needs (decisions 7 and 8, #323), `npm run usage` with the weekly review (decisions 11 and 12, #324), and the switch, the cleaned Telegram messages and the privacy texts (decisions 14 to 17, #325) are built on branch `feat/320-usage-log` and not released. Decision 13 (fewer single messages) waits for #326.
 
 ## Context
 

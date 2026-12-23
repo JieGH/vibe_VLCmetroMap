@@ -2,7 +2,8 @@
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
 import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
-import { logEvent, redact, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
+import { PUBLIC_KINDS, PRIVATE_PLACE, siteOf } from '../../src/utils/publicPlace.js';
+import { logEvent, redact, round3, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)
@@ -61,32 +62,32 @@ const pathOf = (p) => String(p ?? '').split(/[?#]/)[0].slice(0, 100);
 const modeOf = (m) => (MODES.has(m) ? m : null);
 
 export function formatVisitTelegramMessage({ clientInfo, data, timestamp }) {
-
   const lines = [
     `👤 <b>Normal User Visit Detected</b>\n`,
     `📍 <b>Location:</b> ${where(clientInfo)}`,
   ];
 
   if (data?.station) {
-    lines.push(`🚉 <b>Station Accessed:</b> <b>${escapeHtml(data.station)}</b>`);
+    lines.push(`🚉 <b>Station Accessed:</b> <b>${text(data.station)}</b>`);
   } else {
     lines.push(`🚉 <b>Station Accessed:</b> <i>(Browsing Map)</i>`);
   }
 
   if (data?.platform) {
-    lines.push(`📱 <b>Platform:</b> ${escapeHtml(data.platform)}`);
+    lines.push(`📱 <b>Platform:</b> ${text(data.platform)}`);
   }
   if (data?.screen) {
-    lines.push(`🖥 <b>Screen:</b> <code>${escapeHtml(data.screen)}</code>`);
+    lines.push(`🖥 <b>Screen:</b> <code>${text(data.screen)}</code>`);
   }
   if (data?.language || data?.languages) {
-    lines.push(`🗣 <b>Language:</b> <code>${escapeHtml(data.languages || data.language)}</code>`);
+    lines.push(`🗣 <b>Language:</b> <code>${text(data.languages || data.language)}</code>`);
   }
   if (data?.timezone) {
-    lines.push(`🕒 <b>Timezone:</b> <code>${escapeHtml(data.timezone)}</code>`);
+    lines.push(`🕒 <b>Timezone:</b> <code>${text(data.timezone)}</code>`);
   }
-  if (data?.referrer && data.referrer !== 'Direct') {
-    lines.push(`🔗 <b>Referrer:</b> ${escapeHtml(data.referrer)}`);
+  const site = siteOf(data?.referrer);
+  if (site) {
+    lines.push(`🔗 <b>Referrer:</b> ${text(site)}`);
   }
   if (data?.path) {
     lines.push(`🧭 <b>Path / Mode:</b> <code>${escapeHtml(pathOf(data.path))}${modeOf(data.mode) ? ` (${data.mode})` : ''}</code>`);
@@ -97,21 +98,20 @@ export function formatVisitTelegramMessage({ clientInfo, data, timestamp }) {
 }
 
 export function formatStationAccessTelegramMessage({ clientInfo, data, timestamp }) {
-
   const lines = [
     `🚉 <b>Station Accessed by User</b>\n`,
-    `📍 <b>Station:</b> <b>${escapeHtml(data?.station || 'Unknown')}</b>`,
+    `📍 <b>Station:</b> <b>${text(data?.station || 'Unknown')}</b>`,
   ];
 
   if (data?.lines && Array.isArray(data.lines) && data.lines.length > 0) {
-    lines.push(`🚇 <b>Lines:</b> ${escapeHtml(data.lines.join(', '))}`);
+    lines.push(`🚇 <b>Lines:</b> ${text(data.lines.slice(0, 12).join(', '))}`);
   }
   if (data?.zone) {
-    lines.push(`🏷 <b>Zone:</b> ${escapeHtml(data.zone)}`);
+    lines.push(`🏷 <b>Zone:</b> ${text(data.zone)}`);
   }
   lines.push(`👤 <b>From:</b> ${where(clientInfo)}`);
   if (data?.platform) {
-    lines.push(`📱 <b>Platform:</b> ${escapeHtml(data.platform)}`);
+    lines.push(`📱 <b>Platform:</b> ${text(data.platform)}`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -119,7 +119,6 @@ export function formatStationAccessTelegramMessage({ clientInfo, data, timestamp
 }
 
 export function formatIncidentTelegramMessage({ clientInfo, data, timestamp }) {
-
   const lines = [
     `🚨 <b>MAJOR INCIDENT REPORT - Xarxa Web</b>\n`,
     `⚠️ <b>Error:</b> <code>${escapeClip(cleanError(data?.error) || 'Unknown runtime error', 300)}</code>`,
@@ -137,9 +136,9 @@ export function formatIncidentTelegramMessage({ clientInfo, data, timestamp }) {
     lines.push(`📱 <b>User-Agent:</b> <code>${escapeClip(data.userAgent, 150)}</code>`);
   }
   if (data?.stack) {
-    // Query strings go first: a stack line holds file:line:col, and a script address may carry a version or token.
-    const stack = redact(String(data.stack).replace(/\?[^\s:)]*/g, ''));
-    lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeClip(stack, 1500)}</pre>`);
+    // Only the frames (file:line:col), without query strings: the first line repeats the error text, which is cleaned above.
+    const frames = String(data.stack).slice(0, 5000).split('\n').filter((l) => /:\d+:\d+\)?\s*$/.test(l)).join('\n');
+    if (frames) lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeClip(redact(frames.replace(/\?[^\s:)]*/g, '')), 1500)}</pre>`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -202,12 +201,8 @@ const ROUTE_STAGES = new Set(['opened', 'started']);
 
 const text = (s) => escapeHtml(String(s ?? '?').slice(0, 60));
 // Rounded to about 100 m here too: an installed app from before ADR-0029 decision 16 still sends exact coordinates.
-const round3 = (v) => Math.round(v * 1000) / 1000;
 const roundedLngLat = ([lng, lat]) => [round3(lng), round3(lat)];
 const mapsLink = (c) => { const [lng, lat] = roundedLngLat(c); return `<a href="https://www.google.com/maps?q=${lat},${lng}">${lat},${lng}</a>`; };
-// Only a public stop or station is named. A pin, an address or the user's own place could be a home or a workplace.
-const PUBLIC_KINDS = new Set(['station', 'busStop']);
-const PRIVATE_PLACE = 'Pin or address';
 
 export function formatMapPinTelegramMessage({ clientInfo, data, timestamp }) {
   return [
