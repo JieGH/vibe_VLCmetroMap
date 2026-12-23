@@ -298,6 +298,16 @@ _Avoid_: Redesigned variant, experimental UI, tabbed metro sheet
 **Production Repo**:
 The primary repository at `/Users/peterab/Documents/GitHub/vib_metroValencia` on branch `main`. Contains the shipping Metrovalencia application. Independent from the prototype worktree.
 
+### Board colours
+
+**Identity Colour**:
+The colour that says who runs a train or flight: a line's colour, an operator's colour or an airline's logo. It stands only in the first column of a row and never says how the trip is going (ADR-0028).
+_Avoid_: Brand colour, line highlight, status colour
+
+**Status Colour**:
+The colour that says what to do or what changed: where to go, go now, changed, hurry, cancelled, too late. Each has one meaning on the Flight Board and every Renfe board, and a word always says the same (ADR-0028). Metro and bus countdowns use the Countdown Heat ramp instead.
+_Avoid_: Heat, alert colour, accent
+
 ### Airport
 
 **Flight Board**:
