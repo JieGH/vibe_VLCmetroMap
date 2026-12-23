@@ -1,13 +1,13 @@
 // One route for Operator Notices of all four networks (#293, ADR-0026). Browsers cannot read most operator sources,
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
 // No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
+import { STALE_MS } from '../../src/utils/operatorNotices.js';
 import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
 import { metrovalenciaFeed, metrovalenciaPage } from '../status-sources/metrovalencia.js';
 import { metrobus } from '../status-sources/metrobus.js';
 
 const TIMEOUT_MS = 8000;
-const STALE_MS = 60 * 60 * 1000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
 // A source is { key, network (default: key), ttlMs, read(fetch) }. `read` gives the notices, or { notices, updatedAt, partial }: the operator's
 // own date, and whether some of its notices could not be read. It throws when none can. Several sources of one network are read apart and answered together.

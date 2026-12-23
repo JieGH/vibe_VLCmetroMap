@@ -463,8 +463,6 @@ export default {
     itemTripDesc: 'One pill in the header: Navigate, then Go to start, then On trip. On a trip the map follows the current step, and the locate button recenters it. Back and End ask first, and map taps cannot interrupt your trip.',
     itemAddressTitle: 'Search street addresses',
     itemAddressDesc: 'Search now finds addresses, listed first. Pick one to drop a pin and navigate to it.',
-    itemFeedbackChipTitle: "Feedbacks",
-    itemFeedbackChipDesc: "The Feedbacks button is now inside the search bar.",
     itemTimetable1Title: 'Plan with the timetable',
     itemBusTimetableTitle: 'Bus stop timetables',
     itemBusTimetableDesc: 'EMT bus stops now have a Timetable too. Below the live buses, the scheduled buses of the next 2 hours fill in, and a stop with no live buses still shows them.',

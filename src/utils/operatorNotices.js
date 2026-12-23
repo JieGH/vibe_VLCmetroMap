@@ -1,11 +1,11 @@
-// Network Status and Operator Notices for the top-bar strip (#293, ADR-0026). Pure: no clock, no network.
+// Network Status and Operator Notices for the top-bar strip (#293, ADR-0026). Pure: no clock, no network, no browser: the server imports it too.
 // The server sends per network `{ checkedAt, notices }` (notices null = No data); each notice has kind (or null), lines, start, end, texts by language, link.
 
 export const NETWORKS = ['metrovalencia', 'emt', 'metrobus', 'renfe'];
 export const NEW_DAYS = 7; // a change is "new" from its start day up to this many Madrid calendar days later
 export const STALE_MS = 60 * 60 * 1000;
 
-// The label "Línea C6." / "#Línia C3." at the start of an operator text. The server cuts the same one from titles (netlify/functions/service-status.js).
+// The label "Línea C6." / "#Línia C3." at the start of an operator text. The server cuts the same one from titles (netlify/status-sources/renfe.js).
 export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:(?:\s*,\s*|\s+(?:y|i|and|e)\s+)[\w-]+)*\.\s*/i; // each separator is unambiguous: a loose one takes exponential time
 
 // A notice is read clause by clause (a clause is a sentence, a line, a part after ";" or "pero"), each clause with the first list it matches,
@@ -72,11 +72,10 @@ const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
 const repeats = (title, body) => { const stem = title.replace(/[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
 
-/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed), and `works` is a change;
+/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
  *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5). */
 export function noticeKind({ kind, texts }) {
   if (['disruption', 'access', 'info', 'resolved'].includes(kind)) return kind;
-  if (kind === 'works') return 'change';
   return Object.values(texts ?? {})
     .flatMap((t) => clauses(repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`))
     .map(clauseKind)

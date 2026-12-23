@@ -459,8 +459,6 @@ export default {
     itemTripDesc: 'Una sola píndola a la capçalera: Navegar, després Anar per començar i després En marxa. En marxa, el mapa segueix el pas actual i el botó d’ubicació el recentra. Tornar i Acabar pregunten abans, i tocar el mapa no interromp el viatge.',
     itemAddressTitle: 'Busca adreces',
     itemAddressDesc: 'La cerca ara troba adreces, llistades primer. Tria’n una per posar un pin i navegar-hi.',
-    itemFeedbackChipTitle: "Comentaris",
-    itemFeedbackChipDesc: "El botó Comentaris és ara dins de la barra de cerca.",
     itemTimetable1Title: 'Planifica amb l’horari',
     itemBusTimetableTitle: 'Horaris de parades de bus',
     itemBusTimetableDesc: 'Les parades de l’EMT ja tenen Horaris. Davall dels busos en directe apareixen els busos programats de les pròximes 2 hores, i una parada sense busos en directe també els mostra.',

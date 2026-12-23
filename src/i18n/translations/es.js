@@ -459,8 +459,6 @@ export default {
     itemTripDesc: 'Una sola píldora en la cabecera: Navegar, luego Ir para empezar y después En marcha. En marcha, el mapa sigue el paso actual y el botón de ubicación lo recentra. Volver y Terminar preguntan antes, y tocar el mapa no interrumpe el viaje.',
     itemAddressTitle: 'Busca direcciones',
     itemAddressDesc: 'La búsqueda ahora encuentra direcciones, listadas primero. Elige una para colocar un pin y navegar hasta ella.',
-    itemFeedbackChipTitle: "Comentarios",
-    itemFeedbackChipDesc: "El botón Comentarios está ahora dentro de la barra de búsqueda.",
     itemTimetable1Title: 'Planifica con el horario',
     itemBusTimetableTitle: 'Horarios de paradas de bus',
     itemBusTimetableDesc: 'Las paradas de la EMT ya tienen Horarios. Debajo de los buses en directo aparecen los buses programados de las próximas 2 horas, y una parada sin buses en directo también los muestra.',

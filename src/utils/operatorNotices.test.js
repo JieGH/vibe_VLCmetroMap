@@ -202,7 +202,6 @@ describe('noticeKind: the text of a notice gives its kind', () => {
   it('EMT incident for works is a change; only the words make it a disruption', () => {
     expect(say('Desvío por obras en la calle Colón', 'incident')).toBe('change');
     expect(say('Línea 9 suspendida', 'incident')).toBe('disruption');
-    expect(say('Obras: línea 9', 'works')).toBe('change');
   });
 
   it('a source can say disruption whatever the text (FGV incident feed)', () => {
