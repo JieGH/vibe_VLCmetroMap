@@ -19,6 +19,12 @@ describe('RenfeTrainPanel (#218)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 });
   });
 
+  it('names the next station, never its number', () => {
+    const { container } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train()]} onClose={() => {}} />);
+    expect(container.textContent).toContain('Roca-Cúper');
+    expect(container.textContent).not.toContain('65001');
+  });
+
   it('follows the live train after a poll and keeps the last data when it leaves the feed', () => {
     const { rerender, container } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train()]} onClose={() => {}} />);
     expect(container.textContent).not.toMatch(/\+?7/);

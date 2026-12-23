@@ -15,7 +15,7 @@ import { placeText } from '../utils/boardRoles';
 import { Label } from './BoardRow';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
 
-const nameOf = new Map(stations.map((s) => [s.id, s.name]));
+const nameOf = new Map(stations.map((s) => [renfeRawId(s.id), s.name]));
 
 export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const { t } = useTranslation();
