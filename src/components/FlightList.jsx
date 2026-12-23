@@ -15,9 +15,8 @@ const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78re
 const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 
 const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
-const NUMBER_STYLE = { whiteSpace: 'nowrap', fontSize: '.78rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' };
-const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 2, borderRadius: 5, marginTop: 2, background: '#fff' }; // white, or the dark logos vanish in the dark theme
-const SUB_STYLE = { fontSize: '.7rem', color: 'var(--text-secondary)', overflowWrap: 'anywhere' };
+const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 3, borderRadius: 7, background: '#fff' }; // white, or the dark logos vanish in the dark theme
+const NUMBER_STYLE = { background: 'var(--accent-ui)', color: 'var(--bg-panel-solid)', fontSize: '.72rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', padding: '2px 6px', borderRadius: 6, whiteSpace: 'nowrap' };
 // memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
 const Row = memo(({ f, kind, shown, open, onToggle, theme }) => {
   const { t, language } = useTranslation();
@@ -37,38 +36,47 @@ const Row = memo(({ f, kind, shown, open, onToggle, theme }) => {
     ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { n: f.delay })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
     ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
   ].filter(([, v]) => v);
-  // The codeshares take turns beside the time; the operator's own number stands in the first column.
+  // The codeshares take turns in the second line; the operator's own number is the badge after the city.
   const others = f.also ?? [];
   const turn = others.length > 0 && (
-    <>
+    <span style={{ fontWeight: 400 }}>
       <span aria-hidden="true">{others[shown % others.length]}{others.length > 1 && ` +${others.length - 1}`}</span>
       <span className="visually-hidden">{f.no}. {t('flights.alsoAs', { numbers: others.join(', ') })}</span>
-    </>
+    </span>
   );
-  const sub = [clock(f.scheduled), turn, place && `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}`, late && t('renfe.delayed', { min: f.delay })].filter(Boolean);
+  const statusColour = cancelled ? cancelledWordStyle(theme) : { color: tone === 'good' ? countdownHeat(Infinity, theme) : tone === 'warn' ? warn : 'var(--text-primary)', fontWeight: 700 };
+  const line2 = [
+    place && <span key="place" style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} {place}</span>,
+    <span key="status" style={{ fontWeight: 700, ...statusColour }}>{t(`flights.status.${f.status}`)}</span>,
+    turn,
+  ].filter(Boolean);
   const shade = open ? { background: 'var(--bg-hover)' } : undefined;
   return (
     <>
     <tr className="station-arrival-row" data-key={key} data-open={open || undefined} onClick={() => onToggle(key)}
       style={{ borderTop: '1px solid var(--border-color)', height: 44, cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none', ...shade }}>
       <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-        <div style={NUMBER_STYLE}>{f.no}</div>
-        <img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={22} height={22} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        <span className="visually-hidden">{t('flights.airline')}</span>
+        <img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={32} height={32} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
       </td>
       <td style={{ padding: '4px 6px 4px 8px', width: '100%', maxWidth: 0 }}>
-        <button type="button" className="fb-open" style={{ fontWeight: 600, fontSize: '.98rem', color: 'var(--text-primary)', ...(cancelled && CANCELLED_NAME_STYLE) }} aria-expanded={open} aria-controls={open ? id : undefined}
-          aria-label={t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) })}>{city}</button>
-        <div style={SUB_STYLE}>{sub.map((part, i) => <React.Fragment key={i}>{i > 0 && ' · '}{part}</React.Fragment>)}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px' }}>
+          <button type="button" className="fb-open" style={{ fontWeight: 600, fontSize: '.98rem', color: 'var(--text-primary)', ...(cancelled && CANCELLED_NAME_STYLE) }} aria-expanded={open} aria-controls={open ? id : undefined}
+            aria-label={t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) })}>{city}</button>
+          <span style={NUMBER_STYLE}>{f.no}</span>
+        </div>
+        <div style={{ fontSize: '.78rem', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{line2.map((part, i) => <React.Fragment key={i}>{i > 0 && ' · '}{part}</React.Fragment>)}</div>
       </td>
-      <td className="station-arrival-due" style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-        {!cancelled && (
-          <div style={{ fontWeight: 700, fontSize: '1rem', color: late ? warn : 'var(--text-primary)' }}>
-            {expected ? <><span className="visually-hidden">{t('flights.expected')} </span>{expected}</> : clock(f.scheduled)}
+      <td className="station-arrival-due" style={{ padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 800, color: late ? warn : 'var(--text-primary)', ...(expected && { display: 'inline-flex', alignItems: 'center', gap: 5 }) }}>
+          {expected ? <><span style={{ width: 'min-content', whiteSpace: 'normal', fontSize: '.66rem', lineHeight: 1.05 }}>{t('flights.newTime')} </span>{expected}</> : clock(f.scheduled)}
+        </div>
+        {(expected || late) && (
+          <div style={{ fontSize: '.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span className="visually-hidden">{t('flights.scheduled')} </span>{clock(f.scheduled)}
+            {late && <span style={{ color: warn, fontWeight: 800 }}> {t('renfe.delayed', { min: f.delay })}</span>}
           </div>
         )}
-        <div style={{ display: 'inline-block', width: 'max-content', maxWidth: '6.5rem', fontSize: '.7rem', fontWeight: 700, ...(cancelled ? cancelledWordStyle(theme) : { color: tone === 'good' ? countdownHeat(Infinity, theme) : tone === 'warn' ? warn : 'var(--text-secondary)' }) }}>
-          {t(`flights.status.${f.status}`)}
-        </div>
       </td>
     </tr>
     {open && (
@@ -112,7 +120,7 @@ export default function Board({ kind, board, now, flights, query, other, openKey
         {flights?.length > 0 && (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
             <caption className="visually-hidden">{title}</caption>
-            <ArrivalsHead t={t} labels={[t('flights.flight'), t(kind === 'departures' ? 'flights.to' : 'flights.from'), t('flights.time')]} />
+            <ArrivalsHead t={t} labels={[<span key="airline" className="visually-hidden">{t('flights.airline')}</span>, t(kind === 'departures' ? 'flights.to' : 'flights.from'), t('flights.time')]} />
             <tbody>
               {flights.map((f, i) => (
                 <React.Fragment key={flightKey(f)}>

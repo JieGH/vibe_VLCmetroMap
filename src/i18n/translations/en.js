@@ -531,6 +531,7 @@ export default {
     arrivals: 'Arrivals',
     showAria: 'Board to show',
     time: 'Time',
+    newTime: 'New time',
     expected: 'Expected',
     flight: 'Flight',
     to: 'To',

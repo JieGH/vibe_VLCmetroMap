@@ -61,30 +61,61 @@ describe('the rows', () => {
     ['Barcelona', '10:30', 'VY1000', 'Gate B12', 'Boarding'].forEach((text) => expect(row.textContent).toContain(text));
     expect(within(row).getByText('VY1000').closest('[aria-hidden]')).toBeNull(); // the number is real text for a screen reader
     expect(within(row).getByText('VY1000').style.whiteSpace).toBe('nowrap');
+    expect(within(row).getByText('Boarding').parentElement.textContent).toContain('Gate B12 · Boarding'); // gate and status share line 2
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
     ['Madrid', 'IB2000', 'Belt 3', 'Landed'].forEach((text) => expect(arrival.textContent).toContain(text));
   });
 
-  it('puts the expected time as the big time with a spoken label, the scheduled time beside the flight, and no arrow', async () => {
+  it('puts the number badge beside the city, status and gate in line 2, and the expected time over the scheduled one with the delay', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();
     const [row] = rowsOf(departures());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['VY1000', 'Barcelona10:30 · Gate 11 / 12 · +21 min', 'Expected 10:51Delayed']);
+    expect(cells).toEqual(['Airline', 'BarcelonaVY1000Gate 11 / 12 · Delayed', 'New time 10:51Scheduled 10:30 +21 min']);
     expect(row.textContent).not.toMatch(/→|…/);
+    expect(within(row).getByText('Barcelona').nextSibling.textContent).toBe('VY1000'); // the badge follows the city on line 1
     showTab('Arrivals');
-    expect(within(rowsOf(arrivals())[0]).getAllByRole('cell')[1].textContent).toBe('Barcelona10:30 · Belt 3 / 2');
-    expect(within(rowsOf(arrivals())[0]).getAllByRole('cell')[2].textContent).toBe('10:30Landed'); // no expected time: the scheduled one
+    const [arrival] = rowsOf(arrivals());
+    expect(within(arrival).getAllByRole('cell')[1].textContent).toBe('BarcelonaVY1000Belt 3 / 2 · Landed');
+    expect(within(arrival).getAllByRole('cell')[2].textContent).toBe('10:30'); // on time: one time, no second line
+  });
+
+  it('keeps the scheduled time, without a delay, for a difference of 1 to 4 minutes', async () => {
+    respond = () => answer(board([flight({ expected: at('10:33'), delay: 3 })]));
+    await mount();
+    const [row] = rowsOf(departures());
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('New time 10:33Scheduled 10:30');
+    expect(within(row).getByText('New time', { exact: false }).parentElement.style.color).toBe('var(--text-primary)');
+  });
+
+  it('says New time before the expected time, also when it is earlier or under 5 minutes later, and never when on time or cancelled', async () => {
+    respond = () => answer(board([
+      flight({ no: 'A1', expected: at('10:51'), delay: 21, status: 'delayed' }),
+      flight({ no: 'A2', expected: at('10:33'), delay: 3 }),
+      flight({ no: 'A3', expected: at('10:20'), delay: -10 }),
+      flight({ no: 'A4' }),
+      flight({ no: 'A5', status: 'cancelled', expected: at('14:00'), delay: 90 }),
+    ]));
+    await mount();
+    const times = rowsOf(departures()).map((r) => r.querySelector('td:last-child').textContent);
+    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, true, true, false, false]);
+  });
+
+  it('never strikes the scheduled time through: strike means cancelled', async () => {
+    respond = () => answer(board([flight({ expected: at('10:51'), delay: 21, status: 'delayed' })]));
+    await mount();
+    const [row] = rowsOf(departures());
+    expect(row.querySelector('td:last-child').innerHTML).not.toMatch(/line-through|<s>|<del>/);
   });
 
   it('puts a heading over every column, so a screen reader and the eye both find them', async () => {
     respond = () => answer(board([flight()]), board([flight()]));
     await mount();
     const names = (region) => within(region).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(names(departures())).toEqual(['Flight', 'To', 'Time']);
+    expect(names(departures())).toEqual(['Airline', 'To', 'Time']);
     showTab('Arrivals');
-    expect(names(arrivals())).toEqual(['Flight', 'From', 'Time']);
+    expect(names(arrivals())).toEqual(['Airline', 'From', 'Time']);
   });
 
   it('lets the keyboard reach the scroll area of each list', async () => {
@@ -106,7 +137,7 @@ describe('the rows', () => {
     await mount();
     const [row] = rowsOf(departures());
     expect(row.textContent).toContain('23:30');
-    expect(row.textContent).toContain('Expected 23:50');
+    expect(row.textContent).toContain('New time 23:50');
     expect(row.textContent).toContain('+20 min');
   });
 
@@ -122,12 +153,14 @@ describe('the rows', () => {
     expect(small.textContent).not.toMatch(/late/);
   });
 
-  it('reads a cancelled flight as cancelled, with no delay, no time and the name struck through', async () => {
+  it('reads a cancelled flight as cancelled, with no delay and no second time, and the name struck through', async () => {
     respond = () => answer(board([flight({ no: 'LL2627', status: 'cancelled', delay: 1155, expected: at('14:00') })]));
     await mount();
     const [row] = rowsOf(departures());
-    expect(within(row).getAllByRole('cell')[2].textContent).toBe('Cancelled');
-    expect(row.textContent).not.toMatch(/late|14:00/);
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('10:30'); // only the scheduled time, no second line
+    expect(within(row).getAllByRole('cell')[1].textContent).toContain('Cancelled');
+    expect(row.textContent).not.toMatch(/late|14:00|\+/);
+    expect(within(row).getByText('LL2627').style.textDecoration).not.toBe('line-through'); // the badge is not struck through
     expect(within(row).getByText('Barcelona').style.textDecoration).toBe('line-through');
   });
 
@@ -168,22 +201,24 @@ describe('the rows', () => {
       expect(within(good).getByText('Boarding').style.color).toBe(colour(countdownHeat(Infinity, theme)));
       expect(within(warn).getByText('Delayed').style.color).toBe(colour(countdownHeat(300, theme)));
       expect(within(warn).getByText('11:00').style.color).toBe(colour(countdownHeat(300, theme)));
-      expect(within(plain).getByText('Scheduled').style.color).toBe('var(--text-secondary)');
+      expect(within(plain).getByText('Scheduled').style.color).toBe('var(--text-primary)'); // nothing in the row is grey
       cleanup();
     }
   });
 
-  it('shows the operator number in full with the airline logo under it, and hides a logo that does not load', async () => {
+  it('shows only the logo in the first column and keeps its place when it does not load', async () => {
     await mount();
     const [row] = rowsOf(departures());
     const logo = row.querySelector('img');
     expect(logo.getAttribute('src')).toBe('/airlines/VY.png');
     expect(logo.getAttribute('alt')).toBe('');
     expect(logo.getAttribute('loading')).toBe('lazy');
-    expect(logo.style.display).not.toBe('none');
+    expect(logo.getAttribute('width')).toBe('32');
+    expect(within(row).getAllByRole('cell')[0].textContent).toBe('Airline');
     fireEvent.error(logo);
-    expect(logo.style.display).toBe('none');
-    expect(within(row).getByText('VY1000')).toBeTruthy(); // an airline without a logo shows only its number
+    expect(logo.style.visibility).toBe('hidden'); // hidden, not removed, so the cities stay aligned
+    expect(logo.style.display).not.toBe('none');
+    expect(within(row).getByText('VY1000')).toBeTruthy(); // the number badge is still there
   });
 
   it('lets the other numbers of a codeshare take turns beside the time, and stand still with reduced motion', async () => {
@@ -271,7 +306,7 @@ describe('the states', () => {
   });
   it('is told in Spanish and Valencian too', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
-    respond = () => answer(board([flight({ status: 'closed', delay: 55 })]));
+    respond = () => answer(board([flight({ status: 'closed', delay: 55, expected: at('11:25') })]));
     await mount();
     expect(screen.getByText('Porta tancada')).toBeTruthy();
     expect(document.body.textContent).toContain('+55 min');

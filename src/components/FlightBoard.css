@@ -22,7 +22,7 @@
 .fb-message { margin: 0; padding: 16px 10px; color: var(--text-secondary); }
 
 /* The button looks like the city it holds; the row's own click opens the flight, so a tap anywhere on the row works. */
-.fb-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.fb-open { display: block; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .fb-scroll thead th:nth-child(2) { padding-left: 8px !important; }
 .fb-detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
 .fb-detail dt { color: var(--text-secondary); }
