@@ -29,6 +29,7 @@
     "build:stop-timetables": "node scripts/build_stop_timetables.cjs",
     "build:metrobus-timetables": "node scripts/build_metrobus_timetables.cjs",
     "check:airports": "node scripts/check_airports.mjs",
+    "usage": "node scripts/usage.mjs",
     "check:flights": "node scripts/check_flights.mjs",
     "check:board": "node scripts/check_board.mjs",
     "check:status": "node scripts/check_status.mjs",

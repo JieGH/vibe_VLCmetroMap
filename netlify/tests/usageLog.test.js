@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { memoryD1 } from './helpers/memoryD1.js';
+import { memoryD1 } from '../../server/usage/memoryD1.js';
 
 // Fresh limiter state per test: the counters live in module scope.
 let telemetry, feedback, logEvent;

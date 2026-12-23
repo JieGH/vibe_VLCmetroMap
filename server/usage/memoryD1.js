@@ -1,12 +1,18 @@
-// A D1-shaped database (prepare/bind/run/all/first/batch) on node:sqlite in memory, with the migrations applied.
+// A D1-shaped database (prepare/bind/run/all/first/batch) on node:sqlite in memory, with the migrations applied. Used by the tests and
+// by `npm run usage` (#324), which loads the fetched events into it to run the same report code as the Worker.
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 
-const MIGRATIONS = new URL('../../../migrations/', import.meta.url);
+const MIGRATIONS = new URL('../../migrations/', import.meta.url);
 
-export function memoryD1() {
+/** @param rows events as stored (all columns, `detail` as text), added with their ids */
+export function memoryD1(rows = []) {
   const db = new DatabaseSync(':memory:');
   for (const file of readdirSync(MIGRATIONS).sort()) db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+
+  const COLUMNS = ['id', 'at', 'day', 'session', 'type', 'name', 'platform', 'lang', 'country', 'city', 'version', 'detail'];
+  const add = db.prepare(`INSERT INTO events (${COLUMNS}) VALUES (${COLUMNS.map(() => '?').join(',')})`);
+  for (const row of rows) add.run(...COLUMNS.map((c) => row[c] ?? null));
 
   const statement = (sql, args = []) => ({
     bind: (...values) => statement(sql, values),

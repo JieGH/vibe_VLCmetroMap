@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { memoryD1 } from './helpers/memoryD1.js';
+import { memoryD1 } from '../../server/usage/memoryD1.js';
 import { readDay, reportText, runDailyReport } from '../../server/usage/dailyReport.js';
 import { callTelegram } from '../functions/telemetry.js';
 

@@ -75,3 +75,6 @@ data/landmarks_raw/
 
 # Board recordings (#286) stay local
 recordings/
+
+# The Usage Log files (`npm run usage`, #324) hold what users typed, and this repository is public
+/usage/
