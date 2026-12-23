@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay } from './operatorNotices';
+import { noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
 const at = (iso) => ({ es: { title: iso, body: iso } });
@@ -101,6 +101,7 @@ const CASES = [
   [{ ca: { title: 'Tren amb eixida prevista a les 09:20h', body: "Línia C6. Tren amb eixida prevista a les 09:20h de l'estació de València Nord amb destinació Castelló, circula amb 16 minuts de retard." } }, 'info'],
   [{ es: { title: 'Aviso', body: 'Aviso' }, ca: { title: 'Servici interromput', body: 'Servici interromput' } }, 'disruption'],
   ['Tren 12345 suprimido por avería.', 'info'],
+  ['Tren 12345 no circula por huelga', 'disruption'],
   ['Línea 5 sin servicio, consulta la app', 'disruption'],
   ['Atención, servicio suspendido en L1', 'disruption'],
   ['Servicio suspendido entre A y B, más información en atención al cliente', 'disruption'],
@@ -327,4 +328,11 @@ describe('texts', () => {
     expect(splitText({ title: 'Tren con salida a las 09:20h con destino Castelló…', body }).rest).toBe('circula con retraso. Incidencia operativa.');
     expect(splitText({ title: 'Entran en vigor nuevos horarios.', body: '#Línia C3. Entran en vigor nuevos horarios. Más.' }).rest).toBe('Más.');
   });
+});
+
+it('reads a long run of letters after a line label at once', () => {
+  const start = performance.now();
+  expect(`Línea ${'ie'.repeat(40)}`.replace(LABEL, '')).toBe(`Línea ${'ie'.repeat(40)}`);
+  expect('Líneas C1, C2 y C6. Tren'.replace(LABEL, '')).toBe('Tren');
+  expect(performance.now() - start).toBeLessThan(200);
 });

@@ -6,7 +6,7 @@ export const NEW_DAYS = 7; // a change is "new" from its start day up to this ma
 export const STALE_MS = 60 * 60 * 1000;
 
 // The label "Línea C6." / "#Línia C3." at the start of an operator text. The server cuts the same one from titles (netlify/functions/service-status.js).
-export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|i|and|e)\s*[\w-]+)*\.\s*/i;
+export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:(?:\s*,\s*|\s+(?:y|i|and|e)\s+)[\w-]+)*\.\s*/i; // each separator is unambiguous: a loose one takes exponential time
 
 // A notice is read clause by clause (a clause is a sentence, a line, a part after ";" or "pero"), each clause with the first list it matches,
 // most serious first. Texts are compared without accents or case, so every list is written in plain a-z; a stem must start a word
@@ -20,7 +20,7 @@ const LISTS = {
   // "no se ha restablecido", "aún no reanudado", "sin restablecer", "not yet restored": still cut. "Se restablecerá" alone is not resolved.
   notRestored: '(?:no|sin|sense|not|ni)(?: \\w+){0,2} (?:restabl|reanud|restor|resum|normaliz|normalitz|repres)',
   ended: 'desconvoc|(?:ha|han) (?:finalizado|finalitzat)|(?:fin|fi|final) de (?:la |el )?(?:huelga|vaga|paro)|(?:strike|huelga|vaga) (?:\\w+ ){0,2}(?:ended|over|finalizad|finalitzad)|called off',
-  unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|no afectar|not (?:be )?affect|unaffected',
+  unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|not (?:be )?affect|unaffected',
   reopened: 'normalizaci|normalitzaci|normalizad|normalitzad|normalitzat|reapertura|reobertura|servicio habitual|servei habitual', // of a stop or route
   shut: 'cerrad|tancad|desv|suprim|closed', // still so, in a clause that also says "normalizada"
   resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
@@ -32,9 +32,10 @@ const LISTS = {
   info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)',
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
-  whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line as well
+  whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line, the service or a strike as well
   oneStop: '^(?:(?:la|las|les|the) )?(?:parad|stop)', // EMT: "La parada 680 está fuera de servicio" is a closed stop, not a cut
 };
+// A list that starts with ^ is about the start of the clause; the others match where a word starts.
 const R = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new RegExp(v.startsWith('^') ? v : `(?<![a-z])(?:${v})`)]));
 // "sin interrupciones", "no se ha suspendido": a negator up to two words before the trigger. "tras la huelga": only named as past.
 const NEGATED = /(?<![a-z])(?:sin|sense|no|ni|cap|without|not) (?:\w+ ){0,2}$/;
@@ -42,14 +43,16 @@ const PAST = /(?<![a-z])(?:tras|despues de|despres de|after|following|finalizado
 // "Oficina suspendida", "web fuera de servicio": the thing is named before the trigger. "Línea 5 sin servicio, consulta la app" is a cut.
 const OTHER = new RegExp(`(?<![a-z])(?:${LISTS.thing})[^,:]*$`);
 const STRIKE = /(?<![a-z])(?:huelga|vagues|vaga|paros?|strikes?)(?![a-z])/g;
-const live = (re, c) => [...c.matchAll(new RegExp(re.source, 'g'))].some((m) => ![NEGATED, PAST, OTHER].some((no) => no.test(c.slice(0, m.index))));
+const EACH = { cut: new RegExp(R.cut.source, 'g'), out: new RegExp(R.out.source, 'g') };
+const live = (key, c) => [...c.matchAll(EACH[key])].some((m) => ![NEGATED, PAST, OTHER].some((no) => no.test(c.slice(0, m.index))));
 
 /** The kind one clause says, or null when no list knows it. */
 function clauseKind(c) {
   const lift = R.access.test(c);
   const ended = R.ended.test(c);
   if (R.thisTrain.test(c) && !R.whole.test(c)) return 'info';
-  if (R.notRestored.test(c) || (!R.unaffected.test(c) && (live(R.cut, ended ? c.replace(STRIKE, '') : c) || (!lift && !R.oneStop.test(c) && live(R.out, c))))) return 'disruption';
+  const cut = live('cut', ended ? c.replace(STRIKE, '') : c) || (!lift && !R.oneStop.test(c) && live('out', c));
+  if (R.notRestored.test(c) || (cut && !R.unaffected.test(c))) return 'disruption';
   if (R.oneTrain.test(c)) return 'info';
   if (R.reopened.test(c) && !R.shut.test(c)) return 'resolved';
   if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
@@ -67,7 +70,7 @@ const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
 const repeats = (title, body) => { const stem = title.replace(/[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
 
-/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
+/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed), and `works` is a change;
  *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5). */
 export function noticeKind({ kind, texts }) {
   if (['disruption', 'access', 'info', 'resolved'].includes(kind)) return kind;
