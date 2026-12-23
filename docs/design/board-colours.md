@@ -73,6 +73,8 @@ Red digits are for trains only, and train rows do not open. If a row with red di
 - **Live mark.** Stays where it is, before the big time.
 - Destinations line up: the first column is as wide as its widest badge.
 - Nothing is cut with an ellipsis. Labels wrap to a new line as a whole.
+- **No room.** On a phone at the two largest Font sizes, and for trains also under 360 px, the first column and the time share a line and the name goes below them, so no name breaks inside a word.
+- **BUS.** Adif writes BUS as the platform when a bus replaces the train. The label then says BUS, without the word platform.
 
 ### Every status
 

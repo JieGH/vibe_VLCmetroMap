@@ -2,27 +2,30 @@
 // The 5 minute limit, the 2 minute hurry and the 60 minute countdown are decided here, so every board of trains reads the same.
 import React, { memo } from 'react';
 import { useTranslation } from '../i18n';
-import { clockAt, countdownLabel, countdownUnit, showsClock } from '../utils/countdownHeat';
+import { clockAt, countdownLabel, countdownUnit, DUE_THRESHOLD_SECONDS, showsClock } from '../utils/countdownHeat';
 import { delayText, LATE_MIN } from '../utils/delay';
 import { isRowLive } from '../utils/liveRow';
 import RowLive from './RowLive';
 import BoardRow from './BoardRow';
 
 const HURRY_SEC = 120;
+const expectedMs = ({ scheduledMs, delayMin }) => scheduledMs + (delayMin || 0) * 60000;
+const dueSecOf = (train) => Math.max(0, (expectedMs(train) - train.now) / 1000);
 
 /**
- * node: the first column (a line badge, an operator badge). destination, number (none: no label), platform, note (a Service Note).
+ * node: the first column (a line badge, an operator badge). nodeKey: must change when node looks different (line, operator, theme), or the row keeps the old badge. destination, number (none: no label), platform, note (a Service Note).
  * scheduledMs, delayMin (null or 0: none known), cancelled. live: { isLive, seenAt }, or none for a row with no live mark. now: epoch ms.
  */
 function TrainRow({ rowKey, node, destination, number, platform, note, scheduledMs, delayMin, cancelled = false, live, now }) {
   const { t } = useTranslation();
   const late = !cancelled && delayMin >= LATE_MIN;
-  const dueSec = Math.max(0, (scheduledMs + (delayMin || 0) * 60000 - now) / 1000);
-  const clock = clockAt(scheduledMs + (delayMin || 0) * 60000);
+  const dueSec = dueSecOf({ scheduledMs, delayMin, now });
+  const clock = clockAt(expectedMs({ scheduledMs, delayMin }));
   const first = clockAt(scheduledMs);
   const [role, key] = cancelled ? ['off', 'renfe.cancelled'] : late ? ['change', 'flights.status.delayed'] : [undefined, isRowLive(live ?? {}, now) ? 'renfe.train.onTime' : 'flights.status.scheduled'];
   const word = { role, text: t(key) };
-  const labels = [!cancelled && platform && { role: 'place', text: t('renfe.platform', { platform }) }, word].filter(Boolean);
+  // Adif writes BUS as the platform when a bus replaces the train.
+  const labels = [!cancelled && platform && { role: 'place', text: platform === 'BUS' ? platform : t('renfe.platform', { platform }) }, word].filter(Boolean);
 
   let time;
   if (cancelled) time = { big: first };
@@ -34,7 +37,7 @@ function TrainRow({ rowKey, node, destination, number, platform, note, scheduled
       before: live && (
         <>
           <RowLive row={live} now={now} />
-          {dueSec <= 30 && <span className={`station-arriving-dot ${live.isLive ? 'pulse' : ''}`} data-testid="station-arriving-dot" style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', display: 'inline-block' }} />}
+          {dueSec <= DUE_THRESHOLD_SECONDS && <span className={`station-arriving-dot ${live.isLive ? 'pulse' : ''}`} data-testid="station-arriving-dot" style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', display: 'inline-block' }} />}
         </>
       ),
       flag: showClock && late ? t('flights.newTime') : undefined,
@@ -51,8 +54,8 @@ function TrainRow({ rowKey, node, destination, number, platform, note, scheduled
 
 // `now` moves every 10 s but a row changes about once a minute, so a tick skips the rows whose look did not change. nodeKey says when the node changed (the caller makes a new node each render).
 const same = ['rowKey', 'nodeKey', 'destination', 'number', 'platform', 'note', 'scheduledMs', 'delayMin', 'cancelled'];
-const look = ({ scheduledMs, delayMin, now, live }) => {
-  const dueSec = Math.max(0, (scheduledMs + (delayMin || 0) * 60000 - now) / 1000);
-  return [countdownLabel(dueSec, '', ''), dueSec <= HURRY_SEC, dueSec <= 30, live && isRowLive(live, now)].join();
+const look = ({ live, ...train }) => {
+  const dueSec = dueSecOf(train);
+  return [countdownLabel(dueSec, '', ''), dueSec <= HURRY_SEC, dueSec <= DUE_THRESHOLD_SECONDS, live && isRowLive(live, train.now)].join();
 };
 export default memo(TrainRow, (a, b) => same.every((k) => a[k] === b[k]) && a.live?.isLive === b.live?.isLive && look(a) === look(b));

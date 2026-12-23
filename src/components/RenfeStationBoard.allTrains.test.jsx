@@ -329,7 +329,7 @@ describe('Cancelled Train on the All-trains Board (#287)', () => {
     const table = within(screen.getByTestId('adif-table'));
     expect(table.getAllByText('Cancelled')).toHaveLength(1);
     const row = table.getByText('Cancelled').closest('tr');
-    expect(row.textContent).toContain('10:35'); // keeps its scheduled time in the small line
+    expect(row.textContent).toContain('10:35'); // its scheduled time is the big time
     expect(row.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
     expect(within(row).queryByText(/Platform/)).toBeNull();
     expect(row.querySelector('[style*="line-through"]')).toBeTruthy();
