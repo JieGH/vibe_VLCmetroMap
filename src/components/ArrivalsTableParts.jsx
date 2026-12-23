@@ -1,4 +1,4 @@
-// Parts of the arrivals table shared by the EMT stop board and the Renfe Station board (#232, ADR-0021 decision 3).
+// Parts of the arrivals table: the head serves every board, the due cell only the EMT and MetroBus stop board (Renfe and flight rows are BoardRow, ADR-0028).
 import React from 'react';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import RowLive from './RowLive';

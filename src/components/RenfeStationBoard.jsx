@@ -1,4 +1,4 @@
-// Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet, table parts and Now/Timetable tabs
+// Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet and Now/Timetable tabs
 // with Get me here (#233 timetable, #234 journey), without its EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';

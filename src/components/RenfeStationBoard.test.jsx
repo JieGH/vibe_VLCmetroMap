@@ -98,7 +98,7 @@ describe('RenfeStationBoard (#232)', () => {
     expect(within(timetable).queryByTestId('live')).toBeNull();
   });
 
-  it('shows a delay as the Adif boards do: red +N min and Delayed from 5 minutes, +N min only below, nothing for an early train (#315)', () => {
+  it('shows a delay as the Adif boards do: orange +N min and Delayed from 5 minutes, +N min only below, nothing for an early train (#315)', () => {
     hook.useRenfeBoard.mockReturnValue({
       nowSec: 0,
       rows: [row(12, { scheduledMin: 10, delayMin: 2, live: true }), row(26, { scheduledMin: 20, delayMin: 6, live: true }), row(29, { scheduledMin: 30, delayMin: -1, live: true })],
@@ -171,19 +171,21 @@ describe('RenfeStationBoard (#232)', () => {
 });
 
 describe('Cancelled Train on the Renfe Station board (#287)', () => {
-  it('draws the destination struck through and the word in place of the time, with no live mark, delay or platform', () => {
+  it('draws the destination struck through, the word and the scheduled time, with no live mark, delay or platform', () => {
     hook.useRenfeBoard.mockReturnValue({
       nowSec: 0,
       rows: [
-        { key: 'a', line: 'C1', destination: 'Gandia', min: 10, live: false, delayMin: 0 },
-        { key: 'b', line: 'C1', destination: 'Xativa', min: 20, scheduledMin: 20, live: false, delayMin: 0, cancelled: true },
+        row(10, { key: 'a', destination: 'Gandia' }),
+        row(20, { key: 'b', destination: 'Xativa', cancelled: true, number: '24031', numbers: ['24031'] }),
       ],
     });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
-    const row = screen.getByText('Xativa').closest('tr');
+    const tr = screen.getByText('Xativa').closest('tr');
     expect(screen.getByText('Xativa').style.textDecoration).toBe('line-through');
-    expect(within(row).getByText('Cancelled')).toBeTruthy();
-    expect(row.querySelector('[data-testid="live"], [data-testid="not-live"], [data-testid="station-arriving-dot"]')).toBeNull();
+    expect(within(tr).getByText('Cancelled')).toBeTruthy();
+    expect(tr.querySelector('.station-arrival-due').textContent).toBe('00:20');
+    expect(tr.textContent).not.toContain('24031'); // no train number on this list
+    expect(tr.querySelector('[data-testid="live"], [data-testid="not-live"], [data-testid="station-arriving-dot"]')).toBeNull();
     expect(screen.getByText('Gandia').style.textDecoration).not.toBe('line-through');
     expect(screen.getAllByText('Cancelled')).toHaveLength(1);
   });
