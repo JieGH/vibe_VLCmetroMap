@@ -3,6 +3,7 @@
 import { createClaimedReader } from '../claimedRead.js';
 import { readBoard } from './aenaBoard.js';
 import { onBoard } from '../../src/utils/flightBoard.js';
+import { settle } from './lagGuard.js';
 
 const BOARD_TTL_MS = 30_000;
 const STALE_MS = 10 * 60_000;
@@ -24,10 +25,8 @@ export const createFlights = ({ fetch, now = Date.now, cache = globalThis.caches
     if (!Array.isArray(rows)) throw new Error('not a list');
     const flights = readBoard(rows, type, now());
     if (!flights.length) throw new Error('no readable row'); // two days of VLC are never empty
-    return { flights, modified: Date.parse(res.headers.get('Last-Modified')) || null };
+    return { flights };
   };
-  // Aena's cache servers take turns, so an older answer can arrive after a newer one.
-  const accept = (old, next) => !(old.modified && next.modified && next.modified < old.modified);
 
   const board = (good) => (good
     ? { checkedAt: new Date(good.at).toISOString(), stale: now() - good.at > STALE_MARK_MS, flights: onBoard(good.flights, now()).map(({ icao: _icao, ...f }) => f) } // icao stays inside the server, for matching aircraft (#306)
@@ -37,7 +36,7 @@ export const createFlights = ({ fetch, now = Date.now, cache = globalThis.caches
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
     if (req.method !== 'GET') return new Response('{"error":"Method not allowed"}', { status: 405, headers });
     if (process.env.FLIGHT_BOARD_OFF === '1') return new Response('{"off":true}', { headers: { ...headers, 'Cache-Control': 'public, max-age=15' } });
-    const goods = await Promise.all(BOARDS.map(([type]) => claimed({ key: `board-${type}`, ttlMs: BOARD_TTL_MS, run: run(type), accept }, ctx).catch(() => null)));
+    const goods = await Promise.all(BOARDS.map(([type]) => claimed({ key: `board-${type}`, ttlMs: BOARD_TTL_MS, run: run(type), settle }, ctx).catch(() => null)));
     return new Response(JSON.stringify(Object.fromEntries(BOARDS.map(([, name], i) => [name, board(goods[i])]))), {
       headers: { ...headers, 'Cache-Control': goods.every(Boolean) ? 'public, max-age=15' : 'no-store' },
     });

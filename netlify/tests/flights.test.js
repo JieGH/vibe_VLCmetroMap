@@ -7,9 +7,9 @@ const departures = fixture('aena-vlc-departures.json');
 const arrivals = fixture('aena-vlc-arrivals.json');
 const T0 = Date.parse('2026-12-23T12:00:00Z'); // 13:00 in Madrid, the same hour the fixtures were read
 const MIN = 60_000;
-const answer = (rows, modified) => new Response(JSON.stringify(rows), { headers: modified ? { 'Last-Modified': new Date(modified).toUTCString() } : {} });
+const answer = (rows) => new Response(JSON.stringify(rows));
 
-function setup(serve = (type) => answer(type === 'S' ? departures : arrivals, T0 - 5000)) {
+function setup(serve = (type) => answer(type === 'S' ? departures : arrivals)) {
   let t = T0;
   const fetch = vi.fn(async (url) => serve(new URL(url).searchParams.get('flightType')));
   const handler = createFlights({ fetch, now: () => t, cache: null });
@@ -84,22 +84,45 @@ describe('/api/flights', () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
-  it('an older Last-Modified never replaces a newer board, a missing one is taken', async () => {
-    const stamps = [T0 - 5000, T0 - 600_000, undefined];
-    let n = 0;
-    const rows = [departures.slice(0, 2), departures.slice(0, 5), departures.slice(0, 8)];
-    const { get, advance } = setup((type) => (type === 'S' ? answer(rows[Math.min(n, 2)], stamps[Math.min(n++, 2)]) : answer(arrivals)));
-    const first = (await get()).departures.flights.length;
-    advance(31_000);
-    expect((await get()).departures.flights).toHaveLength(first); // older: ignored
-    advance(31_000);
-    expect((await get()).departures.flights.length).toBeGreaterThan(first); // no Last-Modified: taken
+  describe('answers of a lagging Aena server (ADR-0027 decision 12)', () => {
+    const fr642 = (rows, change) => rows.map((r) => (r.numVuelo === '642' && r.iataCompania === 'FR' ? { ...r, ...change } : r));
+    const old = departures;
+    const next = fr642(departures, { puertaPrimera: '9', estado: 'ULL' });
+    const gate = async (get) => (await get()).departures.flights.find((f) => f.no === 'FR642');
+
+    it('alternating answers show the new gate and status at once and never go back to the old ones', async () => {
+      const seq = [old, next, old, next, old, old, next, old];
+      let n = 0;
+      const { get, advance } = setup((type) => answer(type === 'S' ? seq[Math.min(n++, seq.length - 1)] : arrivals));
+      const seen = [];
+      for (let i = 0; i < seq.length; i++) { const f = await gate(get); seen.push([f.gate, f.status]); advance(31_000); }
+      const first = seen[0];
+      expect(first).toEqual(['3 / 2', 'boarding']);
+      expect(seen.slice(1)).toEqual(Array(seq.length - 1).fill(['9 / 2', 'lastcall']));
+    });
+
+    it('still reads each board at most every 30 s while it holds back', async () => {
+      let n = 0;
+      const { fetch, get, advance } = setup((type) => answer(type === 'S' ? (n++ % 2 ? old : next) : arrivals));
+      for (let i = 0; i < 6; i++) { await get(); await get(); advance(31_000); }
+      expect(fetch).toHaveBeenCalledTimes(12);
+    });
+
+    it('the time of the answer and its stale mark follow successful reads only', async () => {
+      const seq = [next, old];
+      let n = 0;
+      const { get, advance } = setup((type) => answer(type === 'S' ? seq[Math.min(n++, 1)] : arrivals));
+      await get();
+      advance(31_000);
+      const d = (await get()).departures;
+      expect(d).toMatchObject({ checkedAt: new Date(T0 + 31_000).toISOString(), stale: false });
+    });
   });
 
   describe('failure', () => {
     const flaky = () => {
       const s = { down: false };
-      return { s, ...setup((type) => (s.down ? new Response('no', { status: 503 }) : answer(type === 'S' ? departures : arrivals, T0 - 5000))) };
+      return { s, ...setup((type) => (s.down ? new Response('no', { status: 503 }) : answer(type === 'S' ? departures : arrivals))) };
     };
 
     it('serves the last good board with its own time and a stale mark for 10 minutes, then No data', async () => {

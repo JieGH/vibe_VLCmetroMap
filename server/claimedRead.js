@@ -5,8 +5,8 @@
 // that belongs to another request (that fails them all with error 1101 when its request ends early). A request with no
 // good answer does not wait for a claim that is still running: it reads for itself, so a cold start gives no visitor No data.
 //
-// `run()` gives an object, stored as the good read next to its time `at`. `accept(oldGood, newGood)` may refuse a read that
-// succeeded (it is dropped, the old good read stays). Returns the usable good read, or null.
+// `run()` gives an object, stored as the good read next to its time `at`. `settle(oldGood or null, newGood)` may turn a read that
+// succeeded into the good read to keep (flights use it to hold back answers of a lagging server, and keep their history in it). Returns the usable good read, or null.
 export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs }) => {
   const memory = new Map();
   const url = (key) => `https://${name}.invalid/${key}`;
@@ -18,7 +18,7 @@ export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs }) =>
     try { await cache?.put(url(key), new Response(JSON.stringify(entry), { headers })); } catch { /* memory still has it */ }
   }
 
-  return async ({ key, run, ttlMs, accept }, ctx) => {
+  return async ({ key, run, ttlMs, settle }, ctx) => {
     const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
     let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
     const usable = (g) => g && now() - g.at <= staleMs;
@@ -30,7 +30,7 @@ export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs }) =>
         try {
           const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), timeoutMs); });
           const next = { at: now(), ...await Promise.race([run(), limit]) };
-          if (!good || !accept || accept(good, next)) good = next;
+          good = settle ? settle(good, next) : next;
         } catch (err) {
           console.warn(`${name}: ${key} read failed: ${err?.message}`); // keep the last good read
         } finally { clearTimeout(timer); }
