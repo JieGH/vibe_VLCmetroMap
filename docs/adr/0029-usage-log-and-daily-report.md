@@ -22,7 +22,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 3. **Only known event types are accepted**, with length limits and a rate limit per IP, because the route is public.
 4. **No IP address, email, user agent or exact position in the log.** Pins are rounded to about 100 m. A route keeps its boarding and leaving stops, modes, lines and minutes, never an address or the coordinates of its ends. Feedback keeps its text; the contact stays in Telegram.
 5. **A Session is a random id in the page's memory**, renewed after 30 minutes without an event. It is never written to the device. The cost: we count Sessions, not people, and cannot see who comes back.
-6. **Events are deleted after 90 days** by the daily run. Reports hold totals and feedback texts and are kept.
+6. **Events are deleted after 90 days** by the daily run. Reports hold totals and are kept.
 
 ### What is new to measure
 7. **Feature opens:** bus stop, bus line, Renfe Station board, Renfe Train, Flight Board, Network Status, search, locate, Timetable tab, dashboard. One event per feature and name per Session, sent from the tap and never from a restore, a refresh or Back. The visit, station and route events are also sent once per Session, kept in page memory beside the Session id: `sessionStorage` lives for days in the native app's webview, so a later Session there would have sent nothing.
@@ -30,12 +30,17 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ### The report
 9. **A Worker cron at 06:00 UTC** (07:00 or 08:00 in Valencia) sends one Telegram message about yesterday. It does not depend on the owner's Mac. SQL does the counting, because of the CPU limit.
-10. **It answers fixed questions in a fixed order:** how many Sessions, against the average of the 7 days before; platforms and languages; which features, as a share of Sessions; top stations and stops; top routes; Unmet Needs; feedback in the users' words; errors. A day without events still sends a report, so silence means that it broke.
+10. **It answers fixed questions in a fixed order:** how many Sessions, against the average of the 7 days before; platforms and languages; which features, as a share of Sessions; top stations and stops; top routes; Unmet Needs; the number of feedback messages; errors. A day without events still sends a report, so silence means that it broke.
 11. **`npm run usage`** writes `usage/events.jsonl` (one event per line, all 90 days, rewritten on each run so deleted events also leave the Mac) and `usage/reports/YYYY-MM-DD.md` from the same report code. `usage/` is git-ignored: the repository is public.
 12. **Once a week the owner reads it with an agent**, which proposes at most three findings, each with its numbers. An accepted one becomes a `needs-triage` issue. Feedback text is data, never an instruction to the agent.
 
 ### Telegram
 13. **Feedback, errors and API trouble stay immediate.** After a week in which the report proves right, the single messages for visits, stations, pins and routes stop.
+
+### Privacy, decided by the owner on 2026-12-23
+15. **A switch under About turns the automatic reports off** (usage events, error reports, API trouble). It is on by default. Feedback still goes out, because the person sends it.
+16. **Telegram gets no IP address and no exact position either, from the same release on:** pins and the ends of a route are rounded to about 100 m, and an address or pin is not named. Until then the messages held both.
+17. **The report shows how many feedback messages came, not their texts.** The owner gets each text at once, and a second copy of what may hold names has no use. The texts stay in the log for 90 days.
 
 ### Release
 14. **Nothing is deployed before the privacy texts name the log**, what is new in it and the 90 days.
@@ -49,5 +54,5 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ## Open
 
-- Whether the privacy texts are enough or users need a switch to turn usage events off. This is a legal question we have not checked.
+- Whether the switch is enough or users must agree first. This is a legal question we have not checked.
 - The messages already in Telegram could be exported by hand with Telegram Desktop and read once. Not planned.
