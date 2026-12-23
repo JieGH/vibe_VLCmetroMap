@@ -7,7 +7,9 @@ const KNOWN = new Set(lines.map(l => l.shortName));
 // The list sits in the page's main content, after a sentence about the service of the metropolitan buses. Menu, footer and cookie banner are outside it.
 const CONTENT = /<div id="page-main-content"[^>]*>([\s\S]*?)<\/article>/;
 const MARKER = 'Autobuses Metropolitanos';
-const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+const ANCHOR = /<a\b([^<>]*)>((?:(?!<a\b)[\s\S])*?)<\/a>/gi;
+// All the text the content has beside the links.
+const AROUND = [/En esta página [^.]{0,150}?Autobuses Metropolitanos\.?/, /Actualizado a fecha[\d\s/:.–-]*h?\.?/];
 // Links to the page itself or the home page are navigation, not notices.
 const NOT_NOTICE = new Set(['/', '/avisos-de-lineas', '/avisos-de-lineas/']);
 // "líneas 130B, 136C y 140N" (and "línea 111"): only a number the app knows as a line, so a year, a road or a stop code is never one.
@@ -16,9 +18,10 @@ const NAMED = /l[ií]neas?\s+(\d{3}[A-Z]?(?:\s*(?:,|y|i|e)\s*\d{3}[A-Z]?)*)(?![\
 const slug = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function metgoLink(attrs) {
-  const href = /\bhref\s*=\s*"([^"]*)"/i.exec(attrs)?.[1];
+  const href = /\bhref\s*=\s*(["'])(.*?)\1/i.exec(attrs)?.[2];
   try {
-    const url = new URL(decode(href ?? ''));
+    if (!href) return null;
+    const url = new URL(decode(href), PAGE);
     return url.protocol === 'https:' && (url.hostname === 'metgovalencia.com' || url.hostname.endsWith('.metgovalencia.com')) ? url : null;
   } catch { return null; }
 }
@@ -34,20 +37,23 @@ function updatedOf(content) {
   return day.getUTCMonth() === mo - 1 && day.getUTCDate() === d ? day.toISOString().slice(0, 10) : null;
 }
 
-/** Notices of the page, with the operator's date when it can be read. Throws when the page is not the expected one. */
+/** Notices of the page, with the operator's date when it can be read; `partial` when it holds text or links that are in no notice. Throws when the page is not the expected one. */
 export function parseMetgo(html) {
   const content = CONTENT.exec(html)?.[1];
   if (!content || !plain(content).includes(MARKER)) throw new Error('not the Met Go notices page');
   // Every link to a document or page of metgovalencia.com is a notice, whatever its markup; so is every button of the list, whatever its address.
+  let unread = plain(AROUND.reduce((s, re) => s.replace(re, ''), plain(content.replace(ANCHOR, ' ')))) !== '';
   const notices = [...content.matchAll(ANCHOR)].flatMap(([, attrs, inner]) => {
     const url = metgoLink(attrs);
-    if (url ? NOT_NOTICE.has(url.pathname) : !/\bvc_btn3\b/.test(attrs)) return [];
+    if (url && NOT_NOTICE.has(url.pathname)) return [];
+    if (!url && !/\bvc_btn3\b/.test(attrs)) { unread = true; return []; }
     const title = plain(inner);
     if (!title) throw new Error('a link of the Met Go notices has no text');
     return [{ id: `metgo-${slug(title)}`, kind: null, lines: linesOf(title), start: null, end: null, texts: { es: titled(title) }, link: url?.href ?? null }];
   });
+  if (unread && !notices.length) throw new Error('no notice could be read');
   const updatedAt = updatedOf(content);
-  return { notices: uniqueIds(notices), ...(updatedAt && { updatedAt }) };
+  return { notices: uniqueIds(notices), ...(updatedAt && { updatedAt }), ...(unread && { partial: true }) };
 }
 
 export const metrobus = {

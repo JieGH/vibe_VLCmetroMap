@@ -1,5 +1,5 @@
 // EMT's notices (#295): the status page, one `section.estado-servicio` per active notice, read in Spanish and Valencian.
-// The pages are 3.2 MB because every line icon is an inline image, so they are searched with indexOf and never parsed as HTML:
+// The pages are 3.2 MB because every line icon is an inline image, so they are searched, never parsed as HTML:
 // this runs on a Cloudflare request with about 10 ms of CPU.
 import { BROWSER_UA, decode, plain, titled, uniqueIds } from './text.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
@@ -7,7 +7,7 @@ import { madridDay } from '../../src/utils/operatorNotices.js';
 const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
 const KINDS = { incidencia: 'incident', normalizacion: 'resolved' };
 // A section with this class, and perhaps others: "estado-servicio-lineas" is not it.
-const SECTION = /<section\b[^>]*\bclass="(?:[^"]*\s)?estado-servicio(?:\s[^"]*)?"[^>]*>/g;
+const SECTION = /<section\b[^<>]*\bclass="(?:[^"<>]*\s)?estado-servicio(?:\s[^"<>]*)?"[^<>]*>/g;
 
 const between = (s, from, to) => {
   const i = s.indexOf(from);
@@ -48,7 +48,7 @@ function linesOf(block) {
   return lines;
 }
 
-const headOf = (section) => /<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(section)?.[1] ?? null;
+const headOf = (section) => /<h2\b[^<>]*>([\s\S]*?)<\/h2>/.exec(section)?.[1] ?? null;
 const linkOf = (head) => {
   const href = decode(between(head ?? '', 'href="', '"') ?? ''); // the page writes & as &amp; in an address
   return /^https:\/\/www\.emtvalencia\.es\//.test(href) ? href : null;
@@ -78,20 +78,27 @@ function genericOf(section) {
   return { type: null, generic: true, link: linkOf(head), lines: [], start: null, end: null, ...titled(plain(head ?? '') || all, all) };
 }
 
-/** The notices of one page, in page order. Throws when the page has not the expected structure. */
+/** { notices, partial } of one page, in page order. `partial`: it holds text that is in no notice we found, or a second page follows (seen in
+ *  2025-10 above 24 notices; not read, because each page costs CPU). Throws when the page has not the expected structure. */
 export function parseEmtPage(html) {
   const from = html.indexOf('class="resultado-estados"');
   const to = from < 0 ? -1 : html.indexOf('class="paginacion-servicios"', from);
   if (to < 0) throw new Error('not the EMT status page');
   const region = html.slice(from, to);
   const starts = [...region.matchAll(SECTION)].map((m) => m.index);
-  if (!starts.length && region.includes('estado-servicio')) throw new Error('no notice could be read');
-  return starts.map((s, i) => {
+  const ends = [];
+  const notices = starts.map((s, i) => {
     const close = region.indexOf('</section>', s);
     // An unclosed section ends where the next one starts, never at the end of the page.
-    const section = region.slice(s, Math.min(close < 0 ? Infinity : close, starts[i + 1] ?? Infinity));
+    ends[i] = Math.min(close < 0 ? region.length : close, starts[i + 1] ?? Infinity);
+    const section = region.slice(s, ends[i]);
     try { return noticeOf(section); } catch { return genericOf(section); }
   });
+  // What is left between the sections, without the cut tags at both ends, has no text on the page as we know it.
+  const rest = [...starts, region.length].map((s, i) => region.slice(i ? ends[i - 1] : region.indexOf('>') + 1, s)).join(' ').replace(/<[^<>]*$/, '');
+  const unread = plain(rest) !== '';
+  if (unread && !notices.length) throw new Error('no notice could be read');
+  return { notices, partial: unread || html.slice(to, to + 5000).includes('page-numbers') };
 }
 
 // The two pages order their notices differently and translate the link, but a notice has the same kind, dates and lines in both. One notice
@@ -127,6 +134,8 @@ export const emt = {
   read: async (fetch) => {
     const [es, ca] = await Promise.allSettled([page(fetch, PAGES.es), page(fetch, PAGES.ca)]);
     if (es.status === 'rejected' && ca.status === 'rejected') throw es.reason;
-    return pairEmtNotices({ es: es.value, ca: ca.value });
+    const read = [es.value, ca.value].filter(Boolean);
+    // One language that is complete holds every notice.
+    return { notices: pairEmtNotices({ es: es.value?.notices, ca: ca.value?.notices }), ...(read.every((p) => p.partial) && { partial: true }) };
   },
 };

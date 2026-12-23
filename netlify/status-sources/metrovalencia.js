@@ -1,6 +1,6 @@
 // Metrovalencia's notices (#294): FGV's incident feed and Metrovalencia's notices page, each read in es, ca and en.
 // The languages that answer are enough: a notice must not stay hidden because its translation could not be read.
-import { BROWSER_UA, plain, short, uniqueIds } from './text.js';
+import { BROWSER_UA, plain, short, uniqueIds, titled } from './text.js';
 
 const LANGS = ['es', 'ca', 'en'];
 const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' };
@@ -31,7 +31,7 @@ function parsePage(html) {
   const from = html.indexOf('>', html.indexOf('itemprop="articleBody"')) + 1;
   const side = html.indexOf('sidebar-noticia', from);
   const region = html.slice(from, side < 0 ? undefined : html.lastIndexOf('<', side)); // up to the sidebar's opening tag
-  const SECTION = /<section\b([^>]*)>([\s\S]*?)<\/section>/g;
+  const SECTION = /<section\b([^<>]*)>([\s\S]*?)<\/section>/g;
   const notices = [];
   let allWorking = false;
   for (const [, attrs, inner] of region.matchAll(SECTION)) {
@@ -82,7 +82,7 @@ const TEXT_KEYS = ['titulo', 'title', 'texto', 'text', 'descripcion', 'descripti
 const GENERIC = { es: 'Incidencia', ca: 'Incidència', en: 'Incident' };
 const entryText = (e) => {
   const v = typeof e === 'string' ? e : TEXT_KEYS.map((k) => e?.[k]).find((x) => typeof x === 'string' && plain(x));
-  return v ? short(plain(v)) : null;
+  return v ? titled(plain(v)) : null;
 };
 
 export const metrovalenciaFeed = {
@@ -103,11 +103,11 @@ export const metrovalenciaFeed = {
     const byPosition = !ids && lists.every(([, list]) => list.length === lists[0][1].length);
     const notices = new Map();
     for (const [l, list] of lists) list.forEach((e, i) => {
-      const title = entryText(e);
-      if (!title) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
+      const text = entryText(e);
+      if (!text) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
       const key = ids ? e.id : byPosition ? i : `${l}-${i}`;
       const n = notices.get(key) ?? { id: `metrovalencia-feed-${ids ? e.id : byPosition ? (e?.id ?? i) : key}`, kind: 'disruption', lines: [], start: null, end: null, texts: {}, link: PAGE.es };
-      n.texts[l] = { title: title ?? GENERIC[l], link: PAGE[l] };
+      n.texts[l] = { ...(text ?? { title: GENERIC[l] }), link: PAGE[l] };
       notices.set(key, n);
     });
     return uniqueIds([...notices.values()]);

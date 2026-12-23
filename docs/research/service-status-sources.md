@@ -18,6 +18,11 @@ Checked 2026-12-23 from a home connection in Spain, with a browser `User-Agent`.
 - FGV refused Netlify's servers in the past. Cloudflare's are answered, see below.
 - `robots.txt`: Metrovalencia, FGV and Met Go allow everything; EMT has none.
 
+## From archived pages (Internet Archive, read 2026-12-23)
+- **Metrovalencia** (17 Spanish pages, 2022 to 2025): with no broken lift the page says "Todos los ascensores en funcionamiento." ("Tots els ascensors en funcionament."); the English words are unknown. One station can have several faults on one day. Only lift and ramp faults were ever seen there, no service cut.
+- **EMT** (4 pages): the list is paginated above 24 notices (`?paged=2`, seen in October 2025). We read the first page and say that a part could not be checked.
+- **Met Go** (3 pages): the same intro sentence, date and buttons each time.
+
 ## From Cloudflare (#292)
 Measured 2026-12-23 09:50 CET with a temporary Worker (deleted since), Madrid location, three reads each, browser `User-Agent`. Every read answered 200 with the expected marks.
 

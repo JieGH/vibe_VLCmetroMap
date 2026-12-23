@@ -1,7 +1,7 @@
 // What the four readers share: the browser User-Agent the operators' sites require, and turning page HTML into plain text.
 export { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
 
-export const TITLE_MAX = 90;
+const TITLE_MAX = 90;
 
 // shortcut: only these named entities (and numeric ones) are decoded; the pages are UTF-8, so add a name here if one shows up raw.
 const NAMED = {

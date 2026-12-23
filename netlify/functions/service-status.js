@@ -9,8 +9,8 @@ import { metrobus } from '../status-sources/metrobus.js';
 const TIMEOUT_MS = 8000;
 const STALE_MS = 60 * 60 * 1000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
-// A source is { key, network (default: key), ttlMs, read(fetch) }. `read` gives the notices, or { notices, updatedAt } when the operator dates its
-// page, and throws when it cannot. Several sources of one network are read apart and answered together.
+// A source is { key, network (default: key), ttlMs, read(fetch) }. `read` gives the notices, or { notices, updatedAt, partial }: the operator's
+// own date, and whether some of its notices could not be read. It throws when none can. Several sources of one network are read apart and answered together.
 export const SOURCES = [
   metrovalenciaFeed,
   metrovalenciaPage,
@@ -72,7 +72,7 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
       checkedAt: new Date(Math.min(...good.map(g => g.at))).toISOString(),
       notices: good.flatMap(g => g.notices),
       ...(updatedAt && { updatedAt }),
-      ...(good.length < parts.length && { partial: true }),
+      ...((good.length < parts.length || good.some(g => g.partial)) && { partial: true }),
     };
   }
 
