@@ -29,6 +29,7 @@
     "build:metrobus-timetables": "node scripts/build_metrobus_timetables.cjs",
     "check:board": "node scripts/check_board.mjs",
     "record:boards": "node scripts/record_boards.mjs",
+    "record:incidents": "node scripts/record_incidents.mjs",
     "build:renfe-timetables": "node scripts/build_renfe_timetables.cjs",
     "build:data": "npm run build:stations && npm run build:segments",
     "build:geometry": "node scripts/simplify_line_geometry.cjs",
