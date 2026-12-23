@@ -156,6 +156,17 @@ describe('fetchLegArrivals: Renfe', () => {
     expect(out).toEqual([expect.objectContaining({ number: '10001', line: 'C1', atMin: 610, cancelled: true })]);
   });
 
+  it('a Cancelled Train keeps its row after its minute, so the Journey does not call it missed (#288)', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 16, 10, 12), toFake: ['Date'] });
+    fetchRenfeTrains.mockResolvedValue([]);
+    fetchRenfeSalidas.mockResolvedValue([]);
+    cancelledTrainNumbers.mockReturnValueOnce(new Set(['10001']));
+    const rows = await fetchLegArrivals(leg, (ms) => ms / 60000 - Date.now() / 60000 + 612);
+    vi.useRealTimers();
+    expect(rows).toEqual([expect.objectContaining({ number: '10001', atMin: 610, cancelled: true })]);
+    expect(liveJourney(journey, { nowMin: 612, arrivals: { [key]: rows } }).legs[0].missedMin).toBeUndefined();
+  });
+
   it('unmatched trains give no row: they stay scheduled', async () => {
     fetchRenfeTrains.mockResolvedValue([]);
     fetchRenfeSalidas.mockResolvedValue([]);
