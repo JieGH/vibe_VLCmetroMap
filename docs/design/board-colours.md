@@ -1,6 +1,6 @@
 # Board colours: one colour language for flights and Renfe trains
 
-Status: accepted 2026-12-23, not built. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The picture is a drawing with sample rows, not a screenshot. Where it and this text differ, this text wins.
+Status: accepted 2026-12-23, not built. Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The picture is a drawing with sample rows, not a screenshot. Where it and this text differ, this text wins.
 
 ![Nord, Joaquín Sorolla and Valencia Airport in both themes](board-colours/boards.png)
 
