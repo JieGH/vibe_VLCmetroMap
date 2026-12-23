@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321) is built on branch `feat/320-usage-log` and not released. The rest is not built.
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321) and the daily report (decisions 9 and 10, #322) are built on branch `feat/320-usage-log` and not released. The rest is not built.
 
 ## Context
 

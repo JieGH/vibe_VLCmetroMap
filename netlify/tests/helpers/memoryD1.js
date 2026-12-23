@@ -15,6 +15,8 @@ export function memoryD1() {
       return { success: true, results: [], meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
     },
     all: async () => ({ success: true, results: db.prepare(sql).all(...args).map((row) => ({ ...row })) }),
+    // Like D1's batch: a statement that returns columns gives its rows, any other gives its meta.
+    batchRun: async () => (db.prepare(sql).columns().length ? statement(sql, args).all() : statement(sql, args).run()),
     first: async (column) => {
       const row = db.prepare(sql).get(...args);
       return row ? (column ? row[column] : { ...row }) : null;
@@ -25,7 +27,7 @@ export function memoryD1() {
     prepare: (sql) => statement(sql),
     batch: async (statements) => {
       const out = [];
-      for (const s of statements) out.push(await s.run());
+      for (const s of statements) out.push(await s.batchRun());
       return out;
     },
     /** Test helper, not part of D1: every row of the events table. */

@@ -42,3 +42,11 @@ Workers static assets do not honour HTTP `Range` on a cache hit: they answer a r
 - On again: `npx wrangler secret delete FLIGHT_BOARD_OFF` (any value other than `1` also counts as on).
 - `npm run check:flights` reads Aena's live boards with the app's own reader (one request per direction) and exits 1 when one is broken; `npm run check:airports` lists airports of Aena's 14-day feed that our name table lacks.
 - The secret survives deploys. Cached answers (`max-age` 60 on the status route, 15 on flights) make it take up to about a minute, plus the app's own poll.
+
+## Usage Log
+
+The Usage Log (ADR-0029) is the D1 database `xarxa-usage` (binding `USAGE_DB`, EU jurisdiction, table `events`). It exists already; new migrations in `migrations/` are applied with `npx wrangler d1 migrations apply xarxa-usage --remote` (`--local` for the local copy).
+
+- **Daily report:** the cron trigger `0 6 * * *` (06:00 UTC, 07:00 or 08:00 in Valencia) runs the Worker's `scheduled` handler (`server/usage/dailyReport.js`). It sends one Telegram message about the Madrid day before and then deletes events older than 90 days, also when reading or sending failed.
+- **A failed run:** if D1 cannot be read or Telegram refuses the message, the handler ends in an error after the delete, so Workers & Pages, Logs shows the cron run as failed. A day without any event still sends a report, so no message at all means the run did not happen or failed.
+- **Test the handler locally:** apply the migrations with `--local`, add rows with `npx wrangler d1 execute xarxa-usage --local --command "INSERT ..."` (use yesterday's Madrid date in `day`), run `npx vite build` once for `dist/`, then `npx wrangler dev --local --test-scheduled --port 8799` and call `curl -X POST "http://localhost:8799/cdn-cgi/local/explorer/api/local/scheduled?worker=vibe-vlcmetromap" -H 'Content-Type: application/json' -d '{"cron":"0 6 * * *"}'` (the `/__scheduled` route is answered by the assets here). Wrangler reads `.env` too, so put a dummy `TELEGRAM_BOT_TOKEN` in a temporary `.dev.vars` (not git-ignored: delete it after) to be sure no real message goes out; Telegram then refuses it and the outcome is `exception`, which also tests the failure path.

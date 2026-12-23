@@ -27,6 +27,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // 06:00 UTC is 07:00 or 08:00 in Valencia: the daily report about the Madrid day before.
+  "triggers": { "crons": ["0 6 * * *"] },
   // `wrangler preview` (non-production branch builds) wants its own values rather than inheriting production's.
   // No database here: preview visits stay out of the Usage Log.
   "previews": {
