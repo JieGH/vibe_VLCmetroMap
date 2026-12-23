@@ -44,7 +44,7 @@ const Row = memo(({ f, kind, shown, checkIn, open, onToggle }) => {
     </span>
   );
   const labels = [
-    checkIn && { role: 'place', text: `${t('flights.checkIn')} ${f.desks}` },
+    checkIn && { role: 'go', text: `${t('flights.checkIn')} ${f.desks}` },
     !cancelled && place && { role: 'place', text: `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}` },
     { role, text: t(`flights.status.${f.status}`) },
   ].filter(Boolean);

@@ -80,7 +80,7 @@ describe('the rows', () => {
     const rows = rowsOf(departures());
     expect(rows.map((r) => r.textContent.includes('Check-in'))).toEqual([false, true, false, false, false, true, false]);
     const desks = within(rows[1]).getByText('Check-in 29-34');
-    expect(desks.style.background).toBe('var(--status-place-fill)');
+    expect(desks.style.background).toBe('var(--status-go-fill)');
     expect(desks.nextSibling.textContent).toBe('Gate 7');
   });
 
