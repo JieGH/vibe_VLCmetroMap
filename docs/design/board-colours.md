@@ -1,6 +1,6 @@
 # Board colours: one colour language for flights and Renfe trains
 
-Status: accepted 2026-12-23, not built. Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The picture is a drawing with sample rows, not a screenshot. Where it and this text differ, this text wins.
+Status: accepted and built 2026-12-23 (`src/components/BoardRow.jsx`, `TrainRow.jsx`, `src/index.css`). Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The picture is a drawing with sample rows, not a screenshot. Where it and this text differ, this text wins.
 
 ![Nord, Joaquín Sorolla and Valencia Airport in both themes](board-colours/boards.png)
 
@@ -51,7 +51,7 @@ Without a label, on the panel itself:
 | `change` (time and delay) | 6.91 | 5.06 | 6.40 | 5.55 |
 | `hurry` digits (`#ff6369` / `#c62828`) | 4.89 | not used | 5.28 | not used |
 
-Red digits are for trains only, and train rows do not open. If a row with red digits ever opens, it needs a lighter red in the dark theme (3.58:1 now). The Android panel colours differ (`#1c1b16`, `#f8f3e7`); the texts in the second table were checked there for `go`, `change`, `off`, normal and quiet, and all reach at least 6.1:1.
+On the dark Connecting Trains card, which has the background of an opened row, they fail (3.58:1), so there the time is a red label. Red digits are for trains only, and train rows do not open. If a row with red digits ever opens, it needs a lighter red in the dark theme (3.58:1 now). The Android panel colours differ (`#1c1b16`, `#f8f3e7`); the texts in the second table were checked there for `go`, `change`, `off`, normal and quiet, and all reach at least 6.1:1.
 
 ## The row
 

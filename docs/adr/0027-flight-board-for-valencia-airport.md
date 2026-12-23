@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted, built in #303 to #309, without aircraft (decision 20). The colours in decision 5 change with [ADR-0028](0028-one-colour-language-for-the-boards.md) (not built yet). Grilling 2026-12-23: the owner chose variant B of the prototype, asked for a phone version, and asked for the recommended answers to be taken as given.
+Accepted, built in #303 to #309, without aircraft (decision 20). Decision 5 is changed by [ADR-0028](0028-one-colour-language-for-the-boards.md): the row has Status Colours, New time shows only from 5 minutes late, the scheduled time is quiet, and a flight that can no longer be caught goes quiet as a whole. Grilling 2026-12-23: the owner chose variant B of the prototype, asked for a phone version, and asked for the recommended answers to be taken as given.
 
 ## Context
 

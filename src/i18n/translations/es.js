@@ -391,6 +391,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemColoursTitle: "Un solo lenguaje de colores para trenes y vuelos",
+    itemColoursDesc: "Los paneles de las estaciones de Renfe y del aeropuerto usan ahora los mismos colores. El amarillo es adónde ir: tu puerta, cinta o vía. El naranja es retraso, con la hora programada junto a la nueva. El rojo es date prisa: última llamada, o un tren que sale en menos de 2 minutos. Los vuelos que ya no puedes coger se atenúan. El metro y los autobuses mantienen sus colores.",
     itemFlightsTitle: "Mira los vuelos del aeropuerto de Valencia",
     itemFlightsDesc: "Pulsa Aeropuerto junto al botón de búsqueda, o el avión del mapa, para ver las salidas y llegadas con puerta o cinta, estado y retraso. Pulsa un vuelo para ver sus detalles, o busca por número de vuelo, ciudad o aerolínea. Los vuelos vienen de Aena a través de nuestro servidor y las horas no son oficiales.",
     itemServiceStatusTitle: "Mira el servicio de cada red",

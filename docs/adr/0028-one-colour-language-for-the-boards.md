@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted (grilling 2026-12-23; the owner chose the design from a picture and asked for the recommended answers to be taken as given). Not built; tracked in #312. Changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decision 3 (countdown colours), the look in [ADR-0025](0025-cancelled-trains-and-service-notes.md) decision 2 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 5. Values and states: [board-colours.md](../design/board-colours.md).
+Accepted (grilling 2026-12-23; the owner chose the design from a picture and asked for the recommended answers to be taken as given). Built in #313 to #316, tracked in #312; not yet checked on a phone or at a station (#318). Changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decision 3 (countdown colours), the look in [ADR-0025](0025-cancelled-trains-and-service-notes.md) decision 2 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 5. Values and states: [board-colours.md](../design/board-colours.md).
 
 ## Context
 

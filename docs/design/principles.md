@@ -6,7 +6,7 @@ How colour works in this app, and what to check before adding or changing a scre
 
 | Surface | Colour rule |
 |---|---|
-| Flight Board, every Renfe surface | The colour language on this page (roadmap #312 brings it to the Renfe surfaces step by step) |
+| Flight Board, every Renfe surface | The colour language on this page |
 | Metro, EMT and MetroBus rows | The Countdown Heat ramp: colour says how soon. This is the owner's fine-tuned design; do not change it. Whether these rows follow is the owner's decision (#319) |
 | A new board or list of departures | This page, unless the owner says otherwise |
 

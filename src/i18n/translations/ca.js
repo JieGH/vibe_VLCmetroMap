@@ -391,6 +391,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemColoursTitle: "Un sol llenguatge de colors per a trens i vols",
+    itemColoursDesc: "Els panells de les estacions de Renfe i de l'aeroport usen ara els mateixos colors. El groc és on has d'anar: la teua porta, cinta o via. El taronja és retard, amb l'hora programada al costat de la nova. El roig és afanya't: última crida, o un tren que ix en menys de 2 minuts. Els vols que ja no pots agafar s'atenuen. El metro i els autobusos mantenen els seus colors.",
     itemFlightsTitle: "Mira els vols de l'aeroport de València",
     itemFlightsDesc: "Prem Aeroport al costat del botó de cerca, o l'avió del mapa, per a veure les eixides i arribades amb porta o cinta, estat i retard. Prem un vol per a veure'n els detalls, o cerca per número de vol, ciutat o aerolínia. Els vols vénen d'Aena a través del nostre servidor i les hores no són oficials.",
     itemServiceStatusTitle: "Mira el servei de cada xarxa",

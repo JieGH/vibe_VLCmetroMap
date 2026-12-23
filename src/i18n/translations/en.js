@@ -395,6 +395,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemColoursTitle: "One colour language for trains and flights",
+    itemColoursDesc: "The boards of Renfe stations and the airport now use the same colours. Yellow is where to go: your gate, belt or platform. Orange means late, with the scheduled time beside the new one. Red means hurry: last call, or a train leaving within 2 minutes. Flights you can no longer catch go quiet. Metro and buses keep their colours.",
     itemFlightsTitle: "See the flights at Valencia Airport",
     itemFlightsDesc: "Press Airport beside the search button, or the plane on the map, for the departures and arrivals with gate or belt, status and delay. Tap a flight for its details, or search by flight number, city or airline. The flights come from Aena through our server, and the times are not official.",
     itemServiceStatusTitle: "See the service of every network",

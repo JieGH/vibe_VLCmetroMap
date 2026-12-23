@@ -4,7 +4,7 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted (grilling 2026-12-22; the owner asked for the recommended answers to be taken as given). Tracked in #283: decisions 1, 2, 4, 6 and 7 are built for Cercanías trains and Adif's list (#284, #285, #287, #288); long-distance cancellations (#289) wait for the recording (#286). The look in decision 2 changes with [ADR-0028](0028-one-colour-language-for-the-boards.md) (not built yet). Changes decision 6 of [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) (the 14-row cap).
+Accepted (grilling 2026-12-22; the owner asked for the recommended answers to be taken as given). Tracked in #283: decisions 1, 2, 4, 6 and 7 are built for Cercanías trains and Adif's list (#284, #285, #287, #288); long-distance cancellations (#289) wait for the recording (#286). The look in decision 2 is changed by [ADR-0028](0028-one-colour-language-for-the-boards.md): on the Renfe boards the word Cancelled is a label and the scheduled time stays. Changes decision 6 of [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) (the 14-row cap).
 
 ## Context
 
