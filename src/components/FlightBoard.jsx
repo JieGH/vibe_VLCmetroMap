@@ -1,10 +1,10 @@
 // The Flight Board (#303, ADR-0027): Valencia Airport's departures and arrivals, full screen and always dark. Loaded only when opened.
-// #304 refines the phone, #305 adds details on tap, #306 aircraft: none of them is here.
 import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X, TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
+import { airportName } from '../utils/airportNames';
 import { onBoard } from '../utils/flightBoard';
 import { madridDay } from '../utils/operatorNotices';
 import { reducedMotion } from '../utils/reducedMotion';
@@ -28,7 +28,7 @@ const covered = (root) => [...document.querySelectorAll('[aria-modal="true"]')].
 const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
 
 // memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
-const Row = memo(({ f, kind, shown, t }) => {
+const Row = memo(({ f, kind, shown, t, language }) => {
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
   const late = !cancelled && f.delay != null && f.delay >= LATE_MIN;
@@ -46,7 +46,7 @@ const Row = memo(({ f, kind, shown, t }) => {
           </>
         )}
       </span>
-      <span role="cell" className="fb-city" style={cancelled ? CANCELLED_NAME_STYLE : undefined}>{f.city ?? f.iata}</span>
+      <span role="cell" className="fb-city" style={cancelled ? CANCELLED_NAME_STYLE : undefined}>{airportName(f.iata, language, f.city)}</span>
       <span role="cell" className="fb-place">{place && <><span className="fb-sr">{t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} </span>{place}</>}</span>
       <span role="cell" className={`fb-status fb-status-${TONE[f.status] ?? 'dim'}`} style={cancelled ? cancelledWordStyle('dark') : undefined}>
         {t(`flights.status.${f.status}`)}
@@ -56,14 +56,14 @@ const Row = memo(({ f, kind, shown, t }) => {
   );
 });
 
-const Table = ({ label, kind, flights, shown, t }) => (
+const Table = ({ label, kind, flights, shown, t, language }) => (
   <div role="table" aria-label={label} className="fb-table">
     <div role="row" className="fb-head-row">
       {[['time', 'time'], ['expected', 'expected'], ['flight', 'flight'], ['city', kind === 'departures' ? 'to' : 'from'], ['place', kind === 'departures' ? 'gate' : 'belt'], ['status', 'statusHead']].map(([cls, k]) => (
         <span key={cls} role="columnheader" className={`fb-h-${cls}`}>{t(`flights.${k}`)}</span>
       ))}
     </div>
-    {flights.map((f) => <Row key={`${f.no}-${f.scheduled}`} f={f} kind={kind} shown={f.also?.length ? shown : 0} t={t} />)}
+    {flights.map((f) => <Row key={`${f.no}-${f.scheduled}`} f={f} kind={kind} shown={f.also?.length ? shown : 0} t={t} language={language} />)}
   </div>
 );
 
@@ -109,11 +109,11 @@ const Board = ({ kind, board, now, shown, t, language }) => {
           </>
         )}
         {flights?.length === 0 && <p className="fb-message">{t('flights.empty')}</p>}
-        {current.length > 0 && <Table label={title} kind={kind} flights={current} shown={shown} t={t} />}
+        {current.length > 0 && <Table label={title} kind={kind} flights={current} shown={shown} t={t} language={language} />}
         {later.length > 0 && (
           <>
             <h3>{heading}</h3>
-            <Table label={`${title}, ${heading}`} kind={kind} flights={later} shown={shown} t={t} />
+            <Table label={`${title}, ${heading}`} kind={kind} flights={later} shown={shown} t={t} language={language} />
           </>
         )}
       </div>

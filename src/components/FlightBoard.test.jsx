@@ -41,7 +41,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the rows', () => {
   it('show time, flight, city, gate and status of a departure, and belt for an arrival', async () => {
-    respond = () => answer(board([flight({ gate: 'B12', status: 'boarding' })]), board([flight({ no: 'IB2000', city: 'Madrid', belt: '3', status: 'landed' })]));
+    respond = () => answer(board([flight({ gate: 'B12', status: 'boarding' })]), board([flight({ no: 'IB2000', iata: 'MAD', city: 'Madrid-Barajas Adolfo Suárez', belt: '3', status: 'landed' })]));
     await mount();
     const row = within(departures()).getAllByRole('row')[1];
     ['10:30', 'VY1000', 'Barcelona', 'B12', 'Boarding'].forEach((text) => expect(within(row).getByText(text)).toBeTruthy());
@@ -200,6 +200,13 @@ describe('the states', () => {
     expect(document.body.textContent).not.toMatch(/adsb/i);
   });
 
+  it.each([['en', 'London Stansted'], ['es', 'Londres Stansted'], ['ca', 'Londres Stansted']])('names the city in %s', async (lang, name) => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    respond = () => answer(board([flight({ iata: 'STN', city: 'Londres / Stansted' }), flight({ no: 'XX1', iata: 'ZZZ', city: 'Ciudad Nueva' })]), board([]));
+    await mount();
+    expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.getByText('Ciudad Nueva')).toBeTruthy(); // not in our table: Aena's name
+  });
   it('is told in Spanish and Valencian too', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
     respond = () => answer(board([flight({ status: 'closed', delay: 55 })]));
