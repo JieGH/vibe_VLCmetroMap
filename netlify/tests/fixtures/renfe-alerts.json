@@ -1,0 +1,273 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1798015265"
+ },
+ "entity": [
+  {
+   "id": "AVISO_534145",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1798003740"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "18003"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "ASC 4 con acceso a vía 2 sentido P. Pío-Villalba se encuentra fuera de servicio",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_533105",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1797573540"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "10200"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "ASC 3 con acceso a vestíbulo superior a vías 4 y 5 sentido P. Pío/ Alcalá-Guadalajara\r\nLINEAS C8 Y C10",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_533459",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1797706800"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0002C1"
+     },
+     {
+      "routeId": "40T0001C1"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "En estos momentos Renfe no garantiza accesibilidad a la estación de Cullera para usuarios con movilidad reducida. Disculpen las molestias.",
+       "language": "es"
+      },
+      {
+       "text": "En estos moments Renfe no garantix accessibilitat a l'estació de Cullera per a usuaris amb mobilitat reduïda. Disculpen les molèsties.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_532985",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1797501540"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0002C1"
+     },
+     {
+      "routeId": "40T0001C1"
+     },
+     {
+      "routeId": "40T0049C2"
+     },
+     {
+      "routeId": "40T0030C2"
+     },
+     {
+      "routeId": "40T0006C2"
+     },
+     {
+      "routeId": "40T0029C2"
+     },
+     {
+      "routeId": "40T0005C2"
+     },
+     {
+      "routeId": "40T0050C2"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios tanto a sus trenes como en los servicios que se están realizando por transporte alterativo por carretera para los días 24, 25 y 31 de diciembre de 2026, y por el 1 de enero de 2027.\r\n\r\nPara mayor información puedes consultar los horarios en nuestra web.",
+       "language": "es"
+      },
+      {
+       "text": "Amb motiu de les festivitats, els serveis de Cercanías València adapten els seus horaris tant als seus trens com en els serveis que s'estan realitzant per transport alterativo per carretera per als dies 24, 25 i 31 de desembre de 2026, i per el 1 de gener de 2027.\r\n\r\nPer a més informació pots consultar els horaris en la nostra web.\r\n",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528724",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795696020"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0054C3"
+     },
+     {
+      "routeId": "40T0044C3"
+     },
+     {
+      "routeId": "40T0043C3"
+     },
+     {
+      "routeId": "40T0055C3"
+     },
+     {
+      "routeId": "40T0017C3"
+     },
+     {
+      "routeId": "40T0046C3"
+     },
+     {
+      "routeId": "40T0008C3"
+     },
+     {
+      "routeId": "40T0045C3"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "#Línea C3. Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino a la estación de València Font de Sant Lluis, debido a la finalización de las obras de mejora de la infraestructura en la misma. Los viajeros con título de transporte SUMA y origen/destino València Nord, pueden realizar transbordo en València Sant Isidre con Metro. Los viajeros con origen/destino València Nord y con título de transporte válido para viajar en Cercanías, pueden realizar transbordo en València Font de Sant Lluis utilizando los servicios de la línea C6. Pueden consultar los horarios a través de nuestra página web:\r\nhttps://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+       "language": "es"
+      },
+      {
+       "text": "#Línia C3. Entren en vigor nous horaris a partir del 30 de novembre. Els Cercanías de la línia C3 modifiquen la seua capçalera d'origen i destinació a l'estació de València Font de Sant Lluis, a causa de la finalització de les obres de millora de la infraestructura en esta. Els viatgers amb títol de transport SUMA i origen/destine València Nord, poden realitzar transbord a València Sant Isidre amb Metro. Els viatgers amb origen/destine València Nord i amb títol de transport vàlid per a viatjar en Cercanías, poden realitzar transbord a València Font de Sant Lluis utilitzant els serveis de la línia C6. Poden consultar els horaris a través de la nostra pàgina web:\r\nhttps://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_470390",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1767421620"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0031C5"
+     },
+     {
+      "routeId": "40T0053C5"
+     },
+     {
+      "routeId": "40T0056C5"
+     },
+     {
+      "routeId": "40T0020C5"
+     },
+     {
+      "routeId": "40T0012C5"
+     },
+     {
+      "routeId": "40T0011C5"
+     },
+     {
+      "routeId": "40T0019C5"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera. Más información: https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-carretera-zaragoza-teruel-sagunto-valencia-obras",
+       "language": "es"
+      },
+      {
+       "text": "SERVEI PER AUTOBÚS C-5: Pla alternatiu de transport per carretera. Més informació: https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-carretera-zaragoza-teruel-sagunto-valencia-obras",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_442947",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1749469860"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0054C3"
+     },
+     {
+      "routeId": "40T0044C3"
+     },
+     {
+      "routeId": "40T0043C3"
+     },
+     {
+      "routeId": "40T0055C3"
+     },
+     {
+      "routeId": "40T0017C3"
+     },
+     {
+      "routeId": "40T0046C3"
+     },
+     {
+      "routeId": "40T0008C3"
+     },
+     {
+      "routeId": "40T0045C3"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "SERVICIO POR AUTOBÚS C-3: Plan alternativo de transporte por carretera. Más información: https://grupo.renfe.com/es/es/sala-de-prensa/noticias/2025/12/plan-transporte-c3-valencia",
+       "language": "es"
+      },
+      {
+       "text": "SERVEI PER AUTOBÚS C-3: Pla alternatiu de transport per carretera. Més informació: https://grupo.renfe.com/es/es/sala-de-prensa/noticias/2025/12/plan-transporte-c3-valencia\r\n",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { renfeUpstreamUrl, RENFE_USER_AGENT } from './netlify/functions/renfe-proxy.js'
+import serviceStatus from './netlify/functions/service-status.js'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -43,6 +44,16 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      name: 'service-status-api',
+      configureServer(server) {
+        server.middlewares.use('/api/service-status', async (req, res) => {
+          const out = await serviceStatus(new Request('http://localhost/api/service-status', { method: req.method }));
+          res.writeHead(out.status, Object.fromEntries(out.headers));
+          res.end(await out.text());
+        });
+      },
+    },
     {
       name: 'feedback-mock-api',
       configureServer(server) {

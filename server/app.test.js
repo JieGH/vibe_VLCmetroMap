@@ -345,6 +345,19 @@ describe('FGV prevision proxy', () => {
   });
 });
 
+describe('service status', () => {
+  it('answers /api/service-status from the shared handler, GET only', async () => {
+    upstream.mockClear();
+    upstream.mockImplementation(async () => new Response('{"entity":[]}', { status: 200 }));
+    const res = await get('/api/service-status');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect((await res.json()).networks.renfe.notices).toEqual([]);
+    expect(upstream.mock.calls[0][0]).toBe('https://gtfsrt.renfe.com/alerts.json');
+    expect((await get('/api/service-status', {}, 'POST')).status).toBe(405);
+  });
+});
+
 describe('Renfe proxy', () => {
   const renfeOk = () => new Response('{"entity":[]}', { status: 200, headers: { 'content-type': 'application/json' } });
 
