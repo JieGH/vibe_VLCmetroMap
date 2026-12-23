@@ -38,6 +38,14 @@
   --bg-hover-active: rgba(255, 255, 255, 0.18);
   --text-primary: #f2f3f5;
   --text-secondary: #b7bdc8;
+  /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
+  --status-place-text: #16181d; --status-place-fill: #ffcc00;
+  --status-go-text: #3dd68c; --status-go-fill: #2a4a45;
+  --status-change-text: #ff9d5c; --status-change-fill: #4d3c36;
+  --status-hurry-text: #1b0d0e; --status-hurry-fill: #ff6369;
+  --status-off-text: #ff8a8f; --status-off-fill: #49343d;
+  --status-past-text: #b7bdc8; --status-past-fill: #373c45;
+  --status-number-text: #a9d6f3; --status-number-fill: #374453;
   --text-muted: #9ba3b1;
   --accent-ui: #8fc9ee;
   --exit-sign: #3DBE5A;
@@ -99,6 +107,14 @@ html {
   --bg-hover-active: rgba(15, 23, 42, 0.14);
   --text-primary: #121212;
   --text-secondary: #525a68;
+  /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
+  --status-place-text: #16181d; --status-place-fill: #ffcc00;
+  --status-go-text: #0f5a37; --status-go-fill: #d6e4e1;
+  --status-change-text: #9a3f00; --status-change-fill: #ece3dd;
+  --status-hurry-text: #ffffff; --status-hurry-fill: #c62828;
+  --status-off-text: #a81f1f; --status-off-fill: #f1e3e6;
+  --status-past-text: #525a68; --status-past-fill: #e6e8ec;
+  --status-number-text: #144e74; --status-number-fill: #dbe5ed;
   --text-muted: #626d7b;
   --accent-ui: #185b87;
   --exit-sign: #12801F;

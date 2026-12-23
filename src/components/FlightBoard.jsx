@@ -76,7 +76,7 @@ export default function FlightBoard({ theme }) {
         </div>
         {offline && checked && <p role="status" className="fb-note" style={{ color: warn }}><TriangleAlert size={18} aria-hidden="true" />{t('flights.noConnection', { time: clock(Date.parse(checked)) })}</p>}
         <Board key={kind} kind={kind} board={boards[kind]} now={now} flights={lists[kind]} query={searching ? query : ''} other={lists[otherKind]?.length ?? 0} onShowOther={() => showOther(otherKind)}
-          openKey={open} onToggle={toggle} shown={shown} theme={theme} warn={warn} />
+          openKey={open} onToggle={toggle} shown={shown} warn={warn} />
       </>
     );
   }

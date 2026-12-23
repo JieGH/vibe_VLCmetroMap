@@ -63,23 +63,23 @@ describe('the rows', () => {
     ['Barcelona', '10:30', 'VY1000', 'Gate B12', 'Boarding'].forEach((text) => expect(row.textContent).toContain(text));
     expect(within(row).getByText('VY1000').closest('[aria-hidden]')).toBeNull(); // the number is real text for a screen reader
     expect(within(row).getByText('VY1000').style.whiteSpace).toBe('nowrap');
-    expect(within(row).getByText('Boarding').parentElement.textContent).toContain('Gate B12 · Boarding'); // gate and status share line 2
+    expect(within(row).getByText('Boarding').previousSibling.textContent).toBe('Gate B12'); // gate and status share line 2, the gate first
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
     ['Madrid', 'IB2000', 'Belt 3', 'Landed'].forEach((text) => expect(arrival.textContent).toContain(text));
   });
 
-  it('puts the number badge beside the city, status and gate in line 2, and the expected time over the scheduled one with the delay', async () => {
+  it('puts the number badge beside the city, gate and status in line 2, and the expected time over the scheduled one with the delay', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();
     const [row] = rowsOf(departures());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['Airline', 'BarcelonaVY1000Gate 11 / 12 · Delayed', 'New time 10:51Scheduled 10:30 +21 min']);
+    expect(cells).toEqual(['Airline', 'BarcelonaVY1000Gate 11 / 12Delayed', 'New time 10:51Scheduled 10:30 +21 min']);
     expect(row.textContent).not.toMatch(/→|…/);
     expect(within(row).getByText('Barcelona').nextSibling.textContent).toBe('VY1000'); // the badge follows the city on line 1
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
-    expect(within(arrival).getAllByRole('cell')[1].textContent).toBe('BarcelonaVY1000Belt 3 / 2 · Landed');
+    expect(within(arrival).getAllByRole('cell')[1].textContent).toBe('BarcelonaVY1000Belt 3 / 2Landed');
     expect(within(arrival).getAllByRole('cell')[2].textContent).toBe('10:30'); // on time: one time, no second line
   });
 
@@ -87,11 +87,11 @@ describe('the rows', () => {
     respond = () => answer(board([flight({ expected: at('10:33'), delay: 3 })]));
     await mount();
     const [row] = rowsOf(departures());
-    expect(within(row).getAllByRole('cell')[2].textContent).toBe('New time 10:33Scheduled 10:30');
-    expect(within(row).getByText('New time', { exact: false }).parentElement.style.color).toBe('var(--text-primary)');
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('10:33Scheduled 10:30');
+    expect(within(row).getByText('10:33').style.color).toBe('var(--text-primary)'); // a small change is no alarm
   });
 
-  it('says New time before the expected time, also when it is earlier or under 5 minutes later, and never when on time or cancelled', async () => {
+  it('says New time before the expected time only from 5 minutes late, never when earlier, a little late, on time or cancelled', async () => {
     respond = () => answer(board([
       flight({ no: 'A1', expected: at('10:51'), delay: 21, status: 'delayed' }),
       flight({ no: 'A2', expected: at('10:33'), delay: 3 }),
@@ -101,7 +101,7 @@ describe('the rows', () => {
     ]));
     await mount();
     const times = rowsOf(departures()).map((r) => r.querySelector('td:last-child').textContent);
-    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, true, true, false, false]);
+    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, false, false, false, false]);
   });
 
   it('never strikes the scheduled time through: strike means cancelled', async () => {
@@ -194,18 +194,76 @@ describe('the rows', () => {
     expect(screen.queryByRole('columnheader', { name: /Tomorrow/ })).toBeNull();
   });
 
-  it('colours the status and the late time from the heat ramp of the theme', async () => {
-    const colour = (hex) => { const el = document.createElement('i'); el.style.color = hex; return el.style.color; };
-    respond = () => answer(board([flight({ no: 'A1', status: 'boarding' }), flight({ no: 'A2', status: 'delayed', delay: 30, expected: at('11:00') }), flight({ no: 'A3', status: 'scheduled' })]));
-    for (const theme of ['dark', 'light']) {
-      await mount(theme);
-      const [good, warn, plain] = rowsOf(departures());
-      expect(within(good).getByText('Boarding').style.color).toBe(colour(countdownHeat(Infinity, theme)));
-      expect(within(warn).getByText('Delayed').style.color).toBe(colour(countdownHeat(300, theme)));
-      expect(within(warn).getByText('11:00').style.color).toBe(colour(countdownHeat(300, theme)));
-      expect(within(plain).getByText('Scheduled').style.color).toBe('var(--text-primary)'); // nothing in the row is grey
-      cleanup();
-    }
+  it('gives every status its Status Colour role, and normal text to the ones as planned', async () => {
+    const roles = { boarding: 'go', ready: 'go', landed: 'go', bags: 'go', lastcall: 'hurry', delayed: 'change', newgate: 'change', diverted: 'change', cancelled: 'off', closed: 'past', departed: 'past', finished: 'past' };
+    const names = { boarding: 'Boarding', ready: 'Ready', landed: 'Landed', bags: 'Baggage', lastcall: 'Last call', delayed: 'Delayed', newgate: 'New gate', diverted: 'Diverted', cancelled: 'Cancelled', closed: 'Gate closed', departed: 'Departed', finished: 'Finished' };
+    const plain = { scheduled: 'Scheduled', ontime: 'On time', air: 'In the air', approaching: 'Approaching' };
+    respond = () => answer(board([...Object.keys({ ...roles, ...plain }).map((status, i) => flight({ no: `A${i}`, status, expected: at('10:30') }))]));
+    await mount();
+    const rows = rowsOf(departures());
+    Object.keys(roles).forEach((status, i) => {
+      const label = within(rows[i]).getByText(names[status]);
+      expect(label.style.color, status).toBe(`var(--status-${roles[status]}-text)`);
+      expect(label.style.background, status).toContain(`var(--status-${roles[status]}-fill)`);
+    });
+    Object.entries(plain).forEach(([, word], i) => {
+      const label = within(rows[Object.keys(roles).length + i]).getByText(word);
+      expect(label.style.background).toBe('');
+      expect(label.style.color).toBe('');
+    });
+  });
+
+  it('shows the gate and the belt black on yellow, and the number as a soft blue label', async () => {
+    respond = () => answer(board([flight({ gate: 'B12' })]), board([flight({ belt: '3', status: 'landed' })]));
+    await mount();
+    const gate = within(rowsOf(departures())[0]).getByText('Gate B12');
+    expect([gate.style.color, gate.style.background]).toEqual(['var(--status-place-text)', 'var(--status-place-fill)']);
+    expect(within(rowsOf(departures())[0]).getByText('VY1000').style.color).toBe('var(--status-number-text)');
+    showTab('Arrivals');
+    expect(within(rowsOf(arrivals())[0]).getByText('Belt 3').style.background).toBe('var(--status-place-fill)');
+  });
+
+  it('colours a late time and its delay orange, and a small change not at all', async () => {
+    respond = () => answer(board([flight({ no: 'A1', status: 'delayed', delay: 30, expected: at('11:00') }), flight({ no: 'A2', delay: 3, expected: at('10:33') })]));
+    await mount();
+    const [late, small] = rowsOf(departures());
+    expect(within(late).getByText('11:00').style.color).toBe('var(--status-change-text)');
+    expect(within(late).getByText('+30 min').style.color).toBe('var(--status-change-text)');
+    expect(within(small).getByText('10:33').style.color).toBe('var(--text-primary)');
+  });
+
+  it('reads the time cell in order: new time, scheduled time with its hidden word, delay', async () => {
+    respond = () => answer(board([flight({ status: 'delayed', delay: 130, expected: at('12:40') })]));
+    await mount();
+    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[2].textContent).toBe('New time 12:40Scheduled 10:30 +2h 10m');
+  });
+
+  it('makes the whole row quiet when it is closed, departed or finished, with no text faded by opacity', async () => {
+    respond = () => answer(board([flight({ no: 'A1', gate: 'B12', status: 'closed', delay: 20, expected: at('10:50') }), flight({ no: 'A2', gate: 'B3', status: 'boarding' })]));
+    await mount();
+    const [past, live] = rowsOf(departures());
+    const quiet = 'var(--text-secondary)';
+    expect(within(past).getByText('Barcelona').style.color).toBe(quiet);
+    expect(within(past).getByText('10:50').style.color).toBe(quiet);
+    expect(within(past).getByText('+20 min').style.color).toBe(quiet);
+    expect(within(past).getByText('Gate B12').style.background).toBe('var(--status-past-fill)'); // no yellow
+    expect(within(past).getByText('A1').style.background).toBe('var(--status-past-fill)');
+    expect(within(past).getByText('Gate closed').style.color).toBe('var(--status-past-text)');
+    expect(past.querySelector('img').parentElement.style.opacity).toBe('0.6'); // the logo only
+    expect([...past.querySelectorAll('*')].filter((el) => el !== past.querySelector('img').parentElement).every((el) => !el.style.opacity)).toBe(true);
+    expect(within(live).getByText('Gate B3').style.background).toBe('var(--status-place-fill)');
+    expect(live.querySelector('img').parentElement.style.opacity).toBe('');
+  });
+
+  it('leaves a cancelled flight loud: struck city, off label, scheduled time in normal text, no gate, not quiet', async () => {
+    respond = () => answer(board([flight({ status: 'cancelled', gate: 'B12', delay: 90, expected: at('14:00') })]));
+    await mount();
+    const [row] = rowsOf(departures());
+    expect(within(row).getByText('Cancelled').style.color).toBe('var(--status-off-text)');
+    expect(within(row).getByText('10:30').style.color).toBe('var(--text-primary)');
+    expect(within(row).getByText('Barcelona').style.color).toBe('var(--text-primary)');
+    expect(row.textContent).not.toContain('Gate');
+    expect(row.querySelector('img').parentElement.style.opacity).toBe('');
   });
 
   it('shows only the logo in the first column and keeps its place when it does not load', async () => {
