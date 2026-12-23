@@ -73,31 +73,43 @@ export const SOURCES = [
 
 const NO_DATA = { checkedAt: null, notices: null };
 
-export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES } = {}) => {
-  // Per source: the last good read, when a read last ended (a failure waits a full ttl too), and the read in flight.
-  // Memory is per isolate on Cloudflare; #292 measures whether that is enough.
-  const state = new Map(sources.map(s => [s.key, { good: null, tried: -Infinity, inflight: null }]));
+// Each source's state is {good: last good read with its time, tried: when a read was last claimed}. It lives in
+// `caches.default` where there is one (Cloudflare isolates share no memory) and always in memory too. A read is claimed
+// by writing `tried` before it starts, so other requests serve the last good answer and never await a promise that
+// belongs to another request (that fails them all with error 1101 when its request ends early).
+export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, cache = globalThis.caches?.default } = {}) => {
+  const memory = new Map();
+  const url = (key) => `https://service-status.invalid/${key}`;
 
-  async function network({ key, read, ttlMs }) {
-    if (!read) return NO_DATA;
-    const s = state.get(key);
-    if (!s.inflight && now() - s.tried >= ttlMs) {
-      s.inflight = (async () => {
-        try {
-          s.good = { at: now(), notices: await read(fetch) };
-        } catch { /* keep the last good read */ }
-        s.tried = now();
-        s.inflight = null;
-      })();
-    }
-    await s.inflight;
-    return s.good && now() - s.good.at <= STALE_MS ? { checkedAt: new Date(s.good.at).toISOString(), notices: s.good.notices } : NO_DATA;
+  async function save(key, entry) {
+    memory.set(key, entry);
+    // The entry must outlive STALE_MS, the time its good read may still be served.
+    const headers = { 'Cache-Control': `max-age=${2 * STALE_MS / 1000}` };
+    try { await cache?.put(url(key), new Response(JSON.stringify(entry), { headers })); } catch { /* memory still has it */ }
   }
 
-  return async (req) => {
+  async function network({ key, read, ttlMs }, ctx) {
+    if (!read) return NO_DATA;
+    const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
+    let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
+    if (now() - e.tried >= ttlMs) {
+      const run = (async () => {
+        await save(key, { good: e.good, tried: now() });
+        let good = e.good;
+        try { good = { at: now(), notices: await read(fetch) }; } catch { /* keep the last good read */ }
+        e = { good, tried: now() };
+        await save(key, e);
+      })();
+      ctx?.waitUntil?.(run);
+      await run;
+    }
+    return e.good && now() - e.good.at <= STALE_MS ? { checkedAt: new Date(e.good.at).toISOString(), notices: e.good.notices } : NO_DATA;
+  }
+
+  return async (req, ctx) => {
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
     if (req.method !== 'GET') return new Response('{"error":"Method not allowed"}', { status: 405, headers });
-    const entries = await Promise.all(sources.map(async s => [s.key, await network(s).catch(() => NO_DATA)]));
+    const entries = await Promise.all(sources.map(async s => [s.key, await network(s, ctx).catch(() => NO_DATA)]));
     return new Response(JSON.stringify({ networks: Object.fromEntries(entries) }), {
       headers: { ...headers, 'Cache-Control': 'public, max-age=60' },
     });

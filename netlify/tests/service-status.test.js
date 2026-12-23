@@ -139,6 +139,68 @@ describe('service status route', () => {
   });
 });
 
+// A stand-in for caches.default, shared by the handlers that stand for isolates.
+const fakeCache = () => {
+  const store = new Map();
+  return {
+    match: async (url) => (store.has(url) ? new Response(store.get(url)) : undefined),
+    put: async (url, res) => { store.set(url, await res.text()); },
+  };
+};
+
+describe('caching across isolates', () => {
+  const T0 = Date.parse('2026-12-23T10:00:00Z');
+  const isolate = (cache, fetch, clock) => createServiceStatus({ fetch, now: () => clock.t, cache });
+  const call = (h, ctx) => h(new Request('https://xarxa.net/api/service-status'), ctx).then(r => r.json());
+
+  it('two isolates sharing a cache read the source once per ttl', async () => {
+    const cache = fakeCache(), clock = { t: T0 };
+    const fetch = vi.fn(async () => json(feed));
+    const [a, b] = [isolate(cache, fetch, clock), isolate(cache, fetch, clock)];
+    const first = await call(a);
+    expect(await call(b)).toEqual(first);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    clock.t += 121_000;
+    await call(b); await call(a);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('a read that never ends does not block or break the next request, and its result lands through waitUntil', async () => {
+    const cache = fakeCache(), clock = { t: T0 };
+    let release;
+    let slow = false;
+    const fetch = vi.fn(async () => (slow ? new Promise(r => { release = () => r(json(feed)); }) : json(feed)));
+    const [a, b] = [isolate(cache, fetch, clock), isolate(cache, fetch, clock)];
+    const first = (await call(a)).networks.renfe;
+    clock.t += 121_000;
+    slow = true;
+    const pending = []; // request 1 starts the read and is then abandoned
+    call(a, { waitUntil: p => pending.push(p) });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect((await call(b)).networks.renfe).toEqual(first);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    release();
+    await Promise.all(pending);
+    expect((await call(b)).networks.renfe.checkedAt).toBe(new Date(T0 + 121_000).toISOString());
+  });
+
+  it('answers when the cache throws', async () => {
+    const cache = { match: async () => { throw new Error('down'); }, put: async () => { throw new Error('down'); } };
+    const fetch = vi.fn(async () => json(feed));
+    const h = isolate(cache, fetch, { t: T0 });
+    expect((await call(h)).networks.renfe.notices).toHaveLength(5);
+    await call(h);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the entry for at least the 60 minutes a good answer may be served', async () => {
+    const put = vi.fn(async () => {});
+    await call(isolate({ match: async () => undefined, put }, async () => json(feed), { t: T0 }));
+    const maxAge = Number(/max-age=(\d+)/.exec(put.mock.calls.at(-1)[1].headers.get('Cache-Control'))[1]);
+    expect(maxAge).toBeGreaterThanOrEqual(3600);
+  });
+});
+
 describe('sources are independent', () => {
   it('one source throwing never affects the others', async () => {
     const sources = [

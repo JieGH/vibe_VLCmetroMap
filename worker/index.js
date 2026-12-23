@@ -11,14 +11,14 @@ import region from '../netlify/functions/region.js';
 import serviceStatus from '../netlify/functions/service-status.js';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/metro/')) return proxy(request);
     if (pathname.startsWith('/api/renfe/')) return renfe(request);
     if (pathname === '/api/feedback') return feedback(request, env);
     if (pathname === '/api/telemetry') return telemetry(request, env);
     if (pathname === '/api/region') return region(request);
-    if (pathname === '/api/service-status') return serviceStatus(request);
+    if (pathname === '/api/service-status') return serviceStatus(request, ctx);
     return env.ASSETS.fetch(request);
   },
 };

@@ -5,6 +5,7 @@ vi.mock('../netlify/functions/renfe-proxy.js', () => ({ default: vi.fn(async () 
 vi.mock('../netlify/functions/feedback.js', () => ({ default: vi.fn(async () => new Response('feedback-ok')) }));
 vi.mock('../netlify/functions/telemetry.js', () => ({ default: vi.fn(async () => new Response('telemetry-ok')) }));
 vi.mock('../netlify/functions/service-status.js', () => ({ default: vi.fn(async () => new Response('status-ok')) }));
+const { default: serviceStatus } = await import('../netlify/functions/service-status.js');
 const { default: worker } = await import('./index.js');
 
 const env = { ASSETS: { fetch: vi.fn(async () => new Response('asset')) } };
@@ -27,8 +28,10 @@ describe('worker routing', () => {
     expect(await res.text()).toBe('telemetry-ok');
   });
   it('sends /api/service-status to the service status handler', async () => {
-    const res = await worker.fetch(new Request('https://x.dev/api/service-status'), env);
+    const ctx = { waitUntil() {} };
+    const res = await worker.fetch(new Request('https://x.dev/api/service-status'), env, ctx);
     expect(await res.text()).toBe('status-ok');
+    expect(serviceStatus).toHaveBeenCalledWith(expect.any(Request), ctx);
   });
   it('serves everything else from the assets binding', async () => {
     const res = await worker.fetch(new Request('https://x.dev/basemap/valencia.pmtiles'), env);
