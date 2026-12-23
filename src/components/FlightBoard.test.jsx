@@ -6,6 +6,8 @@ import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import FlightBoard from './FlightBoard';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 
+// jsdom has no layout and no ResizeObserver.
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 
 const NOW = Date.parse('2026-12-23T09:00:00Z'); // 10:00 in Madrid

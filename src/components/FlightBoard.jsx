@@ -1,6 +1,6 @@
 // The Flight Board (#303, ADR-0027): Valencia Airport's departures and arrivals, full screen and always dark. Loaded only when opened.
 // #304 refines the phone, #305 adds details on tap, #306 aircraft: none of them is here.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X, TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlights } from '../services/useFlights';
@@ -8,6 +8,7 @@ import { useFlightBoardOff } from '../services/flightBoardOff';
 import { onBoard } from '../utils/flightBoard';
 import { madridDay } from '../utils/operatorNotices';
 import { reducedMotion } from '../utils/reducedMotion';
+import { capture, restore } from '../utils/keepPlace';
 import { CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
 import './FlightBoard.css';
 
@@ -26,14 +27,15 @@ const covered = (root) => [...document.querySelectorAll('[aria-modal="true"]')].
 
 const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
 
-const Row = ({ f, kind, shown, t }) => {
+// memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
+const Row = memo(({ f, kind, shown, t }) => {
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
   const late = !cancelled && f.delay != null && f.delay >= LATE_MIN;
   const place = kind === 'departures' ? f.gate : f.belt;
   const names = [f.no, ...(f.also ?? [])];
   return (
-    <div role="row" className="fb-row">
+    <div role="row" className="fb-row" data-key={`${f.no}-${f.scheduled}`}>
       <span role="cell" className="fb-time">{clock(f.scheduled)}</span>
       <span role="cell" className="fb-exp">{expected && <><span className="fb-sr">{t('flights.expected')} </span>{expected}</>}</span>
       <span role="cell" className="fb-no">
@@ -52,7 +54,7 @@ const Row = ({ f, kind, shown, t }) => {
       </span>
     </div>
   );
-};
+});
 
 const Table = ({ label, kind, flights, shown, t }) => (
   <div role="table" aria-label={label} className="fb-table">
@@ -61,7 +63,7 @@ const Table = ({ label, kind, flights, shown, t }) => (
         <span key={cls} role="columnheader" className={`fb-h-${cls}`}>{t(`flights.${k}`)}</span>
       ))}
     </div>
-    {flights.map((f) => <Row key={`${f.no}-${f.scheduled}`} f={f} kind={kind} shown={shown} t={t} />)}
+    {flights.map((f) => <Row key={`${f.no}-${f.scheduled}`} f={f} kind={kind} shown={f.also?.length ? shown : 0} t={t} />)}
   </div>
 );
 
@@ -74,13 +76,32 @@ const Board = ({ kind, board, now, shown, t, language }) => {
   const current = flights?.filter((f) => madridDay(f.scheduled) <= today) ?? [];
   const date = later.length ? new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(later[0].scheduled) : '';
   const heading = t('flights.tomorrow', { date });
+  const list = useRef(null);
+  const snap = useRef([]);
+  // Render runs before the DOM changes, so this still sees the list as the finger left it; the layout effect then puts that flight back.
+  if (list.current) snap.current = capture(list.current) ?? snap.current;
+  useLayoutEffect(() => { restore(list.current, snap.current); });
+  useEffect(() => {
+    const el = list.current;
+    const save = () => { snap.current = capture(el) ?? snap.current; };
+    // A turned phone or a switch back to this list lays the rows out again; the width is what moves the rows.
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      restore(el, snap.current);
+    });
+    el.addEventListener('scroll', save, { passive: true });
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', save); ro.disconnect(); };
+  }, []);
   return (
     <section className={`fb-board fb-board-${kind}`} aria-labelledby={`fb-${kind}`}>
       <h2 id={`fb-${kind}`}>{title}</h2>
       {board.stale && (
         <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
       )}
-      <div className="fb-scroll" role="group" aria-labelledby={`fb-${kind}`} tabIndex={0}>
+      <div ref={list} className="fb-scroll" role="group" aria-labelledby={`fb-${kind}`} tabIndex={0}>
         {flights === null && (
           <>
             <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>
@@ -136,18 +157,22 @@ export default function FlightBoard({ onClose }) {
 
   const checked = boards ? [boards.departures.checkedAt, boards.arrivals.checkedAt].filter(Boolean).sort()[0] : null;
   let body;
+  let switcher = null;
   if (off) body = <p className="fb-message" role="status">{t('flights.off')}</p>;
   else if (!boards && !offline) body = <p className="fb-message" role="status">{t('flights.loading')}</p>;
   else if (!boards) body = <p className="fb-message" role="status">{t('flights.noConnectionNone')}</p>;
   else {
+    // In the header, so it stays in reach and, on a phone turned sideways, shares the title's line.
+    switcher = (
+      <div className="fb-switch" role="group" aria-label={t('flights.showAria')}>
+        {['departures', 'arrivals'].map((k) => (
+          <button key={k} type="button" aria-pressed={dir === k} onClick={() => setDir(k)}>{t(`flights.${k}`)}</button>
+        ))}
+      </div>
+    );
     body = (
       <>
         {offline && checked && <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.noConnection', { time: clock(Date.parse(checked)) })}</p>}
-        <div className="fb-switch" role="group" aria-label={t('flights.showAria')}>
-          {['departures', 'arrivals'].map((k) => (
-            <button key={k} type="button" aria-pressed={dir === k} onClick={() => setDir(k)}>{t(`flights.${k}`)}</button>
-          ))}
-        </div>
         <div className="fb-boards" data-dir={dir}>
           <Board kind="departures" board={boards.departures} now={now} shown={shown} t={t} language={language} />
           <Board kind="arrivals" board={boards.arrivals} now={now} shown={shown} t={t} language={language} />
@@ -160,6 +185,7 @@ export default function FlightBoard({ onClose }) {
       <header className="fb-head">
         <h1 className="fb-title">{t('flights.title')} <span>{AIRPORT_CODE}</span></h1>
         <button ref={closeBtn} type="button" className="fb-close" onClick={onClose} aria-label={t('flights.close')}><X size={20} aria-hidden="true" /></button>
+        {switcher}
       </header>
       {body}
       <p className="fb-credit">{t('flights.credit')}</p>

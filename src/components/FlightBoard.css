@@ -2,20 +2,24 @@
 .fb {
   --fb-bg: #0a0e14; --fb-panel: #101722; --fb-line: rgba(255, 255, 255, .12); --fb-text: #f2f3f5; --fb-dim: #9aa4b2;
   --fb-amber: #ffb224; --fb-green: #3dd68c;
+  /* The webview's own insets, or the ones the Capacitor SystemBars plugin supplies as CSS variables on Android (insetsHandling: css), whichever is larger. */
+  --fb-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --fb-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --fb-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); --fb-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  container-type: inline-size; /* the rows ask how many em wide the board is, so a large Font size gets the narrow layout */
   position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+  padding: calc(10px + var(--fb-top)) calc(10px + var(--fb-right)) calc(10px + var(--fb-bottom)) calc(10px + var(--fb-left));
   background: var(--fb-bg); color: var(--fb-text); font-variant-numeric: tabular-nums;
 }
 .fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fb a, .fb button { font-family: inherit; }
 .fb :focus-visible { outline: 3px solid var(--fb-amber); outline-offset: 2px; }
 
-.fb-head { display: flex; align-items: center; gap: 10px; }
+.fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .fb-title { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
 .fb-title span { color: var(--fb-dim); }
 .fb-close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--fb-text); cursor: pointer; }
 
-.fb-switch { display: flex; padding: 3px; border-radius: 10px; background: var(--fb-panel); }
+.fb-switch { order: 3; flex: 1 0 100%; display: flex; padding: 3px; border-radius: 10px; background: var(--fb-panel); }
 .fb-switch button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--fb-text); font-weight: 700; font-size: .95rem; cursor: pointer; }
 .fb-switch button[aria-pressed='true'] { background: var(--fb-amber); color: #111; }
 
@@ -31,7 +35,8 @@
 .fb-board h2 { margin: 0; padding: 8px 10px; font-size: .95rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fb-amber); }
 .fb-board h3 { margin: 0; padding: 8px 10px 4px; font-size: .8rem; letter-spacing: .06em; color: var(--fb-dim); border-top: 1px solid var(--fb-line); }
 .fb-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-@media (min-width: 900px) {
+/* Two lists need 900 px of width and 500 px of height: a phone turned sideways, up to 956 x 440, keeps one list (ADR-0027, decision 4). */
+@media (min-width: 900px) and (min-height: 500px) {
   .fb-switch { display: none; }
   .fb-boards[data-dir] .fb-board { display: flex; }
 }
@@ -71,6 +76,24 @@
   .fb-table { --fb-cols: 2.8rem minmax(0, 1fr) 2.7rem 4.8rem; }
   .fb-row, .fb-head-row { column-gap: 4px; padding-inline: 8px; }
   .fb-row { font-size: .8rem; }
+}
+ /* Narrow in em, so also a phone at a large Font size: three lines, time and status, city, flight and gate. */
+@container (max-width: 22em) {  /* only from the Large Font size: at Small and Default the two-line row stays as it is */
+  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-table { --fb-cols: auto auto minmax(0, 1fr); }
+  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-row { grid-template-areas: 'time exp status' 'city city city' 'flight flight place'; column-gap: 12px; }
+  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-head-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'time city place status'; }
+  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) :is(.fb-status, .fb-place) { text-align: right; }
+}
+/* A phone turned sideways: the title, the switch and the close button share one line and the board has no heading of its own (the switch names it), so five flights fit at 390 px. */
+@media (max-height: 499px) {
+  .fb { gap: 4px; padding-block: calc(6px + var(--fb-top)) calc(4px + var(--fb-bottom)); }
+  .fb-head { flex-wrap: nowrap; }
+  .fb-title { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fb-switch { order: 2; flex: 0 1 15rem; }
+  .fb-close { order: 3; }
+  .fb-board h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+  .fb-row { padding-block: 2px; }
+  .fb-credit { font-size: .7rem; }
 }
 .fb-status-good { color: var(--fb-green); }
 .fb-status-warn { color: var(--fb-amber); }
