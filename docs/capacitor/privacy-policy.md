@@ -2,7 +2,7 @@
 
 _Play requires a privacy policy link to complete the Data safety form, even for apps that collect nothing, and it must be on the store listing and reachable in the app (https://support.google.com/googleplay/android-developer/answer/10787469). Publish this text at a stable public URL (for example the project's GitHub Pages site or a page in this repository) and enter that URL in Play Console. Replace the contact line if the contact address changes._
 
-**Effective date:** 30 November 2026
+**Effective date:** 23 December 2026
 
 Xarxa ("the app") is a free, independent map of the Metrovalencia metro and tram network. This policy explains what the app does with information. In short: it has no accounts, ads or cookies, but it does send usage events and error reports to the developer.
 
