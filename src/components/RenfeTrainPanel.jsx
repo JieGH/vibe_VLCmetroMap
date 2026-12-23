@@ -32,7 +32,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
   const faded = !found || p?.faded; // the train left the feed or its place is old: quiet text and words, never opacity on text
   const platform = row?.platform ?? train?.platform;
-  const dueMin = row ? Math.max(0, Math.ceil((row.min * 60 - nowSec) / 60)) : null;
+  const dueMin = row ? Math.max(0, Math.round((row.min * 60 - nowSec) / 60)) : null;
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onClose(); } };
@@ -49,7 +49,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, ...(faded && { color: 'var(--text-secondary)' }) }}>
-        {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(off && CANCELLED_NAME_STYLE) }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
+        {row?.destination && <div style={{ fontWeight: 600, overflowWrap: 'anywhere', ...(off && CANCELLED_NAME_STYLE) }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
         {off && <div><Label role="off">{t('renfe.cancelled')}</Label></div>}
         {!off && train.nextStop && (
           <div style={{ fontSize: '.85rem' }}>

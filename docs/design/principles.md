@@ -16,7 +16,7 @@ How colour works in this app, and what to check before adding or changing a scre
 2. **Who and what never mix.** The Identity Colour (airline logo, operator badge, line badge) says who runs it and stands only in the first column. The Status Colour says what to do and stands only in the other columns. So Iryo's red badge never reads as an alarm.
 3. **Colour marks what needs attention.** Normal is plain text: on time and scheduled get no colour. If everything is coloured, nothing stands out.
 4. **The strongest colour goes to what the traveller needs first.** Where to go is black on yellow, like an airport sign. Solid red is only for "almost too late".
-5. **Colour is never the only signal.** A word or a number always says the same, for colour-blind readers and screen readers.
+5. **Colour is never the only signal.** A word or a number always says the same, for colour-blind readers and screen readers. Known exception: a late train on a Connecting Trains card is only orange, because the card has one line per train.
 6. **Step back, do not fade.** What is too late to act on goes quiet with the quiet text colour. Text never loses contrast through opacity, not even on a line badge; only a logo may.
 7. **Show the change, keep the plan.** A changed time stands beside the scheduled one. A strike means cancelled and nothing else.
 8. **Readable everywhere.** Every text reaches 4.5:1 in both themes, also on an opened row. Label fills are solid, because a see-through fill fails there.
