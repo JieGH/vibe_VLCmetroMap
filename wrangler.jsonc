@@ -17,7 +17,8 @@
     "METRO_SOURCE": "fgv",
     "TELEGRAM_CHAT_ID": "5007040501"
   },
-  // The Usage Log (ADR-0029). Create it once with `npx wrangler d1 create xarxa-usage`, then apply migrations/.
+  // The Usage Log (ADR-0029). The database already exists; it was created with `--jurisdiction eu`, which cannot be changed later.
+  // Apply new migrations with `npx wrangler d1 migrations apply xarxa-usage --remote`.
   "d1_databases": [
     {
       "binding": "USAGE_DB",

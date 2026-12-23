@@ -1,12 +1,9 @@
 // Netlify & Cloudflare Workers serverless function for receiving normal user access telemetry
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
-import { escapeHtml, escapeClip, extractClientInfo, isEventRateLimited } from './feedback.js';
-import { isBot, isDevRequest } from '../../server/usage/clientFilters.js';
-import { logEvent } from '../../server/usage/usageLog.js';
+import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
+import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
+import { logEvent, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
-// Re-exported so existing imports keep working; the filters live where feedback.js can share them.
-export { isEventRateLimited, isBot, isDevRequest };
-export { BOT_UA_REGEX, DEV_IPS } from '../../server/usage/clientFilters.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)
@@ -148,8 +145,6 @@ export function formatIncidentTelegramMessage({ clientInfo, data, timestamp }) {
   return lines.join('\n');
 }
 
-const TROUBLE_APIS = { bus: 'EMT bus (SAE)', train: 'FGV metro' };
-const TROUBLE_KINDS = new Set(['blocked', 'rate-limited', 'server-error', 'unreachable']);
 const TROUBLE_REPEAT_MS = 10 * 60 * 1000;
 const recentTrouble = new Map();
 

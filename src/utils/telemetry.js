@@ -115,6 +115,8 @@ const postTelemetry = (payload) =>
       language: typeof navigator !== 'undefined' ? navigator.language : undefined,
       appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
       ...payload,
+      // The owner's own device stays out of the Usage Log; Telegram is filtered separately by the server.
+      ...(isDeveloperClient() && { noLog: true }),
       session: getSessionId(),
     }),
   });
@@ -308,8 +310,6 @@ export async function reportApiTrouble(alert) {
       type: 'api_trouble',
       ...alert,
       platform,
-      // Telegram still hears of the owner's tests; the Usage Log must not count them.
-      isDev: isDeveloperClient(),
       userAgent: navigator.userAgent,
       timestamp: new Date().toISOString(),
     });

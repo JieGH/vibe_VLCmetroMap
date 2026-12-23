@@ -335,12 +335,14 @@ describe('Session id', () => {
     expect(window.localStorage.setItem).not.toHaveBeenCalled();
   });
 
-  it('lets the API trouble report say whether it comes from the owner\'s device', async () => {
+  it('marks every event from the owner\'s device noLog, and no other', async () => {
     const { fetchMock } = stubs();
     await reportApiTrouble({ api: 'bus', kind: 'blocked' });
-    expect(body(fetchMock, 0)).toMatchObject({ type: 'api_trouble', isDev: false });
+    expect(body(fetchMock, 0)).not.toHaveProperty('noLog');
     window.location.hostname = 'localhost';
     await reportApiTrouble({ api: 'bus', kind: 'blocked' });
-    expect(body(fetchMock, 1)).toMatchObject({ isDev: true });
+    expect(body(fetchMock, 1)).toMatchObject({ type: 'api_trouble', noLog: true });
+    await reportIncident({ error: 'boom', source: 'a.js:1:2' });
+    expect(body(fetchMock, 2)).toMatchObject({ type: 'incident', noLog: true });
   });
 });

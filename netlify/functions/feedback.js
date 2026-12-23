@@ -2,8 +2,6 @@
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
 import { logEvent } from '../../server/usage/usageLog.js';
 
-export { isEventRateLimited };
-
 export function escapeHtml(str) {
   if (!str) return '';
   return String(str)
@@ -161,8 +159,7 @@ export default async (req, env, ctx) => {
     }
     // No filter guards Telegram here, but the log leaves out bots and the owner. The browser fields are in the metadata.
     const md = data.metadata && typeof data.metadata === 'object' ? data.metadata : {};
-    const devData = { screen: md.screen, timezone: md.timezone, language: md.language };
-    if (!isBot(md.userAgent || req.headers?.get?.('user-agent')) && !isDevRequest(clientInfo, devData)) {
+    if (!isBot(md.userAgent || req.headers?.get?.('user-agent')) && !isDevRequest(clientInfo, md)) {
       await logEvent({ env, ctx, clientInfo, data: { ...data, type: 'feedback', metadata: md } });
     }
     const timestamp = new Date().toISOString();

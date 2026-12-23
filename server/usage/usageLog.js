@@ -5,10 +5,13 @@ import { isEventRateLimited } from './clientFilters.js';
 
 const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback']);
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
-const TROUBLE_APIS = new Set(['bus', 'train']);
-const TROUBLE_KINDS = new Set(['blocked', 'rate-limited', 'server-error', 'unreachable']);
+// Also used by the Telegram message of the telemetry handler, so the two lists cannot drift apart.
+export const TROUBLE_APIS = { bus: 'EMT bus (SAE)', train: 'FGV metro' };
+export const TROUBLE_KINDS = new Set(['blocked', 'rate-limited', 'server-error', 'unreachable']);
 const MAX_LEGS = 10;
-// The free plan allows 100,000 written rows a day, and the index counts as a write.
+// shortcut: these limits are per isolate and reset on restart, so they do not hold the free plan's 100,000 written
+// rows a day (the index counts as a write); 2000 per 10 minutes alone would allow 288,000. Move to a Durable Object
+// or a Cloudflare rate-limit rule when the daily row count nears the plan.
 const IP_LIMIT = 200;
 const GLOBAL_LIMIT = 2000;
 
@@ -18,11 +21,24 @@ const str = (v, max) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const num = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(Math.trunc(v), 1e9)) : null);
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const strList = (v, n, max) => (Array.isArray(v) ? v.slice(0, n).map((s) => str(String(s ?? ''), max)) : null);
+// Personal data that can sit in an error text: addresses, IPs and coordinates (3 or more decimals, about 100 m).
+// IPv6 is only caught in its full 8-group form.
+const redact = (v) => v
+  .replace(/[^\s@<>"']+@[^\s@<>"']+\.[A-Za-z]{2,}/g, '[email]')
+  .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]')
+  .replace(/\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/gi, '[ip]')
+  .replace(/-?\b\d+\.\d{3,}\b/g, '[coord]');
+// A street can sit in a URL path, so an error text keeps only the origin of a URL. Redact before cutting to length.
+const cleanError = (e) => {
+  const v = str(typeof e === 'string' ? e : null, 2000);
+  return v && str(redact(v.replace(/https?:\/\/[^\s"'<>)]+/gi, (u) => { try { return new URL(u).origin; } catch { return ''; } })), 200);
+};
 // A source such as "https://x/app.js?v=1:10:5" keeps its file and position, not its query string.
 const cleanSource = (s) => {
-  const v = str(s, 300);
-  if (!v || !/[?#]/.test(v)) return str(v, 100);
-  return str(v.split(/[?#]/)[0] + (v.match(/(:\d+){1,2}$/)?.[0] ?? ''), 100);
+  const v = str(s, 1000);
+  if (!v) return null;
+  const pos = /[?#]/.test(v) ? (v.match(/(:\d+){1,2}$/)?.[0] ?? '') : '';
+  return str(redact(/[?#]/.test(v) ? v.split(/[?#]/)[0] + pos : v), 100);
 };
 
 function legOf(l) {
@@ -31,7 +47,7 @@ function legOf(l) {
 }
 
 /** [name, detail] of a known event type. */
-function describe(data) {
+function nameAndDetail(data) {
   switch (data.type) {
     case 'user_visit':
       return [null, { mode: data.mode === 'dashboard' || data.mode === 'map' ? data.mode : null }];
@@ -48,27 +64,29 @@ function describe(data) {
       return [name, { stage: data.stage === 'started' ? 'started' : 'opened', totalMin: num(data.totalMin), transfers: num(data.transfers), walkMetres: num(data.walkMetres), legs }];
     }
     case 'incident':
-      return [str(data.error, 200), { source: cleanSource(data.source) }];
+      return [cleanError(data.error), { source: cleanSource(data.source) }];
     case 'api_trouble':
-      return [TROUBLE_APIS.has(data.api) ? data.api : null, {
+      return [Object.hasOwn(TROUBLE_APIS, data.api) ? data.api : null, {
         kind: TROUBLE_KINDS.has(data.kind) ? data.kind : null,
         status: num(data.status),
         recovered: typeof data.recovered === 'boolean' ? data.recovered : null,
         downForMs: num(data.downForMs),
       }];
-    default: // feedback: the message only, never the email
+    case 'feedback': // the message only, never the email
       return [null, { text: str(data.message, 1000) }];
+    default:
+      return [null, null];
   }
 }
 
 async function write({ env, clientInfo, data, now }) {
   try {
-    if (!data || typeof data.type !== 'string' || !TYPES.has(data.type)) return;
+    if (!data || data.noLog || typeof data.type !== 'string' || !TYPES.has(data.type)) return;
     // Per IP first, so a limited IP does not use up the global cap.
     if (isEventRateLimited(`usage:${clientInfo?.ip}`, now, IP_LIMIT) || isEventRateLimited('usage:*', now, GLOBAL_LIMIT)) return;
     const meta = data.type === 'feedback' && data.metadata && typeof data.metadata === 'object' ? data.metadata : data;
     const at = new Date(now);
-    const [name, detail] = describe(data);
+    const [name, detail] = nameAndDetail(data);
     await env.USAGE_DB
       .prepare('INSERT INTO events (at, day, session, type, name, platform, lang, country, city, version, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(
@@ -83,7 +101,7 @@ async function write({ env, clientInfo, data, now }) {
   }
 }
 
-/** Stores one event. With a ctx the write finishes after the answer; without one, the caller awaits it. */
+/** Stores one event, unless the client says it is the owner's own device (`noLog`). With a ctx the write finishes after the answer; without one, the caller awaits it. */
 export function logEvent({ env, ctx, clientInfo, data, now = Date.now() }) {
   if (!env?.USAGE_DB) return;
   const done = write({ env, clientInfo, data, now });

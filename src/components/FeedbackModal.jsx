@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { useTranslation } from '../i18n';
 import { CONTACT_EMAIL } from '../utils/contact';
 import { getClientDiagnostics } from '../utils/diagnostics';
-import { getSessionId } from '../utils/telemetry';
+import { getSessionId, isDeveloperClient } from '../utils/telemetry';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 
 /**
@@ -104,6 +104,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
               email: email.trim() || undefined,
               metadata,
               session: getSessionId(),
+              ...(isDeveloperClient() && { noLog: true }),
             }),
           });
           if (res.status === 429) { lastError = new Error('Rate limited'); break; } // The other endpoint shares the limit

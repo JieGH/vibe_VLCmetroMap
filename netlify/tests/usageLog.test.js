@@ -113,6 +113,20 @@ describe('rows', () => {
     expect(JSON.stringify(row)).not.toMatch(/token|secret/);
   });
 
+  it('keep personal data out of an incident: urls reduced to the origin, emails, IPs and coordinates redacted', async () => {
+    const error = 'Geocoder failed https://geo.example.com/search/Calle%20Colon%205/Valencia?lat=39.469907&lon=-0.376288#x for ana@example.com from 85.50.12.34 at 39.469907,-0.376288';
+    const [row] = await store({ type: 'incident', error, source: 'https://xarxa.net/assets/app.js?q=Calle+Colon:10:5' });
+    expect(row.name).toBe('Geocoder failed https://geo.example.com for [email] from [ip] at [coord],[coord]');
+    expect(JSON.parse(row.detail)).toEqual({ source: 'https://xarxa.net/assets/app.js:10:5' });
+    expect(JSON.stringify(row)).not.toMatch(/Colon|ana@|85\.50|39\.469|0\.376|lat=/);
+    // Redacted before the cut, so a long text cannot leave half an address behind.
+    const [cut] = await store({ type: 'incident', error: `${'x'.repeat(195)} 39.469907` });
+    expect(cut.name).not.toMatch(/39|\.4/);
+    const [plain] = await store({ type: 'incident', error: 'Cannot read properties of undefined (reading "map") v1.26.0', source: 'app.js:12:34' });
+    expect(plain.name).toBe('Cannot read properties of undefined (reading "map") v1.26.0');
+    expect(JSON.parse(plain.detail)).toEqual({ source: 'app.js:12:34' });
+  });
+
   it('keep API trouble as the API and the failure class, and null a wrong type', async () => {
     const [row] = await store({ type: 'api_trouble', api: 'bus', kind: 'blocked', status: 403, recovered: false, downForMs: 'soon' });
     expect(row.name).toBe('bus');
@@ -194,6 +208,25 @@ describe('through the handlers', () => {
     for (let i = 0; i < 5; i++) await feedback(post('/api/feedback', { message: `ok ${i}`, ...dev }, '198.51.100.7'), env);
     expect((await feedback(post('/api/feedback', { message: 'six', ...dev }, '198.51.100.7'), env)).status).toBe(429);
     expect(USAGE_DB.rows()).toHaveLength(5);
+  });
+
+  it('store nothing for an event the client marks noLog, whatever its type, yet an incident still reaches Telegram', async () => {
+    const USAGE_DB = memoryD1();
+    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't', NODE_ENV: 'live' };
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'live');
+    const fetchMock = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    const common = { noLog: true, session: SESSION, platform: 'Web Desktop', userAgent: UA };
+    await tele({ type: 'user_visit', ...common }, env);
+    await tele({ type: 'station_access', station: 'Empalme', ...common }, env);
+    await tele({ type: 'map_pin', coordinates: [-0.376288, 39.469907], ...common }, env);
+    await tele({ ...route, ...common }, env);
+    await tele({ type: 'incident', error: 'boom', source: 'app.js:1:2', ...common }, env);
+    await tele({ type: 'api_trouble', api: 'train', kind: 'blocked', ...common }, env);
+    await feedback(post('/api/feedback', { message: 'hi', noLog: true, metadata: { userAgent: UA, platform: 'x', language: 'ca' } }), env);
+    expect(USAGE_DB.rows()).toEqual([]);
+    expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('telegram') && String(init.body).includes('boom'))).toBe(true);
   });
 
   it('store before the Telegram repeat limits, so a repeated pin is still counted', async () => {

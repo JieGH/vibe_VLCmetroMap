@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import telemetryHandler, {
-  isBot,
-  isDevRequest,
   formatVisitTelegramMessage,
   formatIncidentTelegramMessage,
   formatStationAccessTelegramMessage,
@@ -10,6 +8,7 @@ import telemetryHandler, {
   formatMapPinTelegramMessage,
   formatRouteTelegramMessage,
 } from '../functions/telemetry.js';
+import { isBot, isDevRequest } from '../../server/usage/clientFilters.js';
 
 describe('telemetry serverless function', () => {
   it('correctly classifies bots vs normal human user agents', () => {

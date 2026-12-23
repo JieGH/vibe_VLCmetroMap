@@ -31,7 +31,8 @@ export function isDevRequest(clientInfo, data) {
 }
 
 // shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
-// Per-key counts per 10 minutes for events that reach the owner's Telegram (pins, routes, incidents, feedback).
+// Per-key counts per 10 minutes for events that reach the owner's Telegram (pins, routes, incidents, feedback), and
+// for Usage Log writes (keys `usage:`); those share the map and its 2000-key cap, so a flood can evict the others.
 // The Map is kept in least-recently-used order and capped, so spoofed IPs cannot grow it without bound.
 const EVENT_LIMIT = 20;
 const EVENT_WINDOW_MS = 10 * 60 * 1000;
