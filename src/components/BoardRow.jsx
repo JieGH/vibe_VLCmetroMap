@@ -1,6 +1,8 @@
-// One row of a board in the Status Colours of ADR-0028 (docs/design/board-colours.md): the Flight Board now, the Renfe boards next.
+// One row of a board in the Status Colours of ADR-0028 (docs/design/board-colours.md), for flights and trains.
 // The caller decides the facts (which role a status has, whether a time is late); the row decides how they look.
 import React from 'react';
+import { CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
+import './BoardRow.css';
 
 const ROW_STYLE = { borderTop: '1px solid var(--border-color)', height: 44, userSelect: 'none', WebkitUserSelect: 'none' };
 const LABEL_STYLE = { display: 'inline-block', whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 6, fontSize: '.72rem', fontWeight: 800, lineHeight: 1.35 };
@@ -20,7 +22,7 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
   const roleOf = (r) => (past && r === 'place' ? 'past' : r); // the place label loses its yellow
   const timeColour = (role) => (past ? quiet : role === 'hurry' ? fill('hurry') : role ? text(role) : null); // red digits are the fill: its text is for labels on it
   const big = timeColour(time.bigRole) ?? ink;
-  const nameStyle = { fontWeight: 600, fontSize: '.98rem', color: ink, ...(cancelled && { textDecoration: 'line-through' }) };
+  const nameStyle = { fontWeight: 600, fontSize: '.98rem', color: ink, ...(cancelled && CANCELLED_NAME_STYLE) };
   return (
     <tr className="station-arrival-row board-row" data-key={rowKey} data-open={open || undefined} onClick={onToggle} style={{ ...ROW_STYLE, cursor: onToggle ? 'pointer' : undefined, ...(open && { background: 'var(--bg-hover)' }) }}>
       <td style={{ padding: '4px 2px 4px 6px', width: 1 }}><span style={past ? { opacity: 0.6, display: 'block' } : undefined}>{node}</span></td>
@@ -44,7 +46,7 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
           {time.big}
         </div>
         {(time.first || time.delay) && (
-          <div style={{ fontSize: '.78rem', fontWeight: 700, color: cancelled ? ink : quiet }}>
+          <div style={{ fontSize: '.78rem', fontWeight: 700, color: quiet }}>
             {time.first && <><span className="visually-hidden">{time.firstWord} </span>{time.first}</>}
             {time.delay && <span style={{ color: timeColour(time.delayRole) ?? quiet, fontWeight: 800 }}> {time.delay}</span>}
           </div>

@@ -98,10 +98,11 @@ describe('the rows', () => {
       flight({ no: 'A3', expected: at('10:20'), delay: -10 }),
       flight({ no: 'A4' }),
       flight({ no: 'A5', status: 'cancelled', expected: at('14:00'), delay: 90 }),
+      flight({ no: 'A6', expected: at('10:35'), delay: 5 }),
     ]));
     await mount();
     const times = rowsOf(departures()).map((r) => r.querySelector('td:last-child').textContent);
-    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, false, false, false, false]);
+    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, false, false, false, false, true]);
   });
 
   it('never strikes the scheduled time through: strike means cancelled', async () => {

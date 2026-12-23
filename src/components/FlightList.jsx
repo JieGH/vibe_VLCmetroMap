@@ -8,7 +8,6 @@ import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
 import { ArrivalsHead } from './ArrivalsTableParts';
 import BoardRow from './BoardRow';
-import './BoardRow.css';
 
 const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
 const LATE_MIN = 5; // under this a delay is noise
@@ -48,8 +47,8 @@ const Row = memo(({ f, kind, shown, open, onToggle }) => {
     !cancelled && place && { role: 'place', text: `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}` },
     { role, text: t(`flights.status.${f.status}`) },
   ].filter(Boolean);
-  const time = cancelled || !expected && !late ? { big: clock(f.scheduled) }
-    : { big: expected ?? clock(f.scheduled), bigRole: late ? 'change' : undefined, flag: expected && late ? t('flights.newTime') : undefined, first: expected ? clock(f.scheduled) : undefined, firstWord: t('flights.scheduled'), delay: late ? `+${delayText(f.delay)}` : undefined, delayRole: 'change' };
+  const time = !expected ? { big: clock(f.scheduled) }
+    : { big: expected, bigRole: late ? 'change' : undefined, flag: late ? t('flights.newTime') : undefined, first: clock(f.scheduled), firstWord: t('flights.scheduled'), delay: late ? `+${delayText(f.delay)}` : undefined, delayRole: 'change' };
   return (
     <>
     <BoardRow rowKey={key} open={open} onToggle={() => onToggle(key)} past={role === 'past'} cancelled={cancelled}

@@ -21,8 +21,6 @@
 .fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); font-weight: 700; }
 .fb-message { margin: 0; padding: 16px 10px; color: var(--text-secondary); }
 
-/* The button looks like the city it holds; the row's own click opens the flight, so a tap anywhere on the row works. */
-.fb-open { display: block; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .fb-scroll thead th:nth-child(2) { padding-left: 8px !important; }
 .fb-detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
 .fb-detail dt { color: var(--text-secondary); }
@@ -34,6 +32,5 @@
 @media (max-width: 480px) {
   :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-scroll {
     & .fb-detail > td { display: block; }
-    & thead tr { display: flex; justify-content: space-between; }
   }
 }
