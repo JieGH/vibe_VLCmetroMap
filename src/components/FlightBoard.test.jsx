@@ -301,3 +301,132 @@ describe('the dialog', () => {
     expect(document.querySelector('.fb-boards').dataset.dir).toBe('arrivals');
   });
 });
+
+describe('opening a flight', () => {
+  const rich = (over) => flight({ no: 'VY7869', also: ['IB5867'], airline: 'Vueling', expected: at('10:50'), delay: 20, status: 'delayed', terminal: '1', gate: '11 / 12', desks: '29-34', ...over });
+  const opener = (region, name) => within(region).getByRole('button', { name: new RegExp(`flight ${name}`) });
+
+  it('shows the facts we have, in the row, with a button that says what it opens and whether it is open', async () => {
+    respond = () => answer(board([rich()]));
+    await mount();
+    const btn = opener(departures(), 'VY7869');
+    expect(btn.getAttribute('aria-label')).toBe('Details of flight VY7869 to Barcelona, 10:30');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    const detail = document.getElementById(btn.getAttribute('aria-controls'));
+    const facts = Object.fromEntries([...detail.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextSibling.textContent]));
+    expect(facts).toEqual({ 'Flight numbers': 'VY7869, IB5867', Airline: 'Vueling', Scheduled: '10:30', Expected: '10:50', Status: 'Delayed, 20 min late', Terminal: '1', Aircraft: 'A320', 'Check-in desks': '29-34', Gate: '11 / 12' });
+    expect(detail.closest('[role="table"]')).toBe(within(departures()).getByRole('table')); // inside the table, as a row
+    expect(detail.getAttribute('role')).toBe('row');
+  });
+
+  it('leaves out what Aena did not send, shows hall and belt for an arrival, and no expected time for a cancelled flight', async () => {
+    respond = () => answer(board([]), board([flight({ no: 'FR1', status: 'cancelled', type: null, hall: '2', belt: '3', expected: null, delay: null })]));
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Arrivals' }));
+    fireEvent.click(opener(arrivals(), 'FR1'));
+    const detail = within(arrivals()).getAllByRole('row').find((r) => r.className === 'fb-detail');
+    expect([...detail.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Flight numbers', 'Scheduled', 'Status', 'Hall', 'Belt']);
+  });
+
+  it('opens one flight at a time, across both lists, and a second tap closes it', async () => {
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2' })]), board([flight({ no: 'B1' })]));
+    await mount();
+    fireEvent.click(opener(departures(), 'A1'));
+    fireEvent.click(opener(departures(), 'A2'));
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(1);
+    expect(opener(departures(), 'A1').getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(opener(arrivals(), 'B1'));
+    expect(opener(departures(), 'A2').getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(opener(arrivals(), 'B1'));
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+  });
+
+  it('stays open through an update, and closes without a jump when the flight leaves the board', async () => {
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2', status: 'departed', expected: NOW + 4 * 60_000 })]));
+    await mount();
+    fireEvent.click(opener(departures(), 'A1'));
+    respond = () => answer(board([flight({ no: 'A1', status: 'boarding' }), flight({ no: 'A2', status: 'departed', expected: NOW + 4 * 60_000 })]));
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(opener(departures(), 'A1').getAttribute('aria-expanded')).toBe('true');
+    expect(within(document.querySelector('.fb-detail')).getByText('Boarding')).toBeTruthy();
+    respond = () => answer(board([flight({ no: 'A2', status: 'departed', expected: NOW + 4 * 60_000 })]));
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    expect(screen.queryByText('A1')).toBeNull();
+  });
+});
+
+describe('the search', () => {
+  const type = (text) => fireEvent.change(screen.getByRole('searchbox', { name: 'Search flights' }), { target: { value: text } });
+  const numbers = (region) => within(region).queryAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2].textContent);
+  beforeEach(() => {
+    respond = () => answer(
+      board([flight({ no: 'VY7869', also: ['IB5867'], airline: 'Vueling' }), flight({ no: 'LX2140', iata: 'ZRH', city: 'Zurich', airline: 'Swiss International Airlines', scheduled: at('11:00') })]),
+      board([flight({ no: 'IB123', iata: 'IBZ', city: 'Ibiza', airline: 'Iberia' })]),
+    );
+  });
+
+  it.each(['IB5867', 'ib 5867', '5867', 'vueling'])('keeps the flight that matches %s and nothing else', async (q) => {
+    await mount();
+    type(q);
+    expect(numbers(departures()).map((n) => n.slice(0, 6))).toEqual(['VY7869']);
+  });
+
+  it('finds a city in any of the three languages, whatever the accents and case', async () => {
+    await mount();
+    for (const q of ['zurich', 'ZÚRICH', 'zúric']) { type(q); expect(numbers(departures())).toEqual(['LX2140']); }
+  });
+
+  it('says so when nothing matches, and one tap on the clear button brings the list back', async () => {
+    await mount();
+    type('zzz');
+    expect(within(departures()).getByRole('status').textContent).toBe('No flights match "zzz".');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
+    expect(screen.getByRole('searchbox').value).toBe('');
+    expect(numbers(departures())).toHaveLength(2);
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  });
+
+  it('looks in both lists and offers the other one when the match is there', async () => {
+    await mount();
+    type('ibiza');
+    expect(within(departures()).getByText('No flights match "ibiza".')).toBeTruthy();
+    fireEvent.click(within(departures()).getByRole('button', { name: 'Matches in Arrivals: 1' }));
+    expect(document.querySelector('.fb-boards').dataset.dir).toBe('arrivals');
+    expect(numbers(arrivals())).toEqual(['IB123']);
+  });
+
+  it('closes a flight that the search takes away', async () => {
+    await mount();
+    fireEvent.click(within(departures()).getByRole('button', { name: /flight LX2140/ }));
+    type('vueling');
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+  });
+
+  it('lets Escape close the open flight first, then the search text, then the board', async () => {
+    await mount();
+    type('zurich');
+    fireEvent.click(within(departures()).getByRole('button', { name: /flight LX2140/ }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    expect(screen.getByRole('searchbox').value).toBe('zurich');
+    expect(document.activeElement).toBe(within(departures()).getByRole('button', { name: /flight LX2140/ })); // focus stays on the row
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.getByRole('searchbox').value).toBe('');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is told in Spanish and Valencian', async () => {
+    for (const [lang, label, none] of [['es', 'Buscar vuelos', 'Ningún vuelo coincide con «zzz».'], ['ca', 'Cerca vols', 'Cap vol coincideix amb «zzz».']]) {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+      await mount();
+      fireEvent.change(screen.getByRole('searchbox', { name: label }), { target: { value: 'zzz' } });
+      expect(screen.getAllByText(none).length).toBeGreaterThan(0);
+      cleanup();
+    }
+  });
+});

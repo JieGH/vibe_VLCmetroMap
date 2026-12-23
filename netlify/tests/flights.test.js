@@ -35,8 +35,8 @@ describe('/api/flights', () => {
     expect(d).toMatchObject({ checkedAt: new Date(T0).toISOString(), stale: false });
     expect(a.checkedAt).toBe(new Date(T0).toISOString());
     const f = d.flights.find((x) => x.no === 'FR642');
-    expect(f).toMatchObject({ status: 'boarding', iata: 'STN', delay: 89 });
-    expect(Object.keys(f).sort()).toEqual(['also', 'belt', 'city', 'delay', 'desks', 'expected', 'gate', 'hall', 'iata', 'no', 'scheduled', 'status', 'terminal', 'type']);
+    expect(f).toMatchObject({ status: 'boarding', iata: 'STN', delay: 89, airline: 'Ryanair' });
+    expect(Object.keys(f).sort()).toEqual(['airline', 'also', 'belt', 'city', 'delay', 'desks', 'expected', 'gate', 'hall', 'iata', 'no', 'scheduled', 'status', 'terminal', 'type']);
     expect(a.flights.find((x) => x.no === 'FR7470')).toMatchObject({ status: 'bags', belt: '4' });
   });
 

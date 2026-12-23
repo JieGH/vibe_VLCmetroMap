@@ -52,6 +52,15 @@ describe('reading real rows', () => {
   });
 });
 
+describe('the airline', () => {
+  it("is Aena's name for it, tidied, and missing when Aena sends none", () => {
+    const flights = read(departures);
+    expect(by(flights, 'FR4487').airline).toBe('Ryanair');
+    expect(by(flights, 'W47458').airline).toBe('Wizz Air Malta'); // Aena adds its code: "Wizz Air Malta (WMT)"
+    expect(flights.filter((f) => f.airline === null).length).toBeGreaterThan(0); // JL9406 comes with an empty name
+  });
+});
+
 describe('codeshares', () => {
   it('merges rows with one scheduled time, expected time, airport and aircraft type under the first row', () => {
     const f = by(read(departures), 'IB2440');

@@ -55,6 +55,9 @@ const statusOf = (rawCode, direction) => {
   return 'scheduled';
 };
 
+// Aena adds its own code to some names: "Wizz Air Malta (WMT)".
+const tidyAirline = (raw) => clean(raw)?.replace(/\s*\([A-Z0-9]{2,4}\)$/, '') || null;
+
 const rowToFlight = (r, direction, now) => {
   const codes = (clean(r.codigosCompania) ?? '').split(',');
   const iata = clean(r.iataCompania) ?? clean(codes[0]);
@@ -69,7 +72,7 @@ const rowToFlight = (r, direction, now) => {
   const to = clean(r.mostradorHasta);
   return {
     flight: {
-      no: `${iata ?? ''}${numVuelo}`, also: [], icao, scheduled,
+      no: `${iata ?? ''}${numVuelo}`, also: [], icao, airline: tidyAirline(r.nombreCompania), scheduled,
       // A Cancelled Flight keeps an estimated time in the feed, often a day later: it is not a delay.
       expected: cancelled ? null : expected, delay: cancelled ? null : Math.round((expected - scheduled) / MIN), status,
       iata: clean(r.iataOtro), city: tidyCity(r.ciudadIataOtro), type: clean(r.tipoAeronave), terminal: clean(r.terminal),
