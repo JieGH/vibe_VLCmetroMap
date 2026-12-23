@@ -275,3 +275,20 @@ describe('sources are independent', () => {
     expect(networks.b.notices).toEqual([]);
   });
 });
+
+describe('a network of several sources', () => {
+  const ask = async (sources, now = () => 1e12) => (await (await createServiceStatus({ sources, now, cache: null })(new Request('http://x/api/service-status'))).json()).networks;
+  const ok = (id, extra) => async () => (extra ? { notices: [{ id }], ...extra } : [{ id }]);
+  const bad = async () => { throw new Error('down'); };
+
+  it('answers them together, with the date the operator gives', async () => {
+    const { n } = await ask([{ key: 'a', network: 'n', read: ok(1) }, { key: 'b', network: 'n', read: ok(2, { updatedAt: '2026-12-22' }) }]);
+    expect(n).toEqual({ checkedAt: new Date(1e12).toISOString(), notices: [{ id: 1 }, { id: 2 }], updatedAt: '2026-12-22' });
+  });
+  it('says partial when one part cannot be read, and No data when none can', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const nets = await ask([{ key: 'a', network: 'n', read: ok(1) }, { key: 'b', network: 'n', read: bad }, { key: 'c', read: bad }]);
+    expect(nets.n).toMatchObject({ notices: [{ id: 1 }], partial: true });
+    expect(nets.c).toEqual({ checkedAt: null, notices: null });
+  });
+});

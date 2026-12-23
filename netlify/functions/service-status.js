@@ -1,77 +1,18 @@
 // One route for Operator Notices of all four networks (#293, ADR-0026). Browsers cannot read most operator sources,
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
-// No user input reaches an upstream URL. #294-#296 add their source to SOURCES.
-import { RENFE_USER_AGENT } from './renfe-proxy.js';
-import { LABEL } from '../../src/utils/operatorNotices.js';
+// No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
+import { renfe } from '../status-sources/renfe.js';
 
 const TIMEOUT_MS = 8000;
 const STALE_MS = 60 * 60 * 1000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
-const TITLE_MAX = 90;
-const RENFE_LINK = /(?<![@\w./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
-
-const iso = (seconds) => (seconds ? new Date(Number(seconds) * 1000).toISOString() : null);
-const plain = (s) => s.replace(/<[^>]*>/g, '').replace(/\r\n?/g, '\n').trim();
-
-// The first sentence after the line label, cut at a word (or at TITLE_MAX when it has no space) when it runs past TITLE_MAX.
-function titleOf(text) {
-  const first = text.replace(LABEL, '').split(/(?<=[.!?])\s/)[0].split('\n')[0];
-  if (first.length <= TITLE_MAX) return first;
-  const space = first.lastIndexOf(' ', TITLE_MAX);
-  return first.slice(0, space > 0 ? space : TITLE_MAX).replace(/[\s,;:.]+$/, '') + '…';
-}
-
-function renfeLink(text) {
-  const raw = RENFE_LINK.exec(text)?.[0].replace(/[.,;:)!?]+$/, '');
-  if (!raw) return null;
-  try {
-    const url = new URL('https://' + raw.replace(/^https?:\/\//i, ''));
-    return url.hostname === 'renfe.com' || url.hostname.endsWith('.renfe.com') ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Valencia's notices from Renfe's GTFS-RT alerts. Throws when the answer is not the expected structure. */
-export function parseRenfeAlerts(feed) {
-  if (!Array.isArray(feed?.entity)) throw new Error('not a GTFS-RT feed');
-  return feed.entity.flatMap(({ id, alert }) => {
-    const routes = (alert?.informedEntity ?? []).map(e => e.routeId).filter(r => typeof r === 'string' && r.startsWith('40'));
-    if (!routes.length) return [];
-    // Renfe labels both texts `es`: the first is Spanish, the second Valencian.
-    const [es, ca] = (alert.descriptionText?.translation ?? []).map(t => plain(String(t.text ?? '')));
-    const texts = {};
-    if (es) texts.es = { title: titleOf(es), body: es };
-    if (ca) texts.ca = { title: titleOf(ca), body: ca };
-    const period = alert.activePeriod?.[0];
-    return [{
-      id: String(id),
-      kind: null,
-      lines: [...new Set(routes.map(r => /C\d+$/.exec(r)?.[0]).filter(Boolean))],
-      start: iso(period?.start),
-      end: iso(period?.end),
-      texts,
-      link: renfeLink(es ?? ''),
-    }];
-  });
-}
-
+// A source is { key, network (default: key), ttlMs, read(fetch) }. `read` gives the notices, or { notices, updatedAt } when the operator dates its
+// page, and throws when it cannot. Several sources of one network are read apart and answered together.
 export const SOURCES = [
   { key: 'metrovalencia' },
   { key: 'emt' },
   { key: 'metrobus' },
-  {
-    key: 'renfe',
-    ttlMs: 2 * 60 * 1000,
-    read: async (fetch) => {
-      const res = await fetch('https://gtfsrt.renfe.com/alerts.json', {
-        headers: { 'User-Agent': RENFE_USER_AGENT, 'Accept': 'application/json' },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!res.ok) throw new Error(`Renfe ${res.status}`);
-      return parseRenfeAlerts(JSON.parse(await res.text()));
-    },
-  },
+  renfe,
 ];
 
 const NO_DATA = { checkedAt: null, notices: null };
@@ -92,8 +33,8 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     try { await cache?.put(url(key), new Response(JSON.stringify(entry), { headers })); } catch { /* memory still has it */ }
   }
 
-  async function network({ key, read, ttlMs = DEFAULT_TTL_MS }, ctx) {
-    if (!read) return NO_DATA;
+  async function source({ key, read, ttlMs = DEFAULT_TTL_MS }, ctx) {
+    if (!read) return null;
     const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
     let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
     const usable = (g) => g && now() - g.at <= STALE_MS;
@@ -104,7 +45,8 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
         let timer;
         try {
           const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), TIMEOUT_MS); });
-          good = { at: now(), notices: await Promise.race([read(fetch), limit]) };
+          const out = await Promise.race([read(fetch), limit]);
+          good = { at: now(), ...(Array.isArray(out) ? { notices: out } : out) };
         } catch (err) {
           console.warn(`service-status: ${key} read failed: ${err?.message}`); // keep the last good read
         } finally { clearTimeout(timer); }
@@ -114,14 +56,29 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
       ctx?.waitUntil?.(run);
       await run;
     }
-    return usable(e.good) ? { checkedAt: new Date(e.good.at).toISOString(), notices: e.good.notices } : NO_DATA;
+    return usable(e.good) ? e.good : null;
+  }
+
+  // The time is that of the oldest part. `partial`: a part could not be read, so an empty list does not mean Normal.
+  function together(parts) {
+    const good = parts.filter(Boolean);
+    if (!good.length) return NO_DATA;
+    const updatedAt = good.find(g => g.updatedAt)?.updatedAt;
+    return {
+      checkedAt: new Date(Math.min(...good.map(g => g.at))).toISOString(),
+      notices: good.flatMap(g => g.notices),
+      ...(updatedAt && { updatedAt }),
+      ...(good.length < parts.length && { partial: true }),
+    };
   }
 
   return async (req, ctx) => {
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
     if (req.method !== 'GET') return new Response('{"error":"Method not allowed"}', { status: 405, headers });
-    const entries = await Promise.all(sources.map(async s => [s.key, await network(s, ctx).catch(() => NO_DATA)]));
-    const missing = sources.some((s, i) => s.read && !entries[i][1].notices);
+    const parts = await Promise.all(sources.map(s => source(s, ctx).catch(() => null)));
+    const names = [...new Set(sources.map(s => s.network ?? s.key))];
+    const entries = names.map(name => [name, together(parts.filter((_, i) => (sources[i].network ?? sources[i].key) === name))]);
+    const missing = sources.some((s, i) => s.read && !parts[i]);
     return new Response(JSON.stringify({ networks: Object.fromEntries(entries) }), {
       headers: { ...headers, 'Cache-Control': missing ? 'no-store' : 'public, max-age=60' },
     });
