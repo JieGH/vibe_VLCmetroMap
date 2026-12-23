@@ -393,6 +393,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemServiceStatusTitle: "See the service of every network",
+    itemServiceStatusDesc: "Four marks beside the search button show whether Metrovalencia, EMT, MetroBus and Renfe have cuts, works or changes. Tap one to read the operator's notices, with lines and dates, and open its page. If an operator cannot be read, its mark says No data. To send feedback, use Contact Author in the menu.",
     itemCancelledTitle: "See cancelled Cercanías trains",
     itemCancelledDesc: "A Cercanías train that Renfe cancels is struck through and marked \"Cancelled\" on the boards, and journeys no longer use it. Cancelled long-distance trains are not marked yet.",
     itemWholeListTitle: "The whole list at Nord and Sorolla",

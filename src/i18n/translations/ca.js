@@ -389,6 +389,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemServiceStatusTitle: "Mira el servei de cada xarxa",
+    itemServiceStatusDesc: "Quatre marques al costat del botó de cerca mostren si Metrovalencia, EMT, MetroBus i Renfe tenen talls, obres o canvis. Prem-ne una per a llegir els avisos de l'operador, amb línies i dates, i obrir la seua pàgina. Si no es pot llegir un operador, la seua marca diu Sense dades. Per a enviar comentaris, usa Contactar amb l'autor al menú.",
     itemCancelledTitle: "Mira quins Rodalies s'han cancel·lat",
     itemCancelledDesc: "Un tren de Rodalies que Renfe cancel·la apareix ratllat i amb la paraula \"Cancel·lat\" als panells, i els trajectes ja no l'usen. Els trens de llarga distància cancel·lats encara no es marquen.",
     itemWholeListTitle: "La llista completa a Nord i Sorolla",

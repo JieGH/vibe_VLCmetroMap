@@ -389,6 +389,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemServiceStatusTitle: "Mira el servicio de cada red",
+    itemServiceStatusDesc: "Cuatro marcas junto al botón de búsqueda muestran si Metrovalencia, EMT, MetroBus y Renfe tienen cortes, obras o cambios. Pulsa una para leer los avisos del operador, con líneas y fechas, y abrir su página. Si no se puede leer un operador, su marca dice Sin datos. Para enviar comentarios, usa Contactar con el autor en el menú.",
     itemCancelledTitle: "Mira qué Cercanías se han cancelado",
     itemCancelledDesc: "Un tren de Cercanías que Renfe cancela aparece tachado y con la palabra \"Cancelado\" en los paneles, y los trayectos ya no lo usan. Los trenes de larga distancia cancelados todavía no se marcan.",
     itemWholeListTitle: "La lista completa en Nord y Sorolla",

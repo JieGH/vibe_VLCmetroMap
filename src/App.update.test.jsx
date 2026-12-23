@@ -147,6 +147,21 @@ describe('on Android', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     expect(CapApp.exitApp).not.toHaveBeenCalled();
   });
+  it('a station sheet that opens under the panel (a locate fix, a bus stop) stays; Back closes the panel and then the sheet', async () => {
+    h.statusOn = true;
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
+    await renderApp();
+    await closeSidebar();
+    fireEvent.click(screen.getAllByRole('button', { name: /^EMT:/ })[0]);
+    await act0(() => h.auto.onFix({ status: 'located', coordinates: [-0.37, 39.47], accuracy: 10, nearestStation: null, distanceMetres: null, fetchedAt: 1, updatedAt: 1 }, 1));
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    await back();
+    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+    await back();
+    expect(screen.queryByTestId('station-sheet')).toBeNull();
+  });
   it('waits with a modal open (feedback) and shows once it is closed', async () => {
     await renderApp({ ready: false });
     await closeSidebar();
