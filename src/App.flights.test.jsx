@@ -125,6 +125,16 @@ describe('the ways in', () => {
     expect(board()).toBeNull();
   });
 
+  it('goes back once when Back is pressed twice before the first close has landed', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    const back = vi.spyOn(window.history, 'back');
+    await act0(async () => { h.back(); h.back(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+    expect(board()).toBeNull();
+  });
+
   it('lets the board use an Android Back press for its own layers, and closes only when it did not', async () => {
     await renderApp();
     await act0(() => fireEvent.click(screen.getByText('menu-flights')));

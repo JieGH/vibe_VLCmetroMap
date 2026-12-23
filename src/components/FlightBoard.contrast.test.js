@@ -13,14 +13,28 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
 
 const [bg, panel, text, dim, amber, green] = ['bg', 'panel', 'text', 'dim', 'amber', 'green'].map((n) => rgb(v(n)));
 const WHITE = [255, 255, 255];
-const opened = over(WHITE, 0.06, panel); // .fb-row[data-open], .fb-detail
-const closeButton = over(WHITE, 0.12, bg); // .fb-close
+// Each value comes from the rule that paints it, so a change in the stylesheet changes the test.
+const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.[\]()]/g, '\\$&')} \\{([^}]*)\\}`))[1];
+const alphaOf = (selector) => Number(rule(selector).match(/background: rgba\(255, 255, 255, (\.\d+)\)/)[1]);
+const opened = over(WHITE, alphaOf(".fb-row[data-open], .fb-detail"), panel);
+const closeButton = over(WHITE, alphaOf('.fb-close'), bg);
+const active = rule(".fb-switch button[aria-pressed='true']");
+const activeBack = active.includes('background: var(--fb-amber)') ? amber : null;
+const activeText = rgb(`#${[...active.match(/color: #([0-9a-f]{3});/i)[1]].map((d) => d + d).join('')}`); // the short form #111
+// The screen that stands in while the board loads or cannot load (FlightBoardNotice.jsx) has its colours inline.
+const notice = readFileSync(new URL('./FlightBoardNotice.jsx', import.meta.url), 'utf8');
+const inline = (re) => rgb(notice.match(re)[1]);
+const noticeBg = inline(/background: '(#[0-9a-f]{6})'/i);
+const noticeText = inline(/color: '(#f[0-9a-f]{5})'/i);
+const noticeDim = inline(/color: '(#9[0-9a-f]{5})'/i);
+const noticeRing = inline(/outline: focused \? '3px solid (#[0-9a-f]{6})'/i);
+const noticeClose = over(WHITE, Number(notice.match(/rgba\(255, 255, 255, (\.\d+)\)/)[1]), noticeBg);
 const cancelled = rgb(countdownHeat(0, 'dark'));
 
 describe('Flight Board contrast', () => {
   it('reads the colours it checks from the stylesheet', () => {
-    expect(css).toContain('rgba(255, 255, 255, .06)');
-    expect(css).toContain('rgba(255, 255, 255, .12)');
+    expect(alphaOf('.fb-close')).toBeGreaterThan(0);
+    expect(activeBack).toEqual(amber);
   });
   it.each([
     ['text on the board', text, panel], ['text on the opened row', text, opened], ['text on the page', text, bg],
@@ -29,10 +43,12 @@ describe('Flight Board contrast', () => {
     ['amber text (expected time, delay, notes, headings)', amber, panel], ['amber on the opened row', amber, opened], ['amber on the page', amber, bg],
     ['green status on the board', green, panel], ['green status on the opened row', green, opened],
     ['cancelled status word on the board', cancelled, panel], ['cancelled status word on the opened row', cancelled, opened],
-    ['close button icon', text, closeButton], ['the active switch (#111 on amber)', rgb('#111111'), amber],
+    ['close button icon', text, closeButton], ['the active switch, from its own rule', activeText, activeBack],
+    ['notice text', noticeText, noticeBg], ['notice message (dim)', noticeDim, noticeBg], ['notice close icon', noticeText, noticeClose],
   ])('%s is at least 4.5:1', (_name, fg, back) => { expect(ratio(fg, back)).toBeGreaterThanOrEqual(4.5); });
   it.each([
     ['focus ring on the page', amber, bg], ['focus ring on the board', amber, panel], ['focus ring on the opened row', amber, opened], ['focus ring on the close button', amber, closeButton],
+    ['focus ring on the notice page', noticeRing, noticeBg], ['focus ring on the notice close button', noticeRing, noticeClose],
     ['search icon', dim, panel], ['clear icon', text, panel],
   ])('%s is at least 3:1', (_name, fg, back) => { expect(ratio(fg, back)).toBeGreaterThanOrEqual(3); });
 });

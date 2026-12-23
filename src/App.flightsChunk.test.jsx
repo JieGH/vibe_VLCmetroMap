@@ -4,7 +4,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, back: null }));
+const h = vi.hoisted(() => ({ map: null, back: null, loads: 0 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
@@ -24,7 +24,7 @@ vi.mock('./components/Sidebar', () => ({
     </div>
   ),
 }));
-vi.mock('./components/FlightBoard', () => { throw new TypeError('Failed to fetch dynamically imported module'); });
+vi.mock('./components/FlightBoard', () => { h.loads += 1; throw new TypeError('Failed to fetch dynamically imported module'); });
 vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
@@ -55,7 +55,7 @@ const open = (search) => { window.history.replaceState({}, '', `/${search}`); re
 const renderApp = async () => { await act0(async () => { render(<App />); }); await act0(async () => {}); };
 
 beforeEach(() => {
-  h.map = null; h.back = null;
+  h.map = null; h.back = null; h.loads = 0;
   localStorage.clear();
   open('');
   act(() => setFlightBoardOff(false));
@@ -72,4 +72,15 @@ it('says it could not load and closes, with the app still up', async () => {
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(window.location.search).toBe('');
+});
+
+it('makes a fresh attempt when Forward comes back to ?mode=flights after a failure', async () => {
+  await renderApp();
+  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  const first = h.loads;
+  await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await act0(async () => { window.history.forward(); await new Promise((r) => setTimeout(r, 20)); });
+  expect(h.loads).toBeGreaterThan(first);
 });

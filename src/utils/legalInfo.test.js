@@ -103,9 +103,9 @@ describe('Legal metadata sanitation (no raw developer repository links)', () => 
   });
 
   // ADR-0027, decisions 19 and 20: Aena is named, our server asks it and not the phone, no personal data goes, the times are not official; no aircraft source is named.
-  it.each([['en', APP_LEGAL_INFO, /xarxa\.net.*Aena \(aena\.es\)/, /never contacts Aena/, /no location, account or other identifier/, /not official/],
-    ['es', APP_LEGAL_INFO_ES, /xarxa\.net.*Aena \(aena\.es\)/, /nunca contacta con Aena/, /no lleva tu ubicación, ninguna cuenta ni otro identificador/, /no son oficiales/],
-    ['ca', APP_LEGAL_INFO_CA, /xarxa\.net.*Aena \(aena\.es\)/, /mai contacta amb Aena/, /no du la teua ubicació, cap compte ni altre identificador/, /no són oficials/]])(
+  it.each([['en', APP_LEGAL_INFO, /xarxa\.net.*Aena \(aena\.es\)/, /does not contact Aena to show the board.*Only if you open the link/, /no location, account or other identifier/, /not official/],
+    ['es', APP_LEGAL_INFO_ES, /xarxa\.net.*Aena \(aena\.es\)/, /no contacta con Aena para mostrar el panel.*Solo si abres el enlace/, /no lleva tu ubicación, ninguna cuenta ni otro identificador/, /no son oficiales/],
+    ['ca', APP_LEGAL_INFO_CA, /xarxa\.net.*Aena \(aena\.es\)/, /no contacta amb Aena per a mostrar el panell.*Només si obris l'enllaç/, /no du la teua ubicació, cap compte ni altre identificador/, /no són oficials/]])(
     'tells in %s who is asked for the flights',
     (_lang, info, server, phone, noData, official) => {
       const point = info.privacy.points.find((p) => p.includes('Aena'));

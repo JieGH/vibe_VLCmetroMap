@@ -70,6 +70,8 @@ const loadFlightBoard = () => import('./components/FlightBoard').catch((err) => 
   return { default: (p) => <FlightBoardNotice textKey="flights.loadFailed" onClose={p.onClose} /> };
 });
 let FlightBoard = lazy(loadFlightBoard);
+// Every way of opening the board (button, Forward, a popstate to ?mode=flights) makes a fresh attempt after a failure.
+const retryFlightBoard = () => { if (flightBoardFailed) { flightBoardFailed = false; FlightBoard = lazy(loadFlightBoard); } };
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -881,6 +883,7 @@ function App() {
   // Opening adds a history entry so Back closes the board; a board opened by a reload or a link has none to go back to, so the parameter is taken out in place.
   // Safari does not focus a button on a tap, so the board cannot find its opener by the focus: the app keeps the button and gives the focus back after any close.
   const flightOpenerRef = useRef(null);
+  const flightBackingRef = useRef(false); // a history.back() is on its way: a second close (a fast double Back) must not go back again
   useEffect(() => {
     if (flightsOpen) return undefined;
     const opener = flightOpenerRef.current;
@@ -890,7 +893,8 @@ function App() {
   }, [flightsOpen]);
   const openFlights = (e) => {
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
-    if (flightBoardFailed) { flightBoardFailed = false; FlightBoard = lazy(loadFlightBoard); }
+    retryFlightBoard();
+    flightBackingRef.current = false;
     const url = new URL(window.location.href);
     url.searchParams.set('mode', 'flights');
     window.history.pushState({ flightBoard: true }, '', url);
@@ -898,7 +902,10 @@ function App() {
   };
   const onOpenFlights = flightBoardOn() && !flightsOff ? openFlights : undefined;
   const closeFlights = () => {
-    if (window.history.state?.flightBoard) { window.history.back(); return; }
+    if (window.history.state?.flightBoard) {
+      if (!flightBackingRef.current) { flightBackingRef.current = true; window.history.back(); }
+      return;
+    }
     const url = new URL(window.location.href);
     url.searchParams.delete('mode');
     window.history.replaceState(window.history.state, '', url);
@@ -981,7 +988,12 @@ function App() {
   // Back and forward have to land on the mode the URL names, or a bookmarked
   // dashboard stops being a reliable place to return to.
   useEffect(() => {
-    const onPopState = () => { setMode(readMode()); setFlightsOpen(readFlights()); };
+    const onPopState = () => {
+      flightBackingRef.current = false;
+      setMode(readMode());
+      if (readFlights()) retryFlightBoard();
+      setFlightsOpen(readFlights());
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);

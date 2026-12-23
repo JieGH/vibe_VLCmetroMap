@@ -3,6 +3,7 @@
 // time and only leaves the app when nothing is left to close.
 export const BACK_PRIORITY = [
   ['rationaleOpen', 'decline-rationale'], // z-index 3000
+  // The Flight Board peels its own inner layers (open flight, then search) before this closes it, so one Back never skips one.
   ['flightBoardOpen', 'close-flight-board'], // z-index 1000: over the dialogs below (100 to 110), which cannot open while it is up
   ['endTripOpen', 'keep-trip'],
   ['feedbackOpen', 'close-feedback'],
