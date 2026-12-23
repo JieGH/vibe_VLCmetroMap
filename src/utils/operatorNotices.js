@@ -90,8 +90,9 @@ const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00Z`) - Date.parse
 
 const GROUP = { disruption: 0, new: 1, soon: 2, older: 3 };
 
-/** The Network Status of one network: level, number of notices in force, the notices in order and the folded information. */
-export function networkStatus(notices, now) {
+/** The Network Status of one network: level, number of notices in force, the notices in order and the folded information.
+ *  `partial`: one source of the network could not be read, so an empty list is not Normal. */
+export function networkStatus(notices, now, partial = false) {
   if (!Array.isArray(notices)) return { level: 'nodata', count: 0, notices: [], folded: [] };
   const today = madridDay(now);
   const shown = [];
@@ -115,7 +116,7 @@ export function networkStatus(notices, now) {
   const count = shown.filter((n) => n.group !== 'soon').length;
   const level = shown.some((n) => n.group === 'disruption') ? 'disrupted'
     : shown.some((n) => n.group === 'new') ? 'new'
-      : count ? 'active' : 'normal';
+      : count ? 'active' : partial ? 'nodata' : 'normal';
   return { level, count, notices: shown, folded };
 }
 

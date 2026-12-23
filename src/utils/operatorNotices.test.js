@@ -223,6 +223,12 @@ describe('networkStatus: the five levels', () => {
     expect(networkStatus(null, NOW)).toEqual({ level: 'nodata', count: 0, notices: [], folded: [] });
   });
   it('Normal for an empty list', () => expect(networkStatus([], NOW).level).toBe('normal'));
+  it('a partial answer is never Normal, but keeps Disrupted, New changes and Active notices', () => {
+    expect(networkStatus([], NOW, true).level).toBe('nodata');
+    expect(networkStatus([fresh({ texts: at('Servicio suspendido') })], NOW, true).level).toBe('disrupted');
+    expect(networkStatus([fresh()], NOW, true).level).toBe('new');
+    expect(networkStatus([notice()], NOW, true).level).toBe('active');
+  });
   it('Disrupted beats everything', () => {
     const s = networkStatus([fresh(), fresh({ id: 'b', texts: at('Servicio suspendido') })], NOW);
     expect(s.level).toBe('disrupted');

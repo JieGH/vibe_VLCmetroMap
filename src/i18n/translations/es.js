@@ -126,9 +126,10 @@ export default {
     updated: 'Última actualización del operador: {{date}}',
     checked: 'Comprobado a las {{time}}',
     operatorTexts: 'Los textos son del propio operador y no se traducen.',
+    partial: 'Parte de los avisos de esta red no se pudo comprobar.',
     langTag: 'Texto en {{lang}}, sin traducir',
-  },
     moreLines: '{{n}} líneas más: {{lines}}',
+  },
   searchBar: {
     addresses: 'Direcciones',
     placeholder: '¿A dónde vas?',

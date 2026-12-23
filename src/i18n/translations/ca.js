@@ -126,9 +126,10 @@ export default {
     updated: 'Última actualització de l’operador: {{date}}',
     checked: 'Comprovat a les {{time}}',
     operatorTexts: 'Els textos són de l’operador i no es tradueixen.',
+    partial: 'Una part dels avisos d’esta xarxa no s’ha pogut comprovar.',
     langTag: 'Text en {{lang}}, sense traduir',
-  },
     moreLines: '{{n}} línies més: {{lines}}',
+  },
   searchBar: {
     addresses: 'Adreces',
     placeholder: 'On vas?',

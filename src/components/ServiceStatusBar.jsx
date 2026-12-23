@@ -191,6 +191,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
               <p className="ss-nodata"><LevelBadge level="nodata" size={18} />{t('serviceStatus.noData')}</p>
             ) : (
               <div className="ss-list">
+                {entries[network]?.partial && st.notices.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
                 {!st.notices.length && <p className="ss-empty"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
                 {st.notices.map((n) => <Notice key={n.id} network={network} n={n} language={language} now={now} t={t} />)}
                 {st.folded.length > 0 && (
@@ -225,7 +226,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
   const opener = useRef(null);
   const stripRef = useRef(null);
   const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));
-  const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now)]));
+  const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   const close = useCallback(() => {
     setOpen(null);
     opener.current?.focus();

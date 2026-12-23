@@ -130,9 +130,10 @@ export default {
     updated: 'Operator’s last update: {{date}}',
     checked: 'Checked at {{time}}',
     operatorTexts: 'Texts are the operator’s own and are not translated.',
+    partial: 'Part of this network’s notices could not be checked.',
     langTag: 'Text in {{lang}}, not translated',
-  },
     moreLines: '{{n}} more lines: {{lines}}',
+  },
   searchBar: {
     addresses: 'Addresses',
     placeholder: 'Where are you going?',

@@ -3,6 +3,7 @@
 // No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
 import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
+import { metrovalenciaFeed, metrovalenciaPage } from '../status-sources/metrovalencia.js';
 import { metrobus } from '../status-sources/metrobus.js';
 
 const TIMEOUT_MS = 8000;
@@ -11,7 +12,8 @@ const DEFAULT_TTL_MS = 10 * 60 * 1000;
 // A source is { key, network (default: key), ttlMs, read(fetch) }. `read` gives the notices, or { notices, updatedAt } when the operator dates its
 // page, and throws when it cannot. Several sources of one network are read apart and answered together.
 export const SOURCES = [
-  { key: 'metrovalencia' },
+  metrovalenciaFeed,
+  metrovalenciaPage,
   emt,
   metrobus,
   renfe,
