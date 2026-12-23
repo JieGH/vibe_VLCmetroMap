@@ -45,6 +45,20 @@ describe('fetchEvents', () => {
     expect(() => parseRows('[{"error":{"text":"no such table"}}]')).toThrow();
   });
 
+  it('does not take a failed query for an empty log', () => {
+    expect(() => parseRows('[{"results":[],"success":false,"error":"overloaded"}]')).toThrow();
+  });
+
+  it('gives wrangler its own reason when it is none of the known ones, and points a trial run at the local database', () => {
+    const err = Object.assign(new Error('Command failed: npx wrangler d1 execute'), { stderr: 'npm notice x\n✘ [ERROR] D1 is overloaded\n', stdout: '' });
+    expect(explain(err)).toContain('D1 is overloaded');
+    // What wrangler 4.177 prints with --json: the reason is on a line of its own.
+    const json = Object.assign(new Error('Command failed'), { stderr: '', stdout: '{\n  "error": {\n    "text": "too many requests"\n  }\n}' });
+    expect(explain(json)).toContain('too many requests');
+    expect(explain(new Error('no such table: events'), { local: true })).toMatch(/--local/);
+    expect(explain(Object.assign(new Error('EACCES'), { writing: true }))).toMatch(/write/);
+  });
+
   it('says in plain words what went wrong', () => {
     expect(explain(new Error('You are not authenticated. Run wrangler login'))).toMatch(/logged in/i);
     expect(explain(new Error('D1_ERROR: no such table: events'))).toMatch(/migrations apply/);
@@ -74,6 +88,13 @@ describe('writeUsage', () => {
   it('makes no report for today, the unfinished day', async () => {
     await writeUsage(dir, [...ROWS, ev(4, '2026-12-23')], NOW);
     expect(fs.existsSync(path.join(dir, 'reports/2026-12-23.md'))).toBe(false);
+  });
+
+  it('takes the calendar day before, also when the clock changed', async () => {
+    await writeUsage(dir, [ev(1, '2027-10-30')], Date.parse('2027-10-31T22:30:00Z')); // 23:30 on a day of 25 hours
+    expect(fs.readdirSync(path.join(dir, 'reports'))).toEqual(['2027-10-30.md']);
+    await writeUsage(dir, [ev(1, '2027-03-28')], Date.parse('2027-03-28T22:30:00Z')); // 00:30 after a day of 23 hours
+    expect(fs.existsSync(path.join(dir, 'reports/2027-03-28.md'))).toBe(true);
   });
 
   it('rewrites events.jsonl, so a deleted event disappears, and never rewrites a report', async () => {

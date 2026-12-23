@@ -10,9 +10,11 @@ export function memoryD1(rows = []) {
   const db = new DatabaseSync(':memory:');
   for (const file of readdirSync(MIGRATIONS).sort()) db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
 
-  const COLUMNS = ['id', 'at', 'day', 'session', 'type', 'name', 'platform', 'lang', 'country', 'city', 'version', 'detail'];
-  const add = db.prepare(`INSERT INTO events (${COLUMNS}) VALUES (${COLUMNS.map(() => '?').join(',')})`);
-  for (const row of rows) add.run(...COLUMNS.map((c) => row[c] ?? null));
+  if (rows.length) {
+    const columns = Object.keys(rows[0]);
+    const add = db.prepare(`INSERT INTO events (${columns}) VALUES (${columns.map(() => '?')})`);
+    for (const row of rows) add.run(...columns.map((c) => row[c] ?? null));
+  }
 
   const statement = (sql, args = []) => ({
     bind: (...values) => statement(sql, values),

@@ -4,7 +4,7 @@ The Usage Log (ADR-0029) lists what people did in the app, one event per row, in
 
 ```
 npm run usage            # reads the production database (needs `npx wrangler login` once)
-npm run usage -- --local # reads the local copy, to try it out
+npm run usage -- --local # reads the local copy and writes to usage/local/, to try it out
 ```
 
 It writes two things, both in `usage/`, which Git ignores because this repository is public and the files hold users' words:
@@ -34,10 +34,10 @@ Every line has `id`, `at` (UTC), `day` (Madrid date), `session` (a random id, on
 
 These use `jq`, which is installed on the Mac (`brew install jq`). Run them from the repository root.
 
-Sessions per day and platform:
+Sessions per day and platform (events without a Session are left out; the report counts each of those as one):
 
 ```
-jq -s -r 'map(select(.type != "incident" and .type != "api_trouble")) | group_by([.day, .platform])[] | "\(.[0].day)\t\(.[0].platform // "unknown")\t\(map(.session) | unique | length)"' usage/events.jsonl
+jq -s -r 'map(select(.session != null and .type != "incident" and .type != "api_trouble")) | group_by([.day, .platform])[] | "\(.[0].day)\t\(.[0].platform // "unknown")\t\(map(.session) | unique | length)"' usage/events.jsonl
 ```
 
 Which features people open, most used first:

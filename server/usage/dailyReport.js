@@ -33,7 +33,8 @@ const needText = (x, e) => {
   return `${e(need, 30)}${reason ? ` (${reason})` : ''}`;
 };
 
-const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** The date n calendar days after `day`; subtracting 24 h from a time is wrong on the days the clock changes. */
+export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 /** One Madrid day's numbers as plain objects, from one batch of SQL statements. */
 export async function readDay(db, day) {
