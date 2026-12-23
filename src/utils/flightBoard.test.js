@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { onBoard } from './flightBoard.js';
+import { onBoard, flightKey } from './flightBoard.js';
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 11, 23, 12, 0);
@@ -64,5 +64,14 @@ describe('the board ends with the end of tomorrow, Madrid time (ADR-0027)', () =
     expect(later('2026-03-30T00:10:00+02:00', '2026-03-28T23:30:00+01:00')).toBe(false);
     expect(later('2026-03-30T23:50:00+02:00', '2026-03-29T12:00:00+02:00')).toBe(true);
     expect(later('2026-03-31T00:10:00+02:00', '2026-03-29T12:00:00+02:00')).toBe(false);
+  });
+});
+
+describe('flightKey', () => {
+  it('does not depend on the order Aena sends a codeshare group in', () => {
+    const a = flightKey({ no: 'VY7869', also: ['IB5867', 'AA1'], scheduled: T });
+    expect(flightKey({ no: 'IB5867', also: ['AA1', 'VY7869'], scheduled: T })).toBe(a);
+    expect(a).toBe(`AA1-${T}`);
+    expect(flightKey({ no: 'VY1', scheduled: T })).toBe(`VY1-${T}`);
   });
 });

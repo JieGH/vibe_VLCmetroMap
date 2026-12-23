@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flightMatches } from './flightSearch';
+import { flightMatches, searchActive } from './flightSearch';
 
 const vy = { no: 'VY7869', also: ['IB5867'], iata: 'BCN', city: 'Barcelona', airline: 'Vueling' };
 const zrh = { no: 'LX2140', also: [], iata: 'ZRH', city: 'Zürich', airline: 'Swiss International Airlines' };
@@ -21,7 +21,15 @@ describe('flightMatches', () => {
     expect(flightMatches(vy, '9999')).toBe(false);
   });
 
-  it('matches everything for an empty search', () => {
-    expect(flightMatches(vy, '  ')).toBe(true);
+  it('matches everything for an empty search, and for one of only spaces or punctuation', () => {
+    for (const q of ['', '  ', '-', ' . ', '·', "'/"]) { expect(flightMatches(vy, q)).toBe(true); expect(searchActive(q)).toBe(false); }
+    expect(searchActive(' ib ')).toBe(true);
+  });
+
+  it('finds Santiago de Compostel·la and Brussel·les with or without the double l, and with the dot', () => {
+    const scq = { no: 'X1', also: [], iata: 'SCQ', city: 'Santiago de Compostela' };
+    for (const q of ['compostella', 'compostela', 'compostel·la', 'Compostel·la']) expect(flightMatches(scq, q), q).toBe(true);
+    const bru = { no: 'X2', also: [], iata: 'BRU', city: 'Bruselas' };
+    for (const q of ['brusseles', 'brusselles', 'brussel·les', 'brussels', 'bruselas']) expect(flightMatches(bru, q), q).toBe(true);
   });
 });

@@ -21,3 +21,10 @@ export const onBoard = (flights, now) => {
   const last = tomorrowOf(now);
   return flights.filter((f) => now < leavesAt(f) && madridDay(f.scheduled) <= last);
 };
+
+/** The identity of a Flight: its alphabetically first number (Aena may send the rows of a codeshare group in any order) and its scheduled time. */
+export const flightKey = (f) => `${[f.no, ...(f.also ?? [])].sort()[0]}-${f.scheduled}`;
+
+// Madrid time on any device, in 24 hours, as the airport shows it.
+const clockFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const clock = (ms) => clockFormat.format(ms);

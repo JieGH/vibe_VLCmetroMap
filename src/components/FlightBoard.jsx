@@ -1,161 +1,24 @@
 // The Flight Board (#303, ADR-0027): Valencia Airport's departures and arrivals, full screen and always dark. Loaded only when opened.
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { X, TriangleAlert, Search } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
-import { airportName } from '../utils/airportNames';
-import { onBoard } from '../utils/flightBoard';
-import { flightMatches } from '../utils/flightSearch';
-import { madridDay } from '../utils/operatorNotices';
+import { clock, flightKey, onBoard } from '../utils/flightBoard';
+import { flightMatches, searchActive } from '../utils/flightSearch';
 import { reducedMotion } from '../utils/reducedMotion';
-import { capture, restore } from '../utils/keepPlace';
-import { CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
+import Board from './FlightList';
 import './FlightBoard.css';
 
-const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
 const AIRPORT_CODE = 'VLC';
-const LATE_MIN = 5; // under this a delay is noise
 const TURN_MS = 3000;
-const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
-// Madrid time on any device, in 24 hours, as the airport shows it.
-const clockFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const clock = (ms) => clockFormat.format(ms);
-
 // Another modal dialog drawn above the board (the location rationale, z-index 3000) owns the keyboard. The menu and the status panel are drawn under it.
 const zOf = (el) => { for (let n = el; n; n = n.parentElement) { const v = parseInt(getComputedStyle(n).zIndex, 10); if (!Number.isNaN(v)) return v; } return 0; };
 const covered = (root) => [...document.querySelectorAll('[aria-modal="true"]')].some((d) => d !== root && zOf(d) > zOf(root));
 
-const keyOf = (f) => `${f.no}-${f.scheduled}`;
-
-const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
-
-// memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
-const Row = memo(({ f, kind, shown, open, onToggle, t, language }) => {
-  const cancelled = f.status === 'cancelled';
-  const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
-  const late = !cancelled && f.delay != null && f.delay >= LATE_MIN;
-  const place = kind === 'departures' ? f.gate : f.belt;
-  const names = [f.no, ...(f.also ?? [])];
-  const city = airportName(f.iata, language, f.city);
-  const id = `fb-d-${kind}-${keyOf(f)}`;
-  // Facts we have, in the order of the flight's day; the ones Aena left empty are not listed. The live aircraft (#306) will add its facts here.
-  const facts = [
-    ['numbers', names.join(', ')], ['airline', f.airline], ['scheduled', clock(f.scheduled)], ['expected', !cancelled && f.expected != null ? clock(f.expected) : null],
-    ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { n: f.delay })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
-    ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
-  ].filter(([, v]) => v);
-  return (
-    <>
-    <div role="row" className="fb-row" data-key={keyOf(f)} data-open={open || undefined}>
-      <span role="cell" className="fb-time">{clock(f.scheduled)}</span>
-      <span role="cell" className="fb-exp">{expected && <><span className="fb-sr">{t('flights.expected')} </span>{expected}</>}</span>
-      <span role="cell" className="fb-no">
-        {names.length === 1 ? f.no : (
-          <>
-            <span aria-hidden="true">{names[shown % names.length]} +{names.length - 1}</span>
-            <span className="fb-sr">{f.no}. {t('flights.alsoAs', { numbers: f.also.join(', ') })}</span>
-          </>
-        )}
-      </span>
-      <span role="cell" className="fb-city">
-        {/* The button's own box is only the city; its ::after covers the whole row, so a tap anywhere on the row opens the flight. */}
-        <button type="button" className="fb-open" style={cancelled ? CANCELLED_NAME_STYLE : undefined} aria-expanded={open} aria-controls={open ? id : undefined}
-          aria-label={t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) })} onClick={() => onToggle(kind, keyOf(f))}>{city}</button>
-      </span>
-      <span role="cell" className="fb-place">{place && <><span className="fb-sr">{t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} </span>{place}</>}</span>
-      <span role="cell" className={`fb-status fb-status-${TONE[f.status] ?? 'dim'}`} style={cancelled ? cancelledWordStyle('dark') : undefined}>
-        {t(`flights.status.${f.status}`)}
-        {late && <small>{t('flights.delay', { n: f.delay })}</small>}
-      </span>
-    </div>
-    {open && (
-      <div role="row" className="fb-detail" id={id}>
-        <div role="cell" aria-colspan={6}>
-          <dl>{facts.map(([k, v]) => <React.Fragment key={k}><dt>{t(`flights.${k}`)}</dt><dd>{v}</dd></React.Fragment>)}</dl>
-        </div>
-      </div>
-    )}
-    </>
-  );
-});
-
-const Table = ({ label, kind, flights, shown, openKey, onToggle, t, language }) => (
-  <div role="table" aria-label={label} className="fb-table">
-    <div role="row" className="fb-head-row">
-      {[['time', 'time'], ['expected', 'expected'], ['flight', 'flight'], ['city', kind === 'departures' ? 'to' : 'from'], ['place', kind === 'departures' ? 'gate' : 'belt'], ['status', 'statusHead']].map(([cls, k]) => (
-        <span key={cls} role="columnheader" className={`fb-h-${cls}`}>{t(`flights.${k}`)}</span>
-      ))}
-    </div>
-    {flights.map((f) => <Row key={keyOf(f)} f={f} kind={kind} shown={f.also?.length ? shown : 0} open={keyOf(f) === openKey} onToggle={onToggle} t={t} language={language} />)}
-  </div>
-);
-
-const Board = ({ kind, board, now, flights, query, other, openKey, onToggle, onShowOther, shown, t, language }) => {
-  const title = t(`flights.${kind}`);
-  const today = madridDay(now);
-  // A flight just past midnight but still on today's board belongs to today; only a later day gets the heading.
-  const later = flights?.filter((f) => madridDay(f.scheduled) > today) ?? [];
-  const current = flights?.filter((f) => madridDay(f.scheduled) <= today) ?? [];
-  const date = later.length ? new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(later[0].scheduled) : '';
-  const heading = t('flights.tomorrow', { date });
-  const list = useRef(null);
-  const snap = useRef([]);
-  // Render runs before the DOM changes, so this still sees the list as the finger left it; the layout effect then puts that flight back.
-  if (list.current) snap.current = capture(list.current) ?? snap.current;
-  useLayoutEffect(() => { restore(list.current, snap.current); });
-  // A new search starts at the top: the flights the finger was on may not be in it.
-  useLayoutEffect(() => { snap.current = []; list.current.scrollTop = 0; }, [query]);
-  // A flight that leaves the board (or the search) while open closes; the rows under it simply move up.
-  const openHere = openKey != null && flights?.some((f) => keyOf(f) === openKey);
-  useEffect(() => { if (openKey != null && !openHere) onToggle(kind, openKey); }, [openKey, openHere, kind, onToggle]);
-  // Opening at the foot of the list must not hide the facts below the fold.
-  useEffect(() => { if (openHere) list.current.querySelector('.fb-detail')?.scrollIntoView?.({ block: 'nearest' }); }, [openHere, openKey]);
-  useEffect(() => {
-    const el = list.current;
-    const save = () => { snap.current = capture(el) ?? snap.current; };
-    // A turned phone or a switch back to this list lays the rows out again; the width is what moves the rows.
-    let width = el.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth === width) return;
-      width = el.clientWidth;
-      restore(el, snap.current);
-    });
-    el.addEventListener('scroll', save, { passive: true });
-    ro.observe(el);
-    return () => { el.removeEventListener('scroll', save); ro.disconnect(); };
-  }, []);
-  return (
-    <section className={`fb-board fb-board-${kind}`} aria-labelledby={`fb-${kind}`}>
-      <h2 id={`fb-${kind}`}>{title}</h2>
-      {board.stale && (
-        <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
-      )}
-      {query && other > 0 && (
-        <button type="button" className="fb-other" onClick={onShowOther}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n: other })}</button>
-      )}
-      <div ref={list} className="fb-scroll" role="group" aria-labelledby={`fb-${kind}`} tabIndex={0}>
-        {flights === null && (
-          <>
-            <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>
-            <a className="fb-link" href={AENA_PAGE} target="_blank" rel="noreferrer">{t('flights.aenaPage')}</a>
-          </>
-        )}
-        {flights?.length === 0 && <p className="fb-message" role={query ? 'status' : undefined}>{query ? t('flights.noMatch', { q: query.trim() }) : t('flights.empty')}</p>}
-        {current.length > 0 && <Table label={title} kind={kind} flights={current} shown={shown} openKey={openKey} onToggle={onToggle} t={t} language={language} />}
-        {later.length > 0 && (
-          <>
-            <h3>{heading}</h3>
-            <Table label={`${title}, ${heading}`} kind={kind} flights={later} shown={shown} openKey={openKey} onToggle={onToggle} t={t} language={language} />
-          </>
-        )}
-      </div>
-    </section>
-  );
-};
-
 export default function FlightBoard({ onClose }) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const { boards, offline, now } = useFlights();
   const off = useFlightBoardOff();
   const [dir, setDir] = useState('departures');
@@ -198,10 +61,17 @@ export default function FlightBoard({ onClose }) {
     return () => window.removeEventListener('keydown', onEsc);
   }, [onClose, open, query]);
 
-  // Both lists are searched, so a narrow screen can say when the match is in the other one.
+  // A query of only spaces or punctuation is no search. Both lists are searched, so a narrow screen can say when the match is in the other one.
+  const searching = searchActive(query);
   const listOf = (kind) => (boards?.[kind].flights ? onBoard(boards[kind].flights, now).filter((f) => flightMatches(f, query)) : null);
   const lists = { departures: listOf('departures'), arrivals: listOf('arrivals') };
+  // A flight that left the board or the search closes, and stays closed if it comes back.
+  if (open && !lists[open.kind]?.some((f) => flightKey(f) === open.key)) setOpen(null);
+  // Changing the list closes a flight open on the one that goes out of sight, or Escape would act on something nobody sees.
+  const showList = (k) => { setOpen((o) => (o?.kind === k ? o : null)); setDir(k); };
   const checked = boards ? [boards.departures.checkedAt, boards.arrivals.checkedAt].filter(Boolean).sort()[0] : null;
+  // The button that called this is on the list that goes out of sight, so the focus moves to the scroll area of the list that comes into it.
+  const showOther = (k) => { flushSync(() => showList(k)); root.current.querySelector(`.fb-board-${k} .fb-scroll`)?.focus(); };
   let body;
   let switcher = null;
   let finder = null;
@@ -213,7 +83,7 @@ export default function FlightBoard({ onClose }) {
     switcher = (
       <div className="fb-switch" role="group" aria-label={t('flights.showAria')}>
         {['departures', 'arrivals'].map((k) => (
-          <button key={k} type="button" aria-pressed={dir === k} onClick={() => setDir(k)}>{t(`flights.${k}`)}</button>
+          <button key={k} type="button" aria-pressed={dir === k} onClick={() => showList(k)}>{t(`flights.${k}`)}</button>
         ))}
       </div>
     );
@@ -229,8 +99,13 @@ export default function FlightBoard({ onClose }) {
       <>
         {offline && checked && <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.noConnection', { time: clock(Date.parse(checked)) })}</p>}
         <div className="fb-boards" data-dir={dir}>
-          <Board kind="departures" board={boards.departures} now={now} flights={lists.departures} query={query} other={lists.arrivals?.length ?? 0} onShowOther={() => setDir('arrivals')} openKey={open?.kind === 'departures' ? open.key : null} onToggle={toggle} shown={shown} t={t} language={language} />
-          <Board kind="arrivals" board={boards.arrivals} now={now} flights={lists.arrivals} query={query} other={lists.departures?.length ?? 0} onShowOther={() => setDir('departures')} openKey={open?.kind === 'arrivals' ? open.key : null} onToggle={toggle} shown={shown} t={t} language={language} />
+          {['departures', 'arrivals'].map((kind, i) => {
+            const otherKind = ['arrivals', 'departures'][i];
+            return (
+              <Board key={kind} kind={kind} board={boards[kind]} now={now} flights={lists[kind]} query={searching ? query : ''} other={lists[otherKind]?.length ?? 0} onShowOther={() => showOther(otherKind)}
+                openKey={open?.kind === kind ? open.key : null} onToggle={toggle} shown={shown} />
+            );
+          })}
         </div>
       </>
     );

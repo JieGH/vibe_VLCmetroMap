@@ -27,6 +27,7 @@ describe('airport names (#307)', () => {
     expect(['en', 'es', 'ca'].map((l) => airportName('STN', l))).toEqual(['London Stansted', 'Londres Stansted', 'Londres Stansted']);
     expect(airportName('MAD', 'ca', 'Madrid-Barajas Adolfo Suárez')).toBe('Madrid');
     expect(airportName('BRU', 'ca')).toBe('Brussel·les');
+    expect(airportName('SCQ', 'ca')).toBe('Santiago de Compostel·la');
   });
 
   it('falls back to Aena\'s name, then to the code, never empty', () => {

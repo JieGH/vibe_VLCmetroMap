@@ -5,6 +5,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import FlightBoard from './FlightBoard';
 import { setFlightBoardOff } from '../services/flightBoardOff';
+import { airportName } from '../utils/airportNames';
+
+// Row calls airportName on every render, so its calls count how many rows were drawn.
+vi.mock('../utils/airportNames', async (orig) => { const m = await orig(); return { ...m, airportName: vi.fn(m.airportName) }; });
 
 // jsdom has no layout and no ResizeObserver.
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
@@ -358,6 +362,120 @@ describe('opening a flight', () => {
   });
 });
 
+describe('which flight is open', () => {
+  const opener = (region, name) => within(region).getByRole('button', { name: new RegExp(`flight ${name}`) });
+  const polled = async (flights) => { respond = () => answer(board(flights)); await act(() => vi.advanceTimersByTimeAsync(30_000)); };
+
+  it('is the same flight when Aena sends its codeshare group in another order: it stays open and keeps the focus', async () => {
+    const group = (no, also) => flight({ no, also, airline: 'Vueling' });
+    respond = () => answer(board([group('VY7869', ['IB5867']), flight({ no: 'A2' })]));
+    await mount();
+    fireEvent.click(opener(departures(), 'VY7869'));
+    const btn = opener(departures(), 'VY7869');
+    btn.focus();
+    await polled([group('IB5867', ['VY7869']), flight({ no: 'A2' })]);
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(1);
+    const after = opener(departures(), 'IB5867');
+    expect(after).toBe(btn); // the same element: React did not replace the row
+    expect(after.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(btn);
+    expect(document.querySelector('.fb-row').dataset.key).toBe(`IB5867-${at('10:30')}`);
+  });
+
+  it('stays closed when a flight that left comes back', async () => {
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2' })]));
+    await mount();
+    fireEvent.click(opener(departures(), 'A1'));
+    await polled([flight({ no: 'A2' })]);
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    await polled([flight({ no: 'A1' }), flight({ no: 'A2' })]);
+    expect(opener(departures(), 'A1').getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+  });
+
+  it('closes when the list changes, so Escape does not act on a flight nobody sees', async () => {
+    respond = () => answer(board([flight({ no: 'A1' })]), board([flight({ no: 'B1' })]));
+    await mount();
+    fireEvent.click(opener(departures(), 'A1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrivals' }));
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Escape close the open flight and not the board when there is no search text', async () => {
+    await mount();
+    fireEvent.click(opener(departures(), 'VY1000'));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(opener(departures(), 'VY1000'));
+  });
+});
+
+describe('a codeshare turn', () => {
+  it('draws only the rows that have codeshares again', async () => {
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2', also: ['B2'] }), flight({ no: 'A3' })]));
+    await mount();
+    vi.mocked(airportName).mockClear();
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.getByText('B2 +1')).toBeTruthy(); // the turn happened
+    expect(airportName).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('keeping the place in the list', () => {
+  // jsdom has no layout: every row is 50 px tall in a list that starts at 100 and is 300 high, and scrollTop is a plain number.
+  let proto;
+  beforeEach(() => {
+    proto = { rect: Element.prototype.getBoundingClientRect, height: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight') };
+    Element.prototype.getBoundingClientRect = function rect() {
+      if (this.classList?.contains('fb-scroll')) return { top: 100, bottom: 400 };
+      const list = this.closest('.fb-scroll');
+      const top = 100 + [...list.querySelectorAll('[data-key]')].indexOf(this) * 50 - list.scrollTop;
+      return { top, bottom: top + 50 };
+    };
+    Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get() { return this.classList.contains('fb-scroll') ? 300 : 0; } });
+  });
+  afterEach(() => { Element.prototype.getBoundingClientRect = proto.rect; Object.defineProperty(Element.prototype, 'clientHeight', proto.height); });
+
+  const many = (from, to) => Array.from({ length: to - from }, (_, i) => flight({ no: `F${String(from + i).padStart(2, '0')}` }));
+  const scrollTo = (list, y) => { list.scrollTop = y; fireEvent.scroll(list); };
+  const poll = async (flights) => { respond = () => answer(flights === null ? { checkedAt: null, flights: null } : board(flights)); await act(() => vi.advanceTimersByTimeAsync(30_000)); };
+  const listOf = () => within(departures()).getByRole('group');
+  const start = async () => {
+    respond = () => answer(board(many(0, 30)));
+    await mount();
+    const list = listOf();
+    Object.defineProperty(list, 'scrollTop', { value: 0, writable: true });
+    scrollTo(list, 500); // F10 is the first flight in view
+    return list;
+  };
+
+  it('keeps the first flight in view where it was when flights leave at the top', async () => {
+    const list = await start();
+    await poll(many(3, 30));
+    expect(list.scrollTop).toBe(350);
+  });
+
+  it('does not measure the rows on a codeshare turn', async () => {
+    const list = await start();
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(rect).not.toHaveBeenCalled();
+    expect(list.scrollTop).toBe(500);
+  });
+
+  it('keeps the earlier place when the list has no data for a moment and comes back', async () => {
+    const list = await start();
+    await poll(null);
+    expect(within(departures()).getByText('No data for departures right now.')).toBeTruthy();
+    scrollTo(list, 0); // the browser clamps the scroll when the rows are gone
+    await poll(many(0, 30));
+    expect(list.scrollTop).toBe(500);
+  });
+});
+
 describe('the search', () => {
   const type = (text) => fireEvent.change(screen.getByRole('searchbox', { name: 'Search flights' }), { target: { value: text } });
   const numbers = (region) => within(region).queryAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2].textContent);
@@ -375,8 +493,27 @@ describe('the search', () => {
   });
 
   it('finds a city in any of the three languages, whatever the accents and case', async () => {
+    respond = () => answer(board([flight({ no: 'LX2140', iata: 'ZRH', city: 'Zurich' }), flight({ no: 'VY9', iata: 'AGP', city: 'Málaga' })]), board([]));
     await mount();
-    for (const q of ['zurich', 'ZÚRICH', 'zúric']) { type(q); expect(numbers(departures())).toEqual(['LX2140']); }
+    for (const q of ['zurich', 'ZÚRICH', 'zúric', 'zuric', 'Zuric']) { type(q); expect(numbers(departures()), q).toEqual(['LX2140']); }
+    for (const q of ['malaga', 'MALAGA', 'málaga']) { type(q); expect(numbers(departures()), q).toEqual(['VY9']); }
+  });
+
+  it('treats a query of only spaces or punctuation as no search', async () => {
+    await mount();
+    type(' - . ');
+    expect(numbers(departures())).toHaveLength(2);
+    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
+    expect(screen.queryByText(/No flights match/)).toBeNull();
+  });
+
+  it('offers the other list only while there is a query', async () => {
+    await mount();
+    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
+    type('ibiza');
+    expect(within(departures()).getByRole('button', { name: /Matches in/ })).toBeTruthy();
+    type('');
+    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
   });
 
   it('says so when nothing matches, and one tap on the clear button brings the list back', async () => {
@@ -396,6 +533,7 @@ describe('the search', () => {
     fireEvent.click(within(departures()).getByRole('button', { name: 'Matches in Arrivals: 1' }));
     expect(document.querySelector('.fb-boards').dataset.dir).toBe('arrivals');
     expect(numbers(arrivals())).toEqual(['IB123']);
+    expect(document.activeElement).toBe(within(arrivals()).getByRole('group')); // the button is gone with its list, so the focus goes to the other list
   });
 
   it('closes a flight that the search takes away', async () => {

@@ -2,8 +2,12 @@
 import { cleanSearchText } from './fuzzySearch';
 import { airportNames } from './airportNames';
 
-// No spaces at all, so "ib 5867" finds IB5867 and "5867" finds it as a part.
-const squash = (s) => cleanSearchText(s).replace(/\s+/g, '');
+// Letters and digits only, so "ib 5867" finds IB5867, "5867" finds it as a part and a query of only punctuation is empty.
+// "ll" counts as "l" on both sides: the Valencian "Compostel·la" is typed "compostella" or "compostela", "Brussel·les" "brusseles" or "brusselles".
+const squash = (s) => cleanSearchText(s).replace(/[^\p{L}\p{N}]/gu, '').replace(/l{2,}/g, 'l');
+
+/** False for a query of spaces or punctuation only: it matches everything, so it is no search. */
+export const searchActive = (query) => squash(query) !== '';
 
 export const flightMatches = (f, query) => {
   const q = squash(query);

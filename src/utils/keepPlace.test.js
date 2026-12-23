@@ -47,4 +47,32 @@ describe('capture and restore', () => {
     Object.defineProperty(hidden, 'clientHeight', { value: 0, configurable: true });
     expect(capture(hidden)).toBeNull();
   });
+  it('keeps the next flight in view when the first one left', () => {
+    const snap = capture(makeList(['A', 'B', 'C'], { A: 100, B: 150, C: 200 }, 100));
+    expect(snap.map((r) => r.key)).toEqual(['A', 'B', 'C']);
+    const after = makeList(['B', 'C'], { B: 100, C: 150 }, 100); // A left, so B sits where A was
+    restore(after, snap);
+    expect(after.scrollTop).toBe(50); // B stood 50 below the top of the list and now stands at 0
+  });
+
+  it('remembers enough flights that the place survives when many leave at once', () => {
+    const keys = Array.from({ length: 60 }, (_, i) => `F${i}`);
+    const tops = Object.fromEntries(keys.map((k, i) => [k, i * 50]));
+    const snap = capture(makeList(keys, tops, 100));
+    expect(snap.length).toBe(40);
+    const rest = keys.slice(10); // the first ten, all in or near view, are gone
+    const after = makeList(rest, Object.fromEntries(rest.map((k, i) => [k, i * 50])), 100);
+    restore(after, snap);
+    expect(after.scrollTop).toBe(100 - 500);
+  });
+
+  it('counts a row whose bottom is exactly at the heading as out of view, and one a pixel below as in view', () => {
+    // scrollTop 50: A spans 0-50, so its bottom is at the list top (100); B is the first one in view
+    expect(capture(makeList(['A', 'B'], { A: 0, B: 50 }, 50)).map((r) => r.key)).toEqual(['B']);
+    expect(capture(makeList(['A', 'B'], { A: 0, B: 50 }, 49)).map((r) => r.key)).toEqual(['A', 'B']);
+  });
+
+  it('says nothing for a list with no rows, so the earlier place stays for when the data comes back', () => {
+    expect(capture(makeList([], {}, 0))).toBeNull();
+  });
 });

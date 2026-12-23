@@ -20,7 +20,7 @@ const T = {
   NUE: ['Nuremberg', 'Núremberg', 'Nuremberg'], OPO: ['Porto', 'Oporto', 'Porto'], ORY: ['Paris Orly', 'París Orly'], OTP: ['Bucharest', 'Bucarest', 'Bucarest'],
   OVD: ['Asturias', 'Asturias', 'Astúries'], PMI: ['Palma de Mallorca', 'Palma de Mallorca', 'Palma'], PMO: ['Palermo'], POZ: ['Poznań'],
   PSA: ['Pisa'], PSR: ['Pescara'], RAK: ['Marrakech', 'Marrakech', 'Marràqueix'], RMO: ['Chișinău', 'Chisináu', 'Chisinau'], RTM: ['Rotterdam', 'Róterdam', 'Rotterdam'],
-  SCQ: ['Santiago de Compostela'], SDR: ['Santander'], SOF: ['Sofia', 'Sofía', 'Sofia'], STN: ['London Stansted', 'Londres Stansted'], STR: ['Stuttgart'],
+  SCQ: ['Santiago de Compostela', 'Santiago de Compostela', 'Santiago de Compostel·la'], SDR: ['Santander'], SOF: ['Sofia', 'Sofía', 'Sofia'], STN: ['London Stansted', 'Londres Stansted'], STR: ['Stuttgart'],
   SVQ: ['Seville', 'Sevilla'], TFN: ['Tenerife North', 'Tenerife Norte', 'Tenerife Nord'], TLS: ['Toulouse', 'Toulouse', 'Tolosa'], TNG: ['Tangier', 'Tánger', 'Tànger'],
   TRN: ['Turin', 'Turín', 'Torí'], TRS: ['Trieste'], TSF: ['Venice Treviso', 'Venecia Treviso', 'Venècia Treviso'], TSR: ['Timișoara'],
   VCE: ['Venice Marco Polo', 'Venecia Marco Polo', 'Venècia Marco Polo'], VIE: ['Vienna', 'Viena'], WAW: ['Warsaw', 'Varsovia', 'Varsòvia'], WRO: ['Wrocław'],

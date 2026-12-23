@@ -107,10 +107,17 @@
 }
  /* Narrow in em, so also a phone at a large Font size: three lines, time and status, city, flight and gate. */
 @container (max-width: 22em) {  /* only from the Large Font size: at Small and Default the two-line row stays as it is */
-  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-table { --fb-cols: auto auto minmax(0, 1fr); }
-  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-row { grid-template-areas: 'time exp status' 'city city city' 'flight flight place'; column-gap: 12px; }
-  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-head-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'time city place status'; }
-  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) :is(.fb-status, .fb-place) { text-align: right; }
+  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) {
+    & .fb-table { --fb-cols: auto auto minmax(0, 1fr); }
+    & .fb-row { grid-template-areas: 'time exp status' 'city city city' 'flight flight place'; column-gap: 12px; }
+    & .fb-head-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'time city place status'; }
+    & :is(.fb-status, .fb-place) { text-align: right; }
+  }
+}
+/* No room for a label beside its value (a phone at a large Font size): the label goes above, so a value never breaks in the middle of a word. */
+@container (max-width: 18em) {
+  .fb-detail dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fb-detail dd { margin-bottom: 4px; }
 }
 /* A phone turned sideways: the title, the switch and the close button share one line and the board has no heading of its own (the switch names it), so five flights fit at 390 px. */
 @media (max-height: 499px) {
