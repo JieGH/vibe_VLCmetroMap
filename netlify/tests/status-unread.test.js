@@ -48,7 +48,7 @@ describe('EMT notices that are not read', () => {
 describe('Met Go notices that are not read', () => {
   it('is complete today', async () => expect((await readMetgo(MG)).partial).toBeUndefined());
   it('is partial with a notice that is no link', async () => {
-    const out = await readMetgo(first(MG, /<a\b([^>]*)>([\s\S]*?)<\/a>/, '<button>$2</button>'));
+    const out = await readMetgo(first(MG, /<a\b[^>]*vc_btn3[^>]*>([\s\S]*?)<\/a>/, '<button>$1</button>'));
     expect(out).toMatchObject({ partial: true });
     expect(out.notices).toHaveLength(5);
   });
