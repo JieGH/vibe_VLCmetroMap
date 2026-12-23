@@ -275,3 +275,25 @@ describe('MetroBus notices from Met Go (#296)', () => {
     expect(within(panel).getAllByRole('link')).toHaveLength(2); // the official page and the one PDF
   });
 });
+
+describe('a notice for many lines (#295)', () => {
+  const emtNotice = (lines) => ({ id: 'e1', kind: 'incident', lines, start: '2026-12-01T00:00:00Z', end: null, link: null, texts: { es: { title: 'Desvío.', body: '' } } });
+  const open = async (lines) => {
+    respond = () => answer([], { emt: { checkedAt: new Date(NOW - 60_000).toISOString(), notices: [emtNotice(lines)] } });
+    await mount();
+    fireEvent.click(strip('EMT'));
+    return screen.getByRole('dialog');
+  };
+
+  it('shows the first six lines and "+N", which a screen reader reads with all the lines it stands for', async () => {
+    const panel = await open(['4', '6', '7', '9', '12', '13', '14', '16', 'C1']);
+    expect(panel.querySelectorAll('.ss-chips .bus-badge, .ss-chips > span:not(.ss-more)')).toHaveLength(6);
+    const more = within(panel).getByText('+3');
+    expect(more.getAttribute('aria-label')).toBe('3 more lines: 14, 16, C1');
+  });
+
+  it('shows all of six lines and no "+N"', async () => {
+    const panel = await open(['4', '6', '7', '9', '12', '13']);
+    expect(panel.querySelector('.ss-more')).toBeNull();
+  });
+});

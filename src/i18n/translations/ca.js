@@ -128,6 +128,7 @@ export default {
     operatorTexts: 'Els textos són de l’operador i no es tradueixen.',
     langTag: 'Text en {{lang}}, sense traduir',
   },
+    moreLines: '{{n}} línies més: {{lines}}',
   searchBar: {
     addresses: 'Adreces',
     placeholder: 'On vas?',

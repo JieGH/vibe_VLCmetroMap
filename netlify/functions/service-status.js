@@ -2,6 +2,7 @@
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
 // No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
 import { renfe } from '../status-sources/renfe.js';
+import { emt } from '../status-sources/emt.js';
 import { metrobus } from '../status-sources/metrobus.js';
 
 const TIMEOUT_MS = 8000;
@@ -11,7 +12,7 @@ const DEFAULT_TTL_MS = 10 * 60 * 1000;
 // page, and throws when it cannot. Several sources of one network are read apart and answered together.
 export const SOURCES = [
   { key: 'metrovalencia' },
-  { key: 'emt' },
+  emt,
   metrobus,
   renfe,
 ];

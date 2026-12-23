@@ -29,7 +29,7 @@ const formatsFor = (language) => {
   return formats[language];
 };
 const DARK_TEXT_METRO_LINES = new Set(['1', '8', '10']);
-const MAX_CHIPS = 8;
+const MAX_CHIPS = 6;
 
 const NetMark = ({ network, size }) => {
   if (network === 'metrovalencia') return <MetroMark size={size} />;
@@ -48,9 +48,9 @@ const LevelBadge = ({ level, size }) => {
   );
 };
 
-const LineChips = ({ network, lines }) => {
+const LineChips = ({ network, lines, t }) => {
   if (!lines?.length) return null;
-  const shown = lines.length > MAX_CHIPS ? lines.slice(0, MAX_CHIPS - 2) : lines;
+  const shown = lines.slice(0, MAX_CHIPS);
   return (
     <span className="ss-chips">
       {shown.map((l) => {
@@ -58,7 +58,9 @@ const LineChips = ({ network, lines }) => {
         if (network === 'renfe') return <RenfeLineBadge key={l} line={l} size={20} />;
         return <span key={l} className="ss-line" style={{ background: lineColor(l), color: DARK_TEXT_METRO_LINES.has(l) ? '#1a1a1a' : '#fff' }}>{l}</span>;
       })}
-      {shown.length < lines.length && <span className="ss-more">+{lines.length - shown.length}</span>}
+      {shown.length < lines.length && (
+        <span className="ss-more" role="img" aria-label={t('serviceStatus.moreLines', { n: lines.length - shown.length, lines: lines.slice(MAX_CHIPS).join(', ') })}>+{lines.length - shown.length}</span>
+      )}
     </span>
   );
 };
@@ -99,7 +101,7 @@ const Notice = ({ network, n, language, now, t }) => {
         <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(`serviceStatus.kind.${n.kind}`)}</span>
         <span className="ss-date">{dates(n, language, now, t)}</span>
       </div>
-      <LineChips network={network} lines={n.lines} />
+      <LineChips network={network} lines={n.lines} t={t} />
       {rest ? (
         <button type="button" className="ss-text ss-text-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />
