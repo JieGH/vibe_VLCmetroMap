@@ -13,6 +13,13 @@ describe('AboutModal component', () => {
     expect(html).toBe('');
   });
 
+  it('shows the reports switch, on by default, with its note', () => {
+    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
+    expect(html).toContain('Send usage and error reports');
+    expect(html).toContain('Feedback you write is still sent.');
+  });
+
   it('renders legal, copyright, and attributions when isOpen is true', () => {
     const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
     expect(html).toBeTruthy();

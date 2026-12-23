@@ -187,20 +187,21 @@ describe('telemetry utility', () => {
 
   const sent = (mockFetch, i = 0) => JSON.parse(mockFetch.mock.calls[i][1].body);
 
-  it('reports a map pin with its exact coordinates, and not from the developer client', async () => {
+  it('reports a map pin rounded to about 100 m, and not from the developer client', async () => {
     setupWindow();
     const mockFetch = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', mockFetch);
 
     await reportMapPin([-0.341652345, 39.480861234]);
-    expect(sent(mockFetch)).toMatchObject({ type: 'map_pin', coordinates: [-0.341652345, 39.480861234] });
+    expect(sent(mockFetch)).toMatchObject({ type: 'map_pin', coordinates: [-0.342, 39.481] });
+    expect(mockFetch.mock.calls[0][1].body).not.toContain('341652');
 
     setupWindow({ hostname: 'localhost' });
     await reportMapPin([0, 0]);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a route once per stage, with the user fix rounded and no leg coordinates', async () => {
+  it('reports a route once per stage, both ends rounded, no leg coordinates and no address names', async () => {
     setupWindow();
     const mockFetch = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', mockFetch);
@@ -221,9 +222,10 @@ describe('telemetry utility', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
     const body = sent(mockFetch);
     expect(body.origin.coordinates).toEqual([-0.344, 39.468]);
-    expect(body.destination.coordinates).toEqual(destination.coordinates);
+    expect(body.destination.coordinates).toEqual([-0.371, 39.47]);
+    expect(body.origin.name).toBe('Pin or address');
     expect(body.legs).toEqual([
-      { type: 'walk', metres: 150, from: 'Your location', to: 'Ayora' },
+      { type: 'walk', metres: 150, from: 'Pin or address', to: 'Ayora' },
       { type: 'ride', mode: 'metro', lines: ['5'], from: 'Ayora', to: 'Colón' },
     ]);
     expect(mockFetch.mock.calls[0][1].body).not.toContain('343712');
@@ -231,6 +233,7 @@ describe('telemetry utility', () => {
     // A destination at the user's own fix (the "Where you're at" hub) is rounded too.
     await reportRoute({ journey, origin, destination: { kind: 'pin', name: "Where you're at", coordinates: origin.coordinates }, stage: 'opened' });
     expect(sent(mockFetch, 2).destination.coordinates).toEqual([-0.344, 39.468]);
+    expect(sent(mockFetch, 2).destination.name).toBe('Pin or address');
   });
 
   it('reports runtime incidents to telemetry endpoint', async () => {
@@ -457,6 +460,53 @@ describe('Usage events (ADR-0029)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(new Set([body(0).session, body(3).session, body(5).session]).size).toBe(2);
     expect(window.sessionStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('sends the pathname and mode of a page, not its query string, for a visit, a station and an incident', async () => {
+    window.location.search = '?mode=dashboard&q=Carrer+Colon&lat=39.4701';
+    await t.reportNormalUserVisit();
+    await t.reportStationAccess('Colón');
+    await t.reportIncident({ error: 'boom in the query test' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    for (let i = 0; i < 3; i += 1) expect(fetchMock.mock.calls[i][1].body).not.toMatch(/Colon&|lat=|39\.4701|q=/);
+    expect(body(0)).toMatchObject({ path: '/', mode: 'dashboard' });
+  });
+
+  describe('the switch for automatic reports', () => {
+    let sw;
+    beforeEach(async () => { sw = await import('./reportsSwitch'); });
+    const everySender = async () => {
+      await t.reportNormalUserVisit();
+      await t.reportStationAccess('Colón');
+      await t.reportMapPin([-0.34, 39.48]);
+      const place = { kind: 'station', name: 'Ayora', coordinates: [-0.34, 39.46] };
+      await t.reportRoute({ journey: { id: 'j', legs: [] }, origin: place, destination: place, stage: 'opened' });
+      await t.reportUsage('feature_open', { feature: 'search', name: null });
+      await t.reportUsage('unmet_need', { need: 'no_results' });
+      await t.reportIncident({ error: 'switch test error' });
+      await t.reportApiTrouble({ api: 'bus', kind: 'blocked' });
+    };
+
+    it('sends nothing of any type when off, and everything again when on, as it was not marked as sent', async () => {
+      sw.setReportsOn(false);
+      await everySender();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(window.sessionStorage.setItem).not.toHaveBeenCalled(); // the incident is not remembered as reported
+      sw.setReportsOn(true);
+      await everySender();
+      expect(fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).type)).toEqual(
+        ['user_visit', 'station_access', 'map_pin', 'route', 'feature_open', 'unmet_need', 'incident', 'api_trouble'],
+      );
+    });
+
+    it('is on by default, and does not break when storage is blocked', () => {
+      expect(sw.reportsOn()).toBe(true);
+      const blocked = () => { throw new Error('blocked'); };
+      vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+      expect(sw.reportsOn()).toBe(true);
+      sw.setReportsOn(false);
+      expect(sw.reportsOn()).toBe(false); // holds for this page
+    });
   });
 
   it('does not mark a failed visit as sent', async () => {

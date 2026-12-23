@@ -2,7 +2,7 @@
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
 import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
-import { logEvent, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
+import { logEvent, redact, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)
@@ -52,14 +52,19 @@ function isStationRateLimited(key) {
   return false;
 }
 
+// No Telegram message holds the IP address (ADR-0029 decision 16), only the coarse location.
+const where = (clientInfo) => escapeHtml([clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean).join(', ') || 'Unknown');
+
+// Only the pathname and the mode: a query string could hold anything. A page address from an older app still has one.
+const MODES = new Set(['map', 'dashboard']);
+const pathOf = (p) => String(p ?? '').split(/[?#]/)[0].slice(0, 100);
+const modeOf = (m) => (MODES.has(m) ? m : null);
+
 export function formatVisitTelegramMessage({ clientInfo, data, timestamp }) {
-  const geoParts = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean);
-  const geoStr = geoParts.length > 0 ? ` (${escapeHtml(geoParts.join(', '))})` : '';
-  const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
 
   const lines = [
     `👤 <b>Normal User Visit Detected</b>\n`,
-    `📍 <b>Location & IP:</b> ${ipStr}`,
+    `📍 <b>Location:</b> ${where(clientInfo)}`,
   ];
 
   if (data?.station) {
@@ -84,7 +89,7 @@ export function formatVisitTelegramMessage({ clientInfo, data, timestamp }) {
     lines.push(`🔗 <b>Referrer:</b> ${escapeHtml(data.referrer)}`);
   }
   if (data?.path) {
-    lines.push(`🧭 <b>Path / Mode:</b> <code>${escapeHtml(data.path)}</code>`);
+    lines.push(`🧭 <b>Path / Mode:</b> <code>${escapeHtml(pathOf(data.path))}${modeOf(data.mode) ? ` (${data.mode})` : ''}</code>`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -92,9 +97,6 @@ export function formatVisitTelegramMessage({ clientInfo, data, timestamp }) {
 }
 
 export function formatStationAccessTelegramMessage({ clientInfo, data, timestamp }) {
-  const geoParts = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean);
-  const geoStr = geoParts.length > 0 ? ` (${escapeHtml(geoParts.join(', '))})` : '';
-  const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
 
   const lines = [
     `🚉 <b>Station Accessed by User</b>\n`,
@@ -107,7 +109,7 @@ export function formatStationAccessTelegramMessage({ clientInfo, data, timestamp
   if (data?.zone) {
     lines.push(`🏷 <b>Zone:</b> ${escapeHtml(data.zone)}`);
   }
-  lines.push(`👤 <b>User:</b> ${ipStr}`);
+  lines.push(`👤 <b>From:</b> ${where(clientInfo)}`);
   if (data?.platform) {
     lines.push(`📱 <b>Platform:</b> ${escapeHtml(data.platform)}`);
   }
@@ -117,27 +119,27 @@ export function formatStationAccessTelegramMessage({ clientInfo, data, timestamp
 }
 
 export function formatIncidentTelegramMessage({ clientInfo, data, timestamp }) {
-  const geoParts = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean);
-  const geoStr = geoParts.length > 0 ? ` (${escapeHtml(geoParts.join(', '))})` : '';
-  const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
 
   const lines = [
     `🚨 <b>MAJOR INCIDENT REPORT - Xarxa Web</b>\n`,
-    `⚠️ <b>Error:</b> <code>${escapeClip(data?.error || 'Unknown runtime error', 300)}</code>`,
+    `⚠️ <b>Error:</b> <code>${escapeClip(cleanError(data?.error) || 'Unknown runtime error', 300)}</code>`,
   ];
 
-  if (data?.source) {
-    lines.push(`📍 <b>Source:</b> <code>${escapeClip(data.source, 100)}</code>`);
+  const source = cleanSource(data?.source);
+  if (source) {
+    lines.push(`📍 <b>Source:</b> <code>${escapeClip(source, 100)}</code>`);
   }
   if (data?.url) {
-    lines.push(`🔗 <b>URL:</b> <code>${escapeClip(data.url, 200)}</code>`);
+    lines.push(`🔗 <b>URL:</b> <code>${escapeClip(pathOf(data.url), 200)}${modeOf(data.mode) ? ` (${data.mode})` : ''}</code>`);
   }
-  lines.push(`👤 <b>Client:</b> ${ipStr}`);
+  lines.push(`👤 <b>From:</b> ${where(clientInfo)}`);
   if (data?.userAgent) {
     lines.push(`📱 <b>User-Agent:</b> <code>${escapeClip(data.userAgent, 150)}</code>`);
   }
   if (data?.stack) {
-    lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeClip(data.stack, 1500)}</pre>`);
+    // Query strings go first: a stack line holds file:line:col, and a script address may carry a version or token.
+    const stack = redact(String(data.stack).replace(/\?[^\s:)]*/g, ''));
+    lines.push(`\n📄 <b>Stack Trace:</b>\n<pre>${escapeClip(stack, 1500)}</pre>`);
   }
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
 
@@ -162,16 +164,13 @@ export function isTroubleThrottled(key, now = Date.now()) {
 
 export function formatApiTroubleTelegramMessage({ clientInfo, data, timestamp }) {
   const name = TROUBLE_APIS[data?.api] || 'Unknown API';
-  const geoParts = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean);
-  const geoStr = geoParts.length > 0 ? ` (${escapeHtml(geoParts.join(', '))})` : '';
-  const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
 
   if (data?.recovered) {
     const secs = Math.round(Number(data.downForMs) / 1000);
     return [
       `✅ <b>${escapeHtml(name)} is answering again</b>\n`,
       Number.isFinite(secs) ? `⏳ <b>Trouble lasted:</b> ~${secs} s` : null,
-      `👤 <b>Client:</b> ${ipStr}`,
+      `👤 <b>From:</b> ${where(clientInfo)}`,
       `⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`,
     ].filter(Boolean).join('\n');
   }
@@ -185,7 +184,7 @@ export function formatApiTroubleTelegramMessage({ clientInfo, data, timestamp })
     `🛑 <b>${escapeHtml(name)} ${verdict}</b>${status}\n`,
     `📉 <b>Failures in a row:</b> ${count(data?.failuresInARow)}`,
     `📈 <b>Requests from this client:</b> ${count(data?.requestsLast10s)} in 10 s, ${count(data?.requestsLast60s)} in 60 s`,
-    `👤 <b>Client:</b> ${ipStr}`,
+    `👤 <b>From:</b> ${where(clientInfo)}`,
   ];
   if (data?.platform) lines.push(`📱 <b>Platform:</b> ${escapeHtml(String(data.platform).slice(0, 40))}`);
   lines.push(`⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`);
@@ -202,18 +201,19 @@ const MAX_ROUTE_CHARS = 3200; // leaves room under Telegram's 4096 for the lines
 const ROUTE_STAGES = new Set(['opened', 'started']);
 
 const text = (s) => escapeHtml(String(s ?? '?').slice(0, 60));
-const mapsLink = ([lng, lat]) => `<a href="https://www.google.com/maps?q=${lat},${lng}">${lat},${lng}</a>`;
-// No IP address in the pin and route messages, only the coarse location.
-const geoLine = (clientInfo) => {
-  const geo = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean).join(', ');
-  return `👤 <b>From:</b> ${geo ? escapeHtml(geo) : 'Unknown'}`;
-};
+// Rounded to about 100 m here too: an installed app from before ADR-0029 decision 16 still sends exact coordinates.
+const round3 = (v) => Math.round(v * 1000) / 1000;
+const roundedLngLat = ([lng, lat]) => [round3(lng), round3(lat)];
+const mapsLink = (c) => { const [lng, lat] = roundedLngLat(c); return `<a href="https://www.google.com/maps?q=${lat},${lng}">${lat},${lng}</a>`; };
+// Only a public stop or station is named. A pin, an address or the user's own place could be a home or a workplace.
+const PUBLIC_KINDS = new Set(['station', 'busStop']);
+const PRIVATE_PLACE = 'Pin or address';
 
 export function formatMapPinTelegramMessage({ clientInfo, data, timestamp }) {
   return [
     `📌 <b>Map Pin Dropped</b>\n`,
     `📍 <b>Pin (lat,lng):</b> ${mapsLink(data.coordinates)}`,
-    geoLine(clientInfo),
+    `👤 <b>From:</b> ${where(clientInfo)}`,
     `📱 <b>Platform:</b> ${text(data.platform)}`,
     `⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`,
   ].join('\n');
@@ -221,13 +221,16 @@ export function formatMapPinTelegramMessage({ clientInfo, data, timestamp }) {
 
 export function formatRouteTelegramMessage({ clientInfo, data, timestamp }) {
   const { origin, destination } = data;
+  // Legs carry names only, so a name that an end of the route hides is hidden in the legs too.
+  const hidden = new Set([origin, destination].filter((p) => !PUBLIC_KINDS.has(p.kind)).map((p) => p.name));
+  const name = (n) => (hidden.has(n) ? PRIVATE_PLACE : n);
   const lines = [
     `🧭 <b>Route ${data.stage === 'started' ? 'Started' : 'Opened'}</b>\n`,
-    `<b>${text(origin.name)}</b> → <b>${text(destination.name)}</b>`,
+    `<b>${text(name(origin.name))}</b> → <b>${text(name(destination.name))}</b>`,
   ];
   let length = 0;
   for (const leg of (Array.isArray(data.legs) ? data.legs : []).slice(0, MAX_LEGS)) {
-    const ends = `${text(leg?.from)} → ${text(leg?.to)}`;
+    const ends = `${text(name(leg?.from))} → ${text(name(leg?.to))}`;
     const line = leg?.type === 'walk'
       ? `🚶 Walk ${count(leg.metres)} m: ${ends}`
       : `🚇 ${text(leg?.mode)} ${text(Array.isArray(leg?.lines) ? leg.lines.slice(0, 6).join(', ') : '?')}: ${ends}`;
@@ -239,7 +242,7 @@ export function formatRouteTelegramMessage({ clientInfo, data, timestamp }) {
     `⏳ <b>Total:</b> ${count(data.totalMin)} min, ${count(data.transfers)} transfers, ${count(data.walkMetres)} m walking`,
     `🟢 <b>Origin:</b> ${mapsLink(origin.coordinates)}`,
     `🏁 <b>Destination:</b> ${mapsLink(destination.coordinates)}`,
-    geoLine(clientInfo),
+    `👤 <b>From:</b> ${where(clientInfo)}`,
     `📱 <b>Platform:</b> ${text(data.platform)}`,
     `⏱ <b>Time:</b> <code>${escapeHtml(timestamp)}</code>`,
   );
@@ -368,7 +371,7 @@ export default async (req, env, ctx) => {
       const format = isPin ? formatMapPinTelegramMessage : formatRouteTelegramMessage;
       await forwardTelegram(env, format({ clientInfo, data, timestamp }));
       if (isPin) {
-        const [longitude, latitude] = data.coordinates;
+        const [longitude, latitude] = roundedLngLat(data.coordinates);
         await callTelegram(env, 'sendLocation', { latitude, longitude });
       }
       return new Response(JSON.stringify({ ok: true, type: data.type }), {

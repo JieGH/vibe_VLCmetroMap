@@ -291,6 +291,8 @@ export default {
     tagline: 'Trens de Metrovalencia en directe sobre un mapa sense connexió',
     whatTitle: 'Sobre l\'app',
     whatBody: 'Xarxa mostra on estan ara els trens de Metrovalencia, amb comptes enrere a cada estació de la xarxa. Usa el feed d\'arribades en directe de FGV i manté el mapa sense connexió. Gratuïta, de codi obert i independent.',
+    reportsLabel: "Envia informes d'ús i d'errors",
+    reportsNote: "Desactiva-ho per a deixar d'enviar informes d'ús i d'errors. Els comentaris que escrigues se segueixen enviant.",
   },
   hub: {
     chipAria: 'Mostra {{station}}',

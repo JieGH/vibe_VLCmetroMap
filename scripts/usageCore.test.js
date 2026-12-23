@@ -80,7 +80,8 @@ describe('writeUsage', () => {
     expect(lines[1].detail).toEqual({ text: 'Great <app> & more' });
     expect(lines[0].detail).toBeNull();
     expect(fs.readdirSync(path.join(dir, 'reports')).sort()).toEqual(['2026-12-20.md', '2026-12-21.md', '2026-12-22.md']);
-    expect(read('reports/2026-12-20.md')).toContain('- Great <app> & more');
+    expect(read('reports/2026-12-20.md')).toContain('**Feedback:** 1 message'); // the count, not the text
+    expect(read('reports/2026-12-20.md')).not.toContain('Great');
     expect(read('reports/2026-12-21.md')).toContain('No events were recorded');
     expect(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
   });

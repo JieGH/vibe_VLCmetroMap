@@ -57,7 +57,8 @@ describe('telemetry serverless function', () => {
     });
 
     expect(html).toContain('Normal User Visit Detected');
-    expect(html).toContain('85.50.12.34');
+    expect(html).not.toContain('85.50.12.34');
+    expect(html).toContain('Valencia, Valencian Community, ES');
     expect(html).toContain('Valencia');
     expect(html).toContain('iOS Safari');
     expect(html).toContain('Empalme');
@@ -242,7 +243,7 @@ describe('map_pin and route events', () => {
 
   it('formats a pin with a map link and no IP address', () => {
     const html = formatMapPinTelegramMessage({ clientInfo, data: { coordinates: [-0.34165, 39.48086], platform: '<b>x</b>' }, timestamp: 't' });
-    expect(html).toContain('https://www.google.com/maps?q=39.48086,-0.34165');
+    expect(html).toContain('https://www.google.com/maps?q=39.481,-0.342'); // an older app sends exact coordinates
     expect(html).toContain('Valencia, ES');
     expect(html).not.toContain('85.50.12.34');
     expect(html).not.toContain('<b>x</b>');
@@ -251,11 +252,32 @@ describe('map_pin and route events', () => {
   it('formats a route, escaped, one line per leg, with no IP address', () => {
     const html = formatRouteTelegramMessage({ clientInfo, data: route, timestamp: 't' });
     expect(html).toContain('Route Started');
-    expect(html).toContain('Walk 150 m: Your location → Ayora');
+    expect(html).toContain('Walk 150 m: Pin or address → Ayora');
+    expect(html).not.toContain('Your location');
     expect(html).toContain('metro 5, &lt;7&gt;: Ayora → Colón');
     expect(html).toContain('&lt;i&gt;Colón');
     expect(html).toContain('q=39.468,-0.344');
     expect(html).not.toContain('85.50.12.34');
+  });
+
+  it('names only public stops: an address, pin or user place becomes "Pin or address", also in the legs', () => {
+    const data = {
+      ...route,
+      origin: { name: 'Carrer de Colón 12, Valencia', kind: 'pin', coordinates: [-0.37012, 39.47012] },
+      destination: { name: 'Sants Just i Pastor 103', kind: 'user', coordinates: [-0.34371, 39.46764] },
+      legs: [
+        { type: 'walk', metres: 90, from: 'Carrer de Colón 12, Valencia', to: 'Colón' },
+        { type: 'ride', mode: 'metro', lines: ['5'], from: 'Colón', to: 'Ayora' },
+        { type: 'walk', metres: 150, from: 'Ayora', to: 'Sants Just i Pastor 103' },
+      ],
+    };
+    const html = formatRouteTelegramMessage({ clientInfo, data, timestamp: 't' });
+    expect(html).not.toMatch(/Carrer de Colón 12|Sants Just i Pastor/);
+    expect(html).toContain('<b>Pin or address</b> → <b>Pin or address</b>');
+    expect(html).toContain('Walk 90 m: Pin or address → Colón');
+    expect(html).toContain('Walk 150 m: Ayora → Pin or address');
+    expect(html).toContain('q=39.47,-0.37');
+    expect(html).not.toMatch(/012|764/);
   });
 
   it('keeps a hostile route under the Telegram limit', () => {
@@ -287,5 +309,73 @@ describe('map_pin and route events', () => {
     expect((await (await post(route, '203.0.113.9')).json()).type).toBe('route');
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('no IP address, exact position or query string in Telegram (ADR-0029 decisions 16)', () => {
+  const clientInfo = { ip: '85.50.12.34', city: 'Valencia', region: 'Valencian Community', country: 'ES' };
+
+  it('leaves the IP address out of every message type and keeps the place', () => {
+    const messages = [
+      formatVisitTelegramMessage({ clientInfo, data: { platform: 'Web Desktop', path: '/' }, timestamp: 't' }),
+      formatStationAccessTelegramMessage({ clientInfo, data: { station: 'Colón' }, timestamp: 't' }),
+      formatIncidentTelegramMessage({ clientInfo, data: { error: 'x' }, timestamp: 't' }),
+      formatApiTroubleTelegramMessage({ clientInfo, data: { api: 'bus', kind: 'blocked' }, timestamp: 't' }),
+      formatApiTroubleTelegramMessage({ clientInfo, data: { api: 'bus', recovered: true, downForMs: 5000 }, timestamp: 't' }),
+      formatMapPinTelegramMessage({ clientInfo, data: { coordinates: [-0.34, 39.48] }, timestamp: 't' }),
+      formatRouteTelegramMessage({ clientInfo, data: { stage: 'opened', origin: { name: 'A', kind: 'station', coordinates: [0, 0] }, destination: { name: 'B', kind: 'station', coordinates: [0, 0] }, legs: [] }, timestamp: 't' }),
+    ];
+    for (const html of messages) {
+      expect(html).not.toContain('85.50.12.34');
+      expect(html).toContain('Valencia, Valencian Community, ES');
+    }
+  });
+
+  it('rounds an old app\'s exact coordinates, and sendLocation too', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true });
+    const env = { TELEGRAM_BOT_TOKEN: 't', NODE_ENV: 'production' };
+    const saved = { VITEST: process.env.VITEST, NODE_ENV: process.env.NODE_ENV };
+    delete process.env.VITEST;
+    process.env.NODE_ENV = 'production'; // callTelegram does nothing under test
+    try {
+      await telemetryHandler(new Request('https://xarxa.net/api/telemetry', {
+        method: 'POST',
+        headers: { 'user-agent': 'Mozilla/5.0 (iPhone)', 'x-nf-client-connection-ip': '203.0.113.77' },
+        body: JSON.stringify({ type: 'map_pin', coordinates: [-0.341652345, 39.480861234], platform: 'x' }),
+      }), env);
+    } finally {
+      process.env.VITEST = saved.VITEST;
+      process.env.NODE_ENV = saved.NODE_ENV;
+    }
+    const bodies = fetchSpy.mock.calls.map((c) => c[1].body);
+    expect(bodies).toHaveLength(2);
+    expect(bodies.join('')).not.toMatch(/341652|480861|203\.0\.113\.77/);
+    expect(JSON.parse(bodies[1])).toMatchObject({ latitude: 39.481, longitude: -0.342 });
+    fetchSpy.mockRestore();
+  });
+
+  it('sends the pathname and mode of a page, never its query string', () => {
+    const html = formatVisitTelegramMessage({ clientInfo, data: { path: '/?mode=dashboard&q=Carrer+Colon&lat=39.4701', mode: 'dashboard' }, timestamp: 't' });
+    expect(html).toContain('<code>/ (dashboard)</code>');
+    expect(html).not.toMatch(/Colon|39\.4701/);
+    const incident = formatIncidentTelegramMessage({ clientInfo, data: { error: 'x', url: 'https://xarxa.net/?q=Calle+Mayor#pin', mode: 'map' }, timestamp: 't' });
+    expect(incident).toContain('https://xarxa.net/ (map)');
+    expect(incident).not.toContain('Mayor');
+  });
+
+  it('redacts an incident: emails, IPs and coordinates go, file:line:col stays', () => {
+    const html = formatIncidentTelegramMessage({
+      clientInfo,
+      data: {
+        error: 'Failed for ana@example.com at 192.0.2.7 near 39.470123,-0.370456 via https://geo.example/find?q=Calle+Mayor',
+        source: 'https://xarxa.net/assets/index-ab12.js?v=1.234567:120:15',
+        stack: 'Error: boom for ana@example.com\n    at f (https://xarxa.net/assets/index-ab12.js?v=1.234567:120:15)\n    at g (https://xarxa.net/node_modules/@scope/pkg/x.js:7:9)',
+      },
+      timestamp: 't',
+    });
+    expect(html).not.toMatch(/ana@example|192\.0\.2\.7|39\.470123|Calle|1\.234567/);
+    expect(html).toContain('https://geo.example');
+    expect(html).toContain('index-ab12.js:120:15');
+    expect(html).toContain('@scope/pkg/x.js:7:9');
   });
 });

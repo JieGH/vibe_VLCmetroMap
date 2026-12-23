@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, ShieldCheck, FileText, Database, Activity } from 'lucide-react';
 import { getLegalInfo } from '../utils/legalInfo';
 import { useTranslation } from '../i18n';
 import { isAndroid } from '../utils/platform';
+import { reportsOn, setReportsOn } from '../utils/reportsSwitch';
 import AppBadge, { VersionPill } from './AppBadge';
 
 /**
@@ -12,6 +13,8 @@ import AppBadge, { VersionPill } from './AppBadge';
  */
 const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } }) => {
   const { t, language } = useTranslation();
+  const [reports, setReports] = useState(reportsOn);
+  const toggleReports = () => { setReportsOn(!reports); setReports(!reports); };
   useEffect(() => {
     if (!isOpen) return;
 
@@ -306,6 +309,37 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               ))}
               {isAndroid() && <li style={{ lineHeight: 1.45 }}>{privacyAndroid}</li>}
             </ul>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={reports}
+              aria-describedby="about-reports-note"
+              onClick={toggleReports}
+              className="pressable"
+              style={{
+                marginTop: '12px', width: '100%', minHeight: '44px', padding: '8px 10px', borderRadius: '10px',
+                border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+                fontWeight: 700, fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
+              }}
+            >
+              <span>{t('aboutModal.reportsLabel')}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'relative', width: '42px', height: '24px', borderRadius: '12px', flexShrink: 0,
+                  background: reports ? 'var(--accent-ui)' : 'var(--bg-hover-active)', transition: 'background 0.2s ease',
+                }}
+              >
+                <span style={{
+                  position: 'absolute', top: '3px', left: reports ? '21px' : '3px', width: '18px', height: '18px',
+                  borderRadius: '50%', background: reports ? 'var(--bg-panel-solid)' : 'var(--text-secondary)', transition: 'left 0.2s ease',
+                }} />
+              </span>
+            </button>
+            <div id="about-reports-note" style={{ marginTop: '6px', color: 'var(--text-secondary)', fontSize: '0.74rem', lineHeight: 1.4 }}>
+              {t('aboutModal.reportsNote')}
+            </div>
           </section>
         </div>
 

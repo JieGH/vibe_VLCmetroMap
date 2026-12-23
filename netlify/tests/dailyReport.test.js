@@ -54,7 +54,7 @@ describe('readDay', () => {
     expect(n.unmet.map((u) => [u.name, u.reason, u.n])).toEqual([['no_journey', 'too far', 1], ['no_results', '', 1]]);
     expect(n.incidents).toEqual([{ name: 'TypeError: x is undefined', n: 2 }]);
     expect(n.troubles).toEqual([{ name: 'bus', kind: 'blocked', n: 1 }]);
-    expect(n.feedback).toEqual(['Great <app> & more']);
+    expect(n.feedback).toBeUndefined(); // the texts are not read at all
   });
   it('has no average without an earlier day, and divides by at most 7 days', async () => {
     const db = memoryD1();
@@ -79,17 +79,16 @@ describe('reportText', () => {
   it('keeps a name on one line and marks a cut text', async () => {
     const db = memoryD1();
     await insert(db, { type: 'station_access', name: 'A\n• Fake: 9' });
-    await insert(db, { type: 'feedback', detail: { text: 'x'.repeat(500) } });
     const text = reportText(await readDay(db, DAY));
     expect(text).toContain('• A • Fake: 9 (Metro station): 1');
-    expect(text).toContain(`${'x'.repeat(199)}…`);
   });
   it('writes the sections in order and leaves out the empty ones', async () => {
     const text = reportText(await readDay(await sampleDb(), DAY));
     const at = ['Sessions:', '<b>Platforms', '<b>Languages', '<b>Features', '<b>Top stations', '<b>Top routes', '<b>Unmet Needs', '<b>Feedback', '<b>Errors'].map((s) => text.indexOf(s));
     expect(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1]))).toBe(true);
     expect(text).toContain('<b>Sessions:</b> 3 (average of the 3 days before: 1)');
-    expect(text).toContain('Great &lt;app&gt; &amp; more');
+    expect(text).toContain('<b>Feedback:</b> 1 message\n');
+    expect(text).not.toContain('Great');
     expect(text).toContain('2 events came without a Session');
     const small = reportText({ ...(await readDay(memoryD1(), DAY)), events: 1, sessions: 1 });
     expect(small).not.toMatch(/Platforms|Features|Feedback|Errors|Unmet/);
@@ -98,7 +97,7 @@ describe('reportText', () => {
     expect(reportText(await readDay(memoryD1(), DAY))).toContain('No events were recorded');
   });
   it('names Unmet Needs and their reasons in words, and never prints null', () => {
-    const base = { day: DAY, events: 5, sessions: 3, noSession: 0, average: null, platforms: [], langs: [], features: [], places: [], routes: [], incidents: [], troubles: [], feedbackTotal: 0, feedback: [] };
+    const base = { day: DAY, events: 5, sessions: 3, noSession: 0, average: null, platforms: [], langs: [], features: [], places: [], routes: [], incidents: [], troubles: [], feedbackTotal: 0 };
     const text = reportText({ ...base, unmet: [
       { name: 'no_journey', reason: 'no_stop_near', n: 2 }, { name: 'no_journey', reason: 'regional_only', n: 1 },
       { name: 'no_journey', reason: 'no_journey', n: 1 }, { name: 'no_results', reason: '', n: 4 }, { name: null, reason: '', n: 1 },
@@ -117,20 +116,15 @@ describe('reportText', () => {
     const report = reportText({
       day: DAY, events: 1e6, sessions: 12345, noSession: 77, average: 1234.56,
       platforms: rows(5), langs: rows(5), features: rows(14), places: rows(10), routes: rows(5),
-      unmet: rows(5, { reason: hostile }), feedbackTotal: 500, feedback: Array.from({ length: 20 }, () => hostile),
+      unmet: rows(5, { reason: hostile }), feedbackTotal: 500,
       incidents: rows(3), troubles: rows(3, { kind: hostile }),
     });
     expect(report.length).toBeLessThanOrEqual(4096);
-    expect(report).toContain('…and ');
+    expect(report).toContain('<b>Feedback:</b> 500 messages');
     const plain = report.replace(/<\/?b>/g, '');
     expect(plain).not.toMatch(/[<>]/); // no user tag survives
     expect(plain).not.toMatch(/&(?!amp;|lt;|gt;)/); // no entity is cut or bare
     expect((report.match(/<b>/g) ?? []).length).toBe((report.match(/<\/b>/g) ?? []).length);
-  });
-  it('says how many feedback texts did not fit', async () => {
-    const text = reportText({ day: DAY, events: 30, sessions: 3, noSession: 0, average: null, platforms: [], langs: [], features: [], places: [], routes: [], unmet: [], incidents: [], troubles: [], feedbackTotal: 30, feedback: Array.from({ length: 20 }, (_, i) => `text ${i} ${'x'.repeat(190)}`) });
-    expect(text.length).toBeLessThanOrEqual(4096);
-    expect(text).toMatch(/…and \d+ more/);
   });
 });
 

@@ -81,7 +81,7 @@ describe('netlify feedback function', () => {
   });
 
   describe('formatTelegramMessage', () => {
-    it('formats a complete HTML message with user IP, geo, device, and version info', () => {
+    it('formats a complete HTML message with geo, device, and version info, and no IP address', () => {
       const text = formatTelegramMessage({
         cleanMsg: 'Station times look super fast & smooth <now>',
         email: 'user@example.com',
@@ -100,7 +100,8 @@ describe('netlify feedback function', () => {
 
       expect(text).toContain('📬 <b>New Feedback on Xarxa</b>');
       expect(text).toContain('Station times look super fast &amp; smooth &lt;now&gt;');
-      expect(text).toContain('• <b>IP:</b> <code>80.25.10.1</code> (Valencia, ES)');
+      expect(text).toContain('• <b>From:</b> Valencia, ES');
+      expect(text).not.toContain('80.25.10.1');
       expect(text).toContain('• <b>Platform:</b> iOS Native App');
       expect(text).toContain('• <b>Device:</b> iPhone');
       expect(text).toContain('• <b>Screen:</b> <code>390x844 (dpr: 3)</code>');

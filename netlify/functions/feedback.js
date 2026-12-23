@@ -58,9 +58,7 @@ export function extractClientInfo(req) {
 }
 
 export function formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, timestamp }) {
-  const geoParts = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean);
-  const geoStr = geoParts.length > 0 ? ` (${escapeHtml(geoParts.join(', '))})` : '';
-  const ipStr = clientInfo?.ip ? `<code>${escapeHtml(clientInfo.ip)}</code>${geoStr}` : '<code>Unknown</code>';
+  const geo = [clientInfo?.city, clientInfo?.region, clientInfo?.country].filter(Boolean).join(', ');
 
   const versionStr = metadata?.appVersion
     ? `v${escapeClip(metadata.appVersion, 40)}${metadata?.gitSha ? ` (${escapeClip(metadata.gitSha, 40)})` : ''}`
@@ -71,7 +69,7 @@ export function formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, t
     `💬 <b>Message:</b>`,
     `${escapeClip(cleanMsg, 2400)}\n`,
     `👤 <b>User & Device Info:</b>`,
-    `• <b>IP:</b> ${ipStr}`,
+    `• <b>From:</b> ${geo ? escapeHtml(geo) : 'Unknown'}`, // no IP address (ADR-0029 decision 16)
   ];
 
   if (metadata?.platform) {
@@ -163,15 +161,8 @@ export default async (req, env, ctx) => {
       await logEvent({ env, ctx, clientInfo, data: { ...data, type: 'feedback', metadata: md } });
     }
     const timestamp = new Date().toISOString();
-    const geoParts = [clientInfo.city, clientInfo.region, clientInfo.country].filter(Boolean);
-
-    console.log('\n================== [FEEDBACK RECEIVED] ==================');
-    console.log(`Time:     ${timestamp}`);
-    console.log(`IP:       ${clientInfo.ip}${geoParts.length ? ` (${geoParts.join(', ')})` : ''}`);
-    console.log(`Message:  ${cleanMsg}`);
-    if (data.email) console.log(`Email:    ${data.email}`);
-    if (data.metadata) console.log(`Metadata: ${JSON.stringify(data.metadata)}`);
-    console.log('=========================================================\n');
+    // Cloudflare keeps Worker logs, so no IP address, email or text goes in.
+    console.log(`[FEEDBACK RECEIVED] ${timestamp}`);
 
     // Forward to Telegram if chat ID is configured
     try {

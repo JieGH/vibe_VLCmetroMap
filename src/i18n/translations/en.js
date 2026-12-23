@@ -295,6 +295,8 @@ export default {
     tagline: 'Live Metrovalencia trains on an offline map',
     whatTitle: 'About the app',
     whatBody: "Xarxa shows where Metrovalencia trains are right now, with countdowns for every station on the network. It works from FGV's live arrival feed and keeps the map offline. Free, open source and independent.",
+    reportsLabel: 'Send usage and error reports',
+    reportsNote: 'Turn off to stop usage and error reports. Feedback you write is still sent.',
   },
   hub: {
     chipAria: 'Show {{station}}',

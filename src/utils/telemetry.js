@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { isAndroid } from './platform';
 import { isIosDevice } from './appDownload';
 import { isChunkLoadError, isOpaqueScriptError } from './chunkReload';
-import { getDistance } from './geoUtils';
+import { reportsOn } from './reportsSwitch';
 
 const getAppMode = () => {
   try {
@@ -132,8 +132,11 @@ const sendOnce = async (key, payload) => {
   }
 };
 
-const postTelemetry = (payload) =>
-  fetch(Capacitor.isNativePlatform() ? 'https://xarxa.net/api/telemetry' : '/api/telemetry', {
+// The one place where the person's switch is enforced. It throws so that callers neither mark the event as sent nor
+// remember the incident; every caller already swallows errors.
+const postTelemetry = (payload) => {
+  if (!reportsOn()) throw new Error('reports are off');
+  return fetch(Capacitor.isNativePlatform() ? 'https://xarxa.net/api/telemetry' : '/api/telemetry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -145,6 +148,7 @@ const postTelemetry = (payload) =>
       session: getSessionId(),
     }),
   });
+};
 
 /**
  * Reports a verified normal user visit to Telegram via /api/telemetry once per session.
@@ -172,7 +176,7 @@ export async function reportNormalUserVisit(options = {}) {
       languages: (navigator.languages || []).join(', '),
       timezone: Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || 'unknown',
       referrer: document.referrer || 'Direct',
-      path: window.location.pathname + window.location.search,
+      path: window.location.pathname, // never the query string; the mode goes in its own field
       mode: getAppMode(),
       userAgent: navigator.userAgent,
     };
@@ -206,7 +210,7 @@ export async function reportStationAccess(stationName, extra = {}) {
       lines: extra.lines || null,
       zone: extra.zone || null,
       platform: getPlatform(),
-      path: window.location.pathname + window.location.search,
+      path: window.location.pathname, // never the query string; the mode goes in its own field
       mode: getAppMode(),
       userAgent: navigator.userAgent,
     };
@@ -218,7 +222,7 @@ export async function reportStationAccess(stationName, extra = {}) {
 }
 
 /**
- * Reports a pin the user dropped by tapping the map, with its exact coordinates.
+ * Reports a pin the user dropped by tapping the map, rounded to about 100 m.
  */
 export async function reportMapPin(coordinates) {
   if (typeof window === 'undefined') return;
@@ -227,7 +231,7 @@ export async function reportMapPin(coordinates) {
     if (isDeveloperClient() || !isNormalUserEnvironment()) return;
     await postTelemetry({
       type: 'map_pin',
-      coordinates,
+      coordinates: roundTo100m(coordinates),
       platform: getPlatform(),
       userAgent: navigator.userAgent,
     });
@@ -237,12 +241,13 @@ export async function reportMapPin(coordinates) {
 }
 
 const roundTo100m = (c) => c.map((v) => Math.round(v * 1000) / 1000);
-const NEAR_USER_M = 150;
+const PUBLIC_KINDS = new Set(['station', 'busStop']);
+const PRIVATE_PLACE = 'Pin or address';
 
 /**
  * Reports a navigation route the user opened or started, once per session per stage, route and destination.
- * The user's GPS fix is rounded to about 100 m, also when it is the destination (the "Where you're at" hub is a
- * 'pin' Place at the fix). Legs carry stop names only, never coordinates.
+ * Both ends are rounded to about 100 m. Legs carry stop names only, never coordinates, and a place
+ * that is not a public stop or station is not named.
  */
 export async function reportRoute({ journey, origin, destination, stage }) {
   if (typeof window === 'undefined') return;
@@ -251,9 +256,9 @@ export async function reportRoute({ journey, origin, destination, stage }) {
     if (isDeveloperClient() || !isNormalUserEnvironment()) return;
     const key = `route:${stage}_${journey.id}_${destination.coordinates.join(',')}`;
 
-    const isUserFix = (p) => p.kind === 'user'
-      || (origin.kind === 'user' && getDistance(p.coordinates, origin.coordinates) < NEAR_USER_M);
-    const place = (p) => ({ name: p.name, kind: p.kind, coordinates: isUserFix(p) ? roundTo100m(p.coordinates) : p.coordinates });
+    // Only a public stop or station is named; a pin, an address or the user's place could be a home or a workplace.
+    const label = (p) => (PUBLIC_KINDS.has(p?.kind) ? p.name : PRIVATE_PLACE);
+    const place = (p) => ({ name: label(p), kind: p.kind, coordinates: roundTo100m(p.coordinates) });
 
     await sendOnce(key, {
       type: 'route',
@@ -264,8 +269,8 @@ export async function reportRoute({ journey, origin, destination, stage }) {
       transfers: journey.transfers,
       walkMetres: journey.walkMetres,
       legs: journey.legs.map((l) => (l.type === 'walk'
-        ? { type: l.type, metres: l.metres, from: l.from.name, to: l.to.name }
-        : { type: l.type, mode: l.mode, lines: l.lines, from: l.from.name, to: l.to.name })),
+        ? { type: l.type, metres: l.metres, from: label(l.from), to: label(l.to) }
+        : { type: l.type, mode: l.mode, lines: l.lines, from: label(l.from), to: label(l.to) })),
       platform: getPlatform(),
       userAgent: navigator.userAgent,
     });
@@ -325,7 +330,8 @@ export async function reportIncident(incidentData) {
       type: 'incident',
       ...incidentData,
       userAgent: navigator.userAgent,
-      url: window.location.href,
+      url: window.location.origin + window.location.pathname, // no query string or hash
+      mode: getAppMode(),
       timestamp: new Date().toISOString(),
     });
 

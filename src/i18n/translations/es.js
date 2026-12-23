@@ -291,6 +291,8 @@ export default {
     tagline: 'Trenes de Metrovalencia en directo sobre un mapa sin conexión',
     whatTitle: 'Sobre la app',
     whatBody: 'Xarxa muestra dónde están ahora los trenes de Metrovalencia, con cuentas atrás en cada estación de la red. Usa el feed de llegadas en directo de FGV y mantiene el mapa sin conexión. Gratuita, de código abierto e independiente.',
+    reportsLabel: 'Enviar informes de uso y de errores',
+    reportsNote: 'Desactívalo para dejar de enviar informes de uso y de errores. Los comentarios que escribas se siguen enviando.',
   },
   hub: {
     chipAria: 'Mostrar {{station}}',

@@ -4,7 +4,6 @@ import { escapeClip, escapeHtml } from '../../netlify/functions/feedback.js';
 import { callTelegram } from '../../netlify/functions/telemetry.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
 
-const LIMIT = 4096;
 const KEEP_DAYS = 90;
 const AVERAGE_DAYS = 7;
 // What the app sends by itself, without anyone using it: not a Session.
@@ -40,7 +39,7 @@ export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n *
 export async function readDay(db, day) {
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
   const list = (cols, extra, tail) => q(`SELECT ${cols}, ${UNITS} AS n FROM events WHERE day = ? ${extra} GROUP BY ${tail}`, day);
-  const [totals, before, platforms, langs, features, places, routes, unmet, feedbackCount, feedback, incidents, troubles] = await db.batch([
+  const [totals, before, platforms, langs, features, places, routes, unmet, feedbackCount, incidents, troubles] = await db.batch([
     q(`SELECT COUNT(*) AS events, COUNT(DISTINCT CASE WHEN ${USED} THEN session END) AS sessions,
         COALESCE(SUM(session IS NULL), 0) AS noSession FROM events WHERE day = ?`, day),
     q(`SELECT COUNT(DISTINCT day || '/' || session) AS n, (SELECT MIN(day) FROM events) AS first FROM events WHERE day >= ? AND day < ? AND ${USED}`, addDays(day, -AVERAGE_DAYS), day),
@@ -51,7 +50,6 @@ export async function readDay(db, day) {
     list('name', "AND name IS NOT NULL AND type = 'route'", 'name ORDER BY n DESC, name LIMIT 5'),
     list("name, COALESCE(json_extract(detail, '$.reason'), '') AS reason", "AND type = 'unmet_need'", 'name, reason ORDER BY n DESC, name, reason LIMIT 5'),
     q("SELECT COUNT(*) AS n FROM events WHERE day = ? AND type = 'feedback' AND json_extract(detail, '$.text') IS NOT NULL", day),
-    q("SELECT json_extract(detail, '$.text') AS text FROM events WHERE day = ? AND type = 'feedback' AND json_extract(detail, '$.text') IS NOT NULL ORDER BY id LIMIT 20", day),
     q("SELECT COALESCE(name, 'unknown') AS name, COUNT(*) AS n FROM events WHERE day = ? AND type = 'incident' GROUP BY 1 ORDER BY n DESC, name LIMIT 3", day),
     q("SELECT COALESCE(name, 'unknown') AS name, COALESCE(json_extract(detail, '$.kind'), 'unknown') AS kind, COUNT(*) AS n FROM events WHERE day = ? AND type = 'api_trouble' GROUP BY 1, 2 ORDER BY n DESC, name, kind LIMIT 3", day),
   ]);
@@ -64,7 +62,7 @@ export async function readDay(db, day) {
     average: days ? previous / days : null, averageDays: days,
     platforms: platforms.results, langs: langs.results, features: features.results, places: places.results,
     routes: routes.results, unmet: unmet.results,
-    feedbackTotal: feedbackCount.results[0].n, feedback: feedback.results.map((r) => r.text),
+    feedbackTotal: feedbackCount.results[0].n,
     incidents: incidents.results, troubles: troubles.results,
   };
 }
@@ -100,21 +98,9 @@ export function reportText(r) {
     ...ranked(r.troubles, 0, (x) => `API trouble ${e(x.name, 20)}, ${e(x.kind, 20)}`),
   ]);
 
-  // Feedback takes what is left, because its length is the users' and cannot be planned.
-  const used = [...before, errors].filter(Boolean).join('\n\n').length;
-  const more = (n) => `…and ${n} more`;
-  const title = '<b>Feedback</b>';
-  // 4 for the blank line before the section, 2 for the line breaks after its title and before the last line.
-  let room = LIMIT - used - 4 - title.length - more(r.feedbackTotal).length - 2;
-  const lines = [];
-  for (const text of r.feedback) {
-    const line = `• ${e(text, 200)}`;
-    if (line.length + 1 > room) break;
-    lines.push(line);
-    room -= line.length + 1;
-  }
-  if (r.feedbackTotal > lines.length) lines.push(more(r.feedbackTotal - lines.length));
-  return [...before, section('Feedback', r.feedbackTotal ? lines : []), errors].filter(Boolean).join('\n\n');
+  // The count only: the owner gets each text at once, and a second copy has no use (ADR-0029 decision 17).
+  const feedback = r.feedbackTotal ? `<b>Feedback:</b> ${r.feedbackTotal} ${r.feedbackTotal === 1 ? 'message' : 'messages'}` : null;
+  return [...before, feedback, errors].filter(Boolean).join('\n\n');
 }
 
 /** Reports on the Madrid day before `now`, then deletes events older than 90 days, whatever happened before. */

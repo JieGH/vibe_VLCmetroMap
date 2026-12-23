@@ -129,7 +129,6 @@ export default defineConfig({
                   `💬 <b>Message:</b>`,
                   `${safeMsg}\n`,
                   `👤 <b>User & Device Info:</b>`,
-                  `• <b>IP:</b> <code>${esc(clientIp)}</code>`,
                 ];
                 if (metadata?.platform) lines.push(`• <b>Platform:</b> ${esc(metadata.platform)}`);
                 if (metadata?.device && metadata.device !== 'Unknown') lines.push(`• <b>Device:</b> ${esc(metadata.device)}`);
