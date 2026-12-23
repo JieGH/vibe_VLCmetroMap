@@ -1,13 +1,23 @@
 // Aena's rows for one airport board -> Flights (CONTEXT.md, ADR-0027). Pure: no network, no clock of its own.
 const MIN = 60_000;
+const HOUR = 60 * MIN;
 
 // Aena sends Madrid wall time without an offset. The machine's zone is never used.
 const wallFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
 });
+// The offset only changes on a whole UTC hour, and Intl is the costly part (Cloudflare's free plan allows 10 ms of CPU a request), so it is asked once per hour.
+const offsets = new Map();
 const madridOffset = (utc) => {
-  const p = Object.fromEntries(wallFmt.formatToParts(new Date(utc)).map((x) => [x.type, Number(x.value)]));
-  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - utc;
+  const hour = utc - (((utc % HOUR) + HOUR) % HOUR);
+  let o = offsets.get(hour);
+  if (o === undefined) {
+    if (offsets.size >= 500) offsets.clear(); // a board spans a few days; this only guards a long-lived process
+    const p = Object.fromEntries(wallFmt.formatToParts(new Date(hour)).map((x) => [x.type, Number(x.value)]));
+    o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - hour;
+    offsets.set(hour, o);
+  }
+  return o;
 };
 // A wall time that happens twice (the autumn night) goes to the occurrence nearest `near`. One that never happens
 // (the spring night) is read with the winter offset.

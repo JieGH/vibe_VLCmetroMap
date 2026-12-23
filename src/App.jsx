@@ -58,9 +58,9 @@ import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
 import { useFlightBoardOff } from './services/flightBoardOff';
+import FlightBoardNotice from './components/FlightBoardNotice';
 const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
-import FlightBoardNotice from './components/FlightBoardNotice';
 // Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load
 // and can be closed; the next opening tries again, because lazy() would keep the failure for ever.
 let flightBoardFailed = false;
@@ -901,6 +901,14 @@ function App() {
     setFlightsOpen(true);
   };
   const onOpenFlights = flightBoardOn() && !flightsOff ? openFlights : undefined;
+  // A link or bookmark with ?mode=flights on a device where the board is turned off: the parameter has no meaning, so it leaves the address (the others stay).
+  useEffect(() => {
+    if (flightBoardOn()) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('mode') !== 'flights') return;
+    url.searchParams.delete('mode');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
   const closeFlights = () => {
     if (window.history.state?.flightBoard) {
       if (!flightBackingRef.current) { flightBackingRef.current = true; window.history.back(); }

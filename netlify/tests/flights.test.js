@@ -172,5 +172,13 @@ describe('/api/flights', () => {
       delete process.env.FLIGHT_BOARD_OFF;
       expect((await (await ask()).json()).departures.flights.length).toBeGreaterThan(0);
     });
+
+    it('counts only 1 as off: 0, true, yes and an empty value leave the board on', async () => {
+      for (const value of ['0', 'true', 'yes', '']) {
+        process.env.FLIGHT_BOARD_OFF = value;
+        const { ask } = setup();
+        expect((await (await ask()).json()).departures.flights.length).toBeGreaterThan(0);
+      }
+    });
   });
 });

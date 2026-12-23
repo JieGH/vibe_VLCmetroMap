@@ -312,10 +312,10 @@ _Avoid_: Vuelo row, service, trip
 A Flight that Aena marks as cancelled. It has no delay and no expected time, whatever else the feed sends.
 _Avoid_: Suppressed flight, very late flight
 
-**Callsign**:
+**Callsign** (on hold, #306):
 What an aircraft calls itself on the radio, such as SWR245T for Flight LX2140. Often not the flight number, so it needs matching.
 _Avoid_: Flight number, registration
 
-**Tracked Aircraft**:
+**Tracked Aircraft** (on hold, #306):
 The aircraft matched to a Flight, with the position it broadcasts itself (ADS-B). Always a real report, never estimated. A Flight without one is simply not tracked.
 _Avoid_: Vehicle (metro only), simulated plane

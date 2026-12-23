@@ -142,6 +142,24 @@ describe('Madrid wall time', () => {
   });
 });
 
+describe('CPU time (Cloudflare free plan: 10 ms a request)', () => {
+  it('asks Intl a few times for a whole board, not once or more per row', async () => {
+    vi.resetModules();
+    const { readBoard: fresh } = await import('../../server/flights/aenaBoard.js');
+    const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+    try {
+      const rows = (n) => Array.from({ length: n }, (_, i) => ({ ...departures[0], numVuelo: String(1000 + i), horaProgramada: `${String(8 + (i % 12)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:00`, horaEstimada: '23:59:00' }));
+      fresh(rows(20), 'S', NOW);
+      const few = spy.mock.calls.length;
+      spy.mockClear();
+      fresh(rows(400), 'S', NOW + 1);
+      expect(few).toBeGreaterThan(0);
+      expect(spy.mock.calls.length).toBeLessThanOrEqual(few); // the hours are remembered
+      expect(few).toBeLessThan(40);
+    } finally { spy.mockRestore(); }
+  });
+});
+
 describe('what cannot be read', () => {
   afterEach(() => vi.restoreAllMocks());
 

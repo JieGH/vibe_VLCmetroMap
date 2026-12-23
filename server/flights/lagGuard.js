@@ -7,15 +7,16 @@ import { flightKey } from '../../src/utils/flightBoard.js';
 
 export const HOLD_MS = 5 * 60_000;
 const KEEP_MS = 30 * 60_000; // how long the history of a flight that left stays
+const GAP_MS = 90_000; // more than this between two kept reads: nobody watched in between, so that time does not count towards a hold
 const SEEN_MAX = 6; // other values remembered per field
 
 // A field is its flight's property, or two that move together.
 const FIELDS = { status: ['status'], expected: ['expected', 'delay'], gate: ['gate'], belt: ['belt'], desks: ['desks'], hall: ['hall'], terminal: ['terminal'] };
 const PLACES = ['gate', 'belt', 'desks', 'hall', 'terminal'];
-// Progress of a status: a higher one is never held (a cancellation is the highest), a lower one is read as a step back.
+// Progress of a status: a higher one is never held (a cancellation and a diversion are the highest, and either shows at once when new), a lower one is read as a step back.
 const PROGRESS = {
   scheduled: 0, ontime: 1, delayed: 1, newgate: 1, boarding: 2, lastcall: 3, closed: 4, ready: 4,
-  air: 5, diverted: 5, approaching: 6, landed: 7, bags: 8, departed: 9, finished: 9, cancelled: 10,
+  air: 5, approaching: 6, landed: 7, bags: 8, departed: 9, finished: 9, cancelled: 10, diverted: 10,
 };
 const progress = (s) => PROGRESS[s] ?? 1;
 
@@ -31,8 +32,9 @@ function wins(field, was, v, e, at) {
 /** prev: the last kept read {at, flights, history} or null; next: the new read {at, flights}. Gives the read to keep. */
 export function settle(prev, next) {
   // After a pause longer than the hold nobody has seen the old state for long, and it would hold the new one back: start again.
-  if (!prev || next.at - prev.at > HOLD_MS) return { ...next, history: {} };
+  if (!prev?.history || next.at - prev.at > HOLD_MS) return { ...next, history: {} };
   const at = next.at;
+  const gap = at - prev.at > GAP_MS;
   const was = new Map(prev.flights.map((f) => [flightKey(f), f]));
   const flights = [];
   const history = {};
@@ -43,6 +45,7 @@ export function settle(prev, next) {
     const key = flightKey(read);
     here.add(key);
     const { missing: _missing, ...h } = prev.history[key] ?? {}; // it is in this answer
+    if (gap) delete h.back;
     const shown = was.get(key);
     if (!shown) {
       // Never known, or dropped: a dropped flight that a lagging answer still has must be read without a break first.
@@ -57,6 +60,7 @@ export function settle(prev, next) {
     for (const [field, names] of Object.entries(FIELDS)) {
       const v = read[field];
       const e = { o: [], ...h[field] };
+      if (gap) delete e.s; // what was seen stays remembered; the waiting starts again
       if (v === shown[field]) delete e.s;
       else {
         e.s ??= at;
@@ -77,6 +81,7 @@ export function settle(prev, next) {
   for (const [key, f] of was) {
     if (here.has(key)) continue;
     const h = { ...prev.history[key] };
+    if (gap) delete h.missing;
     h.missing ??= at;
     if (at - h.missing < HOLD_MS) { flights.push(f); keep(key, h); } else history[key] = { gone: at }; // missing from every answer for 5 minutes
   }

@@ -12,7 +12,7 @@ vi.mock('@capacitor/app', () => ({
 }));
 vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
 vi.mock('./components/MapView', () => {
-  const MapStub = (p) => { h.map = p; useEffect(() => { h.mounts += 1; }, []); return <div data-testid="map" />; };
+  const MapStub = (p) => { Object.assign(h, { map: p }); useEffect(() => { h.mounts += 1; }, []); return <div data-testid="map" />; };
   return { default: MapStub };
 });
 vi.mock('./components/StationPanel', () => ({
@@ -32,8 +32,20 @@ vi.mock('./components/Sidebar', () => ({
     </div>
   ),
 }));
-vi.mock('./components/FlightBoard', () => ({ default: (p) => <button data-testid="board" onClick={p.onClose}>close-board</button> }));
 const FLIGHT_BACK = 'flightboard:back';
+vi.mock('./components/FlightBoard', () => ({
+  // A board with one layer of its own, an open flight, that takes a Back press first like the real one.
+  default: function BoardStub(p) {
+    const [flight, setFlight] = React.useState(false);
+    useEffect(() => {
+      if (!flight) return undefined;
+      const onBack = (e) => { e.preventDefault(); setFlight(false); };
+      window.addEventListener(FLIGHT_BACK, onBack);
+      return () => window.removeEventListener(FLIGHT_BACK, onBack);
+    }, [flight]);
+    return <div><button data-testid="board" onClick={p.onClose}>close-board</button><button onClick={() => setFlight(true)}>open-flight</button>{flight && <p>flight-open</p>}</div>;
+  },
+}));
 vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
@@ -148,6 +160,36 @@ describe('the ways in', () => {
     expect(board()).toBeNull();
   });
 
+  it('with a flight open, Android Back closes the flight first (App asks the board), and the next press closes the board', async () => {
+    open('?lang=ca');
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(screen.getByText('open-flight')));
+    await act0(() => h.back());
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(screen.queryByText('flight-open')).toBeNull();
+    expect(board()).not.toBeNull();
+    expect(window.location.search).toBe('?lang=ca&mode=flights');
+    await act0(() => h.back());
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(window.location.search).toBe('?lang=ca');
+  });
+
+  it('a close that never landed does not stop the next opening from going back', async () => {
+    await renderApp();
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {}); // the history step never happens
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => h.back());
+    expect(back).toHaveBeenCalledTimes(1);
+    await act0(() => h.back());
+    expect(back).toHaveBeenCalledTimes(1); // still on its way: a second press does not go back again
+    await act0(() => fireEvent.click(screen.getByText('menu-flights'))); // opened again: a new step, a new chance
+    await act0(() => h.back());
+    expect(back).toHaveBeenCalledTimes(2);
+    back.mockRestore();
+  });
+
   it('returns to the Aeroport panel as it was, with the focus on the button that opened the board', async () => {
     await renderApp();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
@@ -200,6 +242,19 @@ describe('the switches', () => {
     expect(screen.queryByText('menu-flights')).toBeNull();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
     expect(screen.queryByText('panel-flights')).toBeNull();
+  });
+
+  it('?mode=flights leaves the address, and the other parameters stay, when the board is turned off by the link or earlier', async () => {
+    open('?flightBoard=0&mode=flights&lang=ca');
+    await renderApp();
+    expect(window.location.search).toBe('?flightBoard=0&lang=ca');
+    cleanup();
+    open('?mode=flights&lang=ca'); // the earlier ?flightBoard=0 is remembered on the device
+    localStorage.setItem('xarxa_flight_board', '0');
+    resetFlightBoardSwitch();
+    await renderApp();
+    expect(board()).toBeNull();
+    expect(window.location.search).toBe('?lang=ca');
   });
 
   it("the server's off switch hides both ways in", async () => {

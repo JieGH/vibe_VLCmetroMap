@@ -93,6 +93,14 @@ describe('settle', () => {
     expect(gone[2].flights[0].gate).toBe(null); // the gate really was cleared
   });
 
+  it('the expected time and the delay move together, whichever answer they come from', () => {
+    const on = flight({ status: 'ontime' });
+    const late = flight({ status: 'ontime', expected: T0 + 90 * MIN, delay: 30 });
+    const kept = feed([[on], [late], [on]]); // minute 2 is the older answer again: held, both fields
+    expect(kept[1].flights[0]).toMatchObject({ expected: T0 + 90 * MIN, delay: 30 });
+    expect(kept[2].flights[0]).toMatchObject({ expected: T0 + 90 * MIN, delay: 30 });
+  });
+
   it('keeps fields apart: a gate of one answer and a status of another both show (two servers ahead for different fields)', () => {
     const base = flight({ gate: '6', status: 'ontime' });
     const kept = feed([[base], [flight({ gate: '7', status: 'ontime' })], [flight({ gate: '6', status: 'boarding' })]]);
@@ -152,6 +160,50 @@ describe('settle', () => {
       const kept = feed(reads, reads.map((_, i) => T0 + i * MIN));
       expect(kept.at(-1).history).toEqual({});
     });
+  });
+
+  it('never holds a diversion up: it ranks with a cancellation, and either shows at once when new', () => {
+    const feedOne = (a, b) => feed([[flight({ status: a })], [flight({ status: b })]])[1].flights[0].status;
+    expect(feedOne('cancelled', 'diverted')).toBe('diverted');
+    expect(feedOne('diverted', 'cancelled')).toBe('cancelled');
+    expect(feedOne('air', 'diverted')).toBe('diverted');
+  });
+
+  describe('time in which nobody read does not count towards a hold', () => {
+    const six = flight({ gate: '6' });
+    const seven = flight({ gate: '7' });
+    it('shown 6, real 7 at minute 1, stale 6 at 2 and 3, nothing for 4 minutes, stale 6 at 7: it stays 7', () => {
+      const at = [0, 1, 2, 3, 7].map((m) => T0 + m * MIN);
+      expect(feed([[six], [seven], [six], [six], [six]], at).map((k) => k.flights[0].gate)).toEqual(['6', '7', '7', '7', '7']);
+    });
+    it('values already seen stay remembered after the pause, so the hold still applies', () => {
+      const at = [0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13].map((m) => T0 + m * MIN);
+      const gates = feed([[six], [seven], [six], [six], [six], [six], [six], [six], [six], [six], [six]], at).map((k) => k.flights[0].gate);
+      expect(gates.slice(0, 5)).toEqual(['6', '7', '7', '7', '7']);
+      expect(gates.at(-1)).toBe('6'); // read without a break from minute 7, shown at minute 12
+      expect(gates.at(-3)).toBe('7');
+    });
+    it('a flight missing from the answers is not counted as gone over a pause', () => {
+      const one = flight();
+      const two = flight({ no: 'FR2', scheduled: T0 + 80 * MIN, expected: T0 + 80 * MIN });
+      const kept = feed([[one, two], [one], [one], [one]], [0, 1, 2, 7].map((m) => T0 + m * MIN));
+      expect(kept[3].flights).toHaveLength(2);
+    });
+    it('a flight that came back after it left is not counted as read without a break over a pause', () => {
+      const one = flight();
+      const two = flight({ no: 'FR2', scheduled: T0 + 80 * MIN, expected: T0 + 80 * MIN });
+      const reads = [[one, two], [one], [one], [one], [one], [one], [one], [one, two], [one, two], [one, two], [one, two]];
+      const at = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13].map((m) => T0 + m * MIN);
+      const kept = feed(reads, at);
+      expect(kept[6].flights).toHaveLength(1);
+      expect(kept[9].flights).toHaveLength(1); // 4 minutes of silence, then the second read of the return: not 5 minutes without a break
+    });
+  });
+
+  it('a saved read of the older format, without history, starts fresh', () => {
+    const old = { at: T0, flights: [flight({ gate: '6' })] };
+    expect(() => settle(old, { at: T0 + MIN, flights: [flight({ gate: '7' })] })).not.toThrow();
+    expect(settle(old, { at: T0 + MIN, flights: [flight({ gate: '7' })] })).toMatchObject({ flights: [{ gate: '7' }], history: {} });
   });
 
   it('never invents or loses a flight and keeps the order by scheduled time', () => {

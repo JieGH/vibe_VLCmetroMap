@@ -35,6 +35,7 @@ vi.mock('./components/Sidebar', () => ({
     </div>
   ),
 }));
+vi.mock('./components/FlightBoard', () => ({ default: (p) => <button data-testid="flight-board" onClick={p.onClose}>close-flights</button> }));
 vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button data-testid="dashboard" onClick={p.onExit}>exit-dashboard</button> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
@@ -183,6 +184,17 @@ describe('on Android', () => {
     later.focus();
     await act0(() => h.auto.onFix({ status: 'located', coordinates: [-0.371, 39.47], accuracy: 10, nearestStation: null, distanceMetres: null, fetchedAt: 2, updatedAt: 2 }, 1));
     expect(document.activeElement).toBe(later);
+  });
+  it('waits while the Flight Board is open and shows once it is closed', async () => {
+    window.history.replaceState({}, '', '/?mode=flights');
+    await renderApp();
+    await closeSidebar();
+    expect(screen.getByTestId('flight-board')).toBeTruthy();
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByText('close-flights'));
+    await act0(async () => {});
+    expect(screen.queryByTestId('flight-board')).toBeNull();
+    expect(card()).toBeTruthy();
   });
   it('waits with the search open', async () => {
     await renderApp({ ready: false });

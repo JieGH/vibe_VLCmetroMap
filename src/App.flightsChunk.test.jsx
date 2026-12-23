@@ -12,7 +12,7 @@ vi.mock('@capacitor/app', () => ({
 }));
 vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
 vi.mock('./components/MapView', () => {
-  const MapStub = (p) => { h.map = p; return <div data-testid="map" />; };
+  const MapStub = (p) => { Object.assign(h, { map: p }); return <div data-testid="map" />; };
   return { default: MapStub };
 });
 vi.mock('./components/StationPanel', () => ({ default: () => null }));
@@ -82,5 +82,18 @@ it('makes a fresh attempt when Forward comes back to ?mode=flights after a failu
   await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
   expect(screen.queryByRole('dialog')).toBeNull();
   await act0(async () => { window.history.forward(); await new Promise((r) => setTimeout(r, 20)); });
+  expect(h.loads).toBeGreaterThan(first);
+});
+
+it('makes a fresh attempt when the button opens it again after a failure', async () => {
+  await renderApp();
+  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  const first = h.loads;
+  await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' })));
+  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(h.loads).toBeGreaterThan(first);
 });

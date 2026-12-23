@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Scope:** departures, arrivals, delay, cancellation and aircraft position for Valencia Airport (VLC), next to the metro station Aeroport (id 121).
-**Status:** research for the prototype on branch `prototype/airport-flights`. Nothing here is shipped.
+**Status:** research for the prototype on branch `prototype/airport-flights`. The board is built, see [ADR-0027](../adr/0027-flight-board-for-valencia-airport.md); aircraft are on hold (decision 20).
 
 Method: every endpoint below was requested on 2026-12-23 between 11:50 and 11:55 local time, a few times each. Status meanings come from other projects' source, not from Aena.
 
@@ -10,13 +10,13 @@ Method: every endpoint below was requested on 2026-12-23 between 11:50 and 11:55
 
 1. **Aena's own website feed has everything the board needs**, without a key: flight number, scheduled and estimated time, status, gate, check-in desks, arrival hall, baggage belt, aircraft type and codeshares.
 2. **It has no registration, callsign or position**, so tracking a plane needs a second source (adsb.fi) and a matching step.
-3. **Permission is the open problem, not the technology.** Aena's legal notice forbids reuse without written authorisation, and adsb.fi is for personal, non-commercial use only. Settle both before this goes on the public site.
+3. **Permission is the open problem, not the technology.** Aena's legal notice forbids reuse without written authorisation, and adsb.fi is for personal, non-commercial use only. The owner decided to build and publish without waiting for either (ADR-0027, decision 19).
 
 ## 1. Flights: Aena Infovuelos
 
 `GET https://www.aena.es/sites/Satellite?pagename=AENA_ConsultarVuelos&airport=VLC&flightType=S&dosDias=si`
 
-- `flightType=S` is departures, `L` is arrivals. A browser User-Agent was sent; a plain client was not tested.
+- `flightType=S` is departures, `L` is arrivals. A browser User-Agent was sent; Aena also answers without one (see "Freshness, measured").
 - No usable CORS header (`access-control-allow-origin: (null)`), so the website needs a proxy, as for Renfe and FGV.
 - `dosDias=si`: 291 departures and 300 arrivals, about 320 KB each. Without it: 14 days and about 2.3 MB each.
 - Finished flights leave the feed soon: at 11:50 the oldest departure was the 10:45, which was running late.
@@ -128,6 +128,8 @@ Replayed 30 s apart (the same answers, so time is compressed to half): jumps bac
 
 - **Remaining jumps** (1 an hour) are lags longer than 5 minutes. **Remaining wrong time** is a cold start whose first answer comes from the newer server and the second from a lagging one: the lagging value is shown until the true one has been read for 5 minutes.
 - Progress and empty places add little (7.6% against 10.2% wrong cold starts), but the status rule is also what lets a cancellation, or any step forward, through at once.
+- **A real step back is held too.** The guard cannot tell a real step back from a lagging answer, so boarding to delayed shows the status up to 5 minutes late, while the new expected time shows at once.
+- **A codeshare group can split.** The reader groups rows by scheduled and expected time, airport and aircraft. If the rows of one group change their expected time at different reads, the group splits for a while into two flights, and the guard treats the new one as a flight that arrived. This was not seen in the real data.
 - A flight that really leaves Aena's board stays up to 5 minutes after the last answer with it, and up to the length of the lag when lagging answers keep it (22 minutes at most in the replay).
 
 ## Measured from Cloudflare, 2026-12-23
