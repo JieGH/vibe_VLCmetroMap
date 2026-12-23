@@ -12,8 +12,8 @@ export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|
 // most serious first. Texts are compared without accents or case, so every list is written in plain a-z; a stem must start a word
 // ("ininterrumpido" is not "interrumpido"). Wordings of a disruption that is over or denied are not in `cut`: see `live`.
 const LISTS = {
-  cut: 'suspe[ns]|interr(?:um|om)p|interrupt|interrupci|disrupt|huelga|vagues?(?![a-z])|vaga(?![a-z])|paros?(?![a-z])|aturad|strikes?(?![a-z])|stoppage'
-    + '|no circul|no prest\\w* serv(?:i|ei)|no (?:hay|habra|hi ha|hi haura|havera) (?:\\w+ )?(?:servicio|servei|servici|trenes|trens|tren|metros?|buses|autobuses)|no (?:trains?|buses|trams?|metros?)(?![a-z])'
+  cut: 'servicios minimos|serveis minims|cort\\w* de(?:l)? servicio|circulaci\\w* cortad|suspe[ns]|interr(?:um|om)p|interrupt|interrupci|disrupt|huelga|vagues?(?![a-z])|vaga(?![a-z])|paros?(?![a-z])|aturad|strikes?(?![a-z])|stoppage'
+    + '|no circul|no (?:se )?prest\\w* serv(?:i|ei)|no (?:hay|habra|hi ha|hi haura|havera) (?:\\w+ )?(?:servicio|servei|servici|trenes|trens|tren|metros?|buses|autobuses)|no (?:trains?|buses|trams?|metros?)(?![a-z])'
     + '|cancel\\w* (?:(?:el|la|los|las|els|les|the) )?(?:servicio|servei|servici|service)|(?:servicio|servei|servici|service) (?:\\w+ ){0,2}(?:cancelad|cancellat|cancelled|canceled)',
   // "out of service" is a cut of a line, but only a broken lift or a dead ticket machine when the clause is about one.
   out: 'sin servicio|sense servei|sense servici|no service|fuera de servicio|fora de servei|fora de servici|out of service',
@@ -21,32 +21,37 @@ const LISTS = {
   notRestored: '(?:no|sin|sense|not|ni)(?: \\w+){0,2} (?:restabl|reanud|restor|resum|normaliz|normalitz|repres)',
   ended: 'desconvoc|(?:ha|han) (?:finalizado|finalitzat)|(?:fin|fi|final) de (?:la |el )?(?:huelga|vaga|paro)|(?:strike|huelga|vaga) (?:\\w+ ){0,2}(?:ended|over|finalizad|finalitzad)|called off',
   unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|no afectar|not (?:be )?affect|unaffected',
+  reopened: 'normalizaci|normalitzaci|normalizad|normalitzad|normalitzat|reapertura|reobertura|servicio habitual|servei habitual', // of a stop or route
+  shut: 'cerrad|tancad|desv|suprim|closed', // still so, in a clause that also says "normalizada"
   resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
   access: 'ascensor|asc(?![a-z])|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
-  // What is not the service: a broken one of these is information.
-  thing: 'maquina|expendedor|validador|taquilla|vending|machine|web(?![a-z])|app(?![a-z])|aplicaci|ticket',
+  // What is not the service: information when one of these is what is broken or suspended (see OTHER).
+  thing: 'maquina|expendedor|validador|taquilla|vending|machine|web(?![a-z])|app(?![a-z])|aplicaci|ticket|aseos?(?![a-z])|wi-?fi|aparcamiento|aparcament|parking|cajero|pantalla|oficina|atencion (?:al |a la |presencial)|atencio (?:al |a la |presencial)|venta de|venda de',
   place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
   change: 'stops?(?![a-z])|desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
   info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)',
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
-  whole: 'linea|linia|line(?![a-z])|huelga|vaga(?![a-z])|strike', // unless the clause is about the line as well
+  whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line as well
   oneStop: '^(?:(?:la|las|les|the) )?(?:parad|stop)', // EMT: "La parada 680 está fuera de servicio" is a closed stop, not a cut
 };
 const R = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new RegExp(v.startsWith('^') ? v : `(?<![a-z])(?:${v})`)]));
 // "sin interrupciones", "no se ha suspendido": a negator up to two words before the trigger. "tras la huelga": only named as past.
 const NEGATED = /(?<![a-z])(?:sin|sense|no|ni|cap|without|not) (?:\w+ ){0,2}$/;
-const PAST = /(?<![a-z])(?:tras|despues de|despres de|after|following) (?:(?:la|el|las|los|els|les|the) )?$/;
-const live = (re, c) => [...c.matchAll(new RegExp(re.source, 'g'))].some((m) => !NEGATED.test(c.slice(0, m.index)) && !PAST.test(c.slice(0, m.index)));
+const PAST = /(?<![a-z])(?:tras|despues de|despres de|after|following|finalizado|finalitzat|fin de|fi de) (?:(?:la|el|las|los|els|les|the) )?$/;
+// "Oficina suspendida", "web fuera de servicio": the thing is named before the trigger. "Línea 5 sin servicio, consulta la app" is a cut.
+const OTHER = new RegExp(`(?<![a-z])(?:${LISTS.thing})[^,:]*$`);
+const STRIKE = /(?<![a-z])(?:huelga|vagues|vaga|paros?|strikes?)(?![a-z])/g;
+const live = (re, c) => [...c.matchAll(new RegExp(re.source, 'g'))].some((m) => ![NEGATED, PAST, OTHER].some((no) => no.test(c.slice(0, m.index))));
 
 /** The kind one clause says, or null when no list knows it. */
 function clauseKind(c) {
   const lift = R.access.test(c);
-  const stuff = lift || R.thing.test(c);
   const ended = R.ended.test(c);
   if (R.thisTrain.test(c) && !R.whole.test(c)) return 'info';
-  if (R.notRestored.test(c) || (!ended && !R.unaffected.test(c) && (live(R.cut, c) || (!stuff && !R.oneStop.test(c) && live(R.out, c))))) return 'disruption';
+  if (R.notRestored.test(c) || (!R.unaffected.test(c) && (live(R.cut, ended ? c.replace(STRIKE, '') : c) || (!lift && !R.oneStop.test(c) && live(R.out, c))))) return 'disruption';
   if (R.oneTrain.test(c)) return 'info';
+  if (R.reopened.test(c) && !R.shut.test(c)) return 'resolved';
   if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
   if (lift) return 'access';
   if (ended || R.resolved.test(c)) return 'resolved';
