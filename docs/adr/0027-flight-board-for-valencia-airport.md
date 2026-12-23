@@ -36,7 +36,7 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 15. **An aircraft is matched by callsign, or by airline, route and time**, using the operator's code (IB2433 flies as ANE74XV). Without a fitting aircraft the flight simply has none. A match never comes from time alone.
 
 ### Delivery
-16. **One route, `/api/flights`**, one handler for every host, small JSON in one answer. The native apps call it at `xarxa.net`.
+16. **One route, `/api/flights`**, one handler for Cloudflare, the LAN server and Vite dev, small JSON in one answer. The native apps call it at `xarxa.net`. Netlify is left as it is and does not get the route (owner, 2026-12-23).
 17. **Failure:** the last good board serves for up to 10 minutes with its own time and a warning, then No data with a link to Aena's page. Without aircraft data the board works on.
 18. **City names in English, Spanish and Valencian** from our own table by airport code. Aena sends Spanish only. An airport not in the table shows Aena's name, tidied.
 
