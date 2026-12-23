@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "RECONSTRUCTED, not a real answer: LL2627 had left Aena's feed. Values from issue #303, docs/research/airport-flights-sources.md and the prototype tests (Barcelona row shape, shown here with VLC fields).",
+  "numVuelo": "2627", "iataAena": "VLC", "fecha": "22/12/2026", "horaProgramada": "18:45:00", "fechaEstimada": "23/12/2026", "horaEstimada": "14:00:00",
+  "iataOtro": "JFK", "estado": "CAN", "tipoVuelo": "S", "codigosCompania": "LL,LVL,,LL", "terminal": "1", "tipoAeronave": "A332",
+  "puertaPrimera": "", "puertaSegunda": "", "ciudadIataOtro": "NUEVA YORK-J.F.KENNEDY", "iataCompania": "LL", "oaciCompania": "LVL", "nombreCompania": "Level"
+ },
+ {
+  "_note": "RECONSTRUCTED, not a real answer: FR994 to Rome had left Aena's feed. Values from issue #303 (CER, 115 minutes late), the research note and the prototype tests.",
+  "numVuelo": "994", "iataAena": "VLC", "fecha": "23/12/2026", "horaProgramada": "10:45:00", "fechaEstimada": "23/12/2026", "horaEstimada": "12:40:00",
+  "iataOtro": "FCO", "estado": "CER", "tipoVuelo": "S", "codigosCompania": "FR,RYR,,FR,FR,RYR", "terminal": "1", "tipoAeronave": "B38M",
+  "puertaPrimera": "11", "puertaSegunda": "null", "mostradorDesde": "29", "mostradorHasta": "34", "ciudadIataOtro": "ROMA /FIUMICINO",
+  "iataCompania": "FR", "oaciCompania": "RYR", "nombreCompania": "Ryanair"
+ }
+]

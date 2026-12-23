@@ -37,6 +37,13 @@ describe('service status route', () => {
     for (const k of ['metrovalencia', 'emt', 'metrobus']) expect(networks[k]).toEqual({ checkedAt: null, notices: null });
   });
 
+  it('says flightBoard: false while FLIGHT_BOARD_OFF is 1, and has no such field otherwise', async () => {
+    const { get } = setup();
+    expect(await get()).not.toHaveProperty('flightBoard');
+    process.env.FLIGHT_BOARD_OFF = '1';
+    try { expect((await get()).flightBoard).toBe(false); } finally { delete process.env.FLIGHT_BOARD_OFF; }
+  });
+
   describe('Renfe', () => {
     it('keeps only Valencia alerts, one notice each, with unique lines', async () => {
       const { renfe } = (await setup().get()).networks;

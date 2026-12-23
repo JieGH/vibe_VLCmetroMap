@@ -358,6 +358,19 @@ describe('service status', () => {
   });
 });
 
+describe('flights', () => {
+  it('answers /api/flights from the shared handler, GET only', async () => {
+    upstream.mockClear();
+    upstream.mockImplementation(async () => new Response(JSON.stringify([{ numVuelo: '1', fecha: '23/12/2026', horaProgramada: '10:00:00', estado: 'SCH' }]), { status: 200 }));
+    const res = await get('/api/flights');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect((await res.json()).departures.flights).toHaveLength(1);
+    expect(upstream.mock.calls[0][0]).toMatch(/^https:\/\/www\.aena\.es\/sites\/Satellite\?.*airport=VLC/);
+    expect((await get('/api/flights', {}, 'POST')).status).toBe(405);
+  });
+});
+
 describe('Renfe proxy', () => {
   const renfeOk = () => new Response('{"entity":[]}', { status: 200, headers: { 'content-type': 'application/json' } });
 

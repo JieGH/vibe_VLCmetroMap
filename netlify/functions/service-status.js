@@ -6,6 +6,7 @@ import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
 import { metrovalenciaFeed, metrovalenciaPage } from '../status-sources/metrovalencia.js';
 import { metrobus } from '../status-sources/metrobus.js';
+import { createClaimedReader } from '../../server/claimedRead.js';
 
 const TIMEOUT_MS = 8000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
@@ -21,46 +22,13 @@ export const SOURCES = [
 
 const NO_DATA = { checkedAt: null, notices: null };
 
-// Each source's state is {good: last good read with its time, tried: when a read was last claimed, busy: that read has not
-// finished}. It lives in `caches.default` where there is one (Cloudflare isolates share no memory) and always in memory too.
-// A read is claimed by writing `tried` before it starts, so other requests serve the last good answer and never await a promise
-// that belongs to another request (that fails them all with error 1101 when its request ends early). A request with no
-// good answer does not wait for a claim that is still running: it reads for itself, so a cold start gives no visitor No data.
+// How the sources are read and kept is in ../../server/claimedRead.js, shared with /api/flights.
 export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, cache = globalThis.caches?.default } = {}) => {
-  const memory = new Map();
-  const url = (key) => `https://service-status.invalid/${key}`;
-
-  async function save(key, entry) {
-    memory.set(key, entry);
-    // The entry must outlive STALE_MS, the time its good read may still be served.
-    const headers = { 'Cache-Control': `max-age=${2 * STALE_MS / 1000}` };
-    try { await cache?.put(url(key), new Response(JSON.stringify(entry), { headers })); } catch { /* memory still has it */ }
-  }
+  const claimed = createClaimedReader({ name: 'service-status', now, cache, staleMs: STALE_MS, timeoutMs: TIMEOUT_MS });
 
   async function source({ key, read, ttlMs = DEFAULT_TTL_MS }, ctx) {
     if (!read) return null;
-    const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
-    let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
-    const usable = (g) => g && now() - g.at <= STALE_MS;
-    if (now() - e.tried >= ttlMs || (!usable(e.good) && e.busy && now() - e.tried < TIMEOUT_MS + 1000)) {
-      const run = (async () => {
-        await save(key, { good: e.good, tried: now(), busy: true });
-        let good = e.good;
-        let timer;
-        try {
-          const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), TIMEOUT_MS); });
-          const out = await Promise.race([read(fetch), limit]);
-          good = { at: now(), ...(Array.isArray(out) ? { notices: out } : out) };
-        } catch (err) {
-          console.warn(`service-status: ${key} read failed: ${err?.message}`); // keep the last good read
-        } finally { clearTimeout(timer); }
-        e = { good, tried: now(), busy: false };
-        await save(key, e);
-      })();
-      ctx?.waitUntil?.(run);
-      await run;
-    }
-    return usable(e.good) ? e.good : null;
+    return claimed({ key, ttlMs, run: async () => { const out = await read(fetch); return Array.isArray(out) ? { notices: out } : out; } }, ctx);
   }
 
   // The time is that of the oldest part. `partial`: a part could not be read, so an empty list does not mean Normal.
@@ -82,8 +50,9 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     const parts = await Promise.all(sources.map(s => source(s, ctx).catch(() => null)));
     const names = [...new Set(sources.map(s => s.network ?? s.key))];
     const entries = names.map(name => [name, together(parts.filter((_, i) => (sources[i].network ?? sources[i].key) === name))]);
+    // The off switch of the Flight Board (/api/flights) rides on this answer, which the app already asks for.
     const missing = sources.some((s, i) => s.read && !parts[i]);
-    return new Response(JSON.stringify({ networks: Object.fromEntries(entries) }), {
+    return new Response(JSON.stringify({ networks: Object.fromEntries(entries), ...(process.env.FLIGHT_BOARD_OFF === '1' && { flightBoard: false }) }), {
       headers: { ...headers, 'Cache-Control': missing ? 'no-store' : 'public, max-age=60' },
     });
   };

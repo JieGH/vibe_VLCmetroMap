@@ -9,6 +9,7 @@ import feedback from '../netlify/functions/feedback.js';
 import telemetry from '../netlify/functions/telemetry.js';
 import region from '../netlify/functions/region.js';
 import serviceStatus from '../netlify/functions/service-status.js';
+import flights from '../server/flights/flights.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -19,6 +20,7 @@ export default {
     if (pathname === '/api/telemetry') return telemetry(request, env);
     if (pathname === '/api/region') return region(request);
     if (pathname === '/api/service-status') return serviceStatus(request, ctx);
+    if (pathname === '/api/flights') return flights(request, ctx);
     return env.ASSETS.fetch(request);
   },
 };

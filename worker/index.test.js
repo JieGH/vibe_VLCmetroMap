@@ -5,6 +5,8 @@ vi.mock('../netlify/functions/renfe-proxy.js', () => ({ default: vi.fn(async () 
 vi.mock('../netlify/functions/feedback.js', () => ({ default: vi.fn(async () => new Response('feedback-ok')) }));
 vi.mock('../netlify/functions/telemetry.js', () => ({ default: vi.fn(async () => new Response('telemetry-ok')) }));
 vi.mock('../netlify/functions/service-status.js', () => ({ default: vi.fn(async () => new Response('status-ok')) }));
+vi.mock('../server/flights/flights.js', () => ({ default: vi.fn(async () => new Response('flights-ok')) }));
+const { default: flights } = await import('../server/flights/flights.js');
 const { default: serviceStatus } = await import('../netlify/functions/service-status.js');
 const { default: worker } = await import('./index.js');
 
@@ -32,6 +34,12 @@ describe('worker routing', () => {
     const res = await worker.fetch(new Request('https://x.dev/api/service-status'), env, ctx);
     expect(await res.text()).toBe('status-ok');
     expect(serviceStatus).toHaveBeenCalledWith(expect.any(Request), ctx);
+  });
+  it('sends /api/flights to the flight board handler', async () => {
+    const ctx = { waitUntil() {} };
+    const res = await worker.fetch(new Request('https://x.dev/api/flights'), env, ctx);
+    expect(await res.text()).toBe('flights-ok');
+    expect(flights).toHaveBeenCalledWith(expect.any(Request), ctx);
   });
   it('serves everything else from the assets binding', async () => {
     const res = await worker.fetch(new Request('https://x.dev/basemap/valencia.pmtiles'), env);

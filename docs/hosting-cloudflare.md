@@ -33,3 +33,11 @@ In Workers & Pages, Settings, Build, Branch control: the production branch is `m
 ### Why the basemap is shipped in parts
 
 Workers static assets do not honour HTTP `Range` on a cache hit: they answer a range request with a 200 and the whole file, and PMTiles then refuses it, so the map stays blank in some browsers (it worked in others, which made it look random). On Workers Builds `fetch_basemap.cjs` therefore runs `scripts/split_basemap.cjs`, which cuts the archive into 512 KiB parts (`valencia.pmtiles.p0` ...) with a manifest (`valencia.pmtiles.json`) and removes the full file. `MapView` loads the manifest first and, when it exists, reads tiles through `src/utils/chunkedSource.js`; hosts without a manifest (Netlify, the LAN server, the native apps) keep using Range requests on the single archive. A first view fetches only the few parts it needs (about 2 MB).
+
+## Flight Board off switch
+
+`/api/flights` (ADR-0027) runs on Cloudflare, the LAN server and Vite dev, not on Netlify. If Aena or another source asks us to stop, set the secret and the board disappears from the app without a new app version:
+
+- Off: `npx wrangler secret put FLIGHT_BOARD_OFF` and enter `1`. `/api/flights` then answers `{"off":true}` without reading any source, and `/api/service-status` gains `"flightBoard": false`, which the app already requests and uses to hide its entries.
+- On again: `npx wrangler secret delete FLIGHT_BOARD_OFF` (any value other than `1` also counts as on).
+- The secret survives deploys. Cached answers (`max-age` 60 on the status route, 15 on flights) make it take up to about a minute, plus the app's own poll.

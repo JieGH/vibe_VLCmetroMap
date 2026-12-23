@@ -10,6 +10,7 @@ import { createPrevisionClient } from './prevision.js';
 import { createRenfeProxy, renfeUpstreamUrl, CACHE_SECONDS as RENFE_CACHE_SECONDS } from '../netlify/functions/renfe-proxy.js';
 import telemetry from '../netlify/functions/telemetry.js';
 import { createServiceStatus } from '../netlify/functions/service-status.js';
+import { createFlights } from './flights/flights.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -100,6 +101,7 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
   const assets = loadAssets(root);
   const getPrevision = createPrevisionClient({ fetch, now });
   const serviceStatus = createServiceStatus({ fetch: (...a) => (fetch ?? globalThis.fetch)(...a), now });
+  const flights = createFlights({ fetch: (...a) => (fetch ?? globalThis.fetch)(...a), now });
 
   // No CDN sits in front of this server, so the 30 s the Renfe proxy allows is kept here (good answers only).
   const renfeProxy = createRenfeProxy((...a) => (fetch ?? globalThis.fetch)(...a));
@@ -331,6 +333,13 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
           res.writeHead(out.status, { ...Object.fromEntries(out.headers), 'Content-Length': Buffer.byteLength(body) });
           res.end(body);
         }).catch(() => sendText(res, 502, '{"error":"status failed"}'));
+      }
+      if (pathname === '/api/flights') {
+        return void flights(new Request('http://localhost/api/flights', { method: req.method })).then(async out => {
+          const body = await out.text();
+          res.writeHead(out.status, { ...Object.fromEntries(out.headers), 'Content-Length': Buffer.byteLength(body) });
+          res.end(body);
+        }).catch(() => sendText(res, 502, '{"error":"flights failed"}'));
       }
       if (pathname.startsWith('/api/renfe/')) {
         return void proxyRenfe(req, res, pathname).catch(() => {
