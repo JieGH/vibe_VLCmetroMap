@@ -2,9 +2,9 @@
 // The languages that answer are enough: a notice must not stay hidden because its translation could not be read.
 import { BROWSER_UA, plain, short, uniqueIds, titled } from './text.js';
 
-const LANGS = ['es', 'ca', 'en'];
-const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' };
-const FEED = (l) => `https://www.fgv.es/fgv/app/${l}/api/v1/V/incidencias`;
+export const LANGS = ['es', 'ca', 'en'];
+export const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' };
+export const FEED = (l) => `https://www.fgv.es/fgv/app/${l}/api/v1/V/incidencias`;
 
 // All languages in parallel: the engine allows 8 s for the whole read. Gives [language, text] of those that answered.
 async function readAll(fetch, url, accept) {
@@ -26,7 +26,7 @@ const ALL_WORKING = /^(?:todos los|tots els|all (?:the )?)\s*(?:ascensor|lift|el
 
 // Gives the notices of a page and whether it says that every lift works. Text outside any section may be a service cut, so it throws an error with
 // `loose`: unlike a changed template (also a throw), it fails the whole source, because another language cannot vouch for it.
-function parsePage(html) {
+export function parsePage(html) {
   if (!isNoticesPage(html)) throw new Error('not the notices page');
   const from = html.indexOf('>', html.indexOf('itemprop="articleBody"')) + 1;
   const side = html.indexOf('sidebar-noticia', from);

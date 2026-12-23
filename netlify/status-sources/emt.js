@@ -4,7 +4,7 @@
 import { BROWSER_UA, decode, plain, titled, uniqueIds } from './text.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
 
-const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
+export const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
 const KINDS = { incidencia: 'incident', normalizacion: 'resolved' };
 // A section with this class, and perhaps others: "estado-servicio-lineas" is not it.
 const SECTION = /<section\b[^<>]*\bclass="(?:[^"<>]*\s)?estado-servicio(?:\s[^"<>]*)?"[^<>]*>/g;
