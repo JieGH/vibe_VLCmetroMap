@@ -32,6 +32,10 @@ export const APP_LEGAL_INFO = {
       title: "Flights",
       text: "The flight board shows the departures and arrivals of Valencia Airport as Aena publishes them. The flights belong to Aena and the times are not official: check with your airline or on Aena's page. This independent application is not affiliated with Aena.",
     },
+    airlineLogos: {
+      title: "Airline logos",
+      text: "The airline logos on the flight board are trademarks of their airlines. They come from the public image server of Google Flights and are stored in the app, so your device does not contact Google to show them.",
+    },
     osm: {
       title: 'OpenStreetMap Contributors',
       text: 'Street basemap, railway track geometry and landmark names and locations © OpenStreetMap contributors, licensed under the Open Database License (ODbL).',
@@ -95,6 +99,10 @@ export const APP_LEGAL_INFO_ES = {
       title: "Vuelos",
       text: "El panel de vuelos muestra las salidas y llegadas del Aeropuerto de València tal como las publica Aena. Los vuelos son de Aena y las horas no son oficiales: consúltalas con tu aerolínea o en la página de Aena. Esta aplicación independiente no está afiliada a Aena.",
     },
+    airlineLogos: {
+      title: "Logotipos de aerolíneas",
+      text: "Los logotipos de las aerolíneas del panel de vuelos son marcas de sus aerolíneas. Vienen del servidor público de imágenes de Google Flights y están guardados en la app, así que tu dispositivo no contacta con Google para mostrarlos.",
+    },
     osm: {
       title: 'Colaboradores de OpenStreetMap',
       text: 'El mapa base de calles, la geometría de las vías y los nombres y ubicaciones de los lugares © colaboradores de OpenStreetMap, con licencia Open Database License (ODbL).',
@@ -156,6 +164,10 @@ export const APP_LEGAL_INFO_CA = {
     flights: {
       title: "Vols",
       text: "El panell de vols mostra les eixides i arribades de l'Aeroport de València tal com les publica Aena. Els vols són d'Aena i les hores no són oficials: consulta-les amb la teua aerolínia o en la pàgina d'Aena. Esta aplicació independent no està afiliada a Aena.",
+    },
+    airlineLogos: {
+      title: "Logotips de companyies aèries",
+      text: "Els logotips de les companyies aèries del panell de vols són marques de les seues companyies. Vénen del servidor públic d'imatges de Google Flights i estan guardats en l'app, així que el teu dispositiu no contacta amb Google per a mostrar-los.",
     },
     osm: {
       title: 'Col·laboradors d\'OpenStreetMap',

@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, sheet: null, back: null, mounts: 0, sheetMounts: 0 }));
+const h = vi.hoisted(() => ({ map: null, sheet: null, back: null, mounts: 0, sheetMounts: 0, stationEscapes: 0 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
@@ -15,18 +15,24 @@ vi.mock('./components/MapView', () => {
   const MapStub = (p) => { Object.assign(h, { map: p }); useEffect(() => { h.mounts += 1; }, []); return <div data-testid="map" />; };
   return { default: MapStub };
 });
-vi.mock('./components/StationPanel', () => ({
+vi.mock('./components/StationPanel', async (orig) => ({
+  ...(await orig()), // the Flight Board's sheet takes its heights from here
   // Its own state and its mounts stand for the Journey and the panel's former state, which a remount would lose.
   default: function SheetStub(p) {
     h.sheet = p;
     const [taps, setTaps] = React.useState(0);
     useEffect(() => { h.sheetMounts += 1; }, []);
+    useEffect(() => { // like the real sheet: Escape closes it unless something else used the key
+      const onKey = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) h.stationEscapes += 1; };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, []);
     return <div data-testid="station-sheet"><button onClick={() => setTaps((n) => n + 1)}>taps {taps}</button>{p.onOpenFlights && <button onClick={p.onOpenFlights}>panel-flights</button>}</div>;
   },
 }));
 vi.mock('./components/Sidebar', () => ({
   default: (p) => (
-    <div data-testid="sidebar">
+    <div data-testid="sidebar" data-open={String(p.isOpen)}>
       <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
       {p.onOpenFlights && <button onClick={p.onOpenFlights}>menu-flights</button>}
     </div>
@@ -43,14 +49,14 @@ vi.mock('./components/FlightBoard', () => ({
       window.addEventListener(FLIGHT_BACK, onBack);
       return () => window.removeEventListener(FLIGHT_BACK, onBack);
     }, [flight]);
-    return <div><button data-testid="board" onClick={p.onClose}>close-board</button><button onClick={() => setFlight(true)}>open-flight</button>{flight && <p>flight-open</p>}</div>;
+    return <div data-testid="board"><button onClick={() => setFlight(true)}>open-flight</button>{flight && <p>flight-open</p>}</div>;
   },
 }));
 vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
-vi.mock('./components/LocateButton', () => ({ default: () => null }));
+vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
 vi.mock('./components/RenfeStationBoard', () => ({ default: ({ station }) => <div data-testid="renfe-board" data-expanded={String(Boolean(station.expanded))} /> }));
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
@@ -77,9 +83,10 @@ const act0 = (fn) => act(async () => { await fn(); });
 const open = (search) => { window.history.replaceState({}, '', `/${search}`); resetFlightBoardSwitch(); };
 const renderApp = async () => { await act0(async () => { render(<App />); }); await act0(async () => {}); };
 const board = () => screen.queryByTestId('board');
+const closeBoard = () => act0(async () => { fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' })); await new Promise((r) => setTimeout(r, 320)); }); // 280 ms dismiss animation
 
 beforeEach(() => {
-  h.map = null; h.sheet = null; h.back = null; h.mounts = 0; h.sheetMounts = 0;
+  h.map = null; h.sheet = null; h.back = null; h.mounts = 0; h.sheetMounts = 0; h.stationEscapes = 0;
   localStorage.clear();
   open('');
   act(() => setFlightBoardOff(false));
@@ -111,7 +118,7 @@ describe('the ways in', () => {
     open('?mode=flights&lang=ca');
     await renderApp();
     expect(board()).not.toBeNull();
-    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await closeBoard();
     expect(board()).toBeNull();
     expect(window.location.search).toBe('?lang=ca');
   });
@@ -123,7 +130,7 @@ describe('the ways in', () => {
     await act0(() => fireEvent.click(screen.getByText('panel-flights')));
     expect(board()).not.toBeNull();
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
-    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await closeBoard();
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
@@ -198,7 +205,7 @@ describe('the ways in', () => {
     const opener = screen.getByText('panel-flights');
     expect(document.activeElement).not.toBe(opener); // Safari does not focus a button on a tap
     await act0(() => fireEvent.click(opener));
-    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await closeBoard();
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
     expect(screen.getByText('taps 1')).toBeTruthy();
@@ -221,7 +228,7 @@ describe('the ways in', () => {
     expect(screen.queryByText(/end your trip/i)).toBeNull();
     expect(h.sheetMounts).toBe(1);
     await act0(() => fireEvent.click(screen.getByText('menu-flights')));
-    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await closeBoard();
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(h.map.journeyOverlay).toBe(trip);
     expect(h.sheetMounts).toBe(1);
@@ -232,6 +239,72 @@ describe('the ways in', () => {
     await renderApp();
     expect(screen.getByTestId('dashboard')).toBeTruthy();
     expect(board()).toBeNull();
+  });
+});
+
+describe('the board is a sheet over a usable map', () => {
+  const settle = () => act0(async () => { await new Promise((r) => setTimeout(r, 320)); });
+
+  it('opening it twice pushes one history entry', async () => {
+    await renderApp();
+    const push = vi.spyOn(window.history, 'pushState');
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    expect(push).toHaveBeenCalledTimes(1);
+    push.mockRestore();
+    expect(board()).not.toBeNull();
+  });
+
+  it('closes when a station is picked, and takes its parameter out of the address', async () => {
+    open('?lang=ca');
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    await settle();
+    expect(board()).toBeNull();
+    expect(window.location.search).toBe('?lang=ca');
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+  });
+
+  it('closes when the locate button is pressed', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(screen.getByText('locate')));
+    await settle();
+    expect(board()).toBeNull();
+  });
+
+  it('stays open when the centre pin republishes its own position', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => h.map.onSelectStation(AEROPORT, { centrePin: true }, undefined));
+    await settle();
+    expect(board()).not.toBeNull();
+  });
+
+  it('closes the menu on a narrow screen when it opens, because the menu would cover the sheet', async () => {
+    const width = window.innerWidth;
+    try {
+      window.innerWidth = 500;
+      await renderApp();
+      await act0(() => fireEvent.click(screen.getByText('toggle-sidebar')));
+      expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+      await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+      expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+    } finally { window.innerWidth = width; }
+  });
+
+  it('takes Escape for itself: the station sheet under it does not close, and the board does', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    await act0(() => fireEvent.click(screen.getByText('panel-flights')));
+    await act0(() => { fireEvent.keyDown(document.body, { key: 'Escape' }); });
+    await settle();
+    expect(h.stationEscapes).toBe(0);
+    expect(board()).toBeNull();
+    expect(screen.getByTestId('station-sheet')).toBeTruthy();
+    await act0(() => { fireEvent.keyDown(document.body, { key: 'Escape' }); });
+    expect(h.stationEscapes).toBe(1); // with the board gone, Escape is the sheet's again
   });
 });
 

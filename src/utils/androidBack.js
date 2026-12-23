@@ -3,8 +3,6 @@
 // time and only leaves the app when nothing is left to close.
 export const BACK_PRIORITY = [
   ['rationaleOpen', 'decline-rationale'], // z-index 3000
-  // The Flight Board peels its own inner layers (open flight, then search) before this closes it, so one Back never skips one.
-  ['flightBoardOpen', 'close-flight-board'], // z-index 1000: over the dialogs below (100 to 110), which cannot open while it is up
   ['endTripOpen', 'keep-trip'],
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
@@ -16,6 +14,9 @@ export const BACK_PRIORITY = [
   ['searchFocused', 'close-search'],
   ['statusPanelOpen', 'close-status-panel'], // above the menu and the sheets (z-index 60), under the search and the dialogs
   ['sidebarOpen', 'close-sidebar'],
+  // The Flight Board is a sheet like the others, drawn over them: the menu, search, status panel and dialogs are above it. It peels its own
+  // inner layers (open flight, then search) before this closes it, so one Back never skips one.
+  ['flightBoardOpen', 'close-flight-board'],
   ['busStopOpen', 'close-bus-stop'],
   ['renfeOpen', 'close-renfe'],
   ['renfeTrainOpen', 'close-renfe-train'],

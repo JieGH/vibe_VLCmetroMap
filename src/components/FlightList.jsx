@@ -1,4 +1,4 @@
-// The two lists of the Flight Board (#303, ADR-0027): one row per flight, the facts of the open flight, and the list that keeps its place.
+// The list of the Flight Board (#303, ADR-0027) in the table of the station boards: one row per flight, the facts of the open flight, and the list that keeps its place.
 import React, { memo, useEffect, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
@@ -6,15 +6,20 @@ import { airportName } from '../utils/airportNames';
 import { clock, flightKey } from '../utils/flightBoard';
 import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
-import { CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
+import { CANCELLED_NAME_STYLE, cancelledWordStyle, countdownHeat } from '../utils/countdownHeat';
+import { ArrivalsHead } from './ArrivalsTableParts';
 
 const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
 const LATE_MIN = 5; // under this a delay is noise
+const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 
 const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
+const NUMBER_STYLE = { whiteSpace: 'nowrap', fontSize: '.78rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' };
+const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 2, borderRadius: 5, marginTop: 2, background: '#fff' }; // white, or the dark logos vanish in the dark theme
+const SUB_STYLE = { fontSize: '.7rem', color: 'var(--text-secondary)', overflowWrap: 'anywhere' };
 // memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
-const Row = memo(({ f, kind, shown, open, onToggle }) => {
+const Row = memo(({ f, kind, shown, open, onToggle, theme }) => {
   const { t, language } = useTranslation();
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
@@ -22,85 +27,81 @@ const Row = memo(({ f, kind, shown, open, onToggle }) => {
   const place = kind === 'departures' ? f.gate : f.belt;
   const names = [f.no, ...(f.also ?? [])];
   const city = airportName(f.iata, language, f.city);
-  const id = `fb-d-${kind}-${flightKey(f)}`;
+  const key = flightKey(f);
+  const id = `fb-d-${kind}-${key}`;
+  const tone = TONE[f.status];
+  const warn = countdownHeat(300, theme);
   // Facts we have, in the order of the flight's day; the ones Aena left empty are not listed. The live aircraft (#306) will add its facts here.
   const facts = [
     ['numbers', names.join(', ')], ['airline', f.airline], ['scheduled', clock(f.scheduled)], ['expected', !cancelled && f.expected != null ? clock(f.expected) : null],
     ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { n: f.delay })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
     ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
   ].filter(([, v]) => v);
+  // The codeshares take turns beside the time; the operator's own number stands in the first column.
+  const others = f.also ?? [];
+  const turn = others.length > 0 && (
+    <>
+      <span aria-hidden="true">{others[shown % others.length]}{others.length > 1 && ` +${others.length - 1}`}</span>
+      <span className="visually-hidden">{f.no}. {t('flights.alsoAs', { numbers: others.join(', ') })}</span>
+    </>
+  );
+  const sub = [clock(f.scheduled), turn, place && `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}`, late && t('renfe.delayed', { min: f.delay })].filter(Boolean);
+  const shade = open ? { background: 'var(--bg-hover)' } : undefined;
   return (
     <>
-    <div role="row" className="fb-row" data-key={flightKey(f)} data-open={open || undefined}>
-      <span role="cell" className="fb-time">{clock(f.scheduled)}</span>
-      <span role="cell" className="fb-exp">{expected && <><span className="fb-sr">{t('flights.expected')} </span>{expected}</>}</span>
-      <span role="cell" className="fb-no">
-        {names.length === 1 ? f.no : (
-          <>
-            <span aria-hidden="true">{names[shown % names.length]} +{names.length - 1}</span>
-            <span className="fb-sr">{f.no}. {t('flights.alsoAs', { numbers: f.also.join(', ') })}</span>
-          </>
+    <tr className="station-arrival-row" data-key={key} data-open={open || undefined} onClick={() => onToggle(key)}
+      style={{ borderTop: '1px solid var(--border-color)', height: 44, cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none', ...shade }}>
+      <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
+        <div style={NUMBER_STYLE}>{f.no}</div>
+        <img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={22} height={22} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+      </td>
+      <td style={{ padding: '4px 6px 4px 8px', width: '100%', maxWidth: 0 }}>
+        <button type="button" className="fb-open" style={{ fontWeight: 600, fontSize: '.98rem', color: 'var(--text-primary)', ...(cancelled && CANCELLED_NAME_STYLE) }} aria-expanded={open} aria-controls={open ? id : undefined}
+          aria-label={t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) })}>{city}</button>
+        <div style={SUB_STYLE}>{sub.map((part, i) => <React.Fragment key={i}>{i > 0 && ' · '}{part}</React.Fragment>)}</div>
+      </td>
+      <td className="station-arrival-due" style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        {!cancelled && (
+          <div style={{ fontWeight: 700, fontSize: '1rem', color: late ? warn : 'var(--text-primary)' }}>
+            {expected ? <><span className="visually-hidden">{t('flights.expected')} </span>{expected}</> : clock(f.scheduled)}
+          </div>
         )}
-      </span>
-      <span role="cell" className="fb-city">
-        {/* The button's own box is only the city; its ::after covers the whole row, so a tap anywhere on the row opens the flight. */}
-        <button type="button" className="fb-open" style={cancelled ? CANCELLED_NAME_STYLE : undefined} aria-expanded={open} aria-controls={open ? id : undefined}
-          aria-label={t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) })} onClick={() => onToggle(kind, flightKey(f))}>{city}</button>
-      </span>
-      <span role="cell" className="fb-place">{place && <><span className="fb-sr">{t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} </span>{place}</>}</span>
-      <span role="cell" className={`fb-status fb-status-${TONE[f.status] ?? 'dim'}`} style={cancelled ? cancelledWordStyle('dark') : undefined}>
-        {t(`flights.status.${f.status}`)}
-        {late && <small>{t('flights.delay', { n: f.delay })}</small>}
-      </span>
-    </div>
-    {open && (
-      <div role="row" className="fb-detail" id={id}>
-        <div role="cell" aria-colspan={6}>
-          <dl>{facts.map(([k, v]) => <React.Fragment key={k}><dt>{t(`flights.${k}`)}</dt><dd>{v}</dd></React.Fragment>)}</dl>
+        <div style={{ display: 'inline-block', width: 'max-content', maxWidth: '6.5rem', fontSize: '.7rem', fontWeight: 700, ...(cancelled ? cancelledWordStyle(theme) : { color: tone === 'good' ? countdownHeat(Infinity, theme) : tone === 'warn' ? warn : 'var(--text-secondary)' }) }}>
+          {t(`flights.status.${f.status}`)}
         </div>
-      </div>
+      </td>
+    </tr>
+    {open && (
+      <tr className="fb-detail" id={id} style={{ background: 'var(--bg-hover)' }}>
+        <td colSpan={3} style={{ padding: '2px 10px 10px', fontSize: '.85rem' }}>
+          <dl>{facts.map(([k, v]) => <React.Fragment key={k}><dt>{t(`flights.${k}`)}</dt><dd>{v}</dd></React.Fragment>)}</dl>
+        </td>
+      </tr>
     )}
     </>
   );
 });
 
-const Table = ({ label, kind, flights, shown, openKey, onToggle }) => {
-  const { t } = useTranslation();
-  return (
-    <div role="table" aria-label={label} className="fb-table">
-      <div role="row" className="fb-head-row">
-        {[['time', 'time'], ['expected', 'expected'], ['flight', 'flight'], ['city', kind === 'departures' ? 'to' : 'from'], ['place', kind === 'departures' ? 'gate' : 'belt'], ['status', 'statusHead']].map(([cls, k]) => (
-          <span key={cls} role="columnheader" className={`fb-h-${cls}`}>{t(`flights.${k}`)}</span>
-        ))}
-      </div>
-      {flights.map((f) => <Row key={flightKey(f)} f={f} kind={kind} shown={f.also?.length ? shown : 0} open={flightKey(f) === openKey} onToggle={onToggle} />)}
-    </div>
-  );
-};
-
-export default function Board({ kind, board, now, flights, query, other, openKey, onToggle, onShowOther, shown }) {
+export default function Board({ kind, board, now, flights, query, other, openKey, onToggle, onShowOther, shown, theme, warn }) {
   const { t, language } = useTranslation();
   const title = t(`flights.${kind}`);
   const today = madridDay(now);
-  // A flight just past midnight but still on today's board belongs to today; only a later day gets the heading.
-  const later = flights?.filter((f) => madridDay(f.scheduled) > today) ?? [];
-  const current = flights?.filter((f) => madridDay(f.scheduled) <= today) ?? [];
-  const date = later.length ? new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(later[0].scheduled) : '';
-  const heading = t('flights.tomorrow', { date });
+  // A flight just past midnight but still on today's board belongs to today; only a later day gets the line.
+  const tomorrowAt = flights?.findIndex((f) => madridDay(f.scheduled) > today) ?? -1;
+  const date = tomorrowAt >= 0 ? new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' }).format(flights[tomorrowAt].scheduled) : '';
   const list = useRef(null);
   useKeepPlace(list, `${flights?.map(flightKey).join()}|${openKey}`, query);
   // Opening at the foot of the list must not hide the facts below the fold.
   useEffect(() => { if (openKey) list.current.querySelector('.fb-detail')?.scrollIntoView?.({ block: 'nearest' }); }, [openKey]);
   return (
-    <section className={`fb-board fb-board-${kind}`} aria-labelledby={`fb-${kind}`}>
-      <h2 id={`fb-${kind}`}>{title}</h2>
+    <>
       {board.stale && (
-        <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
+        <p role="status" className="fb-note" style={{ color: warn }}><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
       )}
       {query && other > 0 && (
         <button type="button" className="fb-other" onClick={onShowOther}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n: other })}</button>
       )}
-      <div ref={list} className="fb-scroll" role="group" aria-labelledby={`fb-${kind}`} tabIndex={0}>
+      <div ref={list} className="station-panel-body fb-scroll" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {flights === null && (
           <>
             <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>
@@ -108,14 +109,22 @@ export default function Board({ kind, board, now, flights, query, other, openKey
           </>
         )}
         {flights?.length === 0 && <p className="fb-message" role={query ? 'status' : undefined}>{query ? t('flights.noMatch', { q: query.trim() }) : t('flights.empty')}</p>}
-        {current.length > 0 && <Table label={title} kind={kind} flights={current} shown={shown} openKey={openKey} onToggle={onToggle} />}
-        {later.length > 0 && (
-          <>
-            <h3>{heading}</h3>
-            <Table label={`${title}, ${heading}`} kind={kind} flights={later} shown={shown} openKey={openKey} onToggle={onToggle} />
-          </>
+        {flights?.length > 0 && (
+          <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+            <caption className="visually-hidden">{title}</caption>
+            <ArrivalsHead t={t} labels={[t('flights.flight'), t(kind === 'departures' ? 'flights.to' : 'flights.from'), t('flights.time')]} />
+            <tbody>
+              {flights.map((f, i) => (
+                <React.Fragment key={flightKey(f)}>
+                  {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('flights.tomorrow', { date })}</th></tr>}
+                  <Row f={f} kind={kind} shown={f.also?.length ? shown : 0} open={flightKey(f) === openKey} onToggle={onToggle} theme={theme} />
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
         )}
+        <p style={NOTE_STYLE}>{t('flights.credit')}</p>
       </div>
-    </section>
+    </>
   );
 }

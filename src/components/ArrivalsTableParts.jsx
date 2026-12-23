@@ -5,15 +5,15 @@ import RowLive from './RowLive';
 
 export const ARRIVAL_ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
-export const ArrivalsHead = ({ t, top = 0 }) => (
+export const ArrivalsHead = ({ t, top = 0, labels = [t('stationPanel.line'), t('stationPanel.towards'), t('stationPanel.due')] }) => (
   <thead>
     <tr style={{
       fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-secondary)',
       position: 'sticky', top, background: 'var(--bg-panel-solid)', zIndex: 1,
     }}>
-      <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{t('stationPanel.line')}</th>
-      <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{t('stationPanel.towards')}</th>
-      <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{t('stationPanel.due')}</th>
+      <th scope="col" style={{ textAlign: 'left', padding: '4px 2px 3px 6px', fontWeight: 700 }}>{labels[0]}</th>
+      <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 3px 2px', fontWeight: 700 }}>{labels[1]}</th>
+      <th scope="col" style={{ textAlign: 'right', padding: '4px 6px 3px', fontWeight: 700 }}>{labels[2]}</th>
     </tr>
   </thead>
 );

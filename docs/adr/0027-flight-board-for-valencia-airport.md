@@ -13,17 +13,17 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 ## Decisions
 
 ### Place in the app
-1. **A full-screen Flight Board** (variant B): always dark, dense rows, departures and arrivals. Not a tab of the station panel (A) and not a map view (C).
+1. **A Flight Board that is a sheet like the station boards** (changed 2026-12-23 at the owner's request; first it was a full-screen board that was always dark, variant B). It is the same sheet as the Renfe Station board: a bottom sheet on a phone in portrait, a right panel in landscape, in the app theme (light or dark), with the drag handle and the expand and close buttons, and a Departures and Arrivals pill like Now and Timetable. It opens expanded. It is not modal: the map and the top bar stay usable, and picking a station or pressing the locate button closes it. It is not a tab of a station panel (A) and not a map view (C).
 2. **Four ways in** (two added 2026-12-23 at the owner's request): a row in the menu under the departure board, a row in the panel of the metro station Aeroport, a quick button with a plane in the top bar (beside the search button), and a plane marker on the map at Terminal 1. The quick button and the marker disappear when the board is off. The address is `?mode=flights`, so back, reload and sharing work.
 3. **On by default**, `?flightBoard=0` turns it off on the device.
 
 ### Phone first
-4. **Width decides the layout, not the device.** From 900 px, departures and arrivals stand side by side. Below that, also on a phone in landscape, there is one list with a switch, opening on Departures. Two lists need at least 900 px of width and 500 px of height, so the widest phones turned sideways (932 x 430, 956 x 440) also get one list.
-5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling and no city cut to a few letters at 320 px. Every column has a visible heading. A time or a gate is never cut, and a long city wraps. The two boards side by side keep these rows until there is room for six columns (1100 px).
+4. **One list at a time, at every width** (changed 2026-12-23 at the owner's request; first two lists stood side by side from 900 px). The pill switches between Departures and Arrivals, and opens on Departures. A switch starts the other list at the top. A search that matches only the other list offers it with a button.
+5. **The rows of the station boards** (changed 2026-12-23 at the owner's request; first six columns from 1100 px and two lines below): the operator's full flight number with the airline's logo under it, the city with a small line under it (scheduled time, the other numbers of a codeshare, gate or belt, delay as +N min from 5 minutes), and on the right the expected time (the scheduled one when there is none) with the status word under it. There is no minutes countdown, because for a flight the status matters. No horizontal scrolling and no city cut to a few letters at 320 px. Every column has a visible heading. Nothing is cut with an ellipsis: a long city and the small line wrap, also at the largest Font size. The whole row is a tap target.
 6. **A tap opens the flight in place:** all flight numbers, desks, gate, hall, belt, terminal, aircraft and its live facts (the aircraft facts are on hold, decision 20). Rows and buttons are at least 44 px high.
 
 ### What a row says
-7. **One row per flight.** Codeshares are merged under the operator's number; the others take turns in the flight column (they stand still with reduced motion) and are all listed on tap.
+7. **One row per flight.** Codeshares are merged under the operator's number; the others take turns in the small line under the city, as the next other number with +N for the rest (they stand still with reduced motion), and are all listed on tap. The first column shows the operator's own number.
 8. **Delay is separate from status**, so a flight can be "Gate closed" and 55 minutes late. It shows from 5 minutes. A Cancelled Flight never shows a delay or an expected time, although Aena sends one.
 9. **Leaving the board:** a departed flight 15 minutes after it left, an arrival 30 minutes after its bags, a Cancelled Flight 2 hours after its scheduled time, because people come looking for it. Aena sends no moment of departure and no moment of the bags, so the expected time stands in for both. Any other flight that is not cancelled leaves 3 hours after its expected time (else its scheduled time), so no status can keep a flight on the board for ever. The board ends with the end of tomorrow, Madrid time, by scheduled time, although Aena sends three days; the server drops the rest and the app applies the same rule as time passes.
 10. **An unknown status code** shows as scheduled and is logged, never hidden and never guessed.
@@ -45,6 +45,9 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 
 ### Aircraft, on hold
 20. **The Flight Board ships without aircraft** (owner, 2026-12-23). From Cloudflare, adsb.fi refuses us (403) and adsb.lol had no requests left (429). We ask adsb.fi for permission and do not work around the refusal. Decisions 14 and 15 and the aircraft part of 13 apply once a source allows the use (#306); until then only Aena is asked and credited.
+
+### Logos
+21. **Airline logos are bundled** in `public/airlines/{code}.png` (changed 2026-12-23 at the owner's request), so a phone never contacts a third party and they work offline and in the native apps. The source is Google Flights' public image server. The logos are trademarks of the airlines. An airline without a file shows only its number. A new airline needs `npm run fetch:airline-logos`.
 
 ## Alternatives
 

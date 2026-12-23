@@ -15,7 +15,7 @@ vi.mock('./components/MapView', () => {
   const MapStub = (p) => { Object.assign(h, { map: p }); return <div data-testid="map" />; };
   return { default: MapStub };
 });
-vi.mock('./components/StationPanel', () => ({ default: () => null }));
+vi.mock('./components/StationPanel', async (orig) => ({ ...(await orig()), default: () => null }));
 vi.mock('./components/Sidebar', () => ({
   default: (p) => (
     <div data-testid="sidebar">
@@ -52,6 +52,8 @@ import { setFlightBoardOff } from './services/flightBoardOff';
 
 const act0 = (fn) => act(async () => { await fn(); });
 const open = (search) => { window.history.replaceState({}, '', `/${search}`); resetFlightBoardSwitch(); };
+const sheet = () => screen.queryByRole('complementary', { name: 'Valencia Airport flight board' });
+const settle = () => act0(() => new Promise((r) => setTimeout(r, 320))); // the sheet's dismiss animation is 280 ms
 const renderApp = async () => { await act0(async () => { render(<App />); }); await act0(async () => {}); };
 
 beforeEach(() => {
@@ -68,9 +70,10 @@ it('says it could not load and closes, with the app still up', async () => {
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(screen.getByText('The flight board could not load. Check your connection and try again.')).toBeTruthy();
   expect(screen.getByTestId('map')).toBeTruthy();
+  expect(sheet()).not.toBeNull(); // the sheet is there, so it can be closed
   await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' })));
-  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await settle();
+  expect(sheet()).toBeNull();
   expect(window.location.search).toBe('');
 });
 
@@ -80,7 +83,7 @@ it('makes a fresh attempt when Forward comes back to ?mode=flights after a failu
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   const first = h.loads;
   await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(sheet()).toBeNull();
   await act0(async () => { window.history.forward(); await new Promise((r) => setTimeout(r, 20)); });
   expect(h.loads).toBeGreaterThan(first);
 });
@@ -91,8 +94,8 @@ it('makes a fresh attempt when the button opens it again after a failure', async
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   const first = h.loads;
   await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' })));
-  await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await settle();
+  expect(sheet()).toBeNull();
   await act0(() => fireEvent.click(screen.getByText('menu-flights')));
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(h.loads).toBeGreaterThan(first);

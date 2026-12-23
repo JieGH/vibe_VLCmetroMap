@@ -18,7 +18,7 @@ export function capture(list) {
   const rows = rowsOf(list);
   if (!rows.length) return null; // no data for a moment: the earlier place is kept for when it comes back
   if (list.scrollTop === 0) return [];
-  const top = list.getBoundingClientRect().top + (list.querySelector('.fb-head-row')?.offsetHeight ?? 0);
+  const top = list.getBoundingClientRect().top + (list.querySelector('thead')?.offsetHeight ?? 0);
   let lo = 0;
   let hi = rows.length;
   while (lo < hi) { // rows run top to bottom, so the first one under the heading is found by halving

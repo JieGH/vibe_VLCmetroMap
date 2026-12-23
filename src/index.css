@@ -188,6 +188,9 @@ textarea {
   height: 100%;
 }
 
+/* The Flight Board takes the place of the other sheets, which stay mounted so a running Journey or the Aeroport panel is there again on close. */
+.app-container:has(.flight-board) :is(.station-panel, .bus-line-inspector):not(.flight-board) { visibility: hidden; }
+
 .map-container {
   position: absolute;
   top: 0;

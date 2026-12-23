@@ -4,6 +4,10 @@ import { render, screen, fireEvent, act, within, cleanup } from '@testing-librar
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import FlightBoard from './FlightBoard';
+import FlightSheet from './FlightSheet';
+import { ViewPill } from './StationPanel';
+import { ArrivalsHead } from './ArrivalsTableParts';
+import { countdownHeat } from '../utils/countdownHeat';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 import { airportName } from '../utils/airportNames';
 import { FLIGHT_BACK } from '../utils/flightBoard';
@@ -26,12 +30,17 @@ const answer = (departures, arrivals = board([])) => ({ departures, arrivals });
 
 let respond;
 let onClose;
-const mount = async () => {
-  render(<I18nProvider><button>opener</button><FlightBoard onClose={onClose} /></I18nProvider>);
+const mount = async (theme = 'dark') => {
+  render(<I18nProvider><button>opener</button><FlightSheet onClose={onClose}><FlightBoard theme={theme} /></FlightSheet></I18nProvider>);
   await act(async () => {});
 };
-const departures = () => screen.getByRole('region', { name: 'Departures' });
-const arrivals = () => screen.getByRole('region', { name: 'Arrivals' });
+// One list is on screen at a time: the scroll area of the list the pill shows.
+const departures = () => screen.getByRole('group', { name: 'Departures' });
+const arrivals = () => screen.getByRole('group', { name: 'Arrivals' });
+const onList = (no) => screen.queryByRole('button', { name: new RegExp(`flight ${no} `) });
+const showTab = (name) => fireEvent.click(screen.getByRole('tab', { name }));
+const dismissed = () => act(() => vi.advanceTimersByTimeAsync(280)); // the sheet leaves with an animation, then calls onClose
+const rowsOf = (region) => [...region.querySelectorAll('tbody tr')];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -45,78 +54,88 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the rows', () => {
-  it('show time, flight, city, gate and status of a departure, and belt for an arrival', async () => {
+  it('show flight number, city, time, gate and status of a departure, and belt for an arrival', async () => {
     respond = () => answer(board([flight({ gate: 'B12', status: 'boarding' })]), board([flight({ no: 'IB2000', iata: 'MAD', city: 'Madrid-Barajas Adolfo Suárez', belt: '3', status: 'landed' })]));
     await mount();
-    const row = within(departures()).getAllByRole('row')[1];
-    ['10:30', 'VY1000', 'Barcelona', 'B12', 'Boarding'].forEach((text) => expect(within(row).getByText(text)).toBeTruthy());
-    const arrival = within(arrivals()).getAllByRole('row')[1];
-    ['IB2000', 'Madrid', '3', 'Landed'].forEach((text) => expect(within(arrival).getByText(text)).toBeTruthy());
+    const [row] = rowsOf(departures());
+    ['Barcelona', '10:30', 'VY1000', 'Gate B12', 'Boarding'].forEach((text) => expect(row.textContent).toContain(text));
+    expect(within(row).getByText('VY1000').closest('[aria-hidden]')).toBeNull(); // the number is real text for a screen reader
+    expect(within(row).getByText('VY1000').style.whiteSpace).toBe('nowrap');
+    showTab('Arrivals');
+    const [arrival] = rowsOf(arrivals());
+    ['Madrid', 'IB2000', 'Belt 3', 'Landed'].forEach((text) => expect(arrival.textContent).toContain(text));
   });
 
-  it('shows gate and belt as the bare value, with a spoken label, and the expected time with no arrow', async () => {
+  it('puts the expected time as the big time with a spoken label, the scheduled time beside the flight, and no arrow', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();
-    const row = within(departures()).getAllByRole('row')[1];
+    const [row] = rowsOf(departures());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['10:30', 'Expected 10:51', 'VY1000', 'Barcelona', 'Gate 11 / 12', 'Delayed21 min late']);
-    expect(within(row).getByText('11 / 12')).toBeTruthy();
+    expect(cells).toEqual(['VY1000', 'Barcelona10:30 · Gate 11 / 12 · +21 min', 'Expected 10:51Delayed']);
     expect(row.textContent).not.toMatch(/→|…/);
-    expect(within(within(arrivals()).getAllByRole('row')[1]).getAllByRole('cell')[4].textContent).toBe('Belt 3 / 2');
+    showTab('Arrivals');
+    expect(within(rowsOf(arrivals())[0]).getAllByRole('cell')[1].textContent).toBe('Barcelona10:30 · Belt 3 / 2');
+    expect(within(rowsOf(arrivals())[0]).getAllByRole('cell')[2].textContent).toBe('10:30Landed'); // no expected time: the scheduled one
   });
 
   it('puts a heading over every column, so a screen reader and the eye both find them', async () => {
     respond = () => answer(board([flight()]), board([flight()]));
     await mount();
     const names = (region) => within(region).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(names(departures())).toEqual(['Time', 'Expected', 'Flight', 'To', 'Gate', 'Status']);
-    expect(names(arrivals())).toEqual(['Time', 'Expected', 'Flight', 'From', 'Belt', 'Status']);
+    expect(names(departures())).toEqual(['Flight', 'To', 'Time']);
+    showTab('Arrivals');
+    expect(names(arrivals())).toEqual(['Flight', 'From', 'Time']);
   });
 
-  it('lets the keyboard reach the scroll area of each board', async () => {
+  it('lets the keyboard reach the scroll area of each list', async () => {
     await mount();
-    for (const region of [departures(), arrivals()]) {
-      const scroller = within(region).getByRole('group');
-      expect(scroller.tabIndex).toBe(0);
-    }
+    expect(departures().tabIndex).toBe(0);
+    showTab('Arrivals');
+    expect(arrivals().tabIndex).toBe(0);
+  });
+
+  it('shows one list at a time, and a switch starts the other at the top', async () => {
+    await mount();
+    expect(screen.queryByRole('group', { name: 'Arrivals' })).toBeNull();
+    showTab('Arrivals');
+    expect(screen.queryByRole('group', { name: 'Departures' })).toBeNull();
   });
 
   it('shows Madrid time whatever the device zone, and the expected time when it differs', async () => {
     respond = () => answer(board([flight({ scheduled: Date.parse('2026-12-23T22:30:00Z'), expected: Date.parse('2026-12-23T22:50:00Z'), delay: 20, status: 'delayed' })]));
     await mount();
-    const row = within(departures()).getAllByRole('row')[1];
-    expect(within(row).getByText('23:30')).toBeTruthy();
-    expect(row.textContent).toContain('23:50');
-    expect(within(row).getByText('20 min late')).toBeTruthy();
+    const [row] = rowsOf(departures());
+    expect(row.textContent).toContain('23:30');
+    expect(row.textContent).toContain('Expected 23:50');
+    expect(row.textContent).toContain('+20 min');
   });
 
-  it('shows the delay beside the status from 5 minutes, and both for a closed gate', async () => {
+  it('shows the delay from 5 minutes, and both the status and the delay for a closed gate', async () => {
     respond = () => answer(board([
       flight({ no: 'FR994', status: 'closed', delay: 115, expected: at('12:25') }),
       flight({ no: 'VY2', status: 'ontime', delay: 4 }),
     ]));
     await mount();
-    const [, closed, small] = within(departures()).getAllByRole('row');
+    const [closed, small] = rowsOf(departures());
     expect(within(closed).getByText('Gate closed')).toBeTruthy();
-    expect(within(closed).getByText('115 min late')).toBeTruthy();
+    expect(closed.textContent).toContain('+115 min');
     expect(small.textContent).not.toMatch(/late/);
   });
 
-  it('reads a cancelled flight as cancelled, with no delay and no expected time', async () => {
+  it('reads a cancelled flight as cancelled, with no delay, no time and the name struck through', async () => {
     respond = () => answer(board([flight({ no: 'LL2627', status: 'cancelled', delay: 1155, expected: at('14:00') })]));
     await mount();
-    const row = within(departures()).getAllByRole('row')[1];
-    expect(within(row).getByText('Cancelled')).toBeTruthy();
+    const [row] = rowsOf(departures());
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('Cancelled');
     expect(row.textContent).not.toMatch(/late|14:00/);
     expect(within(row).getByText('Barcelona').style.textDecoration).toBe('line-through');
   });
 
-  it("puts tomorrow's flights under a heading", async () => {
+  it("puts tomorrow's flights under a line in the same table", async () => {
     respond = () => answer(board([flight(), flight({ no: 'VY9', scheduled: at('06:10', '2026-12-24') })]));
     await mount();
-    const heading = within(departures()).getByRole('heading', { name: 'Tomorrow, 24 December' });
-    expect(heading).toBeTruthy();
-    expect(within(departures()).getAllByRole('table')).toHaveLength(2);
+    expect(within(departures()).getByRole('columnheader', { name: 'Tomorrow, 24 December' })).toBeTruthy();
+    expect(within(departures()).getAllByRole('table')).toHaveLength(1);
   });
 
   it('ends with tomorrow: the third day Aena sends is not shown, and midnight moves the line', async () => {
@@ -124,35 +143,72 @@ describe('the rows', () => {
     vi.setSystemTime(start);
     respond = () => answer(board([flight({ no: 'VY24', scheduled: at('06:10', '2026-12-24') }), flight({ no: 'VY25', scheduled: at('06:10', '2026-12-25') })]));
     await mount();
-    expect(screen.getByText('VY24')).toBeTruthy();
-    expect(screen.queryByText('VY25')).toBeNull();
-    expect(within(departures()).getByRole('heading', { name: 'Tomorrow, 24 December' })).toBeTruthy();
+    expect(onList('VY24')).not.toBeNull();
+    expect(onList('VY25')).toBeNull();
+    expect(within(departures()).getByRole('columnheader', { name: 'Tomorrow, 24 December' })).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(30 * 60_000));
-    expect(screen.getByText('VY25')).toBeTruthy();
-    expect(within(departures()).getByRole('heading', { name: 'Tomorrow, 25 December' })).toBeTruthy();
+    expect(onList('VY25')).not.toBeNull();
+    expect(within(departures()).getByRole('columnheader', { name: 'Tomorrow, 25 December' })).toBeTruthy();
   });
 
-  it('shows the operator number with how many more, taking turns, and standing still with reduced motion', async () => {
-    respond = () => answer(board([flight({ no: 'IB3000', also: ['VY5000', 'AA100'] })]));
+  it('keeps a flight just past midnight, still on today\'s board, above the tomorrow line', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T23:10:00Z')); // 00:10 on the 24th in Madrid
+    respond = () => answer(board([flight({ no: 'VY0', scheduled: at('00:30', '2026-12-24') })]));
     await mount();
-    expect(screen.getByText('IB3000 +2')).toBeTruthy();
+    expect(onList('VY0')).not.toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /Tomorrow/ })).toBeNull();
+  });
+
+  it('colours the status and the late time from the heat ramp of the theme', async () => {
+    const colour = (hex) => { const el = document.createElement('i'); el.style.color = hex; return el.style.color; };
+    respond = () => answer(board([flight({ no: 'A1', status: 'boarding' }), flight({ no: 'A2', status: 'delayed', delay: 30, expected: at('11:00') }), flight({ no: 'A3', status: 'scheduled' })]));
+    for (const theme of ['dark', 'light']) {
+      await mount(theme);
+      const [good, warn, plain] = rowsOf(departures());
+      expect(within(good).getByText('Boarding').style.color).toBe(colour(countdownHeat(Infinity, theme)));
+      expect(within(warn).getByText('Delayed').style.color).toBe(colour(countdownHeat(300, theme)));
+      expect(within(warn).getByText('11:00').style.color).toBe(colour(countdownHeat(300, theme)));
+      expect(within(plain).getByText('Scheduled').style.color).toBe('var(--text-secondary)');
+      cleanup();
+    }
+  });
+
+  it('shows the operator number in full with the airline logo under it, and hides a logo that does not load', async () => {
+    await mount();
+    const [row] = rowsOf(departures());
+    const logo = row.querySelector('img');
+    expect(logo.getAttribute('src')).toBe('/airlines/VY.png');
+    expect(logo.getAttribute('alt')).toBe('');
+    expect(logo.getAttribute('loading')).toBe('lazy');
+    expect(logo.style.display).not.toBe('none');
+    fireEvent.error(logo);
+    expect(logo.style.display).toBe('none');
+    expect(within(row).getByText('VY1000')).toBeTruthy(); // an airline without a logo shows only its number
+  });
+
+  it('lets the other numbers of a codeshare take turns beside the time, and stand still with reduced motion', async () => {
+    respond = () => answer(board([flight({ no: 'IB3000', also: ['VY5000', 'AA100'] }), flight({ no: 'LX1', also: ['LH2'] })]));
+    await mount();
+    expect(screen.getByText('VY5000 +1')).toBeTruthy();
+    expect(screen.getByText('LH2')).toBeTruthy(); // one other number: no +0
+    expect(within(rowsOf(departures())[0]).getByText('IB3000')).toBeTruthy(); // the first column keeps the operator's number
     await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText('VY5000 +2')).toBeTruthy();
+    expect(screen.getByText('AA100 +1')).toBeTruthy();
     cleanup();
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     await mount();
     await act(() => vi.advanceTimersByTimeAsync(7000));
-    expect(screen.getByText('IB3000 +2')).toBeTruthy();
+    expect(screen.getByText('VY5000 +1')).toBeTruthy();
     vi.unstubAllGlobals();
   });
 
   it('lets a flight leave between polls, without a new answer', async () => {
     respond = () => answer(board([flight({ no: 'GONE1', status: 'departed', expected: NOW + 5 * 60_000 })]));
     await mount();
-    expect(screen.getByText('GONE1')).toBeTruthy();
+    expect(onList('GONE1')).not.toBeNull();
     respond = () => { throw new Error('offline'); };
     await act(() => vi.advanceTimersByTimeAsync(11 * 60_000));
-    expect(screen.queryByText('GONE1')).toBeNull();
+    expect(onList('GONE1')).toBeNull();
   });
 });
 
@@ -172,13 +228,14 @@ describe('the states', () => {
     expect(within(departures()).getByText('No data for departures right now.')).toBeTruthy();
     const link = within(departures()).getByRole('link', { name: "See the flights on Aena's page" });
     expect(link.getAttribute('href')).toBe('https://www.aena.es/es/infovuelos.html');
+    showTab('Arrivals');
     expect(within(arrivals()).getByText('No flights to show.')).toBeTruthy();
   });
 
   it('warns on a stale board with the time of its data', async () => {
     respond = () => answer(board([flight()], { stale: true, checkedAt: '2026-12-23T08:52:00Z' }));
     await mount();
-    expect(within(departures()).getByRole('status').textContent).toContain('Data from 09:52. Aena has not answered since');
+    expect(screen.getByRole('status').textContent).toContain('Data from 09:52. Aena has not answered since');
   });
 
   it('keeps the last answer without a connection, with its time, and drops it after 10 minutes', async () => {
@@ -186,9 +243,9 @@ describe('the states', () => {
     respond = () => { throw new Error('offline'); };
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     expect(screen.getByText('No connection. Showing the board from 09:59.')).toBeTruthy();
-    expect(screen.getByText('VY1000')).toBeTruthy();
+    expect(onList('VY1000')).not.toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
-    expect(screen.queryByText('VY1000')).toBeNull();
+    expect(onList('VY1000')).toBeNull();
     expect(screen.getByText('No connection and no recent flights to show.')).toBeTruthy();
   });
 
@@ -196,7 +253,7 @@ describe('the states', () => {
     respond = () => ({ off: true });
     await mount();
     expect(screen.getByText('The flight board is not available right now.')).toBeTruthy();
-    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
   });
 
   it('credits Aena and says the times are not official, and no one else', async () => {
@@ -217,52 +274,53 @@ describe('the states', () => {
     respond = () => answer(board([flight({ status: 'closed', delay: 55 })]));
     await mount();
     expect(screen.getByText('Porta tancada')).toBeTruthy();
-    expect(screen.getByText('55 min de retard')).toBeTruthy();
+    expect(document.body.textContent).toContain('+55 min');
     expect(screen.getByRole('button', { name: 'Tanca el panell de vols' })).toBeTruthy();
   });
 });
 
-describe('the dialog', () => {
-  it('is named, takes the focus and closes with its button and with Escape', async () => {
+describe('the sheet', () => {
+  it('is named, is not a modal dialog, and closes with its button and with Escape after its animation', async () => {
     await mount();
-    const dialog = screen.getByRole('dialog', { name: 'Valencia Airport flight board' });
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close the flight board' }));
+    const sheet = screen.getByRole('complementary', { name: 'Valencia Airport flight board' });
+    expect(sheet.hasAttribute('aria-modal')).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(sheet).getByRole('heading', { name: 'Valencia Airport' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' }));
+    expect(onClose).not.toHaveBeenCalled();
+    await dismissed();
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  describe('with another dialog above it', () => {
-    const above = (z) => {
-      const dialog = document.createElement('div');
-      dialog.setAttribute('role', 'dialog');
-      dialog.setAttribute('aria-modal', 'true');
-      dialog.style.zIndex = String(z);
-      dialog.innerHTML = '<button>other</button>';
-      document.body.appendChild(dialog);
-      return dialog;
-    };
-    let style;
-    beforeEach(() => { style = document.createElement('style'); style.textContent = '.fb { z-index: 1000; }'; document.head.appendChild(style); });
-    afterEach(() => { style.remove(); document.querySelectorAll('body > [role="dialog"]').forEach((d) => d.remove()); });
+  it('can be expanded and collapsed with its button, and opens expanded', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse station panel' }));
+    expect(screen.getByRole('button', { name: 'Expand station panel' })).toBeTruthy();
+  });
 
-    it('leaves Escape and the focus to a dialog drawn above (z-index 3000)', async () => {
-      await mount();
-      const other = above(3000);
-      fireEvent.keyDown(document.body, { key: 'Escape' });
-      expect(onClose).not.toHaveBeenCalled();
-      other.querySelector('button').focus();
-      expect(document.activeElement).toBe(other.querySelector('button'));
-    });
+  it('leaves Escape to a dialog drawn above it', async () => {
+    await mount();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.appendChild(dialog);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
+    expect(onClose).not.toHaveBeenCalled();
+    dialog.remove();
+  });
 
-    it('still acts when the dialogs drawn under it are open (the menu, z-index 40)', async () => {
-      await mount();
-      above(40);
-      fireEvent.keyDown(document.body, { key: 'Escape' });
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
+  it('does not take the focus', async () => {
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    other.focus();
+    await mount();
+    expect(document.activeElement).toBe(other);
+    screen.getByText('opener').focus();
+    expect(document.activeElement).toBe(screen.getByText('opener'));
+    other.remove();
   });
 
   it('leaves nothing running after it closes: every interval it started is cleared, and the key listener is gone', async () => {
@@ -278,32 +336,16 @@ describe('the dialog', () => {
     cleanup();
     expect(started.filter((id) => !cleared.includes(id))).toEqual([]);
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('gives the focus back to what opened it', async () => {
-    const { unmount } = render(<I18nProvider><button>opener</button></I18nProvider>);
-    unmount();
-    const opener = document.createElement('button');
-    document.body.appendChild(opener);
-    opener.focus();
+  it('has a Departures/Arrivals pill that opens on Departures', async () => {
     await mount();
-    cleanup();
-    expect(document.activeElement).toBe(opener);
-  });
-
-  it('keeps the focus inside the dialog', async () => {
-    await mount();
-    screen.getByText('opener').focus();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close the flight board' }));
-  });
-
-  it('has a Departures/Arrivals switch that opens on Departures', async () => {
-    await mount();
-    expect(screen.getByRole('button', { name: 'Departures' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Arrivals' }));
-    expect(screen.getByRole('button', { name: 'Arrivals' }).getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('.fb-boards').dataset.dir).toBe('arrivals');
+    expect(screen.getByRole('tab', { name: 'Departures' }).getAttribute('aria-selected')).toBe('true');
+    showTab('Arrivals');
+    expect(screen.getByRole('tab', { name: 'Arrivals' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tablist', { name: 'Board to show' })).toBeTruthy();
   });
 });
 
@@ -322,30 +364,39 @@ describe('opening a flight', () => {
     const detail = document.getElementById(btn.getAttribute('aria-controls'));
     const facts = Object.fromEntries([...detail.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextSibling.textContent]));
     expect(facts).toEqual({ 'Flight numbers': 'VY7869, IB5867', Airline: 'Vueling', Scheduled: '10:30', Expected: '10:50', Status: 'Delayed, 20 min late', Terminal: '1', Aircraft: 'A320', 'Check-in desks': '29-34', Gate: '11 / 12' });
-    expect(detail.closest('[role="table"]')).toBe(within(departures()).getByRole('table')); // inside the table, as a row
-    expect(detail.getAttribute('role')).toBe('row');
+    expect(detail.closest('table')).toBe(within(departures()).getByRole('table')); // inside the table, as a row
+    expect(detail.tagName).toBe('TR');
   });
 
   it('leaves out what Aena did not send, shows hall and belt for an arrival, and no expected time for a cancelled flight', async () => {
     respond = () => answer(board([]), board([flight({ no: 'FR1', status: 'cancelled', type: null, hall: '2', belt: '3', expected: null, delay: null })]));
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Arrivals' }));
+    showTab('Arrivals');
     fireEvent.click(opener(arrivals(), 'FR1'));
-    const detail = within(arrivals()).getAllByRole('row').find((r) => r.className === 'fb-detail');
+    const detail = arrivals().querySelector('.fb-detail');
     expect([...detail.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Flight numbers', 'Scheduled', 'Status', 'Hall', 'Belt']);
   });
 
-  it('opens one flight at a time, across both lists, and a second tap closes it', async () => {
-    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2' })]), board([flight({ no: 'B1' })]));
+  it('opens one flight at a time, and a second tap closes it', async () => {
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2' })]));
     await mount();
     fireEvent.click(opener(departures(), 'A1'));
     fireEvent.click(opener(departures(), 'A2'));
     expect(document.querySelectorAll('.fb-detail')).toHaveLength(1);
     expect(opener(departures(), 'A1').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(opener(arrivals(), 'B1'));
-    expect(opener(departures(), 'A2').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(opener(arrivals(), 'B1'));
+    fireEvent.click(opener(departures(), 'A2'));
     expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+  });
+
+  it('opens from a tap anywhere on the row, once, and from the keyboard on its button', async () => {
+    await mount();
+    const [row] = rowsOf(departures());
+    fireEvent.click(within(row).getAllByRole('cell')[2]);
+    expect(opener(departures(), 'VY1000').getAttribute('aria-expanded')).toBe('true');
+    expect(row.dataset.open).toBe('true');
+    fireEvent.click(opener(departures(), 'VY1000')); // the button's click bubbles to the row: one toggle, not two
+    expect(opener(departures(), 'VY1000').getAttribute('aria-expanded')).toBe('false');
+    expect(row.dataset.open).toBeUndefined();
   });
 
   it('stays open through an update, and closes without a jump when the flight leaves the board', async () => {
@@ -359,7 +410,7 @@ describe('opening a flight', () => {
     respond = () => answer(board([flight({ no: 'A2', status: 'departed', expected: NOW + 4 * 60_000 })]));
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
-    expect(screen.queryByText('A1')).toBeNull();
+    expect(onList('A1')).toBeNull();
   });
 });
 
@@ -380,7 +431,7 @@ describe('which flight is open', () => {
     expect(after).toBe(btn); // the same element: React did not replace the row
     expect(after.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(btn);
-    expect(document.querySelector('.fb-row').dataset.key).toBe(`IB5867-${at('10:30')}`);
+    expect(document.querySelector('.station-arrival-row').dataset.key).toBe(`IB5867-${at('10:30')}`);
   });
 
   it('stays closed when a flight that left comes back', async () => {
@@ -398,9 +449,10 @@ describe('which flight is open', () => {
     respond = () => answer(board([flight({ no: 'A1' })]), board([flight({ no: 'B1' })]));
     await mount();
     fireEvent.click(opener(departures(), 'A1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrivals' }));
+    showTab('Arrivals');
     expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -408,6 +460,7 @@ describe('which flight is open', () => {
     await mount();
     fireEvent.click(opener(departures(), 'VY1000'));
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
     expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
     expect(onClose).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(opener(departures(), 'VY1000'));
@@ -416,11 +469,11 @@ describe('which flight is open', () => {
 
 describe('a codeshare turn', () => {
   it('draws only the rows that have codeshares again', async () => {
-    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2', also: ['B2'] }), flight({ no: 'A3' })]));
+    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2', also: ['B2', 'C2'] }), flight({ no: 'A3' })]));
     await mount();
     vi.mocked(airportName).mockClear();
     await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText('B2 +1')).toBeTruthy(); // the turn happened
+    expect(screen.getByText('C2 +1')).toBeTruthy(); // the turn happened
     expect(airportName).toHaveBeenCalledTimes(1);
   });
 });
@@ -443,7 +496,7 @@ describe('keeping the place in the list', () => {
   const many = (from, to) => Array.from({ length: to - from }, (_, i) => flight({ no: `F${String(from + i).padStart(2, '0')}` }));
   const scrollTo = (list, y) => { list.scrollTop = y; fireEvent.scroll(list); };
   const poll = async (flights) => { respond = () => answer(flights === null ? { checkedAt: null, flights: null } : board(flights)); await act(() => vi.advanceTimersByTimeAsync(30_000)); };
-  const listOf = () => within(departures()).getByRole('group');
+  const listOf = () => departures();
   const start = async () => {
     respond = () => answer(board(many(0, 30)));
     await mount();
@@ -479,7 +532,7 @@ describe('keeping the place in the list', () => {
 
 describe('the search', () => {
   const type = (text) => fireEvent.change(screen.getByRole('searchbox', { name: 'Search flights' }), { target: { value: text } });
-  const numbers = (region) => within(region).queryAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2].textContent);
+  const numbers = (region) => within(region).queryAllByRole('button', { name: /Details of flight/ }).map((b) => b.getAttribute('aria-label').match(/flight (\S+)/)[1]);
   beforeEach(() => {
     respond = () => answer(
       board([flight({ no: 'VY7869', also: ['IB5867'], airline: 'Vueling' }), flight({ no: 'LX2140', iata: 'ZRH', city: 'Zurich', airline: 'Swiss International Airlines', scheduled: at('11:00') })]),
@@ -490,7 +543,7 @@ describe('the search', () => {
   it.each(['IB5867', 'ib 5867', '5867', 'vueling'])('keeps the flight that matches %s and nothing else', async (q) => {
     await mount();
     type(q);
-    expect(numbers(departures()).map((n) => n.slice(0, 6))).toEqual(['VY7869']);
+    expect(numbers(departures())).toEqual(['VY7869']);
   });
 
   it('finds a city in any of the three languages, whatever the accents and case', async () => {
@@ -504,17 +557,17 @@ describe('the search', () => {
     await mount();
     type(' - . ');
     expect(numbers(departures())).toHaveLength(2);
-    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Matches in/ })).toBeNull();
     expect(screen.queryByText(/No flights match/)).toBeNull();
   });
 
   it('offers the other list only while there is a query', async () => {
     await mount();
-    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Matches in/ })).toBeNull();
     type('ibiza');
-    expect(within(departures()).getByRole('button', { name: /Matches in/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Matches in/ })).toBeTruthy();
     type('');
-    expect(within(departures()).queryByRole('button', { name: /Matches in/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Matches in/ })).toBeNull();
   });
 
   it('says so when nothing matches, and one tap on the clear button brings the list back', async () => {
@@ -531,10 +584,10 @@ describe('the search', () => {
     await mount();
     type('ibiza');
     expect(within(departures()).getByText('No flights match "ibiza".')).toBeTruthy();
-    fireEvent.click(within(departures()).getByRole('button', { name: 'Matches in Arrivals: 1' }));
-    expect(document.querySelector('.fb-boards').dataset.dir).toBe('arrivals');
+    fireEvent.click(screen.getByRole('button', { name: 'Matches in Arrivals: 1' }));
+    expect(screen.getByRole('tab', { name: 'Arrivals' }).getAttribute('aria-selected')).toBe('true');
     expect(numbers(arrivals())).toEqual(['IB123']);
-    expect(document.activeElement).toBe(within(arrivals()).getByRole('group')); // the button is gone with its list, so the focus goes to the other list
+    expect(document.activeElement).toBe(arrivals()); // the button is gone with its list, so the focus goes to the other list
   });
 
   it('closes a flight that the search takes away', async () => {
@@ -554,8 +607,10 @@ describe('the search', () => {
     expect(document.activeElement).toBe(within(departures()).getByRole('button', { name: /flight LX2140/ })); // focus stays on the row
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByRole('searchbox').value).toBe('');
+    await dismissed();
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    await dismissed();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -582,5 +637,19 @@ describe('the search', () => {
       expect(screen.getAllByText(none).length).toBeGreaterThan(0);
       cleanup();
     }
+  });
+});
+
+describe('the parts it shares with the station boards', () => {
+  const t = (k) => k;
+  it('keeps the Now and Timetable tabs of ViewPill unless it is given others', () => {
+    const { unmount } = render(<ViewPill view="now" onChange={() => {}} t={t} />);
+    expect(screen.getByRole('tablist').getAttribute('aria-label')).toBe('stationPanel.viewAria');
+    expect(screen.getAllByRole('tab').map((b) => b.textContent)).toEqual(['stationPanel.tabNow', 'stationPanel.tabTimetable']);
+    unmount();
+  });
+  it('keeps the Line, Towards and Due headings of ArrivalsHead unless it is given labels', () => {
+    render(<table><ArrivalsHead t={t} /></table>);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['stationPanel.line', 'stationPanel.towards', 'stationPanel.due']);
   });
 });

@@ -1,137 +1,43 @@
-/* The Flight Board (#303, ADR-0027, variant B of the prototype): a full-screen hall that is always dark, whatever the app theme. */
-.fb {
-  --fb-bg: #0a0e14; --fb-panel: #101722; --fb-line: rgba(255, 255, 255, .12); --fb-text: #f2f3f5; --fb-dim: #9aa4b2;
-  --fb-amber: #ffb224; --fb-green: #3dd68c;
-  /* The webview's own insets, or the ones the Capacitor SystemBars plugin supplies as CSS variables on Android (insetsHandling: css), whichever is larger. */
-  --fb-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --fb-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
-  --fb-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); --fb-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
-  container-type: inline-size; /* the rows ask how many em wide the board is, so a large Font size gets the narrow layout */
-  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
-  padding: calc(10px + var(--fb-top)) calc(10px + var(--fb-right)) calc(10px + var(--fb-bottom)) calc(10px + var(--fb-left));
-  background: var(--fb-bg); color: var(--fb-text); font-variant-numeric: tabular-nums;
-}
-.fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.fb a, .fb button { font-family: inherit; }
-.fb :focus-visible { outline: 3px solid var(--fb-amber); outline-offset: 2px; }
+/* The Flight Board (#303, ADR-0027) sits in the station sheet and takes its colours from the app. Only what inline styles cannot say is here. */
+.fb-pill { flex: 1 1 0; min-width: 0; }
 
-.fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.fb-title { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
-.fb-title span { color: var(--fb-dim); }
-.fb-close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--fb-text); cursor: pointer; }
-
-.fb-switch { order: 3; flex: 1 0 calc(100% - 54px); display: flex; padding: 3px; border-radius: 10px; background: var(--fb-panel); }
-.fb-switch button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--fb-text); font-weight: 700; font-size: .95rem; cursor: pointer; }
-.fb-switch button[aria-pressed='true'] { background: var(--fb-amber); color: #111; }
-
-/* The search (#305): a 44 px magnifier beside the switch; it opens to a field when focused or filled, and on a phone in portrait it then takes its own line.
+/* The search (#305): a 44 px magnifier beside the pill; it opens to a field when focused or filled and then takes its own line.
    The font is at least 16 px, or iPhone zooms the page on focus. */
-.fb-find { position: relative; order: 3; flex: 0 0 44px; height: 44px; display: block; }
-.fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--fb-dim); pointer-events: none; }
-.fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: 10px; background: var(--fb-panel); color: var(--fb-text); font: inherit; font-size: max(16px, 1rem); }
-.fb-find input::placeholder { color: var(--fb-dim); opacity: 1; }
+.fb-find { position: relative; order: 1; flex: 0 0 44px; height: 44px; display: block; }
+.fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--text-secondary); pointer-events: none; }
+.fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: 10px; background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
+.fb-find input::placeholder { color: var(--text-secondary); opacity: 1; }
 .fb-find input::-webkit-search-cancel-button { display: none; }
 .fb-find:not(:focus-within, [data-has-text]) input { padding: 0; cursor: pointer; }
 .fb-find:not(:focus-within, [data-has-text]) input::placeholder { color: transparent; }
 .fb-find:is(:focus-within, [data-has-text]) { order: 2; flex: 1 0 100%; }
-.fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--fb-text); cursor: pointer; }
-.fb-other { margin: 0 10px 4px; min-height: 44px; border: 1px solid var(--fb-line); border-radius: 8px; background: transparent; color: var(--fb-amber); font-weight: 700; font-size: .85rem; cursor: pointer; }
+.fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
+.fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
+.fb-other { margin: 0 10px 4px; min-height: 44px; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--accent-ui); font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
 
-.fb-note { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--fb-amber); }
+.fb-scroll { overscroll-behavior: contain; }
+.fb-note { margin: 0; padding: 4px 12px; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .fb-note svg { flex: none; }
-.fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--fb-text); font-weight: 700; }
-.fb-message { margin: 0; padding: 16px 10px; color: var(--fb-dim); }
-.fb-credit { margin: 0; text-align: center; font-size: .75rem; color: var(--fb-dim); }
+.fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); font-weight: 700; }
+.fb-message { margin: 0; padding: 16px 10px; color: var(--text-secondary); }
 
-.fb-boards { flex: 1; min-height: 0; display: flex; gap: 10px; }
-.fb-board { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-panel); border-radius: 10px; overflow: hidden; }
-.fb-boards[data-dir='departures'] .fb-board-arrivals, .fb-boards[data-dir='arrivals'] .fb-board-departures { display: none; }
-.fb-board h2 { margin: 0; padding: 8px 10px; font-size: .95rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fb-amber); }
-.fb-board h3 { margin: 0; padding: 8px 10px 4px; font-size: .8rem; letter-spacing: .06em; color: var(--fb-dim); border-top: 1px solid var(--fb-line); }
-.fb-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-/* Two lists need 900 px of width and 500 px of height: a phone turned sideways, up to 956 x 440, keeps one list (ADR-0027, decision 4). */
-@media (min-width: 900px) and (min-height: 500px) {
-  .fb-switch { display: none; }
-  .fb-boards[data-dir] .fb-board { display: flex; }
-  .fb-other { display: none; } /* both lists are on screen */
-  .fb-find, .fb-find:is(:focus-within, [data-has-text]) { order: 1; flex: 0 1 16rem; }
-  .fb-find:not(:focus-within, [data-has-text]) input { padding: 0 44px 0 40px; cursor: text; }
-  .fb-find:not(:focus-within, [data-has-text]) input::placeholder { color: var(--fb-dim); }
-  .fb-close { order: 2; }
-}
-
-/* From 1100 px the prototype's columns: time, expected, flight, city, gate or belt, status, each under its own heading. Nothing is cut:
-   a shortened city could be either airport of London or Milan. The roles keep the table for a screen reader. */
-.fb-table { --fb-cols: 2.9rem 3.2rem 4.5rem minmax(0, 1fr) 3.6rem 5.2rem; } /* rem, not em: the heading row has a smaller font and must line up */
-.fb-row, .fb-head-row { display: grid; grid-template-columns: var(--fb-cols); column-gap: 6px; align-items: center; padding: 5px 10px; font-size: .8rem; }
-.fb-row { position: relative; min-height: 44px; border-top: 1px solid var(--fb-line); }
-/* The button looks like the city it holds; its ::after is the row's tap target. */
-.fb-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-transform: inherit; line-height: inherit; text-decoration: inherit; overflow-wrap: anywhere; cursor: pointer; }
-.fb-open::after { content: ''; position: absolute; inset: 0; }
-.fb :focus-visible.fb-open { outline: none; }
-.fb-open:focus-visible::after { outline: 3px solid var(--fb-amber); outline-offset: -3px; }
-.fb-row[data-open], .fb-detail { background: rgba(255, 255, 255, .06); }
-.fb-detail { padding: 2px 10px 10px; font-size: .85rem; }
+/* The button looks like the city it holds; the row's own click opens the flight, so a tap anywhere on the row works. */
+.fb-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.fb-scroll thead th:nth-child(2) { padding-left: 8px !important; }
 .fb-detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
-.fb-detail dt { color: var(--fb-dim); }
+.fb-detail dt { color: var(--text-secondary); }
 .fb-detail dd { margin: 0; font-weight: 700; overflow-wrap: break-word; }
-.fb-row > *, .fb-head-row > * { min-width: 0; overflow-wrap: anywhere; }
-/* Sticky, so the headings stay while the list scrolls. */
-.fb-head-row { position: sticky; top: 0; z-index: 1; padding-block: 2px 4px; background: var(--fb-panel); font-size: .6rem; letter-spacing: .04em; text-transform: uppercase; color: var(--fb-dim); }
-.fb-time { white-space: nowrap; }
-.fb-exp { color: var(--fb-amber); white-space: nowrap; }
-.fb-city { font-weight: 700; text-transform: uppercase; line-height: 1.25; }
-.fb-no { font-weight: 700; overflow-wrap: normal; }
-.fb-status { font-weight: 700; font-size: .72rem; text-transform: uppercase; line-height: 1.25; }
-.fb-status small { display: block; font-size: .72rem; font-weight: 400; text-transform: none; color: var(--fb-amber); }
-
-/* Below 1100 px a two-line row, also with two boards side by side: time over expected time, city over flight number, gate or belt, status over delay. */
-@media (max-width: 1099px) {
-  .fb-table { --fb-cols: 3.2rem minmax(0, 1fr) 4.4rem clamp(4.8rem, 22vw, 6.4rem); } /* a fixed size, or the status would take the city's room */
-  .fb-row { font-size: .85rem; }
-  .fb-row { grid-template-areas: 'time city place status' 'exp flight place status'; }
-  .fb-head-row { grid-template-areas: 'time city place status'; }
-  .fb-time, .fb-h-time { grid-area: time; }
-  .fb-exp { grid-area: exp; }
-  .fb-city, .fb-h-city { grid-area: city; }
-  .fb-no { grid-area: flight; color: var(--fb-dim); font-size: .78rem; font-weight: 400; }
-  .fb-place, .fb-h-place { grid-area: place; }
-  .fb-status, .fb-h-status { grid-area: status; }
-  /* The two headings of the second line stay for a screen reader. */
-  .fb-h-expected, .fb-h-flight { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-/* The smallest phones: two gates take two lines, so Amsterdam and Dusseldorf fit on one. */
-@media (max-width: 359px) {
-  .fb-table { --fb-cols: 2.8rem minmax(0, 1fr) 2.7rem 4.8rem; }
-  .fb-row, .fb-head-row { column-gap: 4px; padding-inline: 8px; }
-  .fb-row { font-size: .8rem; }
-}
- /* Narrow in em, so also a phone at a large Font size: three lines, time and status, city, flight and gate. */
-@container (max-width: 22em) {  /* only from the Large Font size: at Small and Default the two-line row stays as it is */
-  :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge']) {
-    & .fb-table { --fb-cols: auto auto minmax(0, 1fr); }
-    & .fb-row { grid-template-areas: 'time exp status' 'city city city' 'flight flight place'; column-gap: 12px; }
-    & .fb-head-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'time city place status'; }
-    & :is(.fb-status, .fb-place) { text-align: right; }
+/* No room for a label beside its value (a phone at a large Font size): the label goes above, so a value never breaks in the middle of a word. */
+:root[data-font-size='xxlarge'] .fb-detail dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+:root[data-font-size='xxlarge'] .fb-detail dd { margin-bottom: 4px; }
+/* The same phone, the row: number and logo beside the time, and the city gets the full width below, so no name breaks in the middle of a word. */
+@media (max-width: 480px) {
+  :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-scroll {
+    & :is(table, thead, tbody, tr) { display: block; }
+    & .fb-detail > td { display: block; }
+    & thead tr { display: flex; justify-content: space-between; }
+    & .station-arrival-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: auto !important; }
+    & .station-arrival-row > td { width: auto !important; max-width: none !important; }
+    & .station-arrival-row > td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding-left: 6px !important; }
   }
 }
-/* No room for a label beside its value (a phone at a large Font size): the label goes above, so a value never breaks in the middle of a word. */
-@container (max-width: 18em) {
-  .fb-detail dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .fb-detail dd { margin-bottom: 4px; }
-}
-/* A phone turned sideways: the title, the switch and the close button share one line and the board has no heading of its own (the switch names it), so five flights fit at 390 px. */
-@media (max-height: 499px) {
-  .fb { gap: 4px; padding-block: calc(6px + var(--fb-top)) calc(4px + var(--fb-bottom)); }
-  .fb-head { flex-wrap: nowrap; }
-  .fb-title { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fb-switch { order: 2; flex: 0 1 15rem; }
-  .fb-find, .fb-find:is(:focus-within, [data-has-text]) { order: 2; flex: 0 0 44px; }
-  .fb-find:is(:focus-within, [data-has-text]) { flex: 0 1 12rem; }
-  .fb-close { order: 3; }
-  .fb-board h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
-  .fb-row { padding-block: 2px; }
-  .fb-credit { font-size: .7rem; }
-}
-.fb-status-good { color: var(--fb-green); }
-.fb-status-warn { color: var(--fb-amber); }
-.fb-status-dim { color: var(--fb-dim); }

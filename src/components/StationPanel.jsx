@@ -86,17 +86,18 @@ export const EXPANDED_SHEET_HEIGHT =
 
 const PILL_BUTTON_PADDING = '7px 0';
 
-// Now | Timetable switch under the header of a single-station panel.
-export const ViewPill = ({ view, onChange, t }) => (
+// Now | Timetable switch under the header of a single-station panel; the Flight Board passes its own tabs and label.
+const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
+export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => (
   <div
     role="tablist"
-    aria-label={t('stationPanel.viewAria')}
+    aria-label={t(label)}
     style={{
       display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 999,
       background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
     }}
   >
-    {[['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']].map(([id, key]) => (
+    {tabs.map(([id, key]) => (
       <button
         key={id}
         className="pressable"

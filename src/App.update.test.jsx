@@ -18,7 +18,8 @@ vi.mock('@capacitor/app', () => ({
 vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // off: the strip is not drawn
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
-vi.mock('./components/StationPanel', () => ({
+vi.mock('./components/StationPanel', async (orig) => ({
+  ...(await orig()), // the Flight Board's sheet takes its heights from here
   default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; },
 }));
 vi.mock('./components/BusStopBoard', () => ({
@@ -35,7 +36,7 @@ vi.mock('./components/Sidebar', () => ({
     </div>
   ),
 }));
-vi.mock('./components/FlightBoard', () => ({ default: (p) => <button data-testid="flight-board" onClick={p.onClose}>close-flights</button> }));
+vi.mock('./components/FlightBoard', () => ({ default: () => <div data-testid="flight-board" /> }));
 vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button data-testid="dashboard" onClick={p.onExit}>exit-dashboard</button> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
@@ -202,8 +203,8 @@ describe('on Android', () => {
     await closeSidebar();
     expect(screen.getByTestId('flight-board')).toBeTruthy();
     expect(card()).toBeNull();
-    fireEvent.click(screen.getByText('close-flights'));
-    await act0(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' }));
+    await act0(() => new Promise((r) => setTimeout(r, 300))); // the sheet's dismiss animation
     expect(screen.queryByTestId('flight-board')).toBeNull();
     expect(card()).toBeTruthy();
   });

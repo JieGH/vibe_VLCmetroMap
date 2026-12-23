@@ -301,7 +301,7 @@ The primary repository at `/Users/peterab/Documents/GitHub/vib_metroValencia` on
 ### Airport
 
 **Flight Board**:
-The full-screen list of departures and arrivals at Valencia Airport (ADR-0027). Not a Station's board: it shows Flights, never metro trains.
+The sheet with the list of departures and arrivals at Valencia Airport, one list at a time (ADR-0027). It looks like a Station's board but it shows Flights, never metro trains.
 _Avoid_: Terminal board, airport tab, FIDS
 
 **Flight**:

@@ -58,8 +58,9 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
+import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
-import FlightBoardNotice from './components/FlightBoardNotice';
+import FlightSheet from './components/FlightSheet';
 const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
 // Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load
@@ -68,8 +69,9 @@ let flightBoardFailed = false;
 const loadFlightBoard = () => import('./components/FlightBoard').catch((err) => {
   if (isChunkLoadError(err) && reloadOnceForNewBuild()) return new Promise(() => {});
   flightBoardFailed = true;
-  return { default: (p) => <FlightBoardNotice textKey="flights.loadFailed" onClose={p.onClose} /> };
+  return { default: () => <FlightNotice textKey="flights.loadFailed" /> };
 });
+const FlightNotice = ({ textKey }) => { const { t } = useTranslation(); return <p role="status" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(textKey)}</p>; };
 let FlightBoard = lazy(loadFlightBoard);
 // Every way of opening the board (button, Forward, a popstate to ?mode=flights) makes a fresh attempt after a failure.
 const retryFlightBoard = () => { if (flightBoardFailed) { flightBoardFailed = false; FlightBoard = lazy(loadFlightBoard); } };
@@ -198,6 +200,7 @@ function App() {
     userLocationRef.current = null;
   };
   const registerPick = () => {
+    if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
     autoLocatorRef.current?.interrupt();
     pickSeqRef.current += 1;
   };
@@ -547,6 +550,7 @@ function App() {
     if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.
     if (locateState === 'locating') return;
+    if (backStateRef.current.flightBoardOpen) closeFlights(); // only this press: the launch-time locate and its refinements leave the board open
 
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
@@ -894,9 +898,11 @@ function App() {
   }, [flightsOpen]);
   const openFlights = (e) => {
     setStatusNetwork(null); // its panel (z-index 60) would cover the board
+    if (window.innerWidth < LANDSCAPE_BREAKPOINT_PX) setIsSidebarOpen(false); // there the menu would cover the sheet
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
     flightBackingRef.current = false;
+    if (backStateRef.current.flightBoardOpen) return; // already open: one history entry is enough
     const url = new URL(window.location.href);
     url.searchParams.set('mode', 'flights');
     window.history.pushState({ flightBoard: true }, '', url);
@@ -914,6 +920,7 @@ function App() {
   const closeFlights = () => {
     if (window.history.state?.flightBoard) {
       if (!flightBackingRef.current) { flightBackingRef.current = true; window.history.back(); }
+      setFlightsOpen(false); // or the sheet would come back for a moment after its dismiss animation
       return;
     }
     const url = new URL(window.location.href);
@@ -989,6 +996,7 @@ function App() {
     if (next === 'dashboard') url.searchParams.set('mode', 'dashboard');
     else url.searchParams.delete('mode');
     window.history.replaceState({}, '', url);
+    setFlightsOpen(false);
     setMode(next);
   };
 
@@ -1323,7 +1331,11 @@ function App() {
         />
       )}
 
-      {flightsOpen && <Suspense fallback={<FlightBoardNotice textKey="flights.loading" onClose={closeFlights} />}><FlightBoard onClose={closeFlights} /></Suspense>}
+      {flightsOpen && (
+        <FlightSheet onClose={closeFlights}>
+          <Suspense fallback={<FlightNotice textKey="flights.loading" />}><FlightBoard theme={theme} /></Suspense>
+        </FlightSheet>
+      )}
 
       {/* About, Legal & Licenses Modal */}
       <AboutModal

@@ -27,12 +27,11 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ lineFilterActive: true })).toBe('clear-filter');
     expect(resolveBackAction({ busLineOpen: true })).toBe('close-bus-line');
   });
-  it('the Flight Board closes in drawing order: before the menu, the sheets and the dialogs under it, after the rationale over it', () => {
-    expect(resolveBackAction({ flightBoardOpen: true, sidebarOpen: true, stationOpen: true, searchFocused: true })).toBe('close-flight-board');
-    for (const under of ['aboutOpen', 'whatsNewOpen', 'endTripOpen', 'feedbackOpen', 'updateOpen', 'downloadOpen']) {
-      expect(resolveBackAction({ flightBoardOpen: true, [under]: true })).toBe('close-flight-board');
+  it('the Flight Board is a sheet: the menu, search, status panel and dialogs are above it, the stop board and the other sheets under it', () => {
+    for (const above of ['rationaleOpen', 'sidebarOpen', 'aboutOpen', 'whatsNewOpen', 'endTripOpen', 'feedbackOpen', 'updateOpen', 'downloadOpen', 'statusPanelOpen', 'searchFocused']) {
+      expect(resolveBackAction({ flightBoardOpen: true, [above]: true }), above).not.toBe('close-flight-board');
     }
-    expect(resolveBackAction({ flightBoardOpen: true, rationaleOpen: true })).toBe('decline-rationale');
+    expect(resolveBackAction({ flightBoardOpen: true, busStopOpen: true, renfeOpen: true, busLineOpen: true, stationOpen: true, lineFilterActive: true })).toBe('close-flight-board');
   });
   it('the line inspector closes under the stop board and over the station sheet (#189 N8)', () => {
     expect(resolveBackAction({ busLineOpen: true, busStopOpen: true })).toBe('close-bus-stop');
@@ -42,17 +41,17 @@ describe('resolveBackAction', () => {
   it('picks the top-most layer when several are open', () => {
     const all = {
       rationaleOpen: true, feedbackOpen: true, whatsNewOpen: true, downloadOpen: true, dashboardMode: true, aboutOpen: true, welcomeVisible: true, searchFocused: true,
-      sidebarOpen: true, busStopOpen: true, stationOpen: true, lineFilterActive: true,
+      sidebarOpen: true, flightBoardOpen: true, busStopOpen: true, stationOpen: true, lineFilterActive: true,
     };
     const order = [];
     const state = { ...all };
-    const flags = ['rationaleOpen', 'feedbackOpen', 'whatsNewOpen', 'downloadOpen', 'aboutOpen', 'welcomeVisible', 'dashboardMode', 'searchFocused', 'sidebarOpen', 'busStopOpen', 'stationOpen', 'lineFilterActive'];
+    const flags = ['rationaleOpen', 'feedbackOpen', 'whatsNewOpen', 'downloadOpen', 'aboutOpen', 'welcomeVisible', 'dashboardMode', 'searchFocused', 'sidebarOpen', 'flightBoardOpen', 'busStopOpen', 'stationOpen', 'lineFilterActive'];
     for (const f of flags) {
       order.push(resolveBackAction(state));
       state[f] = false;
     }
     expect(order).toEqual([
-      'decline-rationale', 'close-feedback', 'close-whats-new', 'close-download', 'close-about', 'dismiss-welcome', 'exit-dashboard', 'close-search', 'close-sidebar', 'close-bus-stop', 'close-station', 'clear-filter',
+      'decline-rationale', 'close-feedback', 'close-whats-new', 'close-download', 'close-about', 'dismiss-welcome', 'exit-dashboard', 'close-search', 'close-sidebar', 'close-flight-board', 'close-bus-stop', 'close-station', 'clear-filter',
     ]);
     expect(resolveBackAction(state)).toBe('exit');
   });
