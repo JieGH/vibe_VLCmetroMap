@@ -320,7 +320,7 @@ export default {
     copyEmail: 'Copiar',
     copied: '¡Copiado!',
     githubIssues: 'Abrir incidencia en GitHub',
-    privacyNote: 'Xarxa es un proyecto independiente, de código abierto y sin publicidad. Envía eventos de uso e informes de errores al desarrollador; consulta Privacidad en Acerca de.',
+    privacyNote: 'Xarxa es un proyecto independiente, de código abierto y sin publicidad. Tu mensaje se guarda tal como lo escribes, en el chat de Telegram del desarrollador y en un registro que se conserva 90 días. Tu correo, si lo indicas, llega solo a Telegram. Consulta Privacidad en Acerca de.',
     closeAria: 'Cerrar ventana de comentarios',
     done: 'Listo',
   },

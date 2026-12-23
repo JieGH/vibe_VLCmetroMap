@@ -79,8 +79,21 @@ describe('APP_LEGAL_INFO metadata', () => {
     'discloses what is sent in %s',
     (_lang, info) => {
       const text = info.privacy.points.join(' ');
-      expect(info.privacy.points).toHaveLength(7);
+      expect(info.privacy.points).toHaveLength(9);
       for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes', 'CartoCiudad', 'geoportal.valencia.es', 'xarxa.net', 'Met Go', 'Renfe', 'EMT']) expect(text).toMatch(new RegExp(fact));
+    },
+  );
+
+  // ADR-0029 decisions 4, 15, 16: what the Usage Log keeps and leaves out, said the same way in every language.
+  it.each([['en', APP_LEGAL_INFO, /Usage Log on Cloudflare servers in the EU/, /90 days/, /Telegram does not delete messages automatically/, /30 minutes/, /no IP address, email, exact position, address or search text/, /Telegram gets no IP address or exact position/, /stored as you wrote it, in both places/, /never the text you typed/, /exact coordinates|IP address, approximate location and device details/],
+    ['es', APP_LEGAL_INFO_ES, /Registro de uso en servidores de Cloudflare en la UE/, /90 días/, /Telegram no borra los mensajes automáticamente/, /30 minutos/, /no tiene dirección IP, correo, posición exacta, dirección postal ni texto de búsqueda/, /Telegram tampoco recibe la dirección IP ni posiciones exactas/, /se guardan tal como los escribes, en los dos sitios/, /nunca el texto que escribiste/, /coordenadas exactas|con tu dirección IP, ubicación aproximada y datos del dispositivo/],
+    ['ca', APP_LEGAL_INFO_CA, /Registre d'ús en servidors de Cloudflare a la UE/, /90 dies/, /Telegram no esborra els missatges automàticament/, /30 minuts/, /no té adreça IP, correu, posició exacta, adreça postal ni text de cerca/, /Telegram tampoc rep l'adreça IP ni posicions exactes/, /es guarden tal com els escrius, als dos llocs/, /mai el text que has escrit/, /coordenades exactes|amb la teua adreça IP, ubicació aproximada i dades del dispositiu/]])(
+    'names the Usage Log, its limits and what is left out in %s',
+    (_lang, info, ...checks) => {
+      const text = info.privacy.points.join(' ');
+      const [log, days, telegram, session, leftOut, noIp, feedback, noText, oldClaim] = checks;
+      [log, days, telegram, session, leftOut, noIp, feedback, noText].forEach((re) => expect(text).toMatch(re));
+      expect(text).not.toMatch(oldClaim); // the old statements: exact pins, and IP address sent to Telegram
     },
   );
 });

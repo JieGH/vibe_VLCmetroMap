@@ -324,7 +324,7 @@ export default {
     copyEmail: 'Copy',
     copied: 'Copied!',
     githubIssues: 'Report on GitHub Issues',
-    privacyNote: 'Xarxa is an independent, ad-free, open-source project. It sends usage events and error reports to the developer; see Privacy under About.',
+    privacyNote: 'Xarxa is an independent, ad-free, open-source project. Your message is stored as you write it, in the developer\'s Telegram chat and in a log kept for 90 days. Your email, if you give one, goes to Telegram only. See Privacy under About.',
     closeAria: 'Close feedback dialog',
     done: 'Done',
   },

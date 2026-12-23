@@ -19,12 +19,12 @@ Xarxa is an unofficial, independent real-time map of the Metrovalencia metro and
 
 - See trains moving along every line, positioned from the live timetable.
 - Tap a station for its next departures, by platform and direction.
-- Press the locate button to find the nearest station and how far it is. If you start a route from your location, the developer receives that point rounded to about 100 m.
+- Press the locate button to find the nearest station and how far it is. If you start a route from your location, or drop a pin, the developer receives that point rounded to about 100 m.
 - Search stations and lines, and filter the map to the lines you use.
 - The map works from a basemap stored in the app, so it draws straight away.
 - Light and dark themes that follow your phone, and adjustable text size.
 - English and Spanish.
-- No account, no ads, no cookies. Usage events and error reports go to the developer; see the privacy policy.
+- No account, no ads, no cookies. Usage events and error reports go to the developer, with no IP address or exact position kept in the usage log; you can turn them off in About. See the privacy policy.
 
 Departures come from FGV's public information service, so you need a data connection and a connection that FGV answers (it does in Spain). Xarxa is an independent project and is not affiliated with Ferrocarrils de la Generalitat Valenciana (FGV) or Metrovalencia.
 

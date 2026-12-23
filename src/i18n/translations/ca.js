@@ -320,7 +320,7 @@ export default {
     copyEmail: 'Copia',
     copied: 'Copiat!',
     githubIssues: 'Obri una incidència a GitHub',
-    privacyNote: 'Xarxa és un projecte independent, de codi obert i sense anuncis. Envia esdeveniments d\'ús i informes d\'errors al desenvolupador; consulta Privacitat en Quant a.',
+    privacyNote: 'Xarxa és un projecte independent, de codi obert i sense anuncis. El teu missatge es guarda tal com l\'escrius, en el xat de Telegram del desenvolupador i en un registre que es conserva 90 dies. El teu correu, si l\'indiques, arriba només a Telegram. Consulta Privacitat en Quant a.',
     closeAria: 'Tanca la finestra de comentaris',
     done: 'Fet',
   },

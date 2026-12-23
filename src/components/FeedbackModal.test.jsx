@@ -36,6 +36,8 @@ describe('FeedbackModal component', () => {
     const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
 
     expect(html).toContain('Xarxa is an independent, ad-free, open-source project');
+    expect(html).toContain('stored as you write it, in the developer');
+    expect(html).toContain('goes to Telegram only');
   });
 
   it('renders sheet drag handle matching the station/train tab for swipe-to-dismiss', () => {
