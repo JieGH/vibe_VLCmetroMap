@@ -79,7 +79,7 @@ describe('APP_LEGAL_INFO metadata', () => {
     'discloses what is sent in %s',
     (_lang, info) => {
       const text = info.privacy.points.join(' ');
-      expect(info.privacy.points).toHaveLength(6);
+      expect(info.privacy.points).toHaveLength(7);
       for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes', 'CartoCiudad', 'geoportal.valencia.es', 'xarxa.net', 'Met Go', 'Renfe', 'EMT']) expect(text).toMatch(new RegExp(fact));
     },
   );
@@ -101,4 +101,17 @@ describe('Legal metadata sanitation (no raw developer repository links)', () => 
     expect(validation.isValid).toBe(true);
     expect(validation.violations).toEqual([]);
   });
+
+  // ADR-0027, decisions 19 and 20: Aena is named, our server asks it and not the phone, no personal data goes, the times are not official; no aircraft source is named.
+  it.each([['en', APP_LEGAL_INFO, /xarxa\.net.*Aena \(aena\.es\)/, /never contacts Aena/, /no location, account or other identifier/, /not official/],
+    ['es', APP_LEGAL_INFO_ES, /xarxa\.net.*Aena \(aena\.es\)/, /nunca contacta con Aena/, /no lleva tu ubicación, ninguna cuenta ni otro identificador/, /no son oficiales/],
+    ['ca', APP_LEGAL_INFO_CA, /xarxa\.net.*Aena \(aena\.es\)/, /mai contacta amb Aena/, /no du la teua ubicació, cap compte ni altre identificador/, /no són oficials/]])(
+    'tells in %s who is asked for the flights',
+    (_lang, info, server, phone, noData, official) => {
+      const point = info.privacy.points.find((p) => p.includes('Aena'));
+      [server, phone, noData, official].forEach((re) => expect(point).toMatch(re));
+      expect(info.attributions.flights.text).toMatch(official);
+      expect(JSON.stringify(info)).not.toMatch(/adsb/i);
+    },
+  );
 });

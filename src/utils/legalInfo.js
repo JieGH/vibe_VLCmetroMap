@@ -28,6 +28,10 @@ export const APP_LEGAL_INFO = {
       title: 'Service notices',
       text: 'Service notices come from FGV (its incident feed and the Metrovalencia notices page), EMT València (its status page), Met Go (MetroBus notices) and Renfe (Cercanías alerts). The texts belong to each operator and are shown as published, not translated.',
     },
+    flights: {
+      title: "Flights",
+      text: "The flight board shows the departures and arrivals of Valencia Airport as Aena publishes them. The flights belong to Aena and the times are not official: check with your airline or on Aena's page. This independent application is not affiliated with Aena.",
+    },
     osm: {
       title: 'OpenStreetMap Contributors',
       text: 'Street basemap, railway track geometry and landmark names and locations © OpenStreetMap contributors, licensed under the Open Database License (ODbL).',
@@ -53,6 +57,7 @@ export const APP_LEGAL_INFO = {
       'When you type in a search field, the text you type is sent from your device to the CartoCiudad geocoder (cartociudad.es) to find addresses. Its server can see your IP address.',
       'The app asks the city of València\'s bus position service (geoportal.valencia.es) for the buses of one line, every 30 seconds while a journey shows the bus you are waiting for. The request names the line, never your location. Its server can see your IP address.',
       "The app asks Xarxa's own server (xarxa.net) for the service status of the networks when it opens, when you return to it and every 5 minutes while it is on screen. The request carries no location, account or other identifier of you; the server can see your IP address. Our server reads the notices from FGV, Metrovalencia, EMT València, Met Go and Renfe, so those operators see our server and not you.",
+      "The flight board asks Xarxa's own server (xarxa.net) for the flights of Valencia Airport, and our server asks Aena (aena.es). Your phone never contacts Aena, so Aena does not get your IP address from us. The request carries no location, account or other identifier of you; our server can see your IP address. The times are not official.",
       'No accounts, ads or cookies.',
     ],
   },
@@ -86,6 +91,10 @@ export const APP_LEGAL_INFO_ES = {
       title: 'Avisos de servicio',
       text: 'Los avisos de servicio proceden de FGV (su feed de incidencias y la página de avisos de Metrovalencia), EMT València (su página de estado del servicio), Met Go (avisos de MetroBus) y Renfe (alertas de Cercanías). Los textos son de cada operador y se muestran tal como los publica, sin traducir.',
     },
+    flights: {
+      title: "Vuelos",
+      text: "El panel de vuelos muestra las salidas y llegadas del Aeropuerto de València tal como las publica Aena. Los vuelos son de Aena y las horas no son oficiales: consúltalas con tu aerolínea o en la página de Aena. Esta aplicación independiente no está afiliada a Aena.",
+    },
     osm: {
       title: 'Colaboradores de OpenStreetMap',
       text: 'El mapa base de calles, la geometría de las vías y los nombres y ubicaciones de los lugares © colaboradores de OpenStreetMap, con licencia Open Database License (ODbL).',
@@ -111,6 +120,7 @@ export const APP_LEGAL_INFO_ES = {
       'Cuando escribes en un buscador, el texto que escribes se envía desde tu dispositivo al geocodificador de CartoCiudad (cartociudad.es) para encontrar direcciones. Su servidor puede ver tu dirección IP.',
       'La app pide al servicio de posición de autobuses del Ayuntamiento de València (geoportal.valencia.es) los autobuses de una línea, cada 30 segundos mientras un trayecto muestra el autobús que esperas. La petición nombra la línea, nunca tu ubicación. Su servidor puede ver tu dirección IP.',
       'La app pide al servidor propio de Xarxa (xarxa.net) el estado del servicio de las redes cuando se abre, cuando vuelves a ella y cada 5 minutos mientras está en pantalla. La petición no lleva tu ubicación, ninguna cuenta ni otro identificador tuyo; el servidor puede ver tu dirección IP. Nuestro servidor lee los avisos de FGV, Metrovalencia, EMT València, Met Go y Renfe, así que esos operadores ven nuestro servidor y no a ti.',
+      "El panel de vuelos pide al servidor propio de Xarxa (xarxa.net) los vuelos del Aeropuerto de València, y nuestro servidor se los pide a Aena (aena.es). Tu móvil nunca contacta con Aena, así que Aena no recibe tu dirección IP por nuestra parte. La petición no lleva tu ubicación, ninguna cuenta ni otro identificador tuyo; nuestro servidor puede ver tu dirección IP. Las horas no son oficiales.",
       'Sin cuentas, anuncios ni cookies.',
     ],
   },
@@ -143,6 +153,10 @@ export const APP_LEGAL_INFO_CA = {
       title: 'Avisos de servei',
       text: "Els avisos de servei provenen de FGV (el seu feed d'incidències i la pàgina d'avisos de Metrovalencia), EMT València (la seua pàgina d'estat del servei), Met Go (avisos de MetroBus) i Renfe (alertes de Rodalies). Els textos són de cada operador i es mostren tal com els publica, sense traduir.",
     },
+    flights: {
+      title: "Vols",
+      text: "El panell de vols mostra les eixides i arribades de l'Aeroport de València tal com les publica Aena. Els vols són d'Aena i les hores no són oficials: consulta-les amb la teua aerolínia o en la pàgina d'Aena. Esta aplicació independent no està afiliada a Aena.",
+    },
     osm: {
       title: 'Col·laboradors d\'OpenStreetMap',
       text: 'El mapa base de carrers, la geometria de les vies i els noms i ubicacions dels llocs © col·laboradors d\'OpenStreetMap, amb llicència Open Database License (ODbL).',
@@ -168,6 +182,7 @@ export const APP_LEGAL_INFO_CA = {
       'Quan escrius en un cercador, el text que escrius s\'envia des del teu dispositiu al geocodificador de CartoCiudad (cartociudad.es) per a trobar adreces. El seu servidor pot veure la teua adreça IP.',
       'L\'app demana al servei de posició d\'autobusos de l\'Ajuntament de València (geoportal.valencia.es) els autobusos d\'una línia, cada 30 segons mentre un trajecte mostra l\'autobús que esperes. La petició nomena la línia, mai la teua ubicació. El seu servidor pot veure la teua adreça IP.',
       "L'app demana al servidor propi de Xarxa (xarxa.net) l'estat del servei de les xarxes quan s'obri, quan hi tornes i cada 5 minuts mentre és en pantalla. La petició no du la teua ubicació, cap compte ni altre identificador teu; el servidor pot veure la teua adreça IP. El nostre servidor llig els avisos de FGV, Metrovalencia, EMT València, Met Go i Renfe, així que eixos operadors veuen el nostre servidor i no a tu.",
+      "El panell de vols demana al servidor propi de Xarxa (xarxa.net) els vols de l'Aeroport de València, i el nostre servidor els demana a Aena (aena.es). El teu mòbil mai contacta amb Aena, així que Aena no rep la teua adreça IP per part nostra. La petició no du la teua ubicació, cap compte ni altre identificador teu; el nostre servidor pot veure la teua adreça IP. Les hores no són oficials.",
       'Sense comptes, anuncis ni galetes.',
     ],
   },

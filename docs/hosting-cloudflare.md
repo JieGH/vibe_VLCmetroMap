@@ -40,4 +40,5 @@ Workers static assets do not honour HTTP `Range` on a cache hit: they answer a r
 
 - Off: `npx wrangler secret put FLIGHT_BOARD_OFF` and enter `1`. `/api/flights` then answers `{"off":true}` without reading any source, and `/api/service-status` gains `"flightBoard": false`, which the app already requests and uses to hide its entries.
 - On again: `npx wrangler secret delete FLIGHT_BOARD_OFF` (any value other than `1` also counts as on).
+- `npm run check:flights` reads Aena's live boards with the app's own reader (one request per direction) and exits 1 when one is broken; `npm run check:airports` lists airports of Aena's 14-day feed that our name table lacks.
 - The secret survives deploys. Cached answers (`max-age` 60 on the status route, 15 on flights) make it take up to about a minute, plus the app's own poll.

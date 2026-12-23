@@ -85,6 +85,10 @@ const rowToFlight = (r, direction, now) => {
   };
 };
 
+/** For `npm run check:flights`: the status codes this reader knows, and whether it can read one row. */
+export const STATUS_CODES = ['BOR', ...Object.keys(STATUS)];
+export const isReadable = (row, direction, now) => rowToFlight(row, direction, now) !== null;
+
 /** Rows of one board (direction 'S' departures, 'L' arrivals) -> flights by scheduled time. `now` only settles the autumn double hour. */
 export const readBoard = (rows, direction, now) => {
   const groups = new Map();

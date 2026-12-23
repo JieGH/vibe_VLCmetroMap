@@ -20,7 +20,7 @@ npm run preview    # serves dist/ as it would be deployed
 
 ### Self-hosting on your network
 
-`npm run serve` (`server/`) is a zero-dependency local production server for running the map from your own machine on a LAN. It pre-compresses text assets with brotli and gzip, serves hashed assets as `immutable` with strong ETags, answers HTTP `Range` requests (`206`) for the 36 MB offline basemap without gzip-wrapping them, and proxies `/api/metro/horarios-prevision-3/{id}` (and nothing else, so it cannot be used as an open proxy) to FGV.
+`npm run serve` (`server/`) is a zero-dependency local production server for running the map from your own machine on a LAN. It pre-compresses text assets with brotli and gzip, serves hashed assets as `immutable` with strong ETags, answers HTTP `Range` requests (`206`) for the 36 MB offline basemap without gzip-wrapping them, and proxies `/api/metro/horarios-prevision-3/{id}` (and nothing else, so it cannot be used as an open proxy) to FGV. It also serves `/api/flights` (the Flight Board, ADR-0027), `/api/service-status` and the other routes of the app, each by its own handler.
 
 Behind that route (`server/prevision.js`), the server hides FGV's ~6% hang tail and shares answers across devices on the same Wi-Fi:
 - **Coalescing & 10 s cache:** concurrent requests for the same Station share one upstream call, and a `200` is reused for 10 s with an `X-Prevision-Age-Ms` header so the client anchors `Target Arrival Timestamp` on `Date.now() - ageMs` without clock-skew error.

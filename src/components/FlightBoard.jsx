@@ -5,7 +5,7 @@ import { X, TriangleAlert, Search } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
-import { clock, flightKey, onBoard } from '../utils/flightBoard';
+import { clock, flightKey, onBoard, FLIGHT_BACK } from '../utils/flightBoard';
 import { flightMatches, searchActive } from '../utils/flightSearch';
 import { reducedMotion } from '../utils/reducedMotion';
 import Board from './FlightList';
@@ -50,15 +50,22 @@ export default function FlightBoard({ onClose }) {
 
   // On the window, so Escape also works after a tap on the dialog's background took the focus away.
   useEffect(() => {
-    // Escape peels one layer: the open flight, then the search text, then the board.
+    // One rule for Escape and Android Back: the open flight, then the search text, then the board. False when nothing is left to peel.
+    const peel = () => {
+      if (open) { root.current.querySelector('.fb-open[aria-expanded="true"]')?.focus(); setOpen(null); return true; }
+      if (query) { setQuery(''); return true; }
+      return false;
+    };
     const onEsc = (e) => {
       if (e.key !== 'Escape' || covered(root.current)) return;
-      if (!open && !query) { onClose(); return; }
-      e.preventDefault(); // or the search field would also clear itself with the flight
-      if (open) { root.current.querySelector('.fb-open[aria-expanded="true"]')?.focus(); setOpen(null); } else setQuery('');
+      if (peel()) e.preventDefault(); // or the search field would also clear itself with the flight
+      else onClose();
     };
+    // The app asks before it closes the board on Android Back; a press the board used is cancelled, so the app leaves it open.
+    const onBack = (e) => { if (peel()) e.preventDefault(); };
     window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
+    window.addEventListener(FLIGHT_BACK, onBack);
+    return () => { window.removeEventListener('keydown', onEsc); window.removeEventListener(FLIGHT_BACK, onBack); };
   }, [onClose, open, query]);
 
   // A query of only spaces or punctuation is no search. Both lists are searched, so a narrow screen can say when the match is in the other one.

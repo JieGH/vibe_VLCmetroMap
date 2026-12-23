@@ -54,6 +54,12 @@ describe('reloadOnceForNewBuild', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('does not reload while offline: a reload cannot fetch a new build and would only show the browser\'s offline page', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(reloadOnceForNewBuild()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('reports a reload already under way as true, so the second chunk error does not surface', () => {
     expect(reloadOnceForNewBuild()).toBe(true);
     expect(reloadOnceForNewBuild()).toBe(true);

@@ -56,10 +56,20 @@ import BusStopBoard from './components/BusStopBoard';
 import ServiceStatusBar from './components/ServiceStatusBar';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
+import { FLIGHT_BACK } from './utils/flightBoard';
 import { useFlightBoardOff } from './services/flightBoardOff';
 const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
-const FlightBoard = lazy(() => import('./components/FlightBoard')); // its own chunk, loaded when opened (#303)
+import FlightBoardNotice from './components/FlightBoardNotice';
+// Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load
+// and can be closed; the next opening tries again, because lazy() would keep the failure for ever.
+let flightBoardFailed = false;
+const loadFlightBoard = () => import('./components/FlightBoard').catch((err) => {
+  if (isChunkLoadError(err) && reloadOnceForNewBuild()) return new Promise(() => {});
+  flightBoardFailed = true;
+  return { default: (p) => <FlightBoardNotice textKey="flights.loadFailed" onClose={p.onClose} /> };
+});
+let FlightBoard = lazy(loadFlightBoard);
 import { guardTrip } from './utils/tripGuard';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
@@ -869,7 +879,18 @@ function App() {
   };
   const closeBusLine = () => setActiveBusLine(null);
   // Opening adds a history entry so Back closes the board; a board opened by a reload or a link has none to go back to, so the parameter is taken out in place.
-  const openFlights = () => {
+  // Safari does not focus a button on a tap, so the board cannot find its opener by the focus: the app keeps the button and gives the focus back after any close.
+  const flightOpenerRef = useRef(null);
+  useEffect(() => {
+    if (flightsOpen) return undefined;
+    const opener = flightOpenerRef.current;
+    flightOpenerRef.current = null;
+    if (opener?.isConnected) opener.focus();
+    return undefined;
+  }, [flightsOpen]);
+  const openFlights = (e) => {
+    flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
+    if (flightBoardFailed) { flightBoardFailed = false; FlightBoard = lazy(loadFlightBoard); }
     const url = new URL(window.location.href);
     url.searchParams.set('mode', 'flights');
     window.history.pushState({ flightBoard: true }, '', url);
@@ -911,7 +932,7 @@ function App() {
         case 'close-download': setIsAppDownloadOpen(false); break;
         case 'close-about': setIsAboutOpen(false); break;
         case 'dismiss-welcome': setShowWelcome(false); break;
-        case 'close-flight-board': closeFlights(); break;
+        case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
         case 'exit-dashboard': selectModeRef.current('map'); break;
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-status-panel': setStatusNetwork(null); break;
@@ -1282,7 +1303,7 @@ function App() {
         />
       )}
 
-      {flightsOpen && <Suspense fallback={null}><FlightBoard onClose={closeFlights} /></Suspense>}
+      {flightsOpen && <Suspense fallback={<FlightBoardNotice textKey="flights.loading" onClose={closeFlights} />}><FlightBoard onClose={closeFlights} /></Suspense>}
 
       {/* About, Legal & Licenses Modal */}
       <AboutModal

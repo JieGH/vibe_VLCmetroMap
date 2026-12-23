@@ -32,6 +32,7 @@ export function isOpaqueScriptError(message, filename) {
 export function reloadOnceForNewBuild() {
   if (typeof window === 'undefined') return false;
   if (reloading) return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false; // offline: a new build cannot arrive, and the reload would show the browser's offline page
   try {
     const last = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0);
     if (Date.now() - last < RELOAD_COOLDOWN_MS) return false;

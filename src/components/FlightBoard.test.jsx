@@ -6,6 +6,7 @@ import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import FlightBoard from './FlightBoard';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 import { airportName } from '../utils/airportNames';
+import { FLIGHT_BACK } from '../utils/flightBoard';
 
 // Row calls airportName on every render, so its calls count how many rows were drawn.
 vi.mock('../utils/airportNames', async (orig) => { const m = await orig(); return { ...m, airportName: vi.fn(m.airportName) }; });
@@ -556,6 +557,21 @@ describe('the search', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Android Back peel the same layers as Escape: the open flight, then the search text, then the board', async () => {
+    await mount();
+    let result;
+    const back = () => { act(() => { result = window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true })); }); return result; }; // false: the board used the press
+    type('zurich');
+    fireEvent.click(within(departures()).getByRole('button', { name: /flight LX2140/ }));
+    expect(back()).toBe(false);
+    expect(document.querySelectorAll('.fb-detail')).toHaveLength(0);
+    expect(screen.getByRole('searchbox').value).toBe('zurich');
+    expect(back()).toBe(false);
+    expect(screen.getByRole('searchbox').value).toBe('');
+    expect(back()).toBe(true); // nothing left: the app closes the board
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('is told in Spanish and Valencian', async () => {

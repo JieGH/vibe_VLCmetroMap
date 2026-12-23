@@ -33,6 +33,8 @@ The app also asks the city of València's bus position service (`geoportal.valen
 
 To show the service status of the networks (notices of FGV and Metrovalencia, EMT València, Met Go and Renfe), the app asks Xarxa's own server (`xarxa.net`) over an encrypted (HTTPS) connection when it opens, when you return to it and every 5 minutes while it is on screen. The request does not include your location, an account or any other identifier of you or your device; the server can see your IP address, as with any internet connection. The server reads the notices from FGV, Metrovalencia, EMT València, Met Go and Renfe, so those operators see our server and not you.
 
+To show the flight board of Valencia Airport, the app asks Xarxa's own server (`xarxa.net`) over an encrypted (HTTPS) connection while the board is open: at once, every 30 seconds while the screen is visible and when you return to it. The request does not include your location, an account or any other identifier of you or your device, and the text you type in the board's search stays on your phone. Our server asks Aena (`aena.es`) for the flights and shares the answer between visitors, so Aena sees our server and not your phone, and does not get your IP address from us. The server can see your IP address, as with any internet connection. The flights belong to Aena and the times are not official.
+
 On Android, the app asks GitHub (`api.github.com`) over an encrypted (HTTPS) connection for the newest version of the app, at most once a day and when you tap Check for updates. The request contains no personal data, but GitHub can see your device's IP address.
 
 ## Address search

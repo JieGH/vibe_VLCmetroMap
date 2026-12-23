@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, sheet: null, back: null, mounts: 0 }));
+const h = vi.hoisted(() => ({ map: null, sheet: null, back: null, mounts: 0, sheetMounts: 0 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
@@ -16,7 +16,13 @@ vi.mock('./components/MapView', () => {
   return { default: MapStub };
 });
 vi.mock('./components/StationPanel', () => ({
-  default: (p) => { h.sheet = p; return <div data-testid="station-sheet">{p.onOpenFlights && <button onClick={p.onOpenFlights}>panel-flights</button>}</div>; },
+  // Its own state and its mounts stand for the Journey and the panel's former state, which a remount would lose.
+  default: function SheetStub(p) {
+    h.sheet = p;
+    const [taps, setTaps] = React.useState(0);
+    useEffect(() => { h.sheetMounts += 1; }, []);
+    return <div data-testid="station-sheet"><button onClick={() => setTaps((n) => n + 1)}>taps {taps}</button>{p.onOpenFlights && <button onClick={p.onOpenFlights}>panel-flights</button>}</div>;
+  },
 }));
 vi.mock('./components/Sidebar', () => ({
   default: (p) => (
@@ -27,6 +33,7 @@ vi.mock('./components/Sidebar', () => ({
   ),
 }));
 vi.mock('./components/FlightBoard', () => ({ default: (p) => <button data-testid="board" onClick={p.onClose}>close-board</button> }));
+const FLIGHT_BACK = 'flightboard:back';
 vi.mock('./components/DashboardBoard', () => ({ default: () => <div data-testid="dashboard" /> }));
 vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
@@ -59,7 +66,7 @@ const renderApp = async () => { await act0(async () => { render(<App />); }); aw
 const board = () => screen.queryByTestId('board');
 
 beforeEach(() => {
-  h.map = null; h.sheet = null; h.back = null; h.mounts = 0;
+  h.map = null; h.sheet = null; h.back = null; h.mounts = 0; h.sheetMounts = 0;
   localStorage.clear();
   open('');
   act(() => setFlightBoardOff(false));
@@ -116,6 +123,55 @@ describe('the ways in', () => {
     await act0(() => h.back());
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
+  });
+
+  it('lets the board use an Android Back press for its own layers, and closes only when it did not', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    const layer = (e) => e.preventDefault();
+    window.addEventListener(FLIGHT_BACK, layer);
+    await act0(() => h.back());
+    window.removeEventListener(FLIGHT_BACK, layer);
+    expect(board()).not.toBeNull();
+    await act0(() => h.back());
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+  });
+
+  it('returns to the Aeroport panel as it was, with the focus on the button that opened the board', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    await act0(() => fireEvent.click(screen.getByText('taps 0')));
+    const opener = screen.getByText('panel-flights');
+    expect(document.activeElement).not.toBe(opener); // Safari does not focus a button on a tap
+    await act0(() => fireEvent.click(opener));
+    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(screen.getByText('taps 1')).toBeTruthy();
+    expect(h.sheetMounts).toBe(1);
+    expect(document.activeElement).toBe(screen.getByText('panel-flights'));
+  });
+
+  it('does not end or reset a running trip by opening and closing the board', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
+    const trip = { journey: { id: 'j1' }, view: 'trip', onTrip: true };
+    await act0(() => { h.sheet.onJourneyOpenChange(true); h.sheet.onJourneyOverlayChange(trip); });
+    expect(h.map.journeyOverlay).toBe(trip);
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    expect(board()).not.toBeNull();
+    await act0(() => h.back()); // Android Back: closes the board, does not ask to end the trip
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(h.map.journeyOverlay).toBe(trip);
+    expect(screen.queryByText(/end your trip/i)).toBeNull();
+    expect(h.sheetMounts).toBe(1);
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(screen.getByText('close-board')));
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(h.map.journeyOverlay).toBe(trip);
+    expect(h.sheetMounts).toBe(1);
   });
 
   it('keeps ?mode=dashboard working', async () => {

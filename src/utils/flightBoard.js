@@ -28,3 +28,6 @@ export const flightKey = (f) => `${[f.no, ...(f.also ?? [])].sort()[0]}-${f.sche
 // Madrid time on any device, in 24 hours, as the airport shows it.
 const clockFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const clock = (ms) => clockFormat.format(ms);
+
+/** Android Back asks the board to peel a layer first: a cancelled event means it did, so the app leaves the board open. */
+export const FLIGHT_BACK = 'flightboard:back';
