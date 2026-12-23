@@ -2,18 +2,32 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, X, Accessibility } from 'lucide-react';
-import { useTranslation } from '../i18n';
+import { useTranslation, languageCode } from '../i18n';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
 import { BusBadge } from './BusBadge';
 import RenfeLineBadge from './RenfeLineBadge';
 import { lineColor } from '../utils/lineColor';
 import { useServiceStatus } from '../services/useServiceStatus';
-import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText } from '../utils/operatorNotices';
+import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
 const LEVEL_ICON = { normal: Check, new: Construction, active: Info, disrupted: TriangleAlert, nodata: CircleHelp };
 const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check };
 const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
+const formats = {};
+// One set of formatters per language; building an Intl.DateTimeFormat for every notice is slow.
+const formatsFor = (language) => {
+  if (!formats[language]) {
+    const locale = LOCALE[language] ?? LOCALE.en;
+    const day = { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short' };
+    formats[language] = {
+      date: new Intl.DateTimeFormat(locale, day),
+      dateYear: new Intl.DateTimeFormat(locale, { ...day, year: 'numeric' }),
+      time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+    };
+  }
+  return formats[language];
+};
 const DARK_TEXT_METRO_LINES = new Set(['1', '8', '10']);
 const MAX_CHIPS = 8;
 
@@ -50,14 +64,12 @@ const LineChips = ({ network, lines }) => {
 };
 
 const LangTag = ({ shown, wanted, t }) => (shown !== wanted
-  ? <span className="ss-langtag" title={t('serviceStatus.langTag', { lang: shown.toUpperCase() })}>{shown === 'ca' ? 'VAL' : shown.toUpperCase()}</span> : null);
+  ? <span className="ss-langtag" title={t('serviceStatus.langTag', { lang: shown.toUpperCase() })}>{languageCode(shown)}</span> : null);
 
-const yearOf = (ms) => new Intl.DateTimeFormat('en', { timeZone: 'Europe/Madrid', year: 'numeric' }).format(ms);
 const dateOf = (iso, language, now) => {
   const ms = Date.parse(iso);
-  return new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, {
-    timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', ...(yearOf(ms) !== yearOf(now) && { year: 'numeric' }),
-  }).format(ms);
+  const f = formatsFor(language);
+  return (madridDay(ms).slice(0, 4) === madridDay(now).slice(0, 4) ? f.date : f.dateYear).format(ms);
 };
 
 const dates = (n, language, now, t) => {
@@ -75,8 +87,8 @@ const Notice = ({ network, n, language, now, t }) => {
   const text = pickText(n.texts, language);
   const { head, rest } = text ? splitText(text) : { head: '', rest: '' };
   const link = safeLink(n.link);
-  const body = (
-    <span lang={text?.lang}>{head}{open && rest ? ` ${rest}` : ''}{text && <> <LangTag shown={text.lang} wanted={language} t={t} /></>}</span>
+  const body = text && (
+    <span lang={text.lang}>{head}{open && rest ? ` ${rest}` : ''} <LangTag shown={text.lang} wanted={language} t={t} /></span>
   );
   return (
     <article className={`ss-notice ss-group-${n.group}`}>
@@ -89,7 +101,7 @@ const Notice = ({ network, n, language, now, t }) => {
         <button type="button" className="ss-text ss-text-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />
         </button>
-      ) : <p className="ss-text">{body}</p>}
+      ) : body && <p className="ss-text">{body}</p>}
       {link && <a className="ss-link" href={link} target="_blank" rel="noopener noreferrer">{t('serviceStatus.readAt')}<ExternalLink size={14} aria-hidden="true" /></a>}
     </article>
   );
@@ -101,25 +113,42 @@ const ariaFor = (t, network, st) => {
   return st.count ? t('serviceStatus.ariaLevelCount', { ...args, count: countText(t, st.count) }) : t('serviceStatus.ariaLevel', args);
 };
 
-const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose }) => {
+const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose, anchor }) => {
   const closeBtn = useRef(null);
+  const panelRef = useRef(null);
   const [folded, setFolded] = useState(false);
   const [pos, setPos] = useState({ top: 90, left: 12 });
   useEffect(() => { closeBtn.current?.focus(); }, []);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Tab') return;
+      // The panel says aria-modal, so Tab goes round inside it instead of into the page behind.
+      const items = [...panelRef.current.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), a[href]')];
+      const [first, last] = [items[0], items.at(-1)];
+      if (!panelRef.current.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   useLayoutEffect(() => {
+    const bar = anchor.current?.parentElement; // the top bar; on desktop it slides for 300 ms when the menu opens or closes
     const measure = () => {
-      const r = document.querySelector('.top-bar-container')?.getBoundingClientRect();
+      const r = bar?.getBoundingClientRect();
       if (r) setPos({ top: Math.round(r.bottom + 8), left: Math.round(r.left) });
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
+    window.addEventListener('orientationchange', measure);
+    bar?.addEventListener('transitionend', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      bar?.removeEventListener('transitionend', measure);
+    };
+  }, [anchor]);
   const onTabKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
@@ -134,7 +163,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
   return createPortal(
     <>
       <div className="ss-backdrop" onPointerDown={onClose} />
-      <div className="ss-panel glass-panel" role="dialog" aria-label={t('serviceStatus.title')} style={{ '--ss-top': `${pos.top}px`, '--ss-left': `${pos.left}px` }}>
+      <div ref={panelRef} className="ss-panel glass-panel" role="dialog" aria-modal="true" aria-label={t('serviceStatus.title')} style={{ '--ss-top': `${pos.top}px`, '--ss-left': `${pos.left}px` }}>
         <div className="ss-panel-head">
           <strong>{t('serviceStatus.title')}</strong>
           <button ref={closeBtn} type="button" className="ss-icon-btn" onClick={onClose} aria-label={t('serviceStatus.close')}><X size={20} aria-hidden="true" /></button>
@@ -174,7 +203,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
           </div>
         </div>
         <div className="ss-panel-foot">
-          {checkedAt && <span>{t('serviceStatus.checked', { time: new Intl.DateTimeFormat(LOCALE[language] ?? LOCALE.en, { hour: '2-digit', minute: '2-digit' }).format(Date.parse(checkedAt)) })}</span>}
+          {checkedAt && <span>{t('serviceStatus.checked', { time: formatsFor(language).time.format(Date.parse(checkedAt)) })}</span>}
           <span>{t('serviceStatus.operatorTexts')}</span>
         </div>
       </div>
@@ -188,6 +217,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
   const { networks: answer, now } = useServiceStatus();
   const [open, setOpen] = useState(null); // the network whose panel is open
   const opener = useRef(null);
+  const stripRef = useRef(null);
   const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now)]));
   const close = useCallback(() => {
@@ -206,7 +236,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
       >
         <Search size={22} aria-hidden="true" />
       </button>
-      <div className="ss-strip glass-panel" role="group" aria-label={t('serviceStatus.title')}>
+      <div ref={stripRef} className="ss-strip glass-panel" role="group" aria-label={t('serviceStatus.title')}>
         {NETWORKS.map((n) => (
           <button key={n} type="button" className="ss-strip-btn" aria-label={ariaFor(t, n, statuses[n])} aria-expanded={open === n}
             onClick={(e) => { opener.current = e.currentTarget; setOpen(open === n ? null : n); }}>
@@ -217,7 +247,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
           </button>
         ))}
       </div>
-      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} />}
+      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} anchor={stripRef} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-// The local switch of the service status bar (#291), on by default. Opening the app with ?serviceStatus=0 turns it off on this device
+// The local switch of the service status bar (#293), on by default. Opening the app with ?serviceStatus=0 turns it off on this device
 // (localStorage 'xarxa_service_status' = '0'), ?serviceStatus=1 turns it on again. Read once.
 const KEY = 'xarxa_service_status';
 let value = null;

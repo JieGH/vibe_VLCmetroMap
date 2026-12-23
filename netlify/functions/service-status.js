@@ -5,17 +5,22 @@ import { RENFE_USER_AGENT } from './renfe-proxy.js';
 
 const TIMEOUT_MS = 8000;
 const STALE_MS = 60 * 60 * 1000;
+const DEFAULT_TTL_MS = 10 * 60 * 1000;
 const TITLE_MAX = 90;
 const RENFE_LINK = /(?<![@\w.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
 
 const iso = (seconds) => (seconds ? new Date(Number(seconds) * 1000).toISOString() : null);
 const plain = (s) => s.replace(/<[^>]*>/g, '').replace(/\r\n?/g, '\n').trim();
 
-// The first sentence, cut at a word when it runs past TITLE_MAX.
+// "Línea C6." / "#Línia C3." at the start of a text. The app strips the same label (operatorNotices.js splitText).
+const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|i|and|e)\s*[\w-]+)*\.\s*/i;
+
+// The first sentence after the line label, cut at a word (or at TITLE_MAX when it has no space) when it runs past TITLE_MAX.
 function titleOf(text) {
-  const first = text.split(/(?<=[.!?])\s/)[0].split('\n')[0];
+  const first = text.replace(LABEL, '').split(/(?<=[.!?])\s/)[0].split('\n')[0];
   if (first.length <= TITLE_MAX) return first;
-  return first.slice(0, first.lastIndexOf(' ', TITLE_MAX)).replace(/[\s,;:.]+$/, '') + '…';
+  const space = first.lastIndexOf(' ', TITLE_MAX);
+  return first.slice(0, space > 0 ? space : TITLE_MAX).replace(/[\s,;:.]+$/, '') + '…';
 }
 
 function renfeLink(text) {
@@ -44,7 +49,7 @@ export function parseRenfeAlerts(feed) {
     return [{
       id: String(id),
       kind: null,
-      lines: [...new Set(routes.map(r => /[A-Za-z]+\d+$/.exec(r)?.[0]).filter(Boolean))],
+      lines: [...new Set(routes.map(r => /C\d+$/.exec(r)?.[0]).filter(Boolean))],
       start: iso(period?.start),
       end: iso(period?.end),
       texts,
@@ -73,10 +78,11 @@ export const SOURCES = [
 
 const NO_DATA = { checkedAt: null, notices: null };
 
-// Each source's state is {good: last good read with its time, tried: when a read was last claimed}. It lives in
-// `caches.default` where there is one (Cloudflare isolates share no memory) and always in memory too. A read is claimed
-// by writing `tried` before it starts, so other requests serve the last good answer and never await a promise that
-// belongs to another request (that fails them all with error 1101 when its request ends early).
+// Each source's state is {good: last good read with its time, tried: when a read was last claimed, busy: that read has not
+// finished}. It lives in `caches.default` where there is one (Cloudflare isolates share no memory) and always in memory too.
+// A read is claimed by writing `tried` before it starts, so other requests serve the last good answer and never await a promise
+// that belongs to another request (that fails them all with error 1101 when its request ends early). A request with no
+// good answer does not wait for a claim that is still running: it reads for itself, so a cold start gives no visitor No data.
 export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, cache = globalThis.caches?.default } = {}) => {
   const memory = new Map();
   const url = (key) => `https://service-status.invalid/${key}`;
@@ -88,30 +94,38 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     try { await cache?.put(url(key), new Response(JSON.stringify(entry), { headers })); } catch { /* memory still has it */ }
   }
 
-  async function network({ key, read, ttlMs }, ctx) {
+  async function network({ key, read, ttlMs = DEFAULT_TTL_MS }, ctx) {
     if (!read) return NO_DATA;
     const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
     let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
-    if (now() - e.tried >= ttlMs) {
+    const usable = (g) => g && now() - g.at <= STALE_MS;
+    if (now() - e.tried >= ttlMs || (!usable(e.good) && e.busy && now() - e.tried < TIMEOUT_MS + 1000)) {
       const run = (async () => {
-        await save(key, { good: e.good, tried: now() });
+        await save(key, { good: e.good, tried: now(), busy: true });
         let good = e.good;
-        try { good = { at: now(), notices: await read(fetch) }; } catch { /* keep the last good read */ }
-        e = { good, tried: now() };
+        let timer;
+        try {
+          const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), TIMEOUT_MS); });
+          good = { at: now(), notices: await Promise.race([read(fetch), limit]) };
+        } catch (err) {
+          console.warn(`service-status: ${key} read failed: ${err?.message}`); // keep the last good read
+        } finally { clearTimeout(timer); }
+        e = { good, tried: now(), busy: false };
         await save(key, e);
       })();
       ctx?.waitUntil?.(run);
       await run;
     }
-    return e.good && now() - e.good.at <= STALE_MS ? { checkedAt: new Date(e.good.at).toISOString(), notices: e.good.notices } : NO_DATA;
+    return usable(e.good) ? { checkedAt: new Date(e.good.at).toISOString(), notices: e.good.notices } : NO_DATA;
   }
 
   return async (req, ctx) => {
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
     if (req.method !== 'GET') return new Response('{"error":"Method not allowed"}', { status: 405, headers });
     const entries = await Promise.all(sources.map(async s => [s.key, await network(s, ctx).catch(() => NO_DATA)]));
+    const missing = sources.some((s, i) => s.read && !entries[i][1].notices);
     return new Response(JSON.stringify({ networks: Object.fromEntries(entries) }), {
-      headers: { ...headers, 'Cache-Control': 'public, max-age=60' },
+      headers: { ...headers, 'Cache-Control': missing ? 'no-store' : 'public, max-age=60' },
     });
   };
 };

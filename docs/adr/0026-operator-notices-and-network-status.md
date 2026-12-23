@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Not built yet.
+Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built so far: the route, the strip, the panel and Renfe (#293); EMT, Metrovalencia and MetroBus follow in #294 to #296.
 
 ## Context
 
@@ -24,6 +24,8 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
    - Information (timetables, fares, offices) and "back to normal" never change the level. Notices that have not started yet do not either; they are listed with their start date.
 4. **No data is not Normal.** If a source fails or its page no longer has the expected structure, the network shows No data.
 5. **When a kind cannot be recognised**, the notice counts as a change, so it is never hidden.
+   - A notice about one train ("Tren con salida prevista a las 09:20h... con 16 minutos de retraso", "Tren 12345 suprimido") is information, even with words like "suprimido": it stays listed, folded, and never changes the level (#293).
+   - A text that both says service is restored and names a disruption ("restablecido entre A y B; continúa suspendido entre B y C") is a disruption, because a disruption is never hidden. A disruption named only as past ("restablecido tras la huelga") stays resolved.
 
 ### What a notice tells
 6. **Key facts first, built by us from data and so in the user's language:** kind, lines affected, dates. Then the operator's title. The full text opens on tap.

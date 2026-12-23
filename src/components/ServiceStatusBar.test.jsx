@@ -150,6 +150,53 @@ describe('the panel', () => {
   });
 });
 
+describe('the panel as a dialog', () => {
+  it('is modal and Tab goes round inside it, both ways', async () => {
+    await mount();
+    fireEvent.click(strip('Renfe'));
+    const panel = screen.getByRole('dialog');
+    expect(panel.getAttribute('aria-modal')).toBe('true');
+    const items = [...panel.querySelectorAll('button:not([tabindex="-1"]), a[href]')];
+    items.at(-1).focus();
+    expect(fireEvent.keyDown(items.at(-1), { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(items[0]);
+    expect(fireEvent.keyDown(items[0], { key: 'Tab', shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(items.at(-1));
+    items[1].focus();
+    expect(fireEvent.keyDown(items[1], { key: 'Tab' })).toBe(true); // in the middle the browser moves on its own
+  });
+
+  it('a notice without any text still shows kind, lines, date and link, and no empty text', async () => {
+    respond = () => answer([renfe({ texts: {} })]);
+    await mount();
+    fireEvent.click(strip('Renfe'));
+    const card = screen.getByRole('dialog').querySelector('.ss-notice');
+    expect(within(card).getByText('Change')).toBeTruthy();
+    expect(within(card).getByText('C1')).toBeTruthy();
+    expect(within(card).getByText(/Since 22 Dec/)).toBeTruthy();
+    expect(within(card).getByRole('link')).toBeTruthy();
+    expect(card.querySelector('.ss-text')).toBeNull();
+  });
+
+  it('follows the bar to where it ends when the menu slides, and when the screen turns', async () => {
+    render(<I18nProvider><div data-testid="bar"><ServiceStatusBar isSearchOpen={false} onToggleSearch={() => {}} /></div></I18nProvider>);
+    await act(async () => {});
+    const bar = screen.getByTestId('bar');
+    let rect = { bottom: 60, left: 100 };
+    bar.getBoundingClientRect = () => rect;
+    fireEvent.click(strip('Renfe'));
+    const left = () => screen.getByRole('dialog').style.getPropertyValue('--ss-left');
+    expect(left()).toBe('100px');
+    rect = { bottom: 60, left: 340 };
+    fireEvent.transitionEnd(bar);
+    expect(left()).toBe('340px');
+    rect = { bottom: 80, left: 20 };
+    fireEvent(window, new Event('orientationchange'));
+    expect(left()).toBe('20px');
+    expect(screen.getByRole('dialog').style.getPropertyValue('--ss-top')).toBe('88px');
+  });
+});
+
 describe('asking the server', () => {
   it('asks once on opening and every 5 minutes while visible, and not while hidden', async () => {
     await mount();
@@ -163,6 +210,26 @@ describe('asking the server', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('coming back (focus and visibilitychange together) asks once', async () => {
+    await mount();
+    await act(async () => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('a request that hangs is given up after 10 seconds, also without AbortSignal.timeout, so the next poll still happens', async () => {
+    const timeout = AbortSignal.timeout;
+    delete AbortSignal.timeout;
+    try {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+      vi.setSystemTime(NOW);
+      globalThis.fetch = vi.fn((_, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))));
+      await mount();
+      await act(async () => { vi.advanceTimersByTime(10_000); });
+      await act(async () => { vi.advanceTimersByTime(5 * 60_000); });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally { AbortSignal.timeout = timeout; }
   });
 
   it('keeps the last answer while its own check is under an hour old, then shows No data', async () => {

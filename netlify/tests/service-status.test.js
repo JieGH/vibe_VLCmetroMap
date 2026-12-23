@@ -77,6 +77,28 @@ describe('service status route', () => {
       expect(await link('Escribe a atencion@renfe.com')).toBeNull();
     });
 
+    it('takes the lines from the end of the route id only', async () => {
+      const lines = async (routes) => (await setup(() => json(alert('Obras.', { informedEntity: routes.map(routeId => ({ routeId })) }))).get()).networks.renfe.notices[0].lines;
+      expect(await lines(['40T0016C6', '40T0015C6', '40T0002C1'])).toEqual(['C6', 'C1']);
+      expect(await lines(['40T0005'])).toEqual([]);
+    });
+
+    it('drops a leading line label from the title, and keeps the body whole', async () => {
+      const text = 'Línea C6. Tren con salida a las 09:20h de València Nord con destino Castelló, circula con retraso. Incidencia operativa.';
+      const [n] = (await setup(() => json(alert(text))).get()).networks.renfe.notices;
+      expect(n.texts.es.title).toBe('Tren con salida a las 09:20h de València Nord con destino Castelló, circula con retraso.');
+      expect(n.texts.es.body).toBe(text);
+      for (const label of ['#Línea C3. ', 'Línia C6. ']) {
+        const [m] = (await setup(() => json(alert(`${label}Entran en vigor nuevos horarios.`))).get()).networks.renfe.notices;
+        expect(m.texts.es.title).toBe('Entran en vigor nuevos horarios.');
+      }
+    });
+
+    it('cuts a first sentence without spaces at 90 too', async () => {
+      const [n] = (await setup(() => json(alert('x'.repeat(200)))).get()).networks.renfe.notices;
+      expect(n.texts.es.title).toBe('x'.repeat(90) + '…');
+    });
+
     it('keeps texts plain', async () => {
       const [n] = (await setup(() => json(alert('<b>Obras</b> en <a href="x">C1</a>.'))).get()).networks.renfe.notices;
       expect(n.texts.es.body).toBe('Obras en C1.');
@@ -104,10 +126,48 @@ describe('service status route', () => {
       expect(fetch).toHaveBeenCalledTimes(2);
     });
 
-    it('shares one read between simultaneous requests', async () => {
+    it('a second simultaneous visitor on a cold start reads for itself and gets the notices, not No data', async () => {
       const { fetch, get } = setup();
-      await Promise.all([get(), get(), get()]);
+      const all = await Promise.all([get(), get(), get()]);
+      for (const { networks } of all) expect(networks.renfe.notices).toHaveLength(5);
+      expect(fetch.mock.calls.length).toBeLessThanOrEqual(3);
+    });
+
+    it('after a finished failure the next requests wait for the ttl, even simultaneous ones', async () => {
+      const { fetch, get } = setup(() => json({}, 500));
+      await get();
+      await Promise.all([get(), get()]);
       expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('is sent with no-store while a network that has a source shows No data, and cacheable when all answered', async () => {
+      const cc = async (answer) => (await setup(answer).handler(new Request('https://xarxa.net/api/service-status'))).headers.get('Cache-Control');
+      expect(await cc(() => json({}, 500))).toBe('no-store');
+      expect(await cc(() => json(feed))).toBe('public, max-age=60');
+    });
+
+    it('reads a source that sets no ttl at most every 10 minutes', async () => {
+      let t = 0;
+      const read = vi.fn(async () => []);
+      const h = createServiceStatus({ fetch: vi.fn(), now: () => t, sources: [{ key: 'x', read }] });
+      const get = () => h(new Request('https://xarxa.net/api/service-status'));
+      await get(); t += 599_000; await get();
+      expect(read).toHaveBeenCalledTimes(1);
+      t += 2_000; await get();
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it('a read that hangs cannot hold the answer past the time limit, and is logged', async () => {
+      vi.useFakeTimers();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const h = createServiceStatus({ fetch: vi.fn(), sources: [{ key: 'slow', read: () => new Promise(() => {}) }] });
+        const res = h(new Request('https://xarxa.net/api/service-status'));
+        await vi.advanceTimersByTimeAsync(8000);
+        expect((await (await res).json()).networks.slow).toEqual({ checkedAt: null, notices: null });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0].join(' ')).toMatch(/slow/);
+      } finally { warn.mockRestore(); vi.useRealTimers(); }
     });
 
     it('serves the last good answer with its own time after a failure, for 60 minutes', async () => {

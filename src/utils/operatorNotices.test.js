@@ -65,6 +65,63 @@ describe('noticeKind: the source kind, else the words', () => {
   });
 });
 
+describe('noticeKind on real texts (Renfe alerts and EMT notices of 2026-12-23, judged against ADR-0026 decisions 3 to 5)', () => {
+  const renfe = (title, body = title) => ({ kind: null, texts: { es: { title, body } } });
+  it.each([
+    ['one train, late', renfe('Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València…', 'Línea C6. Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València Font de Sant Lluís con 16 minutos de retraso. Incidencia operativa.'), 'info'],
+    ['one train, Valencian', { kind: null, texts: { ca: { title: 'Tren amb eixida prevista a les 09:20h', body: 'Línia C6. Tren amb eixida prevista a les 09:20h de l\'estació de València Nord amb destinació Castelló, circula amb 16 minuts de retard.' } } }, 'info'],
+    ['one train, cancelled', renfe('Tren 12345 suprimido por avería.'), 'info'],
+    ['one train, English', renfe('Train 12345 cancelled due to a fault.'), 'info'],
+    ['all trains of a line', renfe('Los trenes de la línea C3 no circulan entre Xàtiva y Alcoi por avería.'), 'change'],
+    ['delays on a line', renfe('Retrasos en la línea C1 por avería de infraestructura.'), 'change'],
+    ['no accessibility at Cullera', renfe('En estos momentos Renfe no garantiza accesibilidad a la estación de Cullera para usuarios con movilidad reducida.'), 'access'],
+    ['holiday timetables', renfe('Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios…', 'Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios tanto a sus trenes como en los servicios que se están realizando por transporte alterativo por carretera para los días 24, 25 y 31 de diciembre de 2026.'), 'info'],
+    ['new timetables', renfe('Entran en vigor nuevos horarios a partir del 30 de noviembre.', 'Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino, debido a la finalización de las obras de mejora de la infraestructura.'), 'info'],
+    ['replacement road transport', renfe('SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera.'), 'change'],
+    ['EMT 0 special service', renfe('Dispositivo especial los días 24 y 31 de diciembre.'), 'info'],
+    ['EMT 1 offices', renfe('Horarios de atención a la ciudadanía en Navidad.'), 'info'],
+    ['EMT 2 holiday lines', renfe('Servicio de las líneas 62, 63, 73 y 98 en Navidad.'), 'info'],
+    ['EMT 3 mobility plan', renfe('Plan de movilidad en Navidad: facilitamos tu acceso al centro.'), 'info'],
+    ['EMT 4 top-up', renfe('Recarga del Bono Oro y EMT AmbTu 2027.'), 'info'],
+    ['EMT 5 stops', renfe('Normalización de paradas en las avenidas Pérez Galdós y Giorgeta.'), 'change'],
+    ['EMT 6 customer service', renfe('EMT València ampliará su servicio de atención a la ciudadanía los 365 días del año.'), 'info'],
+    ['EMT 7 detour', renfe('Modificación de recorrido de la línea 16 por asfaltado en Tavernes Blanques.'), 'change'],
+    ['EMT 8 renamed line', renfe('La línea 35 modifica su denominación e itinerario en el entorno de Ayora.'), 'change'],
+    ['EMT 9 new connections', renfe('EMT estrena nuevas conexiones con las líneas 50, 51 y 58.'), 'change'],
+    ['EMT 10 works', renfe('Actualización de la información de la línea 6 por obras en la av. Fernando Abril Martorell.'), 'change'],
+    ['EMT 11 detours', renfe('Modificación de recorridos de las líneas 7, 9, 51, 59, 60, 62 y 73 por obras en la Pl. San Agustín.'), 'change'],
+    ['EMT 12 new trips', renfe('La línea 62 incorpora nuevos viajes con entrada al CEIP Camí de l’Horta de Benimàmet en días lectivos.'), 'change'],
+    ['EMT 13 stop removed', renfe('Parada suprimida de las líneas 60 y C3.'), 'change'],
+    ['EMT 15 timetables', renfe('EMT mejora de manera permanente los horarios de las líneas 24 y 25.'), 'info'],
+    ['EMT 16 fares', renfe('Reducción temporal en el precio de abonos y bonos multiviaje.'), 'info'],
+    ['EMT 17 provisional route', renfe('Nuevo recorrido provisional de la línea C1.'), 'change'],
+    ['EMT 19 street markets', renfe('Modificación de recorridos por mercados ambulantes.'), 'change'],
+    ['EMT 20 football match', renfe('Modificación de recorrido de la línea 32 por partido de fútbol.'), 'change'],
+  ])('%s is %s', (_, n, kind) => expect(noticeKind(n)).toBe(kind));
+
+  it('a restored and a disrupted part in one text is a disruption; a past disruption is resolved', () => {
+    expect(say('Servicio restablecido entre Xàtiva y Silla; continúa suspendido entre Silla y Valencia')).toBe('disruption');
+    expect(say('Servei restablit entre A i B; continua interromput entre B i C')).toBe('disruption');
+    expect(say('Servicio restablecido tras la huelga')).toBe('resolved');
+    expect(say('Obras entre Silla y Valencia. Servicio normal en el resto de la línea')).toBe('change');
+    expect(say('Servicio normal en toda la línea')).toBe('resolved');
+  });
+
+  it('a lift out of service is accessibility, unless the service itself is suspended', () => {
+    expect(say('Ascensor fuera de servicio en Beniferri')).toBe('access');
+    expect(say('Ascensor sin servicio en Beniferri')).toBe('access');
+    expect(say('Ascensor fora de servici a Beniferri')).toBe('access');
+    expect(say('Escalator out of service at Colón')).toBe('access');
+    expect(say('Ascensor averiado. Servicio suspendido en la línea 3')).toBe('disruption');
+    expect(say('La línea 3 está fuera de servicio')).toBe('disruption');
+  });
+
+  it('"no presta servicio" is a disruption; "sin interrupciones" alone is not', () => {
+    expect(say('Renfe no presta servicio entre Silla y Cullera')).toBe('disruption');
+    expect(say('Sin interrupciones en el servicio')).toBe('change');
+  });
+});
+
 describe('networkStatus: the five levels', () => {
   const fresh = (over) => notice({ start: '2026-12-22T08:00:00Z', ...over });
   it('No data when the source gave no list, never Normal', () => {
@@ -173,5 +230,12 @@ describe('texts', () => {
     expect(splitText({ title: 'Igual', body: 'Igual' }).rest).toBe('');
     expect(splitText({ title: 'Titulo', body: 'Otro texto distinto' }).rest).toBe('Otro texto distinto');
     expect(splitText({ title: '', body: 'Solo cuerpo' })).toEqual({ head: 'Solo cuerpo', rest: '' });
+  });
+  it('reads the title (cut after the line label) and the body as one text', () => {
+    const body = 'Línea C6. Tren con salida a las 09:20h con destino Castelló, circula con retraso. Incidencia operativa.';
+    expect(splitText({ title: 'Tren con salida a las 09:20h con destino Castelló, circula con retraso.', body }))
+      .toEqual({ head: 'Tren con salida a las 09:20h con destino Castelló, circula con retraso.', rest: 'Incidencia operativa.' });
+    expect(splitText({ title: 'Tren con salida a las 09:20h con destino Castelló…', body }).rest).toBe('circula con retraso. Incidencia operativa.');
+    expect(splitText({ title: 'Entran en vigor nuevos horarios.', body: '#Línia C3. Entran en vigor nuevos horarios. Más.' }).rest).toBe('Más.');
   });
 });

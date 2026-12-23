@@ -8,11 +8,16 @@ const TIMEOUT_MS = 10_000;
 
 export async function fetchServiceStatus(fetchFn = fetch) {
   const url = Capacitor.isNativePlatform() ? 'https://xarxa.net/api/service-status' : '/api/service-status';
-  const res = await fetchFn(url, { signal: AbortSignal.timeout?.(TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`service-status ${res.status}`);
-  const body = await res.json();
-  if (!body?.networks || typeof body.networks !== 'object') throw new Error('service-status: not the expected answer');
-  return body.networks;
+  // Not AbortSignal.timeout: older WebViews lack it, and a hung request would then stop all later polls.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetchFn(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`service-status ${res.status}`);
+    const body = await res.json();
+    if (!body?.networks || typeof body.networks !== 'object') throw new Error('service-status: not the expected answer');
+    return body.networks;
+  } finally { clearTimeout(timer); }
 }
 
 export function useServiceStatus() {
@@ -36,13 +41,11 @@ export function useServiceStatus() {
     };
     load();
     const timer = setInterval(load, POLL_MS);
-    document.addEventListener('visibilitychange', load);
-    window.addEventListener('focus', load);
+    document.addEventListener('visibilitychange', load); // not also `focus`: coming back fires both, and each alt-tab would ask twice
     return () => {
       alive = false;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
-      window.removeEventListener('focus', load);
     };
   }, []);
   return { networks, now };
