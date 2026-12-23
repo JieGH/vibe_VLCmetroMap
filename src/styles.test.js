@@ -18,7 +18,7 @@ describe('Top bar CSS layout stability', () => {
     const desktopSection = extractMediaSection(/@media\s*\(\s*min-width:\s*769px\s*\)\s*\{([\s\S]*?)\n\}/);
     expect(desktopSection).toContain('left: calc(var(--sidebar-width) + 40px)');
     expect(desktopSection).toContain('.top-bar-container.sidebar-collapsed');
-    expect(desktopSection).toContain('left: 20px');
+    expect(desktopSection).toContain('left: calc(20px + env(safe-area-inset-left, 0px))');
   });
 
   it('locks top-bar-container geometry identically on mobile without leaking desktop constraints', () => {
@@ -33,6 +33,8 @@ describe('Top bar CSS layout stability', () => {
     expect(mobileSection).toContain('left: 12px');
     expect(mobileSection).toContain('right: 12px');
     expect(mobileSection).toContain('transition: none');
+    expect(mobileSection).toContain('left: calc(12px + env(safe-area-inset-left, 0px))'); // a phone turned sideways keeps the bar clear of its notch
+    expect(mobileSection).toContain('right: calc(12px + env(safe-area-inset-right, 0px))');
   });
 
   it('keeps the menu button a 52px-wide square stretched to the search bar\'s height on mobile', () => {

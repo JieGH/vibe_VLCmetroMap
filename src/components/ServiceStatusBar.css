@@ -31,12 +31,19 @@
 .ss-panel {
   position: fixed; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; color: var(--text-primary);
   border: 1px solid var(--border-color); background: var(--bg-panel); box-shadow: var(--shadow-panel); border-radius: var(--radius); overflow: hidden;
-  top: var(--ss-top); left: 12px; right: 12px; max-height: calc(100dvh - var(--ss-top) - 12px);
+  top: var(--ss-top); left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - var(--ss-top) - 12px - env(safe-area-inset-bottom, 0px));
 }
-@media (min-width: 769px) { .ss-panel { left: var(--ss-left); right: auto; width: 440px; max-width: calc(100vw - var(--ss-left) - 20px); } }
+@media (min-width: 769px) { .ss-panel { left: var(--ss-left); right: auto; width: 440px; max-width: calc(100vw - var(--ss-left) - 20px - env(safe-area-inset-right, 0px)); } }
 .ss-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
 .ss-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; flex: 1; min-height: 0; }
 .ss-panel-foot { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px 8px; font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); flex-shrink: 0; }
+/* A phone turned sideways has about 300px of height: the panel scrolls as one piece (head stays), so the notices get all the room. */
+@media (max-height: 500px) {
+  .ss-panel { overflow-y: auto; overscroll-behavior: contain; }
+  .ss-panel-head { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-solid); padding-top: 0; padding-bottom: 0; }
+  .ss-panel-body { overflow: visible; flex: none; }
+}
 .ss-icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); border-radius: 10px; cursor: pointer; }
 
 .ss-tabs { display: flex; gap: 4px; margin-bottom: 10px; }

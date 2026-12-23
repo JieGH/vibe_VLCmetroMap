@@ -7,6 +7,8 @@ import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
 import { BusBadge } from './BusBadge';
 import RenfeLineBadge from './RenfeLineBadge';
 import { lineColor } from '../utils/lineColor';
+import { readableText } from '../utils/readableText';
+import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { useServiceStatus } from '../services/useServiceStatus';
 import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
@@ -28,7 +30,6 @@ const formatsFor = (language) => {
   }
   return formats[language];
 };
-const DARK_TEXT_METRO_LINES = new Set(['1', '8', '10']);
 const MAX_CHIPS = 6;
 
 const NetMark = ({ network, size }) => {
@@ -55,8 +56,8 @@ const LineChips = ({ network, lines, t }) => {
     <span className="ss-chips">
       {shown.map((l) => {
         if (network === 'emt' || network === 'metrobus') return <BusBadge key={l} line={l} network={network} size="sm" />;
-        if (network === 'renfe') return <RenfeLineBadge key={l} line={l} size={20} />;
-        return <span key={l} className="ss-line" style={{ background: lineColor(l), color: DARK_TEXT_METRO_LINES.has(l) ? '#1a1a1a' : '#fff' }}>{l}</span>;
+        if (network === 'renfe') return <RenfeLineBadge key={l} line={l} size={20} style={{ color: readableText(renfeLineStyle(l).background) }} />; // the official white on C1 is 2.4:1
+        return <span key={l} className="ss-line" style={{ background: lineColor(l), color: readableText(lineColor(l)) }}>{l}</span>;
       })}
       {shown.length < lines.length && (
         <span className="ss-more" role="img" aria-label={t('serviceStatus.moreLines', { n: lines.length - shown.length, lines: lines.slice(MAX_CHIPS).join(', ') })}>+{lines.length - shown.length}</span>

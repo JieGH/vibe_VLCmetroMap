@@ -571,8 +571,8 @@ textarea {
   }
 
   .top-bar-container.sidebar-collapsed {
-    left: 20px;
-    max-width: calc(100vw - 40px);
+    left: calc(20px + env(safe-area-inset-left, 0px)); /* a phone turned sideways has its notch here */
+    max-width: calc(100vw - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
   /* On desktop when sidebar is open, hide the toggle button because the open sidebar has its own close chevron */
@@ -1670,8 +1670,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   /* The extra min(): iOS blurs the page a little below its status bar; a screen with no inset keeps 12px. */
   .top-bar-container {
     top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift));
-    left: 12px;
-    right: 12px;
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
     width: auto;
     max-width: none;
     gap: 8px;
@@ -1719,6 +1719,11 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     border-bottom: none;
     animation: stationPanelSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
+}
+
+/* Landscape phones wider than 768px (844x390, 932x430) take the desktop layout above: the Android bar sits as high there as on the narrower ones. */
+@media (min-width: 769px) and (max-height: 500px) {
+  html.android { --bar-lift: calc(14px + min(12px, env(safe-area-inset-top, 0px))); }
 }
 
 /* Landscape phone: the sheet takes the right side, the bar must not reach it. */
