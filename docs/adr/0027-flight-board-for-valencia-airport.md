@@ -43,6 +43,9 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 ### Rights
 19. **The owner decided to build and publish without waiting for permission.** Aena's legal notice asks for written authorisation, adsb.fi allows personal, non-commercial use and must be cited with a link, and adsbdb's routes may not be copied into another database. So: sources are credited, adsbdb is asked per callsign and never bundled, and the server has an off switch that needs no new app version. If a source refuses us, the board shows No data; we do not work around a refusal.
 
+### Aircraft, on hold
+20. **The Flight Board ships without aircraft** (owner, 2026-12-23). From Cloudflare, adsb.fi refuses us (403) and adsb.lol had no requests left (429). We ask adsb.fi for permission and do not work around the refusal. Decisions 14 and 15 and the aircraft part of 13 apply once a source allows the use (#306); until then only Aena is asked and credited.
+
 ## Alternatives
 
 - **Aena's plain address:** lighter for Aena, but stale and it goes backwards.
