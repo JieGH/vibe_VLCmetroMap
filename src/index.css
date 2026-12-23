@@ -563,12 +563,32 @@ textarea {
 }
 .top-bar-container > * { pointer-events: auto; }
 
+/* The search button: the bar's own 52px glass square with the magnifier. */
+.search-field.ss-search { width: 52px; min-width: 52px; max-width: 52px; flex: 0 0 52px; height: 52px; align-self: auto; justify-content: center; }
+.search-field.ss-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Quick buttons: the airport and the two big Renfe stations, an icon over a short name. */
+.quick-access {
+  display: flex; align-items: stretch; height: 52px; box-sizing: border-box; padding: 0 4px; gap: 2px; min-width: 0;
+  border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-panel); box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+.quick-btn {
+  flex: 1 1 auto; min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 4px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--text-primary); cursor: pointer;
+}
+.quick-btn:hover { background: var(--bg-hover); }
+.quick-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; font-weight: 700; line-height: 1.1; }
+
 @media (min-width: 769px) {
   .top-bar-container {
     left: calc(var(--sidebar-width) + 40px); /* offset from sidebar when open */
     max-width: calc(100vw - var(--sidebar-width) - 60px);
     transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
+
+  .quick-access { flex: 0 0 auto; }
+  .quick-btn { flex: 0 0 auto; min-width: 64px; }
 
   .top-bar-container.sidebar-collapsed {
     left: calc(20px + env(safe-area-inset-left, 0px)); /* a phone turned sideways has its notch here */
@@ -879,6 +899,10 @@ button:active {
   from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
+
+/* The strip under the menu button (ServiceStatusBar): what hangs under the bar moves down by the strip's row. */
+.ss-strip ~ .hub-chips-container, .ss-strip ~ .locate-notice { margin-top: 40px; }
+@media (max-width: 768px) and (orientation: portrait) { .ss-strip ~ .region-notice { margin-top: 10px; } }
 
 /* ── Chip row under the search pill: line filters, then popular stops ───── */
 
@@ -1688,6 +1712,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     display: flex;
   }
 
+  .quick-access { flex: 1; }
+
   .search-field {
     flex: 1;
     width: auto;
@@ -2228,6 +2254,7 @@ a:focus-visible,
 /* Journey Overlay (#178): while a Journey shows, only the Journey is on the map. The class is set on the map
    container by journeyMapLayers.js; Line layers are hidden through the style. */
 .journey-overlay-on .metro-stop-marker,
+.journey-overlay-on .airport-marker,
 .journey-overlay-on .emt-stop-marker,
 .journey-overlay-on .station-focus-node,
 .journey-overlay-on .bus-focus-node,
@@ -2283,3 +2310,11 @@ a:focus-visible,
 .bus-marker-label.is-dim { border-style: dashed; }
 /* A dot held by "never backwards" for 20 s: the disc and its leader fade, the label stays full. */
 .bus-marker.is-held .bus-marker-disc, .bus-marker.is-held .bus-marker-leader { opacity: .4; }
+
+/* Marker at Valencia Airport on the map; MapLibre owns the transform of the outer element */
+.airport-marker {
+  display: flex; align-items: center; justify-content: center; width: 36px; height: 22px; padding: 0;
+  border: 1px solid #0a0e14; border-radius: 8px; background: #ffb224; color: #111; box-shadow: 0 1px 4px rgba(0, 0, 0, .45); cursor: pointer;
+}
+.airport-marker::after { content: ''; position: absolute; left: -4px; right: -4px; top: 0; bottom: -10px; } /* tap area grows downwards, away from the metro dot */
+.airport-marker:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

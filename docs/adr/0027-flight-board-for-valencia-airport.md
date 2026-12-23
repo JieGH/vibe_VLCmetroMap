@@ -14,7 +14,7 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 
 ### Place in the app
 1. **A full-screen Flight Board** (variant B): always dark, dense rows, departures and arrivals. Not a tab of the station panel (A) and not a map view (C).
-2. **Two ways in:** a row in the menu under the departure board, and a row in the panel of the metro station Aeroport. The address is `?mode=flights`, so back, reload and sharing work.
+2. **Four ways in** (two added 2026-12-23 at the owner's request): a row in the menu under the departure board, a row in the panel of the metro station Aeroport, a quick button with a plane in the top bar (beside the search button), and a plane marker on the map at Terminal 1. The quick button and the marker disappear when the board is off. The address is `?mode=flights`, so back, reload and sharing work.
 3. **On by default**, `?flightBoard=0` turns it off on the device.
 
 ### Phone first

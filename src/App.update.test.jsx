@@ -15,7 +15,7 @@ vi.mock('@capacitor/app', () => ({
     getInfo: vi.fn(async () => ({ version: '1.14.0' })),
   },
 }));
-vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // these tests use the bar with the wide search button
+vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // off: the strip is not drawn
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
 vi.mock('./components/StationPanel', () => ({
@@ -148,6 +148,17 @@ describe('on Android', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     expect(CapApp.exitApp).not.toHaveBeenCalled();
   });
+  it('the search button gives way in one tap: it closes the service status panel and opens the search', async () => {
+    h.statusOn = true;
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
+    await renderApp();
+    await closeSidebar();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Renfe:/ })[0]);
+    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    fireEvent.click(document.querySelector('.ss-search'));
+    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(document.querySelector('.ss-search').getAttribute('aria-expanded')).toBe('true');
+  });
   it('a station sheet that opens under the panel (a locate fix, a bus stop) stays; Back closes the panel and then the sheet', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
@@ -199,10 +210,10 @@ describe('on Android', () => {
   it('waits with the search open', async () => {
     await renderApp({ ready: false });
     await closeSidebar();
-    fireEvent.click(document.querySelector('.search-toggle-btn'));
+    fireEvent.click(document.querySelector('.ss-search'));
     await act0(() => h.map.onReady());
     expect(card()).toBeNull();
-    fireEvent.click(document.querySelector('.search-toggle-btn'));
+    fireEvent.click(document.querySelector('.ss-search'));
     await act0(async () => {});
     expect(card()).toBeTruthy();
   });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Map as MapLibreMap, Marker, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import { Protocol, PMTiles } from 'pmtiles';
+import { addAirportMarker } from '../utils/airportMarker';
 import { Capacitor } from '@capacitor/core';
 import { createBoundedRangeSource } from '../utils/boundedRangeSource';
 import { buildVectorLabels, buildVectorNoLabels } from '../utils/mapStyle';
@@ -600,7 +601,7 @@ const metresPerPixel = (latitude, zoom) =>
 const panelAwarePadding = (map, { hasPanel } = {}) => {
   const container = map?.getContainer();
   const containerRect = container ? container.getBoundingClientRect() : undefined;
-  const searchBarRect = document.querySelector('.search-bar-container')?.getBoundingClientRect();
+  const searchBarRect = (document.querySelector('.search-bar-container') ?? document.querySelector('.ss-strip'))?.getBoundingClientRect(); // the open search, else the status strip under the menu button
   const panel = document.querySelector('.station-panel, .bus-stop-board');
 
   const sheetRect = panel
@@ -652,6 +653,7 @@ const MapView = ({
   onSelectBusStop = null,
   selectedRenfeStation = null,
   onSelectRenfeStation = null,
+  onOpenFlights = null,
   onSelectRenfeTrain = null,
   onRenfeTrains = null,
   busLineRoutes = null,
@@ -702,6 +704,8 @@ const MapView = ({
   useEffect(() => { onSelectBusStopRef.current = onSelectBusStop; }, [onSelectBusStop]);
   const onSelectRenfeRef = useRef(onSelectRenfeStation);
   useEffect(() => { onSelectRenfeRef.current = onSelectRenfeStation; }, [onSelectRenfeStation]);
+  const onOpenFlightsRef = useRef(onOpenFlights);
+  useEffect(() => { onOpenFlightsRef.current = onOpenFlights; }, [onOpenFlights]);
   const onSelectTrainRef = useRef(onSelectRenfeTrain);
   useEffect(() => { onSelectTrainRef.current = onSelectRenfeTrain; }, [onSelectRenfeTrain]);
   const onRenfeTrainsRef = useRef(onRenfeTrains);
@@ -1785,6 +1789,14 @@ const MapView = ({
     const marker = new Marker({ element: createUserDot(), anchor: 'center' }).setLngLat(gpsFix.coordinates).addTo(map);
     return () => marker.remove();
   }, [gpsFix]);
+
+  // The airport button on the map (the Flight Board); not drawn when the board is off.
+  const hasFlights = Boolean(onOpenFlights);
+  useEffect(() => {
+    if (!readyMap || !hasFlights) return undefined;
+    const marker = addAirportMarker(readyMap, translate(language, 'sidebar.flights'), (e) => onOpenFlightsRef.current?.(e));
+    return () => marker.remove();
+  }, [readyMap, hasFlights, language]);
 
   // ── Magnify the walk-radius stops in place when a pin or GPS fix is the focus ───────
   // MetroBus stops load lazily, after the first paint (#196); the bus effect redraws once they arrive.

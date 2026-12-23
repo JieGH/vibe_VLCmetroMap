@@ -234,6 +234,32 @@ describe('the ways in', () => {
   });
 });
 
+describe('the airport quick button in the top bar', () => {
+  const airportBtn = () => document.querySelector('.quick-access button[aria-label="Airport flights"]');
+
+  it('opens the board, and MapView gets the same callback for its marker', async () => {
+    await renderApp();
+    expect(typeof h.map.onOpenFlights).toBe('function');
+    await act0(() => fireEvent.click(airportBtn()));
+    expect(board()).not.toBeNull();
+  });
+
+  it('is gone when the board is off by ?flightBoard=0 and by the server switch, and the Renfe quick buttons stay', async () => {
+    open('?flightBoard=0');
+    await renderApp();
+    expect(airportBtn()).toBeNull();
+    expect(h.map.onOpenFlights).toBeUndefined();
+    expect(document.querySelectorAll('.quick-access button').length).toBeGreaterThan(0);
+    cleanup();
+    localStorage.clear(); // ?flightBoard=0 is remembered on the device
+    open('');
+    await renderApp();
+    expect(airportBtn()).not.toBeNull();
+    await act0(() => setFlightBoardOff(true));
+    expect(airportBtn()).toBeNull();
+  });
+});
+
 describe('the switches', () => {
   it('?flightBoard=0 removes both ways in and ?mode=flights does not open the board', async () => {
     open('?flightBoard=0&mode=flights');

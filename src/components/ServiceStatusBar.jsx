@@ -1,7 +1,7 @@
-// The top bar's search button and status strip, and the panel a mark opens (#293, ADR-0026, variant A of the prototype).
+// The status strip under the menu button, and the panel a mark opens (#293, ADR-0026, variant A of the prototype).
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, X, Accessibility } from 'lucide-react';
+import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, X, Accessibility } from 'lucide-react';
 import { useTranslation, languageCode } from '../i18n';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
 import { BusBadge } from './BusBadge';
@@ -140,7 +140,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   useLayoutEffect(() => {
-    const bar = inBar.current?.parentElement; // inBar is the strip inside the top bar; the bar is what is measured, and on desktop it slides for 300 ms when the menu opens or closes
+    const bar = inBar.current; // the strip is what is measured; on desktop it slides for 300 ms with the top bar when the menu opens or closes
     const measure = () => {
       const r = bar?.getBoundingClientRect();
       if (r) setPos({ top: Math.round(r.bottom + 8), left: Math.round(r.left) });
@@ -221,7 +221,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
 };
 
 // `open` is the network whose panel is open, kept by the app so that Android Back can close it.
-export default function ServiceStatusBar({ isSearchOpen, onToggleSearch, open, setOpen }) {
+export default function ServiceStatusBar({ open, setOpen, className = '' }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const opener = useRef(null);
@@ -234,23 +234,13 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch, open, s
   }, []);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => { setOpen(null); onToggleSearch(); }}
-        className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
-        title={t('searchBar.ariaLabel')}
-        aria-label={t('searchBar.placeholder')} // the name the old button had: its visible text
-        aria-expanded={isSearchOpen}
-      >
-        <Search size={22} aria-hidden="true" />
-      </button>
-      <div ref={stripRef} className="ss-strip glass-panel" role="group" aria-label={t('serviceStatus.title')}>
+      <div ref={stripRef} className={`ss-strip glass-panel ${className}`} role="group" aria-label={t('serviceStatus.title')}>
         {NETWORKS.map((n) => (
           <button key={n} type="button" className="ss-strip-btn" aria-label={ariaFor(t, n, statuses[n])} aria-expanded={open === n}
             onClick={(e) => { opener.current = e.currentTarget; setOpen(open === n ? null : n); }}>
             <span className="ss-mark">
-              <NetMark network={n} size={22} />
-              <span className="ss-corner"><LevelBadge level={statuses[n].level} size={14} /></span>
+              <NetMark network={n} size={18} />
+              <span className="ss-corner"><LevelBadge level={statuses[n].level} size={12} /></span>
             </span>
           </button>
         ))}

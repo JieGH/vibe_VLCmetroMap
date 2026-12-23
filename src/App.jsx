@@ -54,6 +54,7 @@ import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
 import ServiceStatusBar from './components/ServiceStatusBar';
+import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
@@ -1036,6 +1037,7 @@ function App() {
           theme={theme}
           selectedStation={selectedStation}
           onSelectStation={mapSelectStation}
+          onOpenFlights={onOpenFlights}
           activeLineFilter={activeLineFilter}
           hoverLine={hoverLine}
           userLocation={userLocation}
@@ -1088,23 +1090,21 @@ function App() {
           <AppBadge size={40} bare />
           {update?.version && <span className="update-dot" aria-hidden="true" />}
         </button>
-        {serviceStatusOn() ? (
-          <ServiceStatusBar isSearchOpen={isSearchOpen} onToggleSearch={() => setIsSearchOpen((prev) => !prev)} open={statusNetwork} setOpen={setStatusNetwork} />
-        ) : (
-          <div className={`search-field glass-panel ${isSearchOpen ? 'active' : ''}`}>
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen((prev) => !prev)}
-              className="pressable search-toggle-btn"
-              title={t('searchBar.ariaLabel')}
-              aria-expanded={isSearchOpen}
-            >
-              <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
-            </button>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => { setStatusNetwork(null); setIsSearchOpen((prev) => !prev); }}
+          className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
+          title={t('searchBar.ariaLabel')}
+          aria-label={t('searchBar.placeholder')}
+          aria-expanded={isSearchOpen}
+        >
+          <Search size={22} aria-hidden="true" />
+        </button>
+        <QuickAccess onOpenFlights={onOpenFlights} onSelectRenfe={guarded('ui', handleSelectRenfeStation)} />
       </div>
+
+      {/* The service status strip hangs under the menu button; it comes before the chips and notices, which move down for it */}
+      {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={setStatusNetwork} className={isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'} />}
 
       {/* Search Overlay Modal */}
       {isSearchOpen && (

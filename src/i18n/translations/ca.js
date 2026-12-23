@@ -392,9 +392,9 @@ export default {
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
     itemFlightsTitle: "Mira els vols de l'aeroport de València",
-    itemFlightsDesc: "Obri Vols de l'aeroport al menú, o el panell de l'estació Aeroport, per a veure les eixides i arribades amb porta o cinta, estat i retard. Prem un vol per a veure'n els detalls, o cerca per número de vol, ciutat o aerolínia. Els vols vénen d'Aena a través del nostre servidor i les hores no són oficials.",
+    itemFlightsDesc: "Prem Aeroport al costat del botó de cerca, o l'avió del mapa, per a veure les eixides i arribades amb porta o cinta, estat i retard. Prem un vol per a veure'n els detalls, o cerca per número de vol, ciutat o aerolínia. Els vols vénen d'Aena a través del nostre servidor i les hores no són oficials.",
     itemServiceStatusTitle: "Mira el servei de cada xarxa",
-    itemServiceStatusDesc: "Quatre marques al costat del botó de cerca mostren si Metrovalencia, EMT, MetroBus i Renfe tenen talls, obres o canvis. Prem-ne una per a llegir els avisos de l'operador, amb línies i dates, i obrir la seua pàgina. Si no es pot llegir un operador, la seua marca diu Sense dades. Per a enviar comentaris, usa Contactar amb l'autor al menú.",
+    itemServiceStatusDesc: "Quatre marques davall del botó del menú mostren si Metrovalencia, EMT, MetroBus i Renfe tenen talls, obres o canvis. Prem-ne una per a llegir els avisos de l'operador, amb línies i dates, i obrir la seua pàgina. Si no es pot llegir un operador, la seua marca diu Sense dades. Per a enviar comentaris, usa Contactar amb l'autor al menú.",
     itemCancelledTitle: "Mira quins Rodalies s'han cancel·lat",
     itemCancelledDesc: "Un tren de Rodalies que Renfe cancel·la apareix ratllat i amb la paraula \"Cancel·lat\" als panells, i els trajectes ja no l'usen. Els trens de llarga distància cancel·lats encara no es marquen.",
     itemWholeListTitle: "La llista completa a Nord i Sorolla",
@@ -513,6 +513,10 @@ export default {
     item5Desc: 'Envia suggeriments o incidències a l\'autor sense eixir de l\'app.',
     contactAuthorForMore: 'Vols més funcions o tens preguntes? Contactar amb l’autor',
     close: 'D’acord',
+  },
+  quickAccess: {
+    group: 'Accessos ràpids',
+    airport: 'Aeroport',
   },
   flights: {
     name: "Panell de vols de l'aeroport de València",

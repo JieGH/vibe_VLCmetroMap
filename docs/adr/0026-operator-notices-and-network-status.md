@@ -13,7 +13,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 ## Decisions
 
 ### Top bar
-1. **Menu, small search button, status strip.** The Feedbacks button goes; "Contact Author" in the menu opens the same form.
+1. **Menu, small search button, status strip.** The Feedbacks button goes; "Contact Author" in the menu opens the same form. On 2026-12-23 the owner moved the strip under the menu button, as a low row of four marks, and quick buttons (airport, Nord, Sorolla) took its place beside the search button.
 2. **Four marks:** Metrovalencia (metro and tram together), EMT, MetroBus, Renfe. A tap opens the panel on that network, with the four as tabs.
 
 ### Network Status
@@ -39,7 +39,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 12. **Caching:** each source is read at most every 10 minutes, FGV's and Renfe's feeds every 2. After a failure the last good answer is used for up to 60 minutes, with its own time, and the failed read is not repeated before the interval has passed; then No data. One source failing never affects the others. On Cloudflare the reduced result of each source is kept in the location's cache (`caches.default`), because its servers do not share memory; every source answered it on 2026-12-23, so no way around a refusal is needed (#292).
 13. **The app** asks when it opens, on return to it, and every 5 minutes while visible. Never in the background, and the map never waits for it.
 14. Texts are plain text, never HTML.
-15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device. Off gives the bar with the wide search button and no strip.
+15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device. Off hides only the strip; the search button and the quick buttons stay (changed 2026-12-23, there is no wide search button any more).
 
 ### Finish (#298)
 16. **The Feedbacks button is gone** with its component, styles and texts. "Contact Author" in the menu opens the form.

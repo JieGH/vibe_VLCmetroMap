@@ -23,7 +23,7 @@ const answer = (notices, extra = {}) => ({
 // The app keeps the open network (Android Back closes it), so the bar is mounted under a host that does the same.
 const Bar = (props) => {
   const [open, setOpen] = useState(null);
-  return <ServiceStatusBar isSearchOpen={false} onToggleSearch={() => {}} open={open} setOpen={setOpen} {...props} />;
+  return <ServiceStatusBar open={open} setOpen={setOpen} {...props} />;
 };
 
 let respond;
@@ -54,14 +54,6 @@ describe('the strip', () => {
     globalThis.fetch = vi.fn(async () => { throw new Error('down'); });
     await mount();
     for (const n of ['Metrovalencia', 'EMT', 'MetroBus', 'Renfe']) expect(strip(n).getAttribute('aria-label')).toBe(`${n}: No data`);
-  });
-
-  it('the search button keeps the old button’s name and opens the same search', async () => {
-    const toggle = vi.fn();
-    await mount({ onToggleSearch: toggle });
-    fireEvent.click(screen.getByRole('button', { name: 'Where are you going?' }));
-    expect(toggle).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('feedback-chip')).toBeNull();
   });
 });
 
@@ -113,15 +105,6 @@ describe('the panel', () => {
     await mount();
     fireEvent.click(strip('Renfe'));
     expect(within(screen.getByRole('dialog')).getAllByRole('link')).toHaveLength(1); // the official page only
-  });
-
-  it('gives way to the search in one tap', async () => {
-    const toggle = vi.fn();
-    await mount({ onToggleSearch: toggle });
-    fireEvent.click(strip('Renfe'));
-    fireEvent.click(screen.getByRole('button', { name: 'Where are you going?' }));
-    expect(toggle).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('closes with Escape, the close button and a tap outside, and gives the focus back to the mark', async () => {
@@ -193,10 +176,10 @@ describe('the panel as a dialog', () => {
     expect(card.querySelector('.ss-text')).toBeNull();
   });
 
-  it('follows the bar to where it ends when the menu slides, and when the screen turns', async () => {
-    render(<I18nProvider><div data-testid="bar"><Bar /></div></I18nProvider>);
+  it('follows the strip to where it ends when the menu slides, and when the screen turns', async () => {
+    render(<I18nProvider><Bar /></I18nProvider>);
     await act(async () => {});
-    const bar = screen.getByTestId('bar');
+    const bar = document.querySelector('.ss-strip'); // the strip itself is measured
     let rect = { bottom: 60, left: 100 };
     bar.getBoundingClientRect = () => rect;
     fireEvent.click(strip('Renfe'));

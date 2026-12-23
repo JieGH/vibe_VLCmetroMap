@@ -17,6 +17,8 @@ vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <di
 vi.mock('./components/StationPanel', () => ({
   default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; },
 }));
+// The board loads lazily, so without this the real one may or may not arrive during a test (it needs more of StationPanel than the mock above has).
+vi.mock('./components/RenfeStationBoard', () => ({ default: () => null }));
 vi.mock('./components/BusStopBoard', () => ({
   default: (p) => { h.board = p; return <div data-testid="stop-sheet"><button onClick={p.onClose}>x-stop</button></div>; },
 }));

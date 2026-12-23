@@ -17,7 +17,7 @@ const FADE = 0.4;
 // What each source draws: the approach line's style, and the disc's class.
 const KIND = { disc: { line: 'solid', disc: '' }, dashed: { line: 'dash', disc: 'ring' }, last: { line: 'dash', disc: 'ring faded' }, hollow: { line: 'dot', disc: 'hollow' } };
 const SEARCH_BAR = '.search-bar-container, .search-bar';
-const TOP_BAR = '.sidebar-toggle-btn, .search-field'; // lower on Android (under its status bar) than TOP_PX
+const TOP_BAR = '.sidebar-toggle-btn, .search-field, .quick-access, .ss-strip'; // lower on Android (under its status bar) than TOP_PX
 const BADGES = '.journey-badges, .journey-disc';
 const LABEL_GAP_PX = 26; // from the stop sign when the label stands in for a bus that is off the map
 const BIG_RATIO = 0.2; // a fixed rect this much of the map is the sheet: a bus under it is not visible

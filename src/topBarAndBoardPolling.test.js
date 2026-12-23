@@ -12,17 +12,21 @@ const board = read('components/BusStopBoard.jsx');
 
 const topBar = app.slice(
   app.indexOf('className={`top-bar-container'),
-  app.indexOf('{/* Search Overlay Modal */}')
+  app.indexOf('{/* The service status strip hangs under the menu button')
 );
+const strip = app.slice(app.indexOf('{/* The service status strip hangs under the menu button'), app.indexOf('{/* Search Overlay Modal */}'));
 
 describe('top navigation bar (#93)', () => {
-  it('holds the hamburger toggle, the status bar and, with ?serviceStatus=0, one wide search button and no Feedbacks button', () => {
+  it('holds the hamburger toggle, one square search button and the quick buttons, no Feedbacks button; the status strip sits right after it', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
-    expect(topBar).toContain('search-toggle-btn');
-    expect(topBar).toContain('<ServiceStatusBar');
+    expect(topBar).toContain('ss-search');
+    expect(topBar).toContain('<QuickAccess');
+    expect(topBar).not.toContain('<ServiceStatusBar'); // the strip hangs under the bar, not in it
+    expect(strip).toContain('serviceStatusOn() && <ServiceStatusBar');
     expect(app).not.toMatch(/FeedbackChip/);
-    expect((topBar.match(/<button/g) || []).length).toBe(2);
-    expect(topBar.indexOf('sidebar-toggle-btn')).toBeLessThan(topBar.indexOf('search-toggle-btn'));
+    expect((topBar.match(/<button/g) || []).length).toBe(2); // the quick buttons are in QuickAccess
+    expect(topBar.indexOf('sidebar-toggle-btn')).toBeLessThan(topBar.indexOf('ss-search'));
+    expect(topBar.indexOf('ss-search')).toBeLessThan(topBar.indexOf('<QuickAccess'));
   });
 
   it('no longer carries the language toggle or the theme switch', () => {
@@ -37,9 +41,9 @@ describe('top navigation bar (#93)', () => {
   });
 
   it('the magnifier toggles the search overlay and exposes aria state', () => {
-    expect(topBar).toMatch(/setIsSearchOpen\(\(prev\) => !prev\)/);
+    expect(topBar).toMatch(/setStatusNetwork\(null\); setIsSearchOpen\(\(prev\) => !prev\)/);
     expect(topBar).toContain('aria-expanded={isSearchOpen}');
-    expect(topBar).toContain("{t('searchBar.placeholder')}"); // the visible text is the button's name
+    expect(topBar).toContain("aria-label={t('searchBar.placeholder')}"); // the name the old wide button had
     expect(app).toMatch(/\{isSearchOpen && \(/);
   });
 
@@ -47,6 +51,13 @@ describe('top navigation bar (#93)', () => {
     const shared = css.match(/\.sidebar-toggle-btn,\s*\.search-field\s*\{([^}]*)\}/)?.[1] || '';
     expect(shared).toContain('width: 52px');
     expect(shared).toContain('height: 52px');
+  });
+
+  it('the strip and the notices under the bar: the later siblings move down only when the strip is there', () => {
+    expect(css).toMatch(/\.ss-strip ~ \.hub-chips-container,\s*\.ss-strip ~ \.locate-notice\s*\{\s*margin-top: 40px/);
+    for (const later of ["'hub-chips-container", "'locate-notice", "'region-notice", "'locate-notice refusal-notice"]) {
+      expect(app.indexOf(later.slice(1))).toBeGreaterThan(app.indexOf('<ServiceStatusBar'));
+    }
   });
 
   it('feedback stays reachable and opens the feedback modal (now via the sidebar)', () => {
