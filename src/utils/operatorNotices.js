@@ -145,10 +145,10 @@ const OFFICIAL = {
 };
 export const officialLink = (network, language) => OFFICIAL[network][language] ?? OFFICIAL[network].es;
 
-/** The notice's text in the user's language, else Spanish, else any: `lang` says which one it is. */
+/** The notice's text in the user's language, else Spanish, else any: `lang` says which one it is. `link` is that language's own page, when it has one. */
 export function pickText(texts, language) {
   const lang = [language, 'es', ...Object.keys(texts ?? {})].find((l) => texts?.[l]?.title || texts?.[l]?.body);
-  return lang ? { lang, title: texts[lang].title ?? '', body: texts[lang].body ?? '' } : null;
+  return lang ? { lang, title: texts[lang].title ?? '', body: texts[lang].body ?? '', link: texts[lang].link } : null;
 }
 
 /** The title always, and what the body adds. When the title is the start of the body (the server cuts it from there),

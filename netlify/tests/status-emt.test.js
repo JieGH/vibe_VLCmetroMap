@@ -49,8 +49,8 @@ describe('EMT notices from the status page', () => {
       start: '2026-12-13T23:00:00.000Z', // 14 December, Madrid midnight
       end: null,
       texts: {
-        es: { title: 'Modificación de recorrido de la línea 16 por asfaltado en Tavernes Blanques.', body: 'Consulta la información.' },
-        ca: { title: 'Modificació de recorregut de la línia 16 per asfaltat en Tavernes Blanques.', body: 'Consulta la informació.' },
+        es: { title: 'Modificación de recorrido de la línea 16 por asfaltado en Tavernes Blanques.', body: 'Consulta la información.', link: expect.stringMatching(/^https:\/\/www\.emtvalencia\.es\/wp\/ultima-hora\/modificacion-/) },
+        ca: { title: 'Modificació de recorregut de la línia 16 per asfaltat en Tavernes Blanques.', body: 'Consulta la informació.', link: expect.stringMatching(/^https:\/\/www\.emtvalencia\.es\/wp\/ca\/ultima-hora\//) },
       },
       link: 'https://www.emtvalencia.es/wp/ultima-hora/modificacion-de-recorrido-de-la-linea-16-por-asfaltado-en-tavernes-blanques/',
     });
@@ -125,9 +125,9 @@ describe('EMT notices from the status page', () => {
       ]);
     });
 
-    it('an impossible date fails that notice, not the others', async () => {
-      const { net } = await networkOf({ es: page(section({ from: '31/02/2026', title: 'Bad' }), section({ title: 'Good' })), ca: page() });
-      expect(net.notices.map((n) => n.texts.es.title)).toEqual(['Good']);
+    it('an impossible date (31/02, month 13) makes that notice a generic one, not a lost one', async () => {
+      const { net } = await networkOf({ es: page(section({ from: '31/02/2026', title: 'Bad' }), section({ from: '01/13/2026', title: 'Worse' }), section({ title: 'Good' })), ca: page() });
+      expect(net.notices.map((n) => [n.texts.es.title, n.kind, n.start])).toEqual([['Bad', null, null], ['Worse', null, null], ['Good', 'incident', expect.any(String)]]);
     });
 
     it('a notice that ends today is still in force and one that ended yesterday is not', async () => {
@@ -158,13 +158,66 @@ describe('EMT notices from the status page', () => {
 
   describe('a page that is not the status page', () => {
     it('gives No data, also when the frame is there but no notice can be read', async () => {
-      for (const body of ['<html>Error</html>', ES.replace('class="paginacion-servicios"', ''), page('<section class="estado-servicio">broken</section>')]) {
+      for (const body of ['<html>Error</html>', ES.replace('class="paginacion-servicios"', ''), page('<section class="estado-servicio">   </section>')]) {
         expect((await networkOf({ es: body, ca: body })).net.notices).toBeNull();
       }
     });
 
+    it('gives No data for a language whose section has no text at all, while the other language still shows', async () => {
+      const { net } = await networkOf({ es: page('<section class="estado-servicio"><img src="x"></section>'), ca: page(section({ title: 'Un' })) });
+      expect(net.notices.map((n) => Object.keys(n.texts).join())).toEqual(['ca']);
+    });
+
     it('is an empty list, not No data, when the frame holds no notice at all', async () => {
       expect((await networkOf({ es: page(), ca: page() })).net.notices).toEqual([]);
+    });
+  });
+
+  describe('nothing is dropped silently', () => {
+    const generic = (n) => ({ kind: n.kind, lines: n.lines, start: n.start, end: n.end, title: Object.values(n.texts)[0].title, body: Object.values(n.texts)[0].body, langs: Object.keys(n.texts).join() });
+    it('finds a section that has more classes', async () => {
+      const { net } = await networkOf({ es: page(section({ title: 'A' }).replace('class="estado-servicio"', 'class="estado-servicio destacado"'), section({ title: 'B' }).replace('class="estado-servicio"', 'class="x  estado-servicio"')), ca: page() });
+      expect(net.notices.map((n) => n.texts.es.title)).toEqual(['A', 'B']);
+    });
+
+    it('shows a section it cannot read with its text, no kind, dates or lines, and never pairs it', async () => {
+      const odd = '<section class="estado-servicio"><h2><a href="https://www.emtvalencia.es/wp/x/">Corte total</a></h2><p>Servicio suspendido hoy</p></section>';
+      const { net } = await networkOf({ es: page(odd), ca: page(odd) });
+      expect(net.notices.map(generic)).toEqual([
+        { kind: null, lines: [], start: null, end: null, title: 'Corte total', body: 'Corte total Servicio suspendido hoy', langs: 'es' },
+        { kind: null, lines: [], start: null, end: null, title: 'Corte total', body: 'Corte total Servicio suspendido hoy', langs: 'ca' },
+      ]);
+      expect(net.notices.map((n) => n.link)).toEqual(Array(2).fill('https://www.emtvalencia.es/wp/x/'));
+      expect(new Set(net.notices.map((n) => n.id)).size).toBe(2);
+    });
+
+    it('takes the text of a section without a title for its title', async () => {
+      const { net } = await networkOf({ es: page('<section class="estado-servicio">Obras en la plaza</section>'), ca: page() });
+      expect(net.notices[0].texts.es).toMatchObject({ title: 'Obras en la plaza', body: 'Obras en la plaza' });
+    });
+
+    it('does not let an unclosed section take the notices after it', async () => {
+      const { net } = await networkOf({ es: page(section({ title: 'One' }).replace('</section>', ''), section({ title: 'Two' })), ca: page() });
+      expect(net.notices.map((n) => [n.texts.es.title, n.lines])).toEqual([['One', ['4']], ['Two', ['4']]]);
+    });
+
+    it('keeps two notices with the same link apart', async () => {
+      const { net } = await networkOf({ es: page(section({ title: 'A' }), section({ title: 'B', from: '02/01/2026' })), ca: page() });
+      expect(new Set(net.notices.map((n) => n.id)).size).toBe(2);
+    });
+
+    it('decodes &amp; in a link', async () => {
+      const { net } = await networkOf({ es: page(section({ href: 'https://www.emtvalencia.es/wp/?a=1&amp;b=2' })), ca: page() });
+      expect(net.notices[0].link).toBe('https://www.emtvalencia.es/wp/?a=1&b=2');
+    });
+
+    it('cuts a long title at a word and keeps all of it in the body', async () => {
+      const title = `Modificación de recorrido ${'por obras en la avenida '.repeat(5)}fin`;
+      const { net } = await networkOf({ es: page(section({ title })), ca: page() });
+      const { texts } = net.notices[0];
+      expect(texts.es.title.length).toBeLessThanOrEqual(91);
+      expect(texts.es.title).toMatch(/…$/);
+      expect(texts.es.body).toBe(`${title} Texto`);
     });
   });
 

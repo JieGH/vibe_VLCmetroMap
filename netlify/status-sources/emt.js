@@ -1,19 +1,16 @@
 // EMT's notices (#295): the status page, one `section.estado-servicio` per active notice, read in Spanish and Valencian.
 // The pages are 3.2 MB because every line icon is an inline image, so they are searched with indexOf and never parsed as HTML:
 // this runs on a Cloudflare request with about 10 ms of CPU.
-import { RENFE_USER_AGENT as BROWSER_USER_AGENT } from '../functions/renfe-proxy.js';
+import { BROWSER_UA, decode, plain, titled, uniqueIds } from './text.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
 
 const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
 const KINDS = { incidencia: 'incident', normalizacion: 'resolved' };
-const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+// A section with this class, and perhaps others: "estado-servicio-lineas" is not it.
+const SECTION = /<section\b[^>]*\bclass="(?:[^"]*\s)?estado-servicio(?:\s[^"]*)?"[^>]*>/g;
 
-const decode = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, dec, hex, name) =>
-  dec || hex ? String.fromCodePoint(dec ? +dec : parseInt(hex, 16)) : NAMED[name.toLowerCase()] ?? all);
-const plain = (s) => decode(s.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-
-const between = (s, from, to, at = 0) => {
-  const i = s.indexOf(from, at);
+const between = (s, from, to) => {
+  const i = s.indexOf(from);
   const j = i < 0 ? -1 : s.indexOf(to, i + from.length);
   return j < 0 ? null : s.slice(i + from.length, j);
 };
@@ -32,7 +29,8 @@ function madridMidnight(y, m, d) {
 function datesOf(block) {
   const out = { start: null, end: null };
   for (const [, label, d, m, y] of block.matchAll(/<strong>([^<]*)<\/strong>\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/g)) {
-    if (new Date(Date.UTC(y, m - 1, d)).getUTCDate() !== +d) throw new Error('bad date'); // 31/02 would roll over to March
+    const day = new Date(Date.UTC(y, m - 1, d));
+    if (day.getUTCDate() !== +d || day.getUTCMonth() !== m - 1) throw new Error('bad date'); // 31/02 would roll over to March, month 13 to January
     if (/^des/i.test(label)) out.start = new Date(madridMidnight(+y, +m, +d)).toISOString();
     else if (/^(hasta|fins)/i.test(label)) out.end = new Date(madridMidnight(+y, +m, +d + 1) - 1).toISOString();
   }
@@ -50,21 +48,34 @@ function linesOf(block) {
   return lines;
 }
 
+const headOf = (section) => /<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(section)?.[1] ?? null;
+const linkOf = (head) => {
+  const href = decode(between(head ?? '', 'href="', '"') ?? ''); // the page writes & as &amp; in an address
+  return /^https:\/\/www\.emtvalencia\.es\//.test(href) ? href : null;
+};
+
 function noticeOf(section) {
-  const head = between(section, '<h2>', '</h2>');
-  const link = between(head, 'href="', '"');
+  const head = headOf(section);
   const type = between(section, 'assets/emt_', '_icon');
-  const lines = section.indexOf('estado-servicio-lineas');
-  const body = between(section, 'estado-servicio-descripcion-corta">', '<div class="estado-servicio-lineas', 0) ?? '';
-  if (!head || !type || lines < 0) throw new Error('not a notice');
+  const linesAt = section.indexOf('estado-servicio-lineas');
+  if (!head || !type || linesAt < 0) throw new Error('not a notice');
+  const body = between(section, 'estado-servicio-descripcion-corta">', '<div class="estado-servicio-lineas') ?? '';
   return {
     type,
-    link: /^https:\/\/www\.emtvalencia\.es\//.test(link) ? link : null,
-    title: plain(head),
-    body: plain(body),
-    lines: linesOf(section.slice(lines)),
+    link: linkOf(head),
+    ...titled(plain(head), plain(body)),
+    lines: linesOf(section.slice(linesAt)),
     ...datesOf(between(section, 'estado-servicio-fechas-estado', 'class="estado-servicio-descripcion"')),
   };
+}
+
+// A section that cannot be read as a notice is still one: it shows what text it has, with no kind, dates or lines. It is not an empty list,
+// because that would read as "nothing to report" about a notice that may be a service cut.
+function genericOf(section) {
+  const all = plain(section);
+  if (!all) throw new Error('section with no text');
+  const head = headOf(section);
+  return { type: null, generic: true, link: linkOf(head), lines: [], start: null, end: null, ...titled(plain(head ?? '') || all, all) };
 }
 
 /** The notices of one page, in page order. Throws when the page has not the expected structure. */
@@ -72,36 +83,41 @@ export function parseEmtPage(html) {
   const from = html.indexOf('class="resultado-estados"');
   const to = from < 0 ? -1 : html.indexOf('class="paginacion-servicios"', from);
   if (to < 0) throw new Error('not the EMT status page');
-  const notices = [];
-  let failed = 0;
-  for (let s = html.indexOf('<section class="estado-servicio">', from); s >= 0 && s < to; s = html.indexOf('<section class="estado-servicio">', s + 1)) {
-    try { notices.push(noticeOf(html.slice(s, html.indexOf('</section>', s)))); } catch { failed++; }
-  }
-  if (!notices.length && (failed || html.slice(from, to).includes('estado-servicio'))) throw new Error('no notice could be read');
-  return notices;
+  const region = html.slice(from, to);
+  const starts = [...region.matchAll(SECTION)].map((m) => m.index);
+  if (!starts.length && region.includes('estado-servicio')) throw new Error('no notice could be read');
+  return starts.map((s, i) => {
+    const close = region.indexOf('</section>', s);
+    // An unclosed section ends where the next one starts, never at the end of the page.
+    const section = region.slice(s, Math.min(close < 0 ? Infinity : close, starts[i + 1] ?? Infinity));
+    try { return noticeOf(section); } catch { return genericOf(section); }
+  });
 }
 
 // The two pages order their notices differently and translate the link, but a notice has the same kind, dates and lines in both. One notice
-// per such key on both sides is a pair; anything else (a key shared by several) stays unpaired, because a wrong pair would hide a notice.
+// per such key on both sides is a pair; anything else (a key shared by several, or a notice that could not be read) stays unpaired,
+// because a wrong pair would hide a notice.
 const keyOf = (n) => [n.type, n.start, n.end, n.lines].join('|');
 
 export function pairEmtNotices({ es = [], ca = [] }) {
   const count = (list) => list.reduce((m, n) => m.set(keyOf(n), (m.get(keyOf(n)) ?? 0) + 1), new Map());
   const [inEs, inCa] = [count(es), count(ca)];
-  const partner = new Map(ca.filter((n) => inCa.get(keyOf(n)) === 1 && inEs.get(keyOf(n)) === 1).map((n) => [keyOf(n), n]));
-  const text = (n) => ({ title: n.title, body: n.body });
+  const pairable = (n) => !n.generic && inEs.get(keyOf(n)) === 1 && inCa.get(keyOf(n)) === 1;
+  const partner = new Map(ca.filter(pairable).map((n) => [keyOf(n), n]));
+  // Each language keeps its own link, so a Valencian user is sent to the Valencian page.
+  const text = ({ title, body, link }) => ({ title, body, link });
   const make = (n, texts) => ({ id: n.link ?? keyOf(n), kind: KINDS[n.type] ?? null, lines: n.lines, start: n.start, end: n.end, texts, link: n.link });
   const paired = new Set();
   const out = es.map((n) => {
-    const p = partner.get(keyOf(n));
+    const p = pairable(n) && partner.get(keyOf(n));
     if (p) paired.add(p);
     return make(n, { es: text(n), ...(p && { ca: text(p) }) });
   });
-  return [...out, ...ca.filter((n) => !paired.has(n)).map((n) => make(n, { ca: text(n) }))];
+  return uniqueIds([...out, ...ca.filter((n) => !paired.has(n)).map((n) => make(n, { ca: text(n) }))]);
 }
 
 async function page(fetch, url) {
-  const res = await fetch(url, { headers: { 'User-Agent': BROWSER_USER_AGENT, 'Accept': 'text/html' }, signal: AbortSignal.timeout(7500) });
+  const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' }, signal: AbortSignal.timeout(7500) });
   if (!res.ok) throw new Error(`EMT ${res.status}`);
   return parseEmtPage(await res.text());
 }

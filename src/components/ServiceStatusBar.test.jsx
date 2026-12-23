@@ -276,6 +276,21 @@ describe('MetroBus notices from Met Go (#296)', () => {
   });
 });
 
+describe('the link of a notice in the language shown (#295)', () => {
+  it('prefers the link of the text it shows, else the notice link', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
+    const n = (id, texts) => ({ id, kind: 'incident', lines: [], start: '2026-12-01T00:00:00Z', end: null, link: 'https://www.emtvalencia.es/wp/es/', texts });
+    respond = () => answer([], { emt: { checkedAt: new Date(NOW - 60_000).toISOString(), notices: [
+      n('a', { es: { title: 'Uno', link: 'https://www.emtvalencia.es/wp/es/' }, ca: { title: 'Un', link: 'https://www.emtvalencia.es/wp/ca/' } }),
+      n('b', { ca: { title: 'Dos' } }),
+    ] } });
+    await mount();
+    fireEvent.click(strip('EMT'));
+    const hrefs = within(screen.getByRole('dialog')).getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs.slice(1)).toEqual(['https://www.emtvalencia.es/wp/ca/', 'https://www.emtvalencia.es/wp/es/']);
+  });
+});
+
 describe('a notice for many lines (#295)', () => {
   const emtNotice = (lines) => ({ id: 'e1', kind: 'incident', lines, start: '2026-12-01T00:00:00Z', end: null, link: null, texts: { es: { title: 'Desvío.', body: '' } } });
   const open = async (lines) => {

@@ -91,9 +91,9 @@ const Notice = ({ network, n, language, now, t }) => {
   const KindIcon = KIND_ICON[n.kind];
   const text = pickText(n.texts, language);
   const { head, rest } = text ? splitText(text) : { head: '', rest: '' };
-  const link = safeLink(n.link);
+  const link = safeLink(text?.link ?? n.link);
   const body = text && (
-    <span lang={text.lang}>{head}{open && rest ? ` ${rest}` : ''} <LangTag shown={text.lang} wanted={language} t={t} /></span>
+    <span lang={text.lang}>{open && rest ? `${head.replace(/…$/, '')} ${rest}` : head} <LangTag shown={text.lang} wanted={language} t={t} /></span>
   );
   return (
     <article className={`ss-notice ss-group-${n.group}`}>

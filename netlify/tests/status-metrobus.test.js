@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { createServiceStatus } from '../functions/service-status.js';
-import { metrobus } from '../status-sources/metrobus.js';
+import { metrobus, parseMetgo } from '../status-sources/metrobus.js';
 import { noticeKind } from '../../src/utils/operatorNotices.js';
 
 // A trimmed copy of https://metgovalencia.com/avisos-de-lineas/ of 2026-12-23: the menu, the list and a cookie banner.
@@ -45,7 +45,7 @@ describe('MetroBus notices from Met Go', () => {
   it('takes the lines a title names, and no year, date or number that is not a line', async () => {
     const { net } = await networkOf(page);
     expect(net.notices.map(n => n.lines)).toEqual([[], [], [], [], [], ['130B', '136C', '140N']]);
-    const one = (title) => metrobus.parse(page.replace('Horarios de Navidad', title)).notices[2].lines;
+    const one = (title) => parseMetgo(page.replace('Horarios de Navidad', title)).notices[2].lines;
     expect(one('Desvío de las líneas 130B y 136C por la CV-35 en 2026')).toEqual(['130B', '136C']);
     expect(one('Línea 111: parada 1234 suprimida el 23/12/2026')).toEqual(['111']);
     expect(one('Obras en la CV-35, parada 680 y año 2026')).toEqual([]);
@@ -62,19 +62,46 @@ describe('MetroBus notices from Met Go', () => {
     const { net } = await networkOf(page.replace('Actualizado a fecha 22/12/2026', 'Actualizado'));
     expect(net.notices).toHaveLength(6);
     expect(net).not.toHaveProperty('updatedAt');
-    expect(metrobus.parse(page.replace('22/12/2026', '32/13/2026'))).not.toHaveProperty('updatedAt');
+    expect(parseMetgo(page.replace('22/12/2026', '32/13/2026'))).not.toHaveProperty('updatedAt');
   });
 
   it('decodes entities in a title', () => {
-    const out = metrobus.parse(page.replace('Horarios de Navidad', 'Horarios &amp; paradas &#8211; Bail&eacute;n&nbsp;&#x41;'));
+    const out = parseMetgo(page.replace('Horarios de Navidad', 'Horarios &amp; paradas &#8211; Bail&eacute;n&nbsp;&#x41;'));
     expect(out.notices[2].texts.es.title).toBe('Horarios & paradas – Bailén A');
   });
 
   it('keeps a notice whose link is not on metgovalencia.com, without the link', () => {
-    const out = metrobus.parse(page.replace('https://metgovalencia.com/wp-content/uploads/Horarios-Metrobus-Navidad-Completo.pdf', 'https://evil.example/x.pdf'));
+    const out = parseMetgo(page.replace('https://metgovalencia.com/wp-content/uploads/Horarios-Metrobus-Navidad-Completo.pdf', 'https://evil.example/x.pdf'));
     expect(out.notices[2].link).toBeNull();
-    const http = metrobus.parse(page.replace('https://metgovalencia.com/wp-content/uploads/Horarios-Metrobus-Navidad-Completo.pdf', 'http://metgovalencia.com/a.pdf'));
+    const http = parseMetgo(page.replace('https://metgovalencia.com/wp-content/uploads/Horarios-Metrobus-Navidad-Completo.pdf', 'http://metgovalencia.com/a.pdf'));
     expect(http.notices[2].link).toBeNull();
+  });
+
+  describe('nothing is dropped silently', () => {
+    const BTN = (title, href = 'https://metgovalencia.com/wp-content/uploads/x.pdf') => `<div class="vc_btn3-container"><a class="vc_btn3" href="${href}">${title}</a></div>`;
+    const withExtra = (extra) => parseMetgo(page.replace('</article>', `${extra}</article>`)).notices;
+    it('shows a link that is not in the usual button, and a button with a renamed class', () => {
+      const out = withExtra('<p><a href="https://metgovalencia.com/avisos/obras-1/">Obras en <b>Torrent</b></a></p><div class="otro"><a class="boton" href="https://metgovalencia.com/a.pdf">Aviso nuevo</a></div>');
+      expect(out.slice(6).map((n) => [n.texts.es.title, n.link])).toEqual([['Obras en Torrent', 'https://metgovalencia.com/avisos/obras-1/'], ['Aviso nuevo', 'https://metgovalencia.com/a.pdf']]);
+    });
+    it('leaves out links to other sites, to the page itself and to the home page', () => {
+      expect(withExtra('<a href="https://twitter.com/x">X</a><a href="https://metgovalencia.com/">Inicio</a><a href="https://metgovalencia.com/avisos-de-lineas/">Avisos</a><a href="#top">Up</a>')).toHaveLength(6);
+    });
+    it('fails on a link with no text, also a button', () => {
+      expect(() => withExtra('<a href="https://metgovalencia.com/a.pdf"><img src="x"></a>')).toThrow();
+      expect(() => withExtra(BTN(' '))).toThrow();
+    });
+    it('keeps two notices with the same title apart', () => {
+      const out = withExtra(BTN('Horarios de Navidad', 'https://metgovalencia.com/b.pdf'));
+      expect(new Set(out.map((n) => n.id)).size).toBe(7);
+    });
+    it('cuts a long title at a word and keeps all of it in the body', () => {
+      const title = `Desvío por obras ${'en la avenida de las Cortes '.repeat(5)}`.trim();
+      const { es } = withExtra(BTN(title))[6].texts;
+      expect(es.title).toMatch(/…$/);
+      expect(es.title.length).toBeLessThanOrEqual(91);
+      expect(es.body).toBe(title);
+    });
   });
 
   it('gives an empty list when the page is the expected one with no buttons', async () => {

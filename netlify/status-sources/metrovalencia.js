@@ -1,18 +1,10 @@
 // Metrovalencia's notices (#294): FGV's incident feed and Metrovalencia's notices page, each read in es, ca and en.
 // The languages that answer are enough: a notice must not stay hidden because its translation could not be read.
-import { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
+import { BROWSER_UA, plain, short, uniqueIds } from './text.js';
 
 const LANGS = ['es', 'ca', 'en'];
 const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' };
 const FEED = (l) => `https://www.fgv.es/fgv/app/${l}/api/v1/V/incidencias`;
-const TITLE_MAX = 90;
-
-// shortcut: only these named entities (and numeric ones) are decoded; the page is UTF-8, add a name here if one shows up raw.
-const ENTITIES ={ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, d, x, n) => (d || x ? String.fromCodePoint(d ? +d : parseInt(x, 16)) : ENTITIES[n.toLowerCase()] ?? m));
-// Tags go first, then entities, so an escaped "<" in a text stays text.
-const plain = (html) => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-const short = (s) => (s.length > TITLE_MAX ? `${s.slice(0, s.lastIndexOf(' ', TITLE_MAX) > 0 ? s.lastIndexOf(' ', TITLE_MAX) : TITLE_MAX)}…` : s);
 
 // All languages in parallel: the engine allows 8 s for the whole read. Gives [language, text] of those that answered.
 async function readAll(fetch, url, accept) {
@@ -32,31 +24,34 @@ const isNoticesPage = (html) => /<body[^>]*\bpage-template-page-consulta-avisos\
 // "Todos los ascensores en funcionamiento.", "Tots els ascensors en funcionament.": the page's text when it has no notices.
 const ALL_WORKING = /^(?:todos los|tots els|all (?:the )?)\s*(?:ascensor|lift|elevator)[^,;]* (?:en funciona|working|in service|in operation|operational)/i;
 
+// Gives the notices of a page and whether it says that every lift works. Text outside any section may be a service cut, so it throws an error with
+// `loose`: unlike a changed template (also a throw), it fails the whole source, because another language cannot vouch for it.
 function parsePage(html) {
   if (!isNoticesPage(html)) throw new Error('not the notices page');
   const from = html.indexOf('>', html.indexOf('itemprop="articleBody"')) + 1;
   const side = html.indexOf('sidebar-noticia', from);
-  let region = html.slice(from, side < 0 ? undefined : html.lastIndexOf('<', side)); // up to the sidebar's opening tag
-  const out = [];
-  region = region.replace(/<section\b([^>]*)>([\s\S]*?)<\/section>/g, (_, attrs, inner) => {
+  const region = html.slice(from, side < 0 ? undefined : html.lastIndexOf('<', side)); // up to the sidebar's opening tag
+  const SECTION = /<section\b([^>]*)>([\s\S]*?)<\/section>/g;
+  const notices = [];
+  let allWorking = false;
+  for (const [, attrs, inner] of region.matchAll(SECTION)) {
     const id = /data-estacion="(\d+)"/.exec(inner)?.[1];
     const station = /js-acciones-estacion[^>]*>([\s\S]*?)<\/p>/.exec(inner)?.[1];
     // The fault and the address are one text separated by a run of blanks.
-    const [fault, ...address] = (/nombre-estacion[^>]*>([\s\S]*?)<\/div>/.exec(inner)?.[1] ?? '').replace(/<[^>]*>/g, '').split(/\s{3,}/).map(plain).filter(Boolean);
-    if (ALL_WORKING.test(plain(inner))) return '';
-    if (attrs.includes('linea--aviso-accesibilidad') && id && station !== undefined && fault) {
+    const [fault, ...address] = (/nombre-estacion[^>]*>([\s\S]*?)<\/div>/.exec(inner)?.[1] ?? '').replace(/<[^<>]*>/g, '').split(/\s{3,}/).map(plain).filter(Boolean);
+    if (ALL_WORKING.test(plain(inner))) allWorking = true;
+    else if (attrs.includes('linea--aviso-accesibilidad') && id && station !== undefined && fault) {
       const title = [plain(station), fault].filter(Boolean).join(': ');
       const lines = [...new Set([...inner.matchAll(/\balt="[^"]*?(\d+)\s*"/g)].map((m) => m[1]))].sort((a, b) => a - b);
-      out.push({ id: `access-${id}-${out.filter((n) => n.id.startsWith(`access-${id}-`)).length}`, // a station can have several faults
+      notices.push({ id: `access-${id}-${notices.filter((n) => n.id.startsWith(`access-${id}-`)).length}`, // a station can have several faults
         kind: 'access', lines, title, body: [title, ...address].join('. ') });
     } else { // a notice of another kind, or a lift section that changed: still a notice
       const body = plain(inner);
-      out.push({ id: `page-${out.length}`, kind: null, lines: [], title: short(body), body });
+      notices.push({ id: `page-${notices.length}`, kind: null, lines: [], title: short(body), body });
     }
-    return '';
-  });
-  if (plain(region)) throw new Error('text on the notices page that is not in a notice');
-  return out;
+  }
+  if (plain(region.replace(SECTION, ''))) throw Object.assign(new Error('text on the notices page that is not in a notice'), { loose: true });
+  return { notices, allWorking };
 }
 
 export const metrovalenciaPage = {
@@ -64,13 +59,18 @@ export const metrovalenciaPage = {
   network: 'metrovalencia',
   ttlMs: 10 * 60 * 1000,
   read: async (fetch) => {
-    const parsed = (await readAll(fetch, (l) => PAGE[l], 'text/html')).map(([l, html]) => [l, parsePage(html)]);
-    // The first language that answered (Spanish, as a rule) says there is nothing: English may word that in a way we do not know.
-    if (!parsed[0][1].length) return [];
+    // A language whose template changed is left out while the others are used; loose text in any of them fails the source.
+    const parsed = (await readAll(fetch, (l) => PAGE[l], 'text/html')).flatMap(([l, html]) => {
+      try { return [[l, parsePage(html)]]; } catch (err) { if (err.loose) throw err; return []; }
+    });
+    if (!parsed.length) throw new Error('none of the notices pages could be read');
+    // Spanish or Valencian says that every lift works: English words that in a way we do not know, so its sections of an unknown kind are no notice.
+    const calm = parsed.some(([l, p]) => l !== 'en' && p.allWorking && !p.notices.length);
     const byId = new Map();
-    for (const [l, list] of parsed) for (const { title, body, ...n } of list) {
+    for (const [l, { notices }] of parsed) for (const { title, body, ...n } of notices) {
+      if (calm && l === 'en' && n.kind === null) continue;
       const e = byId.get(n.id) ?? { ...n, id: `metrovalencia-${n.id}`, start: null, end: null, texts: {}, link: PAGE.es };
-      e.texts[l] = { title, body };
+      e.texts[l] = { title, body, link: PAGE[l] };
       byId.set(n.id, e);
     }
     return [...byId.values()];
@@ -97,20 +97,19 @@ export const metrovalenciaFeed = {
       } catch { return []; }
     });
     if (!lists.length) throw new Error('no incidencias list');
-    const longest = lists.reduce((a, b) => (b[1].length > a[1].length ? b : a))[1];
-    return longest.map((e, i) => {
-      const found = entryText(e);
-      if (!found) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
-      return {
-        id: `metrovalencia-feed-${e?.id ?? i}`,
-        kind: 'disruption',
-        lines: [],
-        start: null,
-        end: null,
-        // Entries are paired across languages by position.
-        texts: Object.fromEntries(lists.filter(([, list]) => list[i] !== undefined).map(([l, list]) => [l, { title: entryText(list[i]) ?? GENERIC[l] }])),
-        link: PAGE.es,
-      };
+    // Entries are paired across languages by `id` when every entry has one (unique in its list), else by position when the lists are equally
+    // long, else each language stands alone: a wrong pair would put two incidents in one notice.
+    const ids = lists.every(([, list]) => list.every((e) => e?.id != null) && new Set(list.map((e) => e.id)).size === list.length);
+    const byPosition = !ids && lists.every(([, list]) => list.length === lists[0][1].length);
+    const notices = new Map();
+    for (const [l, list] of lists) list.forEach((e, i) => {
+      const title = entryText(e);
+      if (!title) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
+      const key = ids ? e.id : byPosition ? i : `${l}-${i}`;
+      const n = notices.get(key) ?? { id: `metrovalencia-feed-${ids ? e.id : byPosition ? (e?.id ?? i) : key}`, kind: 'disruption', lines: [], start: null, end: null, texts: {}, link: PAGE.es };
+      n.texts[l] = { title: title ?? GENERIC[l], link: PAGE[l] };
+      notices.set(key, n);
     });
+    return uniqueIds([...notices.values()]);
   },
 };
