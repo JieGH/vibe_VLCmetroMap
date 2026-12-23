@@ -304,10 +304,6 @@ export default {
     clearAll: 'Clear line filter',
   },
   feedback: {
-    give: 'Give feedback',
-    short: 'Feedbacks',
-    buttonTitle: 'Feedback & Support',
-    bubbleText: 'Feedback',
     title: 'Feedback & Support',
     subtitle: 'Send your thoughts, bug reports, or suggestions directly to us.',
     messageLabel: 'Your message',

@@ -16,14 +16,12 @@ const topBar = app.slice(
 );
 
 describe('top navigation bar (#93)', () => {
-  it('holds the hamburger toggle and one search field: the search button with the Feedbacks button beside it, not inside it', () => {
+  it('holds the hamburger toggle, the status bar and, with ?serviceStatus=0, one wide search button and no Feedbacks button', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
     expect(topBar).toContain('search-toggle-btn');
-    expect(topBar).toContain('<FeedbackChip');
-    expect(app).toContain("import FeedbackChip from './components/FeedbackChip'");
-    expect((topBar.match(/<button/g) || []).length).toBe(2); // the chip's own button lives in FeedbackChip: no nested <button>
-    const field = topBar.slice(topBar.indexOf('className={`search-field'));
-    expect(field.indexOf('</button>')).toBeLessThan(field.indexOf('<FeedbackChip'));
+    expect(topBar).toContain('<ServiceStatusBar');
+    expect(app).not.toMatch(/FeedbackChip/);
+    expect((topBar.match(/<button/g) || []).length).toBe(2);
     expect(topBar.indexOf('sidebar-toggle-btn')).toBeLessThan(topBar.indexOf('search-toggle-btn'));
   });
 

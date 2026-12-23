@@ -12,6 +12,7 @@ export const BACK_PRIORITY = [
   ['welcomeVisible', 'dismiss-welcome'],
   ['dashboardMode', 'exit-dashboard'],
   ['searchFocused', 'close-search'],
+  ['statusPanelOpen', 'close-status-panel'], // above the menu and the sheets (z-index 60), under the search and the dialogs
   ['sidebarOpen', 'close-sidebar'],
   ['busStopOpen', 'close-bus-stop'],
   ['renfeOpen', 'close-renfe'],

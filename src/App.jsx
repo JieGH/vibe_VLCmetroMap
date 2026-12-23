@@ -20,7 +20,6 @@ import WelcomeScreen from './components/WelcomeScreen';
 import { AppDownloadSheet } from './components/AppDownloadBanner';
 import { isIosDevice } from './utils/appDownload';
 import FeedbackModal from './components/FeedbackModal';
-import FeedbackChip from './components/FeedbackChip';
 import WhatsNewModal from './components/WhatsNewModal';
 import { markWhatsNewSeen } from './utils/whatsNew';
 import MovedNotice from './components/MovedNotice';
@@ -818,6 +817,7 @@ function App() {
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
       && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
   });
+  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status panel is open
   const backStateRef = useRef({});
   backStateRef.current = {
     endTripOpen: Boolean(backCloseAsk),
@@ -832,6 +832,7 @@ function App() {
     aboutOpen: isAboutOpen,
     welcomeVisible: showWelcome,
     dashboardMode: mode === 'dashboard',
+    statusPanelOpen: Boolean(statusNetwork),
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
     renfeOpen: Boolean(selectedRenfeStation),
@@ -887,6 +888,7 @@ function App() {
         case 'dismiss-welcome': setShowWelcome(false); break;
         case 'exit-dashboard': selectModeRef.current('map'); break;
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
+        case 'close-status-panel': setStatusNetwork(null); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
         case 'keep-trip': setBackCloseAsk(null); break;
         case 'close-bus-stop': case 'close-station':
@@ -1019,7 +1021,7 @@ function App() {
           {update?.version && <span className="update-dot" aria-hidden="true" />}
         </button>
         {serviceStatusOn() ? (
-          <ServiceStatusBar isSearchOpen={isSearchOpen} onToggleSearch={() => setIsSearchOpen((prev) => !prev)} />
+          <ServiceStatusBar isSearchOpen={isSearchOpen} onToggleSearch={() => setIsSearchOpen((prev) => !prev)} open={statusNetwork} setOpen={setStatusNetwork} />
         ) : (
           <div className={`search-field glass-panel ${isSearchOpen ? 'active' : ''}`}>
             <button
@@ -1032,7 +1034,6 @@ function App() {
               <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
               <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
             </button>
-            <FeedbackChip onOpen={() => setIsFeedbackOpen(true)} />
           </div>
         )}
       </div>

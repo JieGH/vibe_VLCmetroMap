@@ -219,10 +219,10 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
   );
 };
 
-export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
+// `open` is the network whose panel is open, kept by the app so that Android Back can close it.
+export default function ServiceStatusBar({ isSearchOpen, onToggleSearch, open, setOpen }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
-  const [open, setOpen] = useState(null); // the network whose panel is open
   const opener = useRef(null);
   const stripRef = useRef(null);
   const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));

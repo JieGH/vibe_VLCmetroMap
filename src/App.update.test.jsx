@@ -5,7 +5,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, platform: 'android', sidebar: null }));
+const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, platform: 'android', sidebar: null, statusOn: false }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => h.platform } }));
 vi.mock('@capacitor/app', () => ({
@@ -15,7 +15,7 @@ vi.mock('@capacitor/app', () => ({
     getInfo: vi.fn(async () => ({ version: '1.14.0' })),
   },
 }));
-vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => false })); // these tests drive the Feedbacks button of today's bar
+vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // these tests use the bar with the wide search button
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
 vi.mock('./components/StationPanel', () => ({
@@ -31,6 +31,7 @@ vi.mock('./components/Sidebar', () => ({
       <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
       <span data-testid="row">{p.update ? p.update.status : 'no-row'}</span>
       <button onClick={p.onOpenDashboard}>open-dashboard</button>
+      <button onClick={p.onOpenFeedback}>open-feedback</button>
     </div>
   ),
 }));
@@ -131,10 +132,25 @@ describe('on Android', () => {
     await closeSidebar();
     expect(card()).toBeTruthy();
   });
+  it('Back closes the service status panel first, then the sidebar, and only then leaves the app', async () => {
+    h.statusOn = true;
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) })); // no update card: it is above the panel
+    await renderApp();
+    if (screen.getByTestId('sidebar').dataset.open !== 'true') fireEvent.click(screen.getByText('toggle-sidebar'));
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Renfe:/ })[0]);
+    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    await back();
+    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+    await back();
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+    expect(CapApp.exitApp).not.toHaveBeenCalled();
+  });
   it('waits with a modal open (feedback) and shows once it is closed', async () => {
     await renderApp({ ready: false });
     await closeSidebar();
-    fireEvent.click(screen.getByTestId('feedback-chip'));
+    fireEvent.click(screen.getByText('open-feedback'));
     await act0(() => h.map.onReady());
     expect(card()).toBeNull();
     await back();

@@ -300,10 +300,6 @@ export default {
     clearAll: 'Lleva el filtre de línies',
   },
   feedback: {
-    give: 'Envia comentaris',
-    short: 'Comentaris',
-    buttonTitle: 'Comentaris i suport',
-    bubbleText: 'Comentaris',
     title: 'Comentaris i suport',
     subtitle: 'Envia els teus comentaris, suggeriments o informes d\'errors directament a l\'equip.',
     messageLabel: 'El teu missatge',

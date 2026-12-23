@@ -614,37 +614,10 @@ textarea {
   transform: scale(0.96);
 }
 
-/* "Feedbacks": the right end of the search field, about a sixth of the bar, as tall as the field (52px, over the 44px touch minimum).
-   Icon over word; the word hides (FeedbackChip) when it does not fit, never clipped. */
-.feedback-chip {
-  flex: 0 0 20%;
-  min-width: 44px;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 0 2px;
-  border: 0;
-  border-left: 1px solid var(--border-color);
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font-size: .625rem;
-  font-weight: 700;
-  line-height: 1.1;
-  overflow: hidden;
-  cursor: pointer;
-}
-.feedback-chip-text { width: max-content; white-space: nowrap; }
-.feedback-chip.is-bare .feedback-chip-text { position: absolute; visibility: hidden; }
-
 /* A search field in looks: opens the search overlay. */
 .search-field {
   width: min(360px, 34vw);
   justify-content: flex-start;
-  overflow: hidden; /* the feedback button's corners follow the field's */
 }
 .search-toggle-btn {
   flex: 1;
@@ -1313,23 +1286,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .sidebar-android-btn:hover {
   background: var(--bg-hover-active, var(--bg-hover)) !important;
   border-color: rgba(61, 220, 132, 0.4) !important;
-}
-
-/* Feedback Trigger & Floating Thought Bubble */
-.feedback-btn-anchor {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.feedback-trigger-btn:hover {
-  color: #FFD100;
-}
-
-[data-theme='light'] .feedback-trigger-btn:hover {
-  color: #805600;
 }
 
 /* Feedback Modal */

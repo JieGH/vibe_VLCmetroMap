@@ -49,6 +49,12 @@ describe('resolveBackAction', () => {
     ]);
     expect(resolveBackAction(state)).toBe('exit');
   });
+  it('closes the status panel after the search and the dialogs, before the menu and the sheets', () => {
+    expect(resolveBackAction({ statusPanelOpen: true })).toBe('close-status-panel');
+    expect(resolveBackAction({ statusPanelOpen: true, sidebarOpen: true, stationOpen: true, busStopOpen: true })).toBe('close-status-panel');
+    expect(resolveBackAction({ statusPanelOpen: true, searchFocused: true })).toBe('close-search');
+    expect(resolveBackAction({ statusPanelOpen: true, aboutOpen: true })).toBe('close-about');
+  });
   it('closes the sidebar before the station sheet', () => {
     expect(resolveBackAction({ sidebarOpen: true, stationOpen: true })).toBe('close-sidebar');
   });

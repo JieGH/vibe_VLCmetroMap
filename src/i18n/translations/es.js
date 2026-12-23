@@ -300,10 +300,6 @@ export default {
     clearAll: 'Quitar el filtro de líneas',
   },
   feedback: {
-    give: 'Enviar comentarios',
-    short: 'Comentarios',
-    buttonTitle: 'Comentarios y soporte',
-    bubbleText: 'Comentarios',
     title: 'Comentarios y soporte',
     subtitle: 'Envía tus comentarios, sugerencias o reporte de errores directamente al equipo.',
     messageLabel: 'Tu mensaje',

@@ -62,7 +62,6 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
     { title: t('whatsNew.itemNavTitle'), desc: t('whatsNew.itemNavDesc') },
     { title: t('whatsNew.itemTripTitle'), desc: t('whatsNew.itemTripDesc') },
     { title: t('whatsNew.itemAddressTitle'), desc: t('whatsNew.itemAddressDesc') },
-    { title: t('whatsNew.itemFeedbackChipTitle'), desc: t('whatsNew.itemFeedbackChipDesc') },
     { title: t('whatsNew.itemBusTimetableTitle'), desc: t('whatsNew.itemBusTimetableDesc') },
     { title: t('whatsNew.itemTimetable1Title'), desc: t('whatsNew.itemTimetable1Desc') },
     { title: t('whatsNew.itemTimetable2Title'), desc: t('whatsNew.itemTimetable2Desc') },

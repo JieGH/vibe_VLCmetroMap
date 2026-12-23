@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React from 'react';
+import React, { useState } from 'react';
 import { render, screen, fireEvent, act, within, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
@@ -20,9 +20,15 @@ const answer = (notices, extra = {}) => ({
   },
 });
 
+// The app keeps the open network (Android Back closes it), so the bar is mounted under a host that does the same.
+const Bar = (props) => {
+  const [open, setOpen] = useState(null);
+  return <ServiceStatusBar isSearchOpen={false} onToggleSearch={() => {}} open={open} setOpen={setOpen} {...props} />;
+};
+
 let respond;
 const mount = async (props = {}) => {
-  render(<I18nProvider><ServiceStatusBar isSearchOpen={false} onToggleSearch={() => {}} {...props} /></I18nProvider>);
+  render(<I18nProvider><Bar {...props} /></I18nProvider>);
   await act(async () => {});
 };
 const strip = (name) => screen.getByRole('button', { name: new RegExp(`^${name}:`) });
@@ -179,7 +185,7 @@ describe('the panel as a dialog', () => {
   });
 
   it('follows the bar to where it ends when the menu slides, and when the screen turns', async () => {
-    render(<I18nProvider><div data-testid="bar"><ServiceStatusBar isSearchOpen={false} onToggleSearch={() => {}} /></div></I18nProvider>);
+    render(<I18nProvider><div data-testid="bar"><Bar /></div></I18nProvider>);
     await act(async () => {});
     const bar = screen.getByTestId('bar');
     let rect = { bottom: 60, left: 100 };
