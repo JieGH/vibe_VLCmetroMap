@@ -168,7 +168,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
   const name = t(`serviceStatus.net.${network}`);
   return createPortal(
     <>
-      <div className="ss-backdrop" onPointerDown={onClose} />
+      <div className="ss-backdrop" onClick={onClose} />
       <div ref={panelRef} className="ss-panel glass-panel" role="dialog" aria-modal="true" aria-label={t('serviceStatus.title')} style={{ '--ss-top': `${pos.top}px`, '--ss-left': `${pos.left}px` }}>
         <div className="ss-panel-head">
           <strong>{t('serviceStatus.title')}</strong>

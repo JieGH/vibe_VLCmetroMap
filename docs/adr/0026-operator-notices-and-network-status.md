@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built: the route, the strip, the panel and Renfe (#293), EMT, Metrovalencia and MetroBus (#294 to #296), and the finish in #298: the Feedbacks button removed, Android Back, landscape and safe areas, contrast, privacy texts and the check script. Shipped as 1.23.0.
+Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built: the route, the strip, the panel and Renfe (#293), EMT, Metrovalencia and MetroBus (#294 to #296), and the finish in #298: the Feedbacks button removed, Android Back, landscape and safe areas, contrast, privacy texts and the check script. Built for 1.23.0.
 
 ## Context
 

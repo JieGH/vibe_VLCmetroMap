@@ -7,9 +7,9 @@ export const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/
 export const FEED = (l) => `https://www.fgv.es/fgv/app/${l}/api/v1/V/incidencias`;
 
 // All languages in parallel: the engine allows 8 s for the whole read. Gives [language, text] of those that answered.
-async function readAll(fetch, url, accept) {
+async function readAll(fetch, url, accept, timeoutMs = 7000) {
   const all = await Promise.allSettled(LANGS.map(async (l) => {
-    const res = await fetch(url(l), { headers: { 'User-Agent': BROWSER_UA, Accept: accept }, signal: AbortSignal.timeout(7000) });
+    const res = await fetch(url(l), { headers: { 'User-Agent': BROWSER_UA, Accept: accept }, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`Metrovalencia ${l} ${res.status}`);
     return [l, await res.text()];
   }));
@@ -89,8 +89,9 @@ export const metrovalenciaFeed = {
   key: 'metrovalencia-feed',
   network: 'metrovalencia',
   ttlMs: 2 * 60 * 1000,
+  // FGV answers in half a second or, for about 6% of requests, never (docs/fgv-api.md): the other languages do not wait long for it.
   read: async (fetch) => {
-    const lists = (await readAll(fetch, FEED, 'application/json')).flatMap(([l, text]) => {
+    const lists = (await readAll(fetch, FEED, 'application/json', 3000)).flatMap(([l, text]) => {
       try {
         const list = JSON.parse(text)?.incidencias;
         return Array.isArray(list) ? [[l, list]] : [];

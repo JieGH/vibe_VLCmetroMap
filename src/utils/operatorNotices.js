@@ -12,7 +12,7 @@ export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:(?:\s*,\s*
 // most serious first. Texts are compared without accents or case, so every list is written in plain a-z; a stem must start a word
 // ("ininterrumpido" is not "interrumpido"). Wordings of a disruption that is over or denied are not in `cut`: see `live`.
 const LISTS = {
-  cut: 'servicios minimos|serveis minims|cort\\w* de(?:l)? servicio|circulaci\\w* cortad|suspe[ns]|interr(?:um|om)p|interrupt|interrupci|disrupt|huelga|vagues?(?![a-z])|vaga(?![a-z])|paros?(?![a-z])|aturad|strikes?(?![a-z])|stoppage'
+  cut: 'servicios minimos|serveis minims|cort\\w* de(?:l)? (?:servicio|la circulaci|circulaci)|(?:circulaci\\w*|lin[ei]a) (?:\\w+ ){0,2}(?:cortad|tallad)|(?:trenes|trens) (?:\\w+ ){0,4}(?:suprimid|cancelad|cancellat)|(?:sin|sense) circulaci|(?:servicio|servei|servici) no disponible|suspe[ns]|interr(?:um|om)p|interrupt|interrupci|disrupt|huelga|vagues?(?![a-z])|vaga(?![a-z])|paros?(?![a-z])|aturad|strikes?(?![a-z])|stoppage'
     + '|no circul|no (?:se )?prest\\w* serv(?:i|ei)|no (?:hay|habra|hi ha|hi haura|havera) (?:\\w+ )?(?:servicio|servei|servici|trenes|trens|tren|metros?|buses|autobuses)|no (?:trains?|buses|trams?|metros?)(?![a-z])'
     + '|cancel\\w* (?:(?:el|la|los|las|els|les|the) )?(?:servicio|servei|servici|service)|(?:servicio|servei|servici|service) (?:\\w+ ){0,2}(?:cancelad|cancellat|cancelled|canceled)',
   // "out of service" is a cut of a line, but only a broken lift or a dead ticket machine when the clause is about one.
@@ -22,7 +22,7 @@ const LISTS = {
   ended: 'desconvoc|(?:ha|han) (?:finalizado|finalitzat)|(?:fin|fi|final) de (?:la |el )?(?:huelga|vaga|paro)|(?:strike|huelga|vaga) (?:\\w+ ){0,2}(?:ended|over|finalizad|finalitzad)|called off',
   unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|not (?:be )?affect|unaffected',
   reopened: 'normalizaci|normalitzaci|normalizad|normalitzad|normalitzat|reapertura|reobertura|servicio habitual|servei habitual', // of a stop or route
-  shut: 'cerrad|tancad|desv|suprim|closed', // still so, in a clause that also says "normalizada"
+  shut: 'salvo|excepto|excepte|except|cortad|tallad|cerrad|tancad|desv|suprim|closed', // still so, in a clause that also says "normalizada"
   resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
   access: 'ascensor|asc(?![a-z])|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
   // What is not the service: information when one of these is what is broken or suspended (see OTHER).

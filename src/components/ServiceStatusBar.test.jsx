@@ -97,7 +97,7 @@ describe('the panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Renfe:/ }));
     expect(screen.getByText(/Obres entre València/).closest('[lang]').getAttribute('lang')).toBe('ca');
     expect(document.querySelector('.ss-langtag')).toBeNull();
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Estat del servici');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Estat del servei');
   });
 
   it('No data shows its official link and says it is not normal service', async () => {
@@ -129,7 +129,7 @@ describe('the panel', () => {
     for (const close of [
       () => fireEvent.keyDown(window, { key: 'Escape' }),
       () => fireEvent.click(screen.getByRole('button', { name: 'Close' })),
-      () => fireEvent.pointerDown(document.querySelector('.ss-backdrop')),
+      () => fireEvent.click(document.querySelector('.ss-backdrop')),
     ]) {
       const mark = strip('Renfe');
       mark.focus();
