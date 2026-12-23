@@ -4,9 +4,14 @@ const NEAR_KM = 6; // a report this close to the field counts as "at the airport
 const AIR_KM = 15; // the first or last airborne report of a takeoff or landing may be a bit further out
 const PAIR_MS = 120000; // two reports of one aircraft further apart than this are not consecutive
 const PT_EVERY_MS = 60000;
-export const SIGHTING_GAP_MS = 5 * 60000;
+const SIGHTING_GAP_MS = 5 * 60000;
+const FORGET_MS = 10 * 60000;
+const REPEAT_MS = 2000; // the same report comes back with a time that jitters by a second or so
+const COLLAPSE_MIN_ROWS = 20; // a smaller board may really shrink to a few rows
+const COLLAPSE_RATIO = 0.3;
+const COLLAPSE_ACCEPT_AFTER = 3; // consecutive collapsed answers
 
-export const km = (a, b) => {
+const km = (a, b) => {
   const r = (x) => (x * Math.PI) / 180;
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
@@ -34,13 +39,14 @@ const changed = (old, row) => {
 /**
  * prev: Map key -> row (the last accepted answer of this board). Returns { odd } for an answer that must not be diffed
  * (not a list, empty or collapsed while rows were known: never "all rows gone"), else { events, next }.
- * oddStreak >= 3 accepts a collapsed answer, so a real shrink cannot freeze the recorder.
+ * A collapsed answer comes back with collapsed:true; the caller counts those in a row (not other failures) as collapseStreak,
+ * and from COLLAPSE_ACCEPT_AFTER on it is accepted, so a real shrink cannot freeze the recorder.
  */
-export function diffBoard(type, prev, answer, oddStreak = 0) {
+export function diffBoard(type, prev, answer, collapseStreak = 0) {
   if (!Array.isArray(answer)) return { odd: 'not a list' };
   const rows = answer.filter((r) => r && typeof r === 'object' && !Array.isArray(r));
   if (!rows.length && prev.size) return { odd: 'empty answer' };
-  if (oddStreak < 3 && prev.size >= 20 && rows.length < prev.size * 0.3) return { odd: `collapsed from ${prev.size} to ${rows.length} rows` };
+  if (collapseStreak < COLLAPSE_ACCEPT_AFTER && prev.size >= COLLAPSE_MIN_ROWS && rows.length < prev.size * COLLAPSE_RATIO) return { odd: `collapsed from ${prev.size} to ${rows.length} rows`, collapsed: true };
   const events = [];
   const next = new Map();
   rowKeys(type, rows).forEach((key, i) => {
@@ -81,11 +87,14 @@ export const readAircraft = (json, now) => (Array.isArray(json?.ac) ? json.ac : 
   }];
 });
 
+const isRepeat = (p, a) => p.lat === a.lat && p.lon === a.lon && Math.abs(a.t - p.t) <= REPEAT_MS;
+
 /** Landings and takeoffs at VLC from consecutive reports of one hex. `last` is a Map hex -> previous report, updated in place. */
 export function detect(last, aircraft) {
   const events = [];
   for (const a of aircraft) {
     const p = last.get(a.hex);
+    if (p && isRepeat(p, a)) continue;
     if (p && a.t > p.t) {
       const d = km(VLC, a);
       const dp = km(VLC, p);
@@ -100,23 +109,40 @@ export function detect(last, aircraft) {
   }
   return events;
 }
-export const forget = (last, now) => { for (const [h, p] of last) if (now - p.t > 10 * 60000) last.delete(h); };
+export const forget = (last, now) => { for (const [h, p] of last) if (now - p.t > FORGET_MS) last.delete(h); };
 
-/** One sighting per hex+callsign: first, last, and a position about once a minute. `open` is a Map, updated in place. */
+/** One sighting per hex+callsign: first, last, the last report and a position about once a minute. `open` is a Map, updated in place. */
 export function track(open, aircraft) {
   for (const a of aircraft) {
     if (!a.cs) continue;
     const k = `${a.hex}|${a.cs}`;
     let s = open.get(k);
-    if (!s) { s = { src: 'adsb', ev: 'sighting', hex: a.hex, cs: a.cs, reg: a.reg, type: a.type, first: a.t, last: a.t, n: 0, pts: [], lastPt: 0 }; open.set(k, s); }
-    if (a.t <= s.last && s.n) continue;
-    s.last = a.t; s.n++;
-    if (a.t - s.lastPt >= PT_EVERY_MS) { s.pts.push([a.t, +a.lat.toFixed(4), +a.lon.toFixed(4), a.alt]); s.lastPt = a.t; }
+    if (!s) { s = { src: 'adsb', ev: 'sighting', id: `${k}|${a.t}`, hex: a.hex, cs: a.cs, reg: a.reg, type: a.type, first: a.t, last: a.t, n: 0, pts: [], lastPos: null, lastPt: 0 }; open.set(k, s); }
+    const pos = [a.t, +a.lat.toFixed(4), +a.lon.toFixed(4), a.alt, a.gs];
+    if (s.n && (a.t <= s.last || (pos[1] === s.lastPos[1] && pos[2] === s.lastPos[2] && a.t - s.last <= REPEAT_MS))) continue;
+    s.last = a.t; s.n++; s.lastPos = pos;
+    if (a.t - s.lastPt >= PT_EVERY_MS) { s.pts.push(pos.slice(0, 4)); s.lastPt = a.t; }
   }
 }
+const toRow = (s, t, extra) => { const { lastPt: _, ...row } = s; return { t, ...row, ...extra }; };
+/** Copies of the open sightings with open:true. A later row with the same id (more n, a later lastPos) replaces it; the closing row has no open. */
+export const openSightings = (open, now) => [...open.values()].map((s) => toRow(s, now, { open: true }));
 /** Removes and returns finished sightings (no report for 5 min, or all with force). */
 export function closeSightings(open, now, force = false) {
   const out = [];
-  for (const [k, s] of open) if (force || now - s.last > SIGHTING_GAP_MS) { const { lastPt: _, ...row } = s; out.push({ t: now, ...row }); open.delete(k); }
+  for (const [k, s] of open) if (force || now - s.last > SIGHTING_GAP_MS) { out.push(toRow(s, now)); open.delete(k); }
+  return out;
+}
+
+// ---------- read counters ----------
+/** Reads per source since the last beat, so an outage can be told from a calm period. */
+export const newReads = (names) => Object.fromEntries(names.map((n) => [n, { ok: 0, failed: 0, lastOk: null }]));
+export function countRead(reads, src, ok, now) {
+  if (ok) { reads[src].ok++; reads[src].lastOk = now; } else reads[src].failed++;
+}
+/** The counters to write in a beat row; ok and failed start again from 0, lastOk stays. */
+export function takeReads(reads) {
+  const out = JSON.parse(JSON.stringify(reads));
+  for (const r of Object.values(reads)) { r.ok = 0; r.failed = 0; }
   return out;
 }

@@ -13,20 +13,25 @@
 // adsb.jsonl (adsb.fi within 40 NM every 15 s):
 //   { t, src:'adsb', ev:'land'|'takeoff', hex, cs, reg, type, lat, lon, alt, gs, prevT, prevAlt }   t = time of the aircraft's report
 //   { t, src:'adsb', ev:'sighting', hex, cs, reg, type, first, last, n, pts:[[t,lat,lon,alt]] }     written when an aircraft is gone for 5 min or at exit; n = reports, pts about 1 a minute (to check matching by hand)
-// beat.jsonl: { t, ev:'start'|'beat'|'stop'|'refused', ... } every 60 s; a hole between beats is a gap (Mac asleep), nothing was read then.
-// A network failure or timeout is only logged. If a source answers 401, 403 or 429 it is not read again in this run (the other goes on); the run ends when both refused.
+//   A sighting has an id: every 10 min the open sightings are written with open:true, the closing row has no open. Analysis keeps the LAST row per id,
+//   so a crash or kill (the Mac sleeping and dying) loses at most 10 min of a sighting. lastPos = [t,lat,lon,alt,gs] of the last report; a repeated report (same position, time within 2 s) is not counted.
+// beat.jsonl: { t, ev:'start'|'beat'|'stop'|'refused', pid, refused, changes, reads:{aena|adsb:{ok,failed,lastOk}} } every 60 s; a hole between beats is a gap (Mac asleep), nothing was read then.
+//   reads = answers since the previous beat: ok = HTTP 200 with JSON, failed = timeout, connection error, other HTTP status or unreadable body; lastOk = time of the last ok. failed with ok 0 = outage, ok with no rows changed = calm.
+// If a source answers 401, 403 or 429 it is not read again in this run (the other goes on); the run ends when both refused.
 // Routes of callsigns are not looked up here (adsbdb data may not be copied); the analysis does that.
 import fs from 'node:fs';
-import { diffBoard, replay, isOlder, readAircraft, detect, forget, track, closeSightings } from './flightRecorderCore.mjs';
+import { VLC, diffBoard, replay, isOlder, readAircraft, detect, forget, track, closeSightings, openSightings, newReads, countRead, takeReads } from './flightRecorderCore.mjs';
 
 const DIR = 'recordings/flights';
 const AENA_EVERY = 60000;
 const ADSB_EVERY = 15000;
-const ADSB_URL = 'https://opendata.adsb.fi/api/v3/lat/39.4893/lon/-0.4816/dist/40';
+const SNAPSHOT_EVERY = 10 * 60000;
+const BEAT_EVERY = 60000;
+const ADSB_URL = `https://opendata.adsb.fi/api/v3/lat/${VLC.lat}/lon/${VLC.lon}/dist/40`;
 const aenaUrl = (type) => `https://www.aena.es/sites/Satellite?pagename=AENA_ConsultarVuelos&airport=VLC&flightType=${type}&dosDias=si&t=${Date.now()}`; // unique: the plain address is cached
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const stats = { aena: 0, adsb: 0 };
+const reads = newReads(['aena', 'adsb']);
 
 const path = (name) => `${DIR}/${name}.jsonl`;
 // The leading newline keeps a row readable after a line torn by a crash.
@@ -48,7 +53,7 @@ const stopIfRefused = (res, src) => {
 
 // ---------- Aena ----------
 const saved = readRows('aena').filter((r) => r.src === 'aena');
-const boards = {}; const lastLm = {}; const oddStreak = { S: 0, L: 0 };
+const boards = {}; const lastLm = {}; const collapseStreak = { S: 0, L: 0 };
 for (const type of ['S', 'L']) {
   boards[type] = replay(saved.filter((r) => r.type === type));
   lastLm[type] = saved.filter((r) => r.type === type && r.ev === 'lm' && !r.older).at(-1)?.lm ?? null;
@@ -57,20 +62,21 @@ for (const type of ['S', 'L']) {
 async function readAena(type) {
   let res; let json;
   try {
-    res = await fetch(aenaUrl(type), { headers: HEADERS, signal: AbortSignal.timeout(20000) });
-    if (stopIfRefused(res, 'aena')) return;
+    res = await fetch(aenaUrl(type), { signal: AbortSignal.timeout(20000) });
+    if (stopIfRefused(res, 'aena')) return countRead(reads, 'aena', false);
     json = res.ok ? await res.json() : null; // an error page or a decoy is not JSON: it becomes an odd row below
-  } catch (e) { if (!res) return log('aena', type, 'failed:', e.message); }
+  } catch (e) { if (!res) { countRead(reads, 'aena', false); return log('aena', type, 'failed:', e.message); } }
   const t = Date.now();
-  const odd = (why) => { log('aena', type, 'odd answer:', why); append('aena', [{ t, src: 'aena', ev: 'odd', type, odd: why, status: res?.status }]); oddStreak[type]++; };
-  if (!res?.ok) return odd(`HTTP ${res?.status}`);
+  countRead(reads, 'aena', res.ok && json != null, t);
+  const odd = (why, collapsed) => { log('aena', type, 'odd answer:', why); append('aena', [{ t, src: 'aena', ev: 'odd', type, odd: why, status: res.status }]); collapseStreak[type] = collapsed ? collapseStreak[type] + 1 : 0; };
+  if (!res.ok) return odd(`HTTP ${res.status}`);
   const lm = res.headers.get('last-modified');
   const older = isOlder(lastLm[type], lm);
   if (lm && lm !== lastLm[type]) append('aena', [{ t, src: 'aena', ev: 'lm', type, lm, ...(older ? { older: true } : {}) }]);
   if (older) return log('aena', type, 'older Last-Modified, not compared:', lm);
-  const d = diffBoard(type, boards[type], json, oddStreak[type]);
-  if (d.odd) return odd(d.odd);
-  oddStreak[type] = 0;
+  const d = diffBoard(type, boards[type], json, collapseStreak[type]);
+  if (d.odd) return odd(d.odd, d.collapsed);
+  collapseStreak[type] = 0;
   if (lm) lastLm[type] = lm;
   boards[type] = d.next;
   append('aena', d.events.map((e) => ({ t, src: 'aena', ...e })));
@@ -84,11 +90,13 @@ const lastReport = new Map(); const open = new Map();
 async function readAdsb() {
   let res;
   try {
-    res = await fetch(ADSB_URL, { headers: HEADERS, signal: AbortSignal.timeout(10000) });
-    if (stopIfRefused(res, 'adsb')) return;
-    if (!res.ok) return log('adsb unexpected HTTP', res.status);
+    res = await fetch(ADSB_URL, { signal: AbortSignal.timeout(10000) });
+    if (stopIfRefused(res, 'adsb')) return countRead(reads, 'adsb', false);
+    if (!res.ok) { countRead(reads, 'adsb', false); return log('adsb unexpected HTTP', res.status); }
+    const body = await res.json();
     const now = Date.now();
-    const ac = readAircraft(await res.json(), now);
+    countRead(reads, 'adsb', true, now);
+    const ac = readAircraft(body, now);
     const events = detect(lastReport, ac);
     forget(lastReport, now);
     track(open, ac);
@@ -97,7 +105,7 @@ async function readAdsb() {
     stats.adsb += rows.length;
     for (const e of events) log('adsb', e.ev, e.cs ?? e.hex);
     log('adsb', `${ac.length} aircraft`);
-  } catch (e) { log('adsb failed:', e.message); }
+  } catch (e) { countRead(reads, 'adsb', false); log('adsb failed:', e.message); }
 }
 
 // ---------- loop ----------
@@ -108,8 +116,9 @@ const tick = async (s) => { // never two reads of one source at once: a slow ans
   s.busy = true;
   try { await s.run(); } catch (e) { log(s.name, 'error:', e.message); } finally { s.busy = false; }
 };
-const beat = (ev = 'beat') => append('beat', [{ t: Date.now(), ev, pid: process.pid, refused: [...refused], changes: stats }]);
-const stop = (why) => { log(why); flush(); beat('stop'); process.exit(0); };
+const beat = (ev = 'beat') => append('beat', [{ t: Date.now(), ev, pid: process.pid, refused: [...refused], changes: stats, reads: takeReads(reads) }]);
+const safe = (what, fn) => { try { fn(); } catch (e) { log(what, 'error:', e.message); } }; // a full disk must not end a 7-day run
+const stop = (why) => { log(why); safe('flush', flush); safe('beat', () => beat('stop')); process.exit(0); };
 
 beat('start');
 await Promise.all(sources.map(tick));
@@ -118,10 +127,10 @@ const hours = Number(process.argv[process.argv.indexOf('--hours') + 1]);
 const endAt = process.argv.includes('--hours') && hours > 0 ? Date.now() + hours * 3600000 : Infinity;
 log(`recording to ${DIR}/ (aena every ${AENA_EVERY / 1000} s, adsb every ${ADSB_EVERY / 1000} s), Ctrl-C stops`);
 for (const s of sources) setInterval(() => tick(s), s.every);
+setInterval(() => safe('snapshot', () => append('adsb', openSightings(open, Date.now()))), SNAPSHOT_EVERY);
 setInterval(() => {
-  beat();
+  safe('beat', beat);
   if (refused.size === sources.length) stop('both sources refused, stopping');
   if (Date.now() >= endAt) stop('time is up');
-}, 60000);
-process.on('SIGINT', () => stop('stopped'));
-process.on('SIGTERM', () => stop('stopped'));
+}, BEAT_EVERY);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop('stopped'));

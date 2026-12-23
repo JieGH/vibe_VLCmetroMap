@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rowKeys, diffBoard, replay, isOlder, readAircraft, detect, track, closeSightings } from './flightRecorderCore.mjs';
+import { rowKeys, diffBoard, replay, isOlder, readAircraft, detect, forget, track, closeSightings, openSightings, newReads, countRead, takeReads } from './flightRecorderCore.mjs';
 
 const row = (o = {}) => ({ fecha: '23/12/2026', iataCompania: 'VY', numVuelo: '3581', horaProgramada: '10:00', iataOtro: 'BCN', estado: 'SCH', ...o });
 const board = (rows) => diffBoard('S', new Map(), rows).next;
@@ -22,10 +22,17 @@ describe('aena diff', () => {
   });
   it('never turns a failed or strange answer into disappearing rows', () => {
     const prev = board(Array.from({ length: 30 }, (_, i) => row({ numVuelo: String(i) })));
-    expect(diffBoard('S', prev, []).odd).toBe('empty answer');
-    expect(diffBoard('S', prev, { error: 1 }).odd).toBe('not a list');
-    expect(diffBoard('S', prev, [row()]).odd).toMatch(/collapsed/);
-    expect(diffBoard('S', prev, [row()], 3).events.length).toBe(31);
+    expect(diffBoard('S', prev, [])).toEqual({ odd: 'empty answer' });
+    expect(diffBoard('S', prev, { error: 1 })).toEqual({ odd: 'not a list' });
+    expect(diffBoard('S', prev, [row()])).toMatchObject({ odd: expect.stringMatching(/collapsed/), collapsed: true });
+    expect(diffBoard('S', prev, [row()], 2).collapsed).toBe(true);
+  });
+  it('accepts a collapse after 3 consecutive ones, and the board is then only the new rows', () => {
+    const prev = board(Array.from({ length: 30 }, (_, i) => row({ numVuelo: String(i) })));
+    const d = diffBoard('S', prev, [row()], 3);
+    expect(d.events.length).toBe(31);
+    expect([...d.next.values()]).toEqual([row()]);
+    expect(d.events.filter((e) => e.ev === 'gone').length).toBe(30);
   });
   it('replays saved events into the same board', () => {
     const a = diffBoard('S', new Map(), [row(), row({ numVuelo: '2' })]);
@@ -61,10 +68,47 @@ describe('adsb landings and takeoffs', () => {
     detect(far, read([ac({ alt_baro: 5000, lat: 40.2 })], 1_000_000));
     expect(detect(far, read([ac({ alt_baro: 'ground', lat: 40.2 })], 1_015_000))).toEqual([]);
   });
+  it('does not pair a repeated report whose time jitters', () => {
+    const last = new Map();
+    detect(last, read([ac({ alt_baro: 200 })], 1_000_000));
+    expect(detect(last, read([ac({ alt_baro: 'ground' })], 1_001_000))).toEqual([]);
+    expect(detect(last, read([ac({ alt_baro: 'ground', lat: 39.4901 })], 1_016_000))[0].ev).toBe('land');
+  });
   it('does not pair reports that are minutes apart', () => {
     const last = new Map();
     detect(last, read([ac({ alt_baro: 200 })], 1_000_000));
     expect(detect(last, read([ac({ alt_baro: 'ground' })], 1_300_000))).toEqual([]);
+  });
+});
+
+describe('readAircraft with garbage', () => {
+  it('returns nothing for a non-list, no hex or no position', () => {
+    for (const j of [null, undefined, 'x', 5, {}, { ac: 'x' }, { ac: { hex: 'a' } }]) expect(readAircraft(j, 1)).toEqual([]);
+    const bad = [null, 7, [], {}, { hex: '', lat: 1, lon: 1 }, { hex: 'a' }, { hex: 'a', lat: '39', lon: 1 }, { hex: 'a', lat: 39, lon: null }];
+    expect(readAircraft({ ac: bad }, 1)).toEqual([]);
+    expect(readAircraft({ ac: [...bad, ac()] }, 1)).toHaveLength(1);
+  });
+});
+
+describe('forget', () => {
+  it('drops only aircraft not seen for more than 10 minutes', () => {
+    const last = new Map([['old', { t: 0 }], ['edge', { t: 400_000 }], ['new', { t: 900_000 }]]);
+    forget(last, 1_000_000);
+    expect([...last.keys()]).toEqual(['edge', 'new']);
+    forget(last, 1_000_000 + 400_001);
+    expect([...last.keys()]).toEqual(['new']);
+  });
+});
+
+describe('read counters', () => {
+  it('counts ok and failed since the last beat and remembers the last good read', () => {
+    const c = newReads(['aena', 'adsb']);
+    countRead(c, 'aena', true, 100);
+    countRead(c, 'aena', false, 200);
+    countRead(c, 'adsb', false, 300);
+    expect(takeReads(c)).toEqual({ aena: { ok: 1, failed: 1, lastOk: 100 }, adsb: { ok: 0, failed: 1, lastOk: null } });
+    countRead(c, 'adsb', false, 400);
+    expect(takeReads(c)).toEqual({ aena: { ok: 0, failed: 0, lastOk: 100 }, adsb: { ok: 0, failed: 1, lastOk: null } });
   });
 });
 
@@ -78,6 +122,33 @@ describe('sightings', () => {
     const [s] = closeSightings(open, 1_000_000 + 150000 + 6 * 60000);
     expect(s).toMatchObject({ ev: 'sighting', cs: 'VLG3581', n: 11, first: 999_700 });
     expect(s.pts.length).toBe(3);
+    expect(open.size).toBe(0);
+  });
+  it('does not count a repeated report with a jittering time', () => {
+    const open = new Map();
+    track(open, read([ac()], 1_000_000));
+    track(open, read([ac()], 1_001_000));
+    track(open, read([ac({ lat: 39.5 })], 1_002_000));
+    expect([...open.values()][0].n).toBe(2);
+  });
+  it('keeps the last report, and snapshots open sightings under the same id as the closing row', () => {
+    const open = new Map();
+    track(open, read([ac()], 1_000_000));
+    track(open, read([ac({ lat: 39.5, lon: -0.4, alt_baro: 'ground', gs: 12 })], 1_015_000));
+    const [snap] = openSightings(open, 1_020_000);
+    expect(snap).toMatchObject({ ev: 'sighting', open: true, t: 1_020_000, n: 2, lastPos: [1_014_700, 39.5, -0.4, 0, 12] });
+    expect(snap).not.toHaveProperty('lastPt');
+    expect(open.size).toBe(1);
+    const [fin] = closeSightings(open, 1_020_000, true);
+    expect(fin.id).toBe(snap.id);
+    expect(fin).not.toHaveProperty('open');
+    expect(fin.lastPos).toEqual(snap.lastPos);
+  });
+  it('closes everything with force, and nothing recent without it', () => {
+    const open = new Map();
+    track(open, read([ac(), ac({ hex: 'def456', flight: 'RYR1' })], 1_000_000));
+    expect(closeSightings(open, 1_001_000)).toEqual([]);
+    expect(closeSightings(open, 1_001_000, true)).toHaveLength(2);
     expect(open.size).toBe(0);
   });
 });
