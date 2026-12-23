@@ -33,6 +33,14 @@ Single-context (`CONTEXT.md` and `docs/adr/` at repo root). See `docs/agents/dom
    - **Live Fleet GPS:** If plotting buses on the map, query municipal ArcGIS Layer 384 (`Seguimiento_EMT`), which returns all active bus coordinates in 1 request (~130ms), rather than using timetable walks.
    - See `docs/research/realtime-bus-fetching.md` and `docs/research/emt-valencia-bus-api.md`.
 
+### Pending checks (remove each when done)
+
+Two recorders run for 7 days on the owner's Mac, outside any agent session. At the start of a session there, check that they still run (`pgrep -fl 'record_flights|record_incidents|caffeinate'`) and tell the owner if one stopped. Never delete `recordings/` (git-ignored, only on that Mac).
+
+- **Until 2026-12-30 14:28, #308:** flight recorder, log `recordings/flights.log`, rows `recordings/flights/`. Then analyse it for the questions in #308 and correct ADR-0027 and the Flight Board where the numbers disagree.
+- **Until 2026-12-30 09:48, #297:** FGV incident recorder, log `recordings/incidents.log`, rows `recordings/incidents/`. Then finish #297.
+- If one died early, restart it with only the remaining `--hours`; it continues from its files. If its log says a source refuses us, do not restart it.
+
 ### Workflow Completion Protocol
 
 When returning completed work to the user:
