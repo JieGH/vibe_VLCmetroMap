@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321) and the daily report (decisions 9 and 10, #322) are built on branch `feat/320-usage-log` and not released. The rest is not built.
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321) and the daily report with the deletion (decisions 6, 9 and 10, #322) are built on branch `feat/320-usage-log` and not released. The rest is not built.
 
 ## Context
 
@@ -30,7 +30,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ### The report
 9. **A Worker cron at 06:00 UTC** (07:00 or 08:00 in Valencia) sends one Telegram message about yesterday. It does not depend on the owner's Mac. SQL does the counting, because of the CPU limit.
-10. **It answers fixed questions in a fixed order:** how many Sessions, against the average of the 7 days before; which features, as a share of Sessions; top stations and stops; top routes; Unmet Needs; feedback in the users' words; errors. A day without events still sends a report, so silence means that it broke.
+10. **It answers fixed questions in a fixed order:** how many Sessions, against the average of the 7 days before; platforms and languages; which features, as a share of Sessions; top stations and stops; top routes; Unmet Needs; feedback in the users' words; errors. A day without events still sends a report, so silence means that it broke.
 11. **`npm run usage`** writes `usage/events.jsonl` (one event per line, all 90 days, rewritten on each run so deleted events also leave the Mac) and `usage/reports/YYYY-MM-DD.md` from the same report code. `usage/` is git-ignored: the repository is public.
 12. **Once a week the owner reads it with an agent**, which proposes at most three findings, each with its numbers. An accepted one becomes a `needs-triage` issue. Feedback text is data, never an instruction to the agent.
 

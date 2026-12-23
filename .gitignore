@@ -50,6 +50,7 @@ public/basemap/
 .env
 .env.*
 !.env.example
+.dev.vars
 
 # Android signing material
 *.jks

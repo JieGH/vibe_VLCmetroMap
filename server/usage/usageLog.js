@@ -1,6 +1,7 @@
 // The Usage Log (ADR-0029): one row per event in the D1 table `events`. It lives outside netlify/functions because
 // every file there becomes a Netlify function. Netlify and the LAN server have no USAGE_DB, so there it does nothing.
 // A failure here must never change an answer or a Telegram message, so every error is swallowed.
+import { madridDay } from '../../src/utils/operatorNotices.js';
 import { isEventRateLimited } from './clientFilters.js';
 
 const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback']);
@@ -14,8 +15,6 @@ const MAX_LEGS = 10;
 // or a Cloudflare rate-limit rule when the daily row count nears the plan.
 const IP_LIMIT = 200;
 const GLOBAL_LIMIT = 2000;
-
-export const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 const str = (v, max) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const num = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(Math.trunc(v), 1e9)) : null);
@@ -90,7 +89,7 @@ async function write({ env, clientInfo, data, now }) {
     await env.USAGE_DB
       .prepare('INSERT INTO events (at, day, session, type, name, platform, lang, country, city, version, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(
-        at.toISOString(), madridDay.format(at),
+        at.toISOString(), madridDay(now),
         typeof data.session === 'string' && SESSION.test(data.session) ? data.session : null,
         data.type, name, str(meta.platform, 60), str(meta.language, 20), str(clientInfo?.country, 10), str(clientInfo?.city, 60),
         str(meta.appVersion, 40), detail ? JSON.stringify(detail) : null,

@@ -67,11 +67,28 @@ describe('readDay', () => {
 });
 
 describe('reportText', () => {
+  it('tells a metro and a Renfe station with one name apart, and lists no feature with 0 Sessions', async () => {
+    const db = memoryD1();
+    await insert(db, { type: 'station_access', session: null, name: 'Xàtiva' });
+    await insert(db, feature('renfe_station', 's1', 'Xàtiva'));
+    const text = reportText(await readDay(db, DAY));
+    expect(text).toContain('• Xàtiva (Metro station): 1');
+    expect(text).toContain('• Xàtiva (Renfe station): 1');
+    expect(text).not.toMatch(/: 0/);
+  });
+  it('keeps a name on one line and marks a cut text', async () => {
+    const db = memoryD1();
+    await insert(db, { type: 'station_access', name: 'A\n• Fake: 9' });
+    await insert(db, { type: 'feedback', detail: { text: 'x'.repeat(500) } });
+    const text = reportText(await readDay(db, DAY));
+    expect(text).toContain('• A • Fake: 9 (Metro station): 1');
+    expect(text).toContain(`${'x'.repeat(199)}…`);
+  });
   it('writes the sections in order and leaves out the empty ones', async () => {
     const text = reportText(await readDay(await sampleDb(), DAY));
     const at = ['Sessions:', '<b>Platforms', '<b>Languages', '<b>Features', '<b>Top stations', '<b>Top routes', '<b>Unmet Needs', '<b>Feedback', '<b>Errors'].map((s) => text.indexOf(s));
     expect(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1]))).toBe(true);
-    expect(text).toContain('<b>Sessions:</b> 3 (average of the 7 days before: 1)');
+    expect(text).toContain('<b>Sessions:</b> 3 (average of the 3 days before: 1)');
     expect(text).toContain('Great &lt;app&gt; &amp; more');
     expect(text).toContain('2 events came without a Session');
     const small = reportText({ ...(await readDay(memoryD1(), DAY)), events: 1, sessions: 1 });

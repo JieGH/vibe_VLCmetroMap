@@ -268,6 +268,7 @@ export async function callTelegram(env, method, params) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, ...params }),
+      signal: AbortSignal.timeout(10_000), // a call that never answers must not hold up the caller
     });
     if (!res.ok) console.error('[Telegram notification refused]', res.status);
     return res.ok;

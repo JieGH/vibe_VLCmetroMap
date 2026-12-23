@@ -1,15 +1,16 @@
 // The daily report of the Usage Log (ADR-0029): SQL counts yesterday's events, reportText turns the numbers into one
 // Telegram message (also used by `npm run usage`, #324), and runDailyReport sends it and prunes the log.
-import { escapeClip } from '../../netlify/functions/feedback.js';
+import { escapeClip, escapeHtml } from '../../netlify/functions/feedback.js';
 import { callTelegram } from '../../netlify/functions/telemetry.js';
-import { madridDay } from './usageLog.js';
+import { madridDay } from '../../src/utils/operatorNotices.js';
 
 const LIMIT = 4096;
 const KEEP_DAYS = 90;
 const AVERAGE_DAYS = 7;
 // What the app sends by itself, without anyone using it: not a Session.
 const USED = "type NOT IN ('incident','api_trouble')";
-// Distinct Sessions; an event without a Session (an older installed app) counts as one, so it does not vanish.
+// Distinct Sessions; an event without a Session (an older installed app) counts as one, so it does not vanish. Not
+// used for the features: their share is of the known Sessions.
 const UNITS = 'COUNT(DISTINCT session) + COALESCE(SUM(session IS NULL), 0)';
 const PLACE = "(type = 'station_access' OR (type = 'feature_open' AND json_extract(detail, '$.feature') IN ('bus_stop', 'renfe_station')))";
 const FEATURE = `CASE type
@@ -26,7 +27,7 @@ const FEATURE_LABELS = {
 
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
-/** Yesterday's numbers as plain objects, from one batch of SQL statements. */
+/** One Madrid day's numbers as plain objects, from one batch of SQL statements. */
 export async function readDay(db, day) {
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
   const list = (cols, extra, tail) => q(`SELECT ${cols}, ${UNITS} AS n FROM events WHERE day = ? ${extra} GROUP BY ${tail}`, day);
@@ -36,8 +37,8 @@ export async function readDay(db, day) {
     q(`SELECT COUNT(DISTINCT day || '/' || session) AS n, (SELECT MIN(day) FROM events) AS first FROM events WHERE day >= ? AND day < ? AND ${USED}`, addDays(day, -AVERAGE_DAYS), day),
     list("COALESCE(platform, 'unknown') AS name", `AND ${USED}`, '1 ORDER BY n DESC, name LIMIT 5'),
     list("COALESCE(lang, 'unknown') AS name", `AND ${USED}`, '1 ORDER BY n DESC, name LIMIT 5'),
-    q(`SELECT f AS name, COUNT(DISTINCT session) AS n FROM (SELECT session, ${FEATURE} AS f FROM events WHERE day = ?) WHERE f IS NOT NULL GROUP BY f ORDER BY n DESC, f`, day),
-    list('name', `AND name IS NOT NULL AND ${PLACE}`, 'name ORDER BY n DESC, name LIMIT 10'),
+    q(`SELECT f AS name, COUNT(DISTINCT session) AS n FROM (SELECT session, ${FEATURE} AS f FROM events WHERE day = ?) WHERE f IS NOT NULL GROUP BY f HAVING n > 0 ORDER BY n DESC, f`, day),
+    list(`name, ${FEATURE} AS kind`, `AND name IS NOT NULL AND ${PLACE}`, 'name, kind ORDER BY n DESC, name, kind LIMIT 10'),
     list('name', "AND name IS NOT NULL AND type = 'route'", 'name ORDER BY n DESC, name LIMIT 5'),
     list("name, COALESCE(json_extract(detail, '$.reason'), '') AS reason", "AND type = 'unmet_need'", 'name, reason ORDER BY n DESC, name, reason LIMIT 5'),
     q("SELECT COUNT(*) AS n FROM events WHERE day = ? AND type = 'feedback' AND json_extract(detail, '$.text') IS NOT NULL", day),
@@ -51,7 +52,7 @@ export async function readDay(db, day) {
   const days = first && first < day ? Math.min(AVERAGE_DAYS, Math.round((Date.parse(day) - Date.parse(first)) / 86400000)) : 0;
   return {
     day, events, sessions, noSession,
-    average: days ? previous / days : null,
+    average: days ? previous / days : null, averageDays: days,
     platforms: platforms.results, langs: langs.results, features: features.results, places: places.results,
     routes: routes.results, unmet: unmet.results,
     feedbackTotal: feedbackCount.results[0].n, feedback: feedback.results.map((r) => r.text),
@@ -65,11 +66,15 @@ const section = (title, lines) => (lines.length ? `<b>${title}</b>\n${lines.join
 export function reportText(r) {
   const head = `<b>Xarxa usage, ${r.day}</b>`;
   if (!r.events) return `${head}\n\nNo events were recorded. If this repeats, check that the app and the Worker still send and store events.`;
-  const e = escapeClip;
+  // One line per name, whatever the client sent, and a mark where text was cut.
+  const e = (s, max) => {
+    const line = String(s).replace(/[\s\p{Cc}]+/gu, ' ').trim();
+    return escapeHtml(line).length > max ? `${escapeClip(line, max - 1)}…` : escapeHtml(line);
+  };
   const ranked = (rows, max, label = (x) => e(x.name, max)) => rows.map((x) => `• ${label(x)}: ${x.n}`);
 
-  const sessions = [`<b>Sessions:</b> ${r.sessions}${r.average == null ? '' : ` (average of the 7 days before: ${Math.round(r.average * 10) / 10})`}`];
-  if (r.noSession) sessions.push(`${r.noSession} events came without a Session (older app versions); below, each counts as one.`);
+  const sessions = [`<b>Sessions:</b> ${r.sessions}${r.average == null ? '' : ` (average of the ${r.averageDays === 1 ? 'day' : `${r.averageDays} days`} before: ${Math.round(r.average * 10) / 10})`}`];
+  if (r.noSession) sessions.push(`${r.noSession} events came without a Session (older app versions). Each counts as one below, but not in Features.`);
   const share = (n) => (r.sessions ? ` (${Math.round((n * 100) / r.sessions)}%)` : '');
 
   const before = [
@@ -77,7 +82,7 @@ export function reportText(r) {
     section('Platforms (Sessions)', ranked(r.platforms, 40)),
     section('Languages (Sessions)', ranked(r.langs, 20)),
     section('Features (Sessions, share of all Sessions)', r.features.map((x) => `• ${e(FEATURE_LABELS[x.name] ?? x.name, 30)}: ${x.n}${share(x.n)}`)),
-    section('Top stations and stops (Sessions)', ranked(r.places, 50)),
+    section('Top stations and stops (Sessions)', ranked(r.places, 0, (x) => `${e(x.name, 50)} (${FEATURE_LABELS[x.kind]})`)),
     section('Top routes (Sessions)', ranked(r.routes, 70)),
     section('Unmet Needs (Sessions)', ranked(r.unmet, 0, (x) => `${e(x.name, 20)}${x.reason ? ` (${e(x.reason, 60)})` : ''}`)),
   ].filter(Boolean);
@@ -90,10 +95,11 @@ export function reportText(r) {
   const used = [...before, errors].filter(Boolean).join('\n\n').length;
   const more = (n) => `…and ${n} more`;
   const title = '<b>Feedback</b>';
+  // 4 for the blank line before the section, 2 for the line breaks after its title and before the last line.
   let room = LIMIT - used - 4 - title.length - more(r.feedbackTotal).length - 2;
   const lines = [];
   for (const text of r.feedback) {
-    const line = `• ${e(String(text).replace(/\s+/g, ' ').trim(), 200)}`;
+    const line = `• ${e(text, 200)}`;
     if (line.length + 1 > room) break;
     lines.push(line);
     room -= line.length + 1;
@@ -106,7 +112,7 @@ export function reportText(r) {
 export async function runDailyReport(env, now, send = callTelegram) {
   const db = env?.USAGE_DB;
   if (!db) return;
-  const today = madridDay.format(new Date(now));
+  const today = madridDay(now);
   let failure;
   try {
     const text = reportText(await readDay(db, addDays(today, -1)));
