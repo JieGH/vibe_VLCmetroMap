@@ -22,7 +22,7 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
   const roleOf = (r) => (past && r === 'place' ? 'past' : r); // the place label loses its yellow
   const timeColour = (role) => (past ? quiet : role === 'hurry' ? fill('hurry') : role ? text(role) : null); // red digits are the fill: its text is for labels on it
   const big = timeColour(time.bigRole) ?? ink;
-  const nameStyle = { fontWeight: 600, fontSize: '.98rem', color: ink, ...(cancelled && CANCELLED_NAME_STYLE) };
+  const nameStyle = { fontWeight: 600, fontSize: '.98rem', lineHeight: 1.25, color: ink, ...(cancelled && CANCELLED_NAME_STYLE) };
   return (
     <tr className="station-arrival-row board-row" data-key={rowKey} data-open={open || undefined} onClick={onToggle} style={{ ...ROW_STYLE, cursor: onToggle ? 'pointer' : undefined, ...(open && { background: 'var(--bg-hover)' }) }}>
       <td style={{ padding: '4px 2px 4px 6px', width: 1 }}><span style={past ? { opacity: 0.6, display: 'block' } : undefined}>{node}</span></td>

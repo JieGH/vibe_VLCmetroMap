@@ -32,5 +32,5 @@ On the Flight Board every row was equally loud: the strongest colour was on the 
 
 ## Consequences
 
-- Rows on the Renfe boards get taller (about 58 px instead of 41), so fewer fit on a screen. Nord lists more than 90 trains.
-- Yellow appears on every row with a known platform. At Nord that can be most rows; the first real screenshot decides whether it is too much.
+- Rows on the Renfe boards get taller (41 px before; about 65 px on average at Nord on a 390 px phone, because long names wrap), so fewer fit on a screen. Nord lists more than 90 trains.
+- Yellow appears on every row with a known platform. We expected that to be most rows at Nord. It is not: Adif names the platform only shortly before departure, so three saved real boards (2026-12-22) had it on 3 to 6 of 83 to 93 departures. The rule stays.
