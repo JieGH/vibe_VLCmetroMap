@@ -49,6 +49,19 @@ describe('RenfeStationBoard (#232)', () => {
     expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
   });
 
+  it('opens expanded with station.expanded; collapsed by the user, a new station object with expanded expands it again', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
+    const { rerender } = render(<RenfeStationBoard station={{ ...station, expanded: true }} onClose={() => {}} />);
+    const sizeBtn = () => screen.getByRole('button', { name: /expand station panel|collapse station panel/i });
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Collapse station panel');
+    fireEvent.click(sizeBtn());
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
+    rerender(<RenfeStationBoard station={{ ...station }} onClose={() => {}} />); // a re-tap without expanded leaves it as it is
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
+    rerender(<RenfeStationBoard station={{ ...station, expanded: true }} onClose={() => {}} />);
+    expect(sizeBtn().getAttribute('aria-label')).toBe('Collapse station panel');
+  });
+
   it('switching back to Now starts the list at the top (#242)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);

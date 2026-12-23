@@ -42,6 +42,16 @@ describe('QuickAccess', () => {
     });
   });
 
+  it('shows its children last, after Airport, Nord and Sorolla, and renders for them alone', () => {
+    mount({ onOpenFlights: () => {}, children: <button type="button">Status</button> });
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Airport', 'Nord', 'Sorolla', 'Status']);
+    cleanup();
+    window.history.replaceState({}, '', '/?allTrains=0');
+    resetAllTrainsSwitch();
+    mount({ children: <button type="button">Status</button> });
+    expect(screen.getByRole('button', { name: 'Status' })).toBeTruthy();
+  });
+
   it('leaves Sorolla out with ?allTrains=0, as the map does', () => {
     window.history.replaceState({}, '', '/?allTrains=0');
     resetAllTrainsSwitch();

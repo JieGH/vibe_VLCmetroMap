@@ -394,7 +394,7 @@ export default {
     itemFlightsTitle: "Mira los vuelos del aeropuerto de Valencia",
     itemFlightsDesc: "Pulsa Aeropuerto junto al botón de búsqueda, o el avión del mapa, para ver las salidas y llegadas con puerta o cinta, estado y retraso. Pulsa un vuelo para ver sus detalles, o busca por número de vuelo, ciudad o aerolínea. Los vuelos vienen de Aena a través de nuestro servidor y las horas no son oficiales.",
     itemServiceStatusTitle: "Mira el servicio de cada red",
-    itemServiceStatusDesc: "Cuatro marcas bajo el botón del menú muestran si Metrovalencia, EMT, MetroBus y Renfe tienen cortes, obras o cambios. Pulsa una para leer los avisos del operador, con líneas y fechas, y abrir su página. Si no se puede leer un operador, su marca dice Sin datos. Para enviar comentarios, usa Contactar con el autor en el menú.",
+    itemServiceStatusDesc: "El botón Estado, junto a la búsqueda, muestra si Metrovalencia, EMT, MetroBus y Renfe tienen cortes, obras o cambios: enseña el peor estado de las cuatro. Púlsalo para leer los avisos de los operadores, con líneas y fechas, y abrir sus páginas. Si no se puede leer un operador, su pestaña dice Sin datos. Para enviar comentarios, usa Contactar con el autor en el menú.",
     itemCancelledTitle: "Mira qué Cercanías se han cancelado",
     itemCancelledDesc: "Un tren de Cercanías que Renfe cancela aparece tachado y con la palabra \"Cancelado\" en los paneles, y los trayectos ya no lo usan. Los trenes de larga distancia cancelados todavía no se marcan.",
     itemWholeListTitle: "La lista completa en Nord y Sorolla",
@@ -517,6 +517,7 @@ export default {
   quickAccess: {
     group: 'Accesos rápidos',
     airport: 'Aeropuerto',
+    status: 'Estado',
   },
   flights: {
     name: 'Panel de vuelos del aeropuerto de Valencia',

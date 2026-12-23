@@ -547,7 +547,7 @@ textarea {
 
 /* ── Top Navigation Bar: Sidebar Toggle Button + Search Bar ──────────────── */
 
-:root { --bar-lift: 0px; } /* how far the Android app lifts the bar and what hangs under it: no 22px and iOS blur margin there */
+:root { --bar-lift: 0px; } /* how far the Android app lifts the bar and the chips and notices under it: no 22px and iOS blur margin there */
 
 .top-bar-container {
   position: absolute;
@@ -567,7 +567,7 @@ textarea {
 .search-field.ss-search { width: 52px; min-width: 52px; max-width: 52px; flex: 0 0 52px; height: 52px; align-self: auto; justify-content: center; }
 .search-field.ss-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-/* Quick buttons: the airport and the two big Renfe stations, an icon over a short name. */
+/* Quick buttons: the airport, the two big Renfe stations and the service status, an icon over a short name. */
 .quick-access {
   display: flex; align-items: stretch; height: 52px; box-sizing: border-box; padding: 0 4px; gap: 2px; min-width: 0;
   border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-panel); box-shadow: var(--shadow-panel);
@@ -899,10 +899,6 @@ button:active {
   from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
-
-/* The strip under the menu button (ServiceStatusBar): what hangs under the bar moves down by the strip's row. */
-.ss-strip ~ .hub-chips-container, .ss-strip ~ .locate-notice { margin-top: 40px; }
-@media (max-width: 768px) and (orientation: portrait) { .ss-strip ~ .region-notice { margin-top: 10px; } }
 
 /* ── Chip row under the search pill: line filters, then popular stops ───── */
 

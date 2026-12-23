@@ -12,17 +12,16 @@ const board = read('components/BusStopBoard.jsx');
 
 const topBar = app.slice(
   app.indexOf('className={`top-bar-container'),
-  app.indexOf('{/* The service status strip hangs under the menu button')
+  app.indexOf('{/* Search Overlay Modal */}')
 );
-const strip = app.slice(app.indexOf('{/* The service status strip hangs under the menu button'), app.indexOf('{/* Search Overlay Modal */}'));
 
 describe('top navigation bar (#93)', () => {
-  it('holds the hamburger toggle, one square search button and the quick buttons, no Feedbacks button; the status strip sits right after it', () => {
+  it('holds the hamburger toggle, one square search button and the quick buttons, no Feedbacks button; the status button is the last of the quick buttons', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
     expect(topBar).toContain('ss-search');
     expect(topBar).toContain('<QuickAccess');
-    expect(topBar).not.toContain('<ServiceStatusBar'); // the strip hangs under the bar, not in it
-    expect(strip).toContain('serviceStatusOn() && <ServiceStatusBar');
+    expect(topBar).toMatch(/<QuickAccess[\s\S]*\{serviceStatusOn\(\) && <ServiceStatusBar[^>]*\/>\}\s*<\/QuickAccess>/); // the child of QuickAccess, after the other quick buttons
+    expect(css).not.toContain('ss-strip'); // nothing hangs under the bar any more
     expect(app).not.toMatch(/FeedbackChip/);
     expect((topBar.match(/<button/g) || []).length).toBe(2); // the quick buttons are in QuickAccess
     expect(topBar.indexOf('sidebar-toggle-btn')).toBeLessThan(topBar.indexOf('ss-search'));
@@ -51,13 +50,6 @@ describe('top navigation bar (#93)', () => {
     const shared = css.match(/\.sidebar-toggle-btn,\s*\.search-field\s*\{([^}]*)\}/)?.[1] || '';
     expect(shared).toContain('width: 52px');
     expect(shared).toContain('height: 52px');
-  });
-
-  it('the strip and the notices under the bar: the later siblings move down only when the strip is there', () => {
-    expect(css).toMatch(/\.ss-strip ~ \.hub-chips-container,\s*\.ss-strip ~ \.locate-notice\s*\{\s*margin-top: 40px/);
-    for (const later of ["'hub-chips-container", "'locate-notice", "'region-notice", "'locate-notice refusal-notice"]) {
-      expect(app.indexOf(later.slice(1))).toBeGreaterThan(app.indexOf('<ServiceStatusBar'));
-    }
   });
 
   it('feedback stays reachable and opens the feedback modal (now via the sidebar)', () => {

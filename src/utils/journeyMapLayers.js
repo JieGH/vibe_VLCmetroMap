@@ -60,7 +60,7 @@ const html = (node) => renderToStaticMarkup(node);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // What sits over the map, by the edge it pushes: the bar on top, the sidebar on the left, the locate button above the sheet.
-const FIXED_UI = { bar: '.sidebar-toggle-btn, .search-field, .quick-access, .ss-strip', sidebar: '.sidebar:not(.collapsed)', locate: '.locate-button' }; // a closed sidebar is only moved out of sight
+const FIXED_UI = { bar: '.sidebar-toggle-btn, .search-field, .quick-access', sidebar: '.sidebar:not(.collapsed)', locate: '.locate-button' }; // a closed sidebar is only moved out of sight
 const BADGE_MIN_LEG_PX = 70; // a shorter Ride Leg has no room for its badges
 const DISC_H_PX = 24;
 // The discs grow with the Font size setting (rem), so they share a disc sooner.

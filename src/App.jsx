@@ -893,6 +893,7 @@ function App() {
     return undefined;
   }, [flightsOpen]);
   const openFlights = (e) => {
+    setStatusNetwork(null); // its panel (z-index 60) would cover the board
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
     flightBackingRef.current = false;
@@ -1100,11 +1101,10 @@ function App() {
         >
           <Search size={22} aria-hidden="true" />
         </button>
-        <QuickAccess onOpenFlights={onOpenFlights} onSelectRenfe={guarded('ui', handleSelectRenfeStation)} />
+        <QuickAccess onOpenFlights={onOpenFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation({ ...st, expanded: true }); })}>
+          {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={setStatusNetwork} />}
+        </QuickAccess>
       </div>
-
-      {/* The service status strip hangs under the menu button; it comes before the chips and notices, which move down for it */}
-      {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={setStatusNetwork} className={isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'} />}
 
       {/* Search Overlay Modal */}
       {isSearchOpen && (

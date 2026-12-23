@@ -398,7 +398,7 @@ export default {
     itemFlightsTitle: "See the flights at Valencia Airport",
     itemFlightsDesc: "Press Airport beside the search button, or the plane on the map, for the departures and arrivals with gate or belt, status and delay. Tap a flight for its details, or search by flight number, city or airline. The flights come from Aena through our server, and the times are not official.",
     itemServiceStatusTitle: "See the service of every network",
-    itemServiceStatusDesc: "Four marks under the menu button show whether Metrovalencia, EMT, MetroBus and Renfe have cuts, works or changes. Tap one to read the operator's notices, with lines and dates, and open its page. If an operator cannot be read, its mark says No data. To send feedback, use Contact Author in the menu.",
+    itemServiceStatusDesc: "The Status button beside search shows whether Metrovalencia, EMT, MetroBus and Renfe have cuts, works or changes: it shows the worst state of the four. Tap it to read the operators' notices, with lines and dates, and open their pages. If an operator cannot be read, its tab says No data. To send feedback, use Contact Author in the menu.",
     itemCancelledTitle: "See cancelled Cercanías trains",
     itemCancelledDesc: "A Cercanías train that Renfe cancels is struck through and marked \"Cancelled\" on the boards, and journeys no longer use it. Cancelled long-distance trains are not marked yet.",
     itemWholeListTitle: "The whole list at Nord and Sorolla",
@@ -521,6 +521,7 @@ export default {
   quickAccess: {
     group: 'Quick access',
     airport: 'Airport',
+    status: 'Status',
   },
   flights: {
     name: 'Valencia Airport flight board',

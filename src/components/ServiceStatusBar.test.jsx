@@ -31,7 +31,14 @@ const mount = async (props = {}) => {
   render(<I18nProvider><Bar {...props} /></I18nProvider>);
   await act(async () => {});
 };
-const strip = (name) => screen.getByRole('button', { name: new RegExp(`^${name}:`) });
+const MAIN = /^(Service status|Estado del servicio|Estat del servei):/;
+const main = () => screen.getByRole('button', { name: MAIN });
+const tab = (name) => screen.getByRole('tab', { name: new RegExp(`^${name}:`) });
+// The level of a network is read from its tab in the panel, so the panel is opened first.
+const strip = (name) => { if (!screen.queryByRole('dialog')) fireEvent.click(main()); return tab(name); };
+const openOn = (name) => { fireEvent.click(main()); fireEvent.click(tab(name)); };
+const at = () => new Date(NOW - 60_000).toISOString();
+const allNormal = () => answer([], { metrovalencia: { checkedAt: at(), notices: [] }, emt: { checkedAt: at(), notices: [] }, metrobus: { checkedAt: at(), notices: [] } });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -42,17 +49,55 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-describe('the strip', () => {
-  it('shows four marks, each named with network, level and number of notices', async () => {
+describe('the status button', () => {
+  it('is one button showing the worst level, named with all four networks, with their level and number of notices', async () => {
     await mount();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(main().getAttribute('aria-label')).toBe('Service status: Metrovalencia: No data; EMT: No data; MetroBus: No data; Renfe: New changes, 1 notice');
+    expect(main().getAttribute('title')).toBe('Service status');
+    expect(main().getAttribute('aria-haspopup')).toBe('dialog');
+    expect(main().getAttribute('aria-expanded')).toBe('false');
+    expect(main().textContent).toBe('Status');
+    expect(main().querySelector('.ss-level-new')).toBeTruthy();
     expect(strip('Renfe').getAttribute('aria-label')).toBe('Renfe: New changes, 1 notice');
     expect(strip('Metrovalencia').getAttribute('aria-label')).toBe('Metrovalencia: No data');
-    expect(screen.getAllByRole('button', { name: /^(Metrovalencia|EMT|MetroBus|Renfe):/ })).toHaveLength(4);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+
+  it('a tap opens the panel on the worst network (disrupted before new), a second tap closes it', async () => {
+    for (const [r, name] of [
+      [() => answer([renfe()], { emt: { checkedAt: at(), notices: [renfe({ kind: 'disruption', id: 'e', lines: ['4'] })] } }), 'EMT'],
+      [() => answer([renfe()]), 'Renfe'],
+    ]) {
+      respond = r;
+      await mount();
+      fireEvent.click(main());
+      expect(main().getAttribute('aria-expanded')).toBe('true');
+      expect(tab(name).getAttribute('aria-selected')).toBe('true');
+      fireEvent.click(main());
+      expect(screen.queryByRole('dialog')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('No data comes before normal; with all normal the first network in order opens', async () => {
+    respond = () => answer([]); // Renfe normal, the others no data
+    await mount();
+    expect(main().querySelector('.ss-level-nodata')).toBeTruthy();
+    fireEvent.click(main());
+    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    respond = () => answer([], allNormal().networks);
+    await mount();
+    expect(main().querySelector('.ss-level-normal')).toBeTruthy();
+    fireEvent.click(main());
+    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
   });
 
   it('a network that is not read yet is No data, never Normal', async () => {
     globalThis.fetch = vi.fn(async () => { throw new Error('down'); });
     await mount();
+    expect(main().querySelector('.ss-level-nodata')).toBeTruthy();
     for (const n of ['Metrovalencia', 'EMT', 'MetroBus', 'Renfe']) expect(strip(n).getAttribute('aria-label')).toBe(`${n}: No data`);
   });
 });
@@ -60,7 +105,7 @@ describe('the strip', () => {
 describe('the panel', () => {
   it('opens on the tapped network with its notice: kind, lines, date, then the operator’s text and its official links', async () => {
     await mount();
-    fireEvent.click(strip('Renfe'));
+    openOn('Renfe');
     const panel = screen.getByRole('dialog');
     expect(within(panel).getByText('Change')).toBeTruthy();
     expect(within(panel).getByText('C1')).toBeTruthy();
@@ -73,7 +118,7 @@ describe('the panel', () => {
 
   it('shows Spanish with a visible tag and lang attribute when the text is not in the user’s language; the title is not said twice', async () => {
     await mount();
-    fireEvent.click(strip('Renfe'));
+    openOn('Renfe');
     const text = screen.getByText(/Obras entre Valencia y Sagunt\./);
     expect(text.closest('[lang]').getAttribute('lang')).toBe('es');
     expect(screen.getByTitle('Text in ES, not translated').textContent).toBe('ES');
@@ -86,7 +131,7 @@ describe('the panel', () => {
   it('uses Valencian text without a tag when the app is in Valencian', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: /^Renfe:/ }));
+    fireEvent.click(screen.getByRole('button', { name: MAIN }));
     expect(screen.getByText(/Obres entre València/).closest('[lang]').getAttribute('lang')).toBe('ca');
     expect(document.querySelector('.ss-langtag')).toBeNull();
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Estat del servei');
@@ -94,7 +139,7 @@ describe('the panel', () => {
 
   it('No data shows its official link and says it is not normal service', async () => {
     await mount();
-    fireEvent.click(strip('EMT'));
+    openOn('EMT');
     const panel = screen.getByRole('dialog');
     expect(within(panel).getByText(/not the same as normal service/)).toBeTruthy();
     expect(within(panel).getByRole('link').getAttribute('href')).toBe('https://www.emtvalencia.es/wp/en/breaking-news/');
@@ -103,30 +148,30 @@ describe('the panel', () => {
   it('shows no link that is not https on an operator’s own host', async () => {
     respond = () => answer([renfe({ link: 'http://www.renfe.com/x' }), renfe({ id: 'r2', link: 'https://evil.example/renfe.com' })]);
     await mount();
-    fireEvent.click(strip('Renfe'));
+    openOn('Renfe');
     expect(within(screen.getByRole('dialog')).getAllByRole('link')).toHaveLength(1); // the official page only
   });
 
-  it('closes with Escape, the close button and a tap outside, and gives the focus back to the mark', async () => {
+  it('closes with Escape, the close button and a tap outside, and gives the focus back to the button', async () => {
     await mount();
     for (const close of [
       () => fireEvent.keyDown(window, { key: 'Escape' }),
       () => fireEvent.click(screen.getByRole('button', { name: 'Close' })),
       () => fireEvent.click(document.querySelector('.ss-backdrop')),
     ]) {
-      const mark = strip('Renfe');
+      const mark = main();
       mark.focus();
       fireEvent.click(mark);
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
       close();
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(document.activeElement).toBe(strip('Renfe'));
+      expect(document.activeElement).toBe(main());
     }
   });
 
   it('the tabs are one tab stop and move with the arrow keys', async () => {
     await mount();
-    fireEvent.click(strip('Metrovalencia'));
+    openOn('Metrovalencia');
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((x) => x.tabIndex)).toEqual([0, -1, -1, -1]);
     fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
@@ -151,7 +196,7 @@ describe('the panel', () => {
 describe('the panel as a dialog', () => {
   it('is modal and Tab goes round inside it, both ways', async () => {
     await mount();
-    fireEvent.click(strip('Renfe'));
+    openOn('Renfe');
     const panel = screen.getByRole('dialog');
     expect(panel.getAttribute('aria-modal')).toBe('true');
     const items = [...panel.querySelectorAll('button:not([tabindex="-1"]), a[href]')];
@@ -167,7 +212,7 @@ describe('the panel as a dialog', () => {
   it('a notice without any text still shows kind, lines, date and link, and no empty text', async () => {
     respond = () => answer([renfe({ texts: {} })]);
     await mount();
-    fireEvent.click(strip('Renfe'));
+    openOn('Renfe');
     const card = screen.getByRole('dialog').querySelector('.ss-notice');
     expect(within(card).getByText('Change')).toBeTruthy();
     expect(within(card).getByText('C1')).toBeTruthy();
@@ -176,13 +221,13 @@ describe('the panel as a dialog', () => {
     expect(card.querySelector('.ss-text')).toBeNull();
   });
 
-  it('follows the strip to where it ends when the menu slides, and when the screen turns', async () => {
-    render(<I18nProvider><Bar /></I18nProvider>);
+  it('follows the top bar to where it ends when the menu slides, and when the screen turns', async () => {
+    render(<I18nProvider><div className="top-bar-container"><Bar /></div></I18nProvider>);
     await act(async () => {});
-    const bar = document.querySelector('.ss-strip'); // the strip itself is measured
+    const bar = document.querySelector('.top-bar-container'); // the bar is measured: it slides and fires transitionend
     let rect = { bottom: 60, left: 100 };
     bar.getBoundingClientRect = () => rect;
-    fireEvent.click(strip('Renfe'));
+    fireEvent.click(main());
     const left = () => screen.getByRole('dialog').style.getPropertyValue('--ss-left');
     expect(left()).toBe('100px');
     rect = { bottom: 60, left: 340 };
@@ -252,7 +297,7 @@ describe('MetroBus notices from Met Go (#296)', () => {
       metgo('Aviso sin enlace', null),
     ] } });
     await mount();
-    fireEvent.click(strip('MetroBus'));
+    openOn('MetroBus');
     return screen.getByRole('dialog');
   };
 
@@ -283,7 +328,7 @@ describe('the link of a notice in the language shown (#295)', () => {
       n('b', { ca: { title: 'Dos' } }),
     ] } });
     await mount();
-    fireEvent.click(strip('EMT'));
+    openOn('EMT');
     const hrefs = within(screen.getByRole('dialog')).getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(hrefs.slice(1)).toEqual(['https://www.emtvalencia.es/wp/ca/', 'https://www.emtvalencia.es/wp/es/']);
   });
@@ -294,7 +339,7 @@ describe('a notice for many lines (#295)', () => {
   const open = async (lines) => {
     respond = () => answer([], { emt: { checkedAt: new Date(NOW - 60_000).toISOString(), notices: [emtNotice(lines)] } });
     await mount();
-    fireEvent.click(strip('EMT'));
+    openOn('EMT');
     return screen.getByRole('dialog');
   };
 

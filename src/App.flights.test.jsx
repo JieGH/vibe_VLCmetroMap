@@ -52,6 +52,7 @@ vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
+vi.mock('./components/RenfeStationBoard', () => ({ default: ({ station }) => <div data-testid="renfe-board" data-expanded={String(Boolean(station.expanded))} /> }));
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: () => ({ start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }) }));
 vi.mock('./services/liveTracking', () => ({
@@ -257,6 +258,14 @@ describe('the airport quick button in the top bar', () => {
     expect(airportBtn()).not.toBeNull();
     await act0(() => setFlightBoardOff(true));
     expect(airportBtn()).toBeNull();
+  });
+});
+
+describe('the Renfe quick buttons in the top bar', () => {
+  it('Nord opens its board already expanded', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="València-Estació del Nord"]')));
+    expect((await screen.findByTestId('renfe-board')).dataset.expanded).toBe('true');
   });
 });
 

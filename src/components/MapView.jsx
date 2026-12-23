@@ -601,7 +601,7 @@ const metresPerPixel = (latitude, zoom) =>
 const panelAwarePadding = (map, { hasPanel } = {}) => {
   const container = map?.getContainer();
   const containerRect = container ? container.getBoundingClientRect() : undefined;
-  const searchBarRect = (document.querySelector('.search-bar-container') ?? document.querySelector('.ss-strip'))?.getBoundingClientRect(); // the open search, else the status strip under the menu button
+  const searchBarRect = (document.querySelector('.search-bar-container') ?? document.querySelector('.quick-access'))?.getBoundingClientRect(); // the open search, else the quick buttons
   const panel = document.querySelector('.station-panel, .bus-stop-board');
 
   const sheetRect = panel

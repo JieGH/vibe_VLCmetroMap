@@ -139,7 +139,7 @@ describe('on Android', () => {
     await renderApp();
     if (screen.getByTestId('sidebar').dataset.open !== 'true') fireEvent.click(screen.getByText('toggle-sidebar'));
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
-    fireEvent.click(screen.getAllByRole('button', { name: /^Renfe:/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
     expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
     await back();
     expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
@@ -153,7 +153,7 @@ describe('on Android', () => {
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
     await closeSidebar();
-    fireEvent.click(screen.getAllByRole('button', { name: /^Renfe:/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
     expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
     fireEvent.click(document.querySelector('.ss-search'));
     expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
@@ -164,7 +164,7 @@ describe('on Android', () => {
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
     await closeSidebar();
-    fireEvent.click(screen.getAllByRole('button', { name: /^EMT:/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
     await act0(() => h.auto.onFix({ status: 'located', coordinates: [-0.37, 39.47], accuracy: 10, nearestStation: null, distanceMetres: null, fetchedAt: 1, updatedAt: 1 }, 1));
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();

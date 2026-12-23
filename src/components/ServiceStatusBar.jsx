@@ -1,4 +1,4 @@
-// The status strip under the menu button, and the panel a mark opens (#293, ADR-0026, variant A of the prototype).
+// The service status button in the top bar's quick buttons (it shows the worst of the four networks), and the panel it opens (#293, ADR-0026).
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, X, Accessibility } from 'lucide-react';
@@ -140,7 +140,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   useLayoutEffect(() => {
-    const bar = inBar.current; // the strip is what is measured; on desktop it slides for 300 ms with the top bar when the menu opens or closes
+    const bar = inBar.current?.closest('.top-bar-container') ?? inBar.current; // the bar is measured: on desktop it slides for 300 ms when the menu opens or closes, and fires transitionend
     const measure = () => {
       const r = bar?.getBoundingClientRect();
       if (r) setPos({ top: Math.round(r.bottom + 8), left: Math.round(r.left) });
@@ -220,32 +220,29 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
   );
 };
 
+const WORST_FIRST = ['disrupted', 'new', 'active', 'nodata', 'normal']; // No data must never look like normal
+
 // `open` is the network whose panel is open, kept by the app so that Android Back can close it.
-export default function ServiceStatusBar({ open, setOpen, className = '' }) {
+export default function ServiceStatusBar({ open, setOpen }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const opener = useRef(null);
-  const stripRef = useRef(null);
+  const buttonRef = useRef(null);
   const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   const close = useCallback(() => {
     setOpen(null);
     opener.current?.focus();
   }, []);
+  const worst = NETWORKS.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
   return (
     <>
-      <div ref={stripRef} className={`ss-strip glass-panel ${className}`} role="group" aria-label={t('serviceStatus.title')}>
-        {NETWORKS.map((n) => (
-          <button key={n} type="button" className="ss-strip-btn" aria-label={ariaFor(t, n, statuses[n])} aria-expanded={open === n}
-            onClick={(e) => { opener.current = e.currentTarget; setOpen(open === n ? null : n); }}>
-            <span className="ss-mark">
-              <NetMark network={n} size={18} />
-              <span className="ss-corner"><LevelBadge level={statuses[n].level} size={12} /></span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} inBar={stripRef} />}
+      <button ref={buttonRef} type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-haspopup="dialog" aria-expanded={Boolean(open)}
+        aria-label={`${t('serviceStatus.title')}: ${NETWORKS.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
+        onClick={(e) => { opener.current = e.currentTarget; setOpen(open ? null : worst); }}>
+        <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
+      </button>
+      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} inBar={buttonRef} />}
     </>
   );
 }

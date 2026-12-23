@@ -394,7 +394,7 @@ export default {
     itemFlightsTitle: "Mira els vols de l'aeroport de València",
     itemFlightsDesc: "Prem Aeroport al costat del botó de cerca, o l'avió del mapa, per a veure les eixides i arribades amb porta o cinta, estat i retard. Prem un vol per a veure'n els detalls, o cerca per número de vol, ciutat o aerolínia. Els vols vénen d'Aena a través del nostre servidor i les hores no són oficials.",
     itemServiceStatusTitle: "Mira el servei de cada xarxa",
-    itemServiceStatusDesc: "Quatre marques davall del botó del menú mostren si Metrovalencia, EMT, MetroBus i Renfe tenen talls, obres o canvis. Prem-ne una per a llegir els avisos de l'operador, amb línies i dates, i obrir la seua pàgina. Si no es pot llegir un operador, la seua marca diu Sense dades. Per a enviar comentaris, usa Contactar amb l'autor al menú.",
+    itemServiceStatusDesc: "El botó Estat, al costat de la cerca, mostra si Metrovalencia, EMT, MetroBus i Renfe tenen talls, obres o canvis: ensenya el pitjor estat de les quatre. Prem-lo per a llegir els avisos dels operadors, amb línies i dates, i obrir les seues pàgines. Si no es pot llegir un operador, la seua pestanya diu Sense dades. Per a enviar comentaris, usa Contactar amb l'autor en el menú.",
     itemCancelledTitle: "Mira quins Rodalies s'han cancel·lat",
     itemCancelledDesc: "Un tren de Rodalies que Renfe cancel·la apareix ratllat i amb la paraula \"Cancel·lat\" als panells, i els trajectes ja no l'usen. Els trens de llarga distància cancel·lats encara no es marquen.",
     itemWholeListTitle: "La llista completa a Nord i Sorolla",
@@ -517,6 +517,7 @@ export default {
   quickAccess: {
     group: 'Accessos ràpids',
     airport: 'Aeroport',
+    status: 'Estat',
   },
   flights: {
     name: "Panell de vols de l'aeroport de València",
