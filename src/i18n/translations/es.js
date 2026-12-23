@@ -398,6 +398,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemLoadRetryTitle: "La app sigue funcionando si el mapa no carga",
+    itemLoadRetryDesc: "Si el mapa o un panel de trenes no se puede cargar en la web, solo esa parte muestra un aviso. Toca Inténtalo de nuevo para cargarla, y lo que tenías abierto sigue abierto.",
     itemPrivacyTitle: "Menos datos, y un interruptor para no enviar informes",
     itemPrivacyDesc: "La app ya no envía tu dirección IP ni la posición exacta de tus pines y rutas al chat del desarrollador: las posiciones se redondean a unos 100 m. Nuevo: un registro de eventos de uso, sin nombres ni direcciones IP, guardado en la UE durante 90 días, nos ayuda a ver qué funciones hacen falta. Las apps instaladas ahora también envían estos eventos. Para desactivarlos, abre Información legal y licencias y ve a Privacidad.",
     itemCheckInTitle: "Mira tus mostradores de facturación",

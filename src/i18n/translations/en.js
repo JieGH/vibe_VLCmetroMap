@@ -402,6 +402,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemLoadRetryTitle: "The app stays usable when the map cannot load",
+    itemLoadRetryDesc: "If the map or a train board cannot load on the website, only that part shows a message. Tap Try again to load it, and what you had open stays open.",
     itemPrivacyTitle: "Less data, and a switch to turn reports off",
     itemPrivacyDesc: "The app no longer sends your IP address or the exact position of your pins and routes to the developer's chat: positions are rounded to about 100 m. New: a log of usage events, without names or IP addresses, kept in the EU for 90 days, helps us see which features people need. The installed apps now send these events too. To turn them off, open About, then Privacy.",
     itemCheckInTitle: "See your check-in desks",

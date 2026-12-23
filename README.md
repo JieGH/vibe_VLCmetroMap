@@ -53,7 +53,7 @@
 - **English, Español and Valencià.**
 - **Follow one line** to highlight it on the map.
 - **Departures board** for a spare screen: [?mode=dashboard](https://xarxa.net/?mode=dashboard).
-- **Works on a poor connection:** the map is stored with the app. Live times need a connection.
+- **Works on a poor connection:** the map is stored with the app. Live times need a connection. On the website, if the map or a train board cannot load, only that part shows a message with **Try again**.
 
 ---
 
