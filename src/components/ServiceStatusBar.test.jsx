@@ -115,6 +115,15 @@ describe('the panel', () => {
     expect(within(screen.getByRole('dialog')).getAllByRole('link')).toHaveLength(1); // the official page only
   });
 
+  it('gives way to the search in one tap', async () => {
+    const toggle = vi.fn();
+    await mount({ onToggleSearch: toggle });
+    fireEvent.click(strip('Renfe'));
+    fireEvent.click(screen.getByRole('button', { name: 'Where are you going?' }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('closes with Escape, the close button and a tap outside, and gives the focus back to the mark', async () => {
     await mount();
     for (const close of [

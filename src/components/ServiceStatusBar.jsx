@@ -94,7 +94,7 @@ const Notice = ({ network, n, language, now, t }) => {
   const { head, rest } = text ? splitText(text) : { head: '', rest: '' };
   const link = safeLink(text?.link ?? n.link);
   const body = text && (
-    <span lang={text.lang}>{open && rest ? `${head.replace(/…$/, '')} ${rest}` : head} <LangTag shown={text.lang} wanted={language} t={t} /></span>
+    <span lang={text.lang}>{open && rest ? `${head.replace(/…$/, '')}${rest.startsWith('.') ? '' : ' '}${rest}` : head} <LangTag shown={text.lang} wanted={language} t={t} /></span>
   );
   return (
     <article className={`ss-notice ss-group-${n.group}`}>
@@ -236,7 +236,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch, open, s
     <>
       <button
         type="button"
-        onClick={onToggleSearch}
+        onClick={() => { setOpen(null); onToggleSearch(); }}
         className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
         title={t('searchBar.ariaLabel')}
         aria-label={t('searchBar.placeholder')} // the name the old button had: its visible text

@@ -428,6 +428,7 @@ function App() {
     setIsSidebarOpen(true);
   };
   const handleToggleSidebar = () => {
+    if (window.innerWidth <= 768) setStatusNetwork(null); // there the menu covers the bar and the panel
     if (isSidebarOpen) setIsSidebarOpen(false);
     else guarded('ui', openSidebar)();
   };
