@@ -274,12 +274,6 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
       showTrains([row(1, 'AVE', 'Renfe'), row(2, 'IRYO', 'Iryo'), row(3, 'OUIGO', 'Ouigo')]);
       for (const name of ['AVE', 'Iryo', 'Ouigo']) expect(contrast(rgbOf(badge(name).style.color), rgbOf(badge(name).style.backgroundColor))).toBeGreaterThanOrEqual(4.5);
     });
-
-    it('clips the small line under the destination with an ellipsis', () => {
-      showTrains([row(1, 'REG', 'Renfe')]);
-      const line = within(screen.getByTestId('adif-table')).getByText(/90001/);
-      expect([line.style.overflow, line.style.textOverflow]).toEqual(['hidden', 'ellipsis']);
-    });
   });
 });
 
@@ -300,12 +294,13 @@ describe('Service Note on the All-trains Board (#285)', () => {
     expect(rowOf('33333').querySelectorAll('td:nth-child(2) > div')).toHaveLength(2);
   });
 
-  it('shows a long note as plain text on two lines at most, with the extra spaces removed', () => {
+  it('shows a long note in full as plain text, with the extra spaces removed', () => {
     open([train('11111', { observation: LONG + '<b>x</b>' })]);
     const el = within(rowOf('11111')).getByText(/Por obras/);
     expect(el.textContent).toContain('carretera. Per carretera');
+    expect(el.textContent).toContain('<b>x</b>');
     expect(el.querySelector('b')).toBeNull();
-    expect(el.style.webkitLineClamp).toBe('2');
+    expect([el.style.webkitLineClamp, el.style.textOverflow]).toEqual(['', '']);
   });
 
   it('adds the note to a train that has none yet without remounting any row', () => {
@@ -337,7 +332,7 @@ describe('Cancelled Train on the All-trains Board (#287)', () => {
     expect(row.textContent).toContain('10:35'); // keeps its scheduled time in the small line
     expect(row.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
     expect(within(row).queryByText(/Platform/)).toBeNull();
-    expect(row.querySelector('div[style*="line-through"]')).toBeTruthy();
+    expect(row.querySelector('[style*="line-through"]')).toBeTruthy();
   });
 
   it('drops a cancelled row at its scheduled time even when Adif shows it late', () => {
@@ -347,5 +342,116 @@ describe('Cancelled Train on the All-trains Board (#287)', () => {
     const late = nord.trains.find((x) => x.commercial_id?.[0]?.numbers?.[0] === '24317');
     act(() => sockets[0].board({ ...nord, trains: [{ ...late, class_stop: 'origin', departure_time: '2026-12-22T09:50:00+01:00', delay_out: 15 }] }));
     expect(screen.queryByText('Cancelled')).toBeNull();
+  });
+});
+
+describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
+  const base = nord.trains.find((x) => x.class_stop !== 'destination');
+  // 10:00 now. A train in the middle of its run is live; one that starts here is not, unless it is late.
+  const train = (n, time, extra = {}) => ({ ...base, class_stop: 'intermediate', status: 'running', announced: false, delay_out: 0, platform: null, observation: null, departure_time: `2026-12-22T${time}:00+01:00`, commercial_id: [{ numbers: [n], product: 'REG' }], ...extra });
+  const open = (trains, props = {}) => { render(<RenfeStationBoard station={nordStation} {...props} onClose={() => {}} />); connect(); act(() => sockets[0].board({ ...nord, trains })); };
+  const rowOf = (n) => within(screen.getByTestId('adif-table')).getByText(n).closest('tr');
+  const big = (row) => row.querySelector('td.station-arrival-due > div');
+  const small = (row) => row.querySelector('td.station-arrival-due > div:nth-child(2)');
+
+  it('uses the shared row and the board-table class', () => {
+    open([train('90001', '10:30')]);
+    expect(rowOf('90001').classList.contains('board-row')).toBe(true);
+    expect(screen.getByTestId('adif-table').classList.contains('board-table')).toBe(true);
+  });
+
+  it('shows the number as a soft blue label and the platform as black on yellow before the status word', () => {
+    open([train('90001', '10:30', { platform: '5' })]);
+    const row = rowOf('90001');
+    expect(row.querySelector('span[style*="status-number"]').textContent).toBe('90001');
+    const labels = within(row).getByText('Platform 5');
+    expect([labels.style.color, labels.style.background]).toEqual(['var(--status-place-text)', 'var(--status-place-fill)']);
+    expect(labels.nextSibling.textContent).toBe('On time');
+    expect(labels.nextSibling.style.color).toBe('');
+  });
+
+  it('says On time when live, Scheduled when not, with no colour', () => {
+    open([train('90001', '10:30'), train('90002', '10:31', { class_stop: 'origin' })]);
+    expect(within(rowOf('90001')).getByText('On time')).toBeTruthy();
+    expect(within(rowOf('90002')).getByText('Scheduled', { selector: 'span:not(.visually-hidden)' }).style.background).toBe('');
+  });
+
+  it('shows a countdown with the scheduled time under it and no delay for an on-time train', () => {
+    open([train('90001', '10:30')]);
+    const row = rowOf('90001');
+    expect(big(row).textContent).toContain('30min');
+    expect(big(row).style.color).toBe('var(--text-primary)');
+    expect(small(row).textContent).toBe('Scheduled 10:30');
+    expect(row.querySelector('[data-testid="live"]')).toBeTruthy();
+  });
+
+  it('shows 2 minutes late as a quiet +2 min with no change colour and no Delayed word', () => {
+    open([train('90001', '10:30', { delay_out: 2 })]);
+    const row = rowOf('90001');
+    expect(within(row).getByText('+2 min').style.color).toBe('var(--text-secondary)');
+    expect(big(row).style.color).toBe('var(--text-primary)');
+    expect(within(row).queryByText('Delayed')).toBeNull();
+    expect(big(row).textContent).toContain('32min');
+  });
+
+  it('shows 6 minutes late as Delayed in the change colour with the old time and the delay', () => {
+    open([train('90001', '10:30', { delay_out: 6 })]);
+    const row = rowOf('90001');
+    const word = within(row).getByText('Delayed');
+    expect([word.style.color, word.style.background]).toEqual(['var(--status-change-text)', 'var(--status-change-fill)']);
+    expect(big(row).style.color).toBe('var(--status-change-text)');
+    expect(big(row).textContent).toContain('36min');
+    expect(small(row).textContent).toBe('Scheduled 10:30 +6 min');
+    expect(within(row).getByText('+6 min').style.color).toBe('var(--status-change-text)');
+    expect(within(row).queryByText('New time')).toBeNull(); // only before a clock
+  });
+
+  it('shows 70 minutes late as a clock with New time, both times and +1h 10m', () => {
+    open([train('90001', '11:00', { delay_out: 70 })]);
+    const row = rowOf('90001');
+    expect(big(row).textContent).toContain('New time');
+    expect(big(row).textContent).toContain('12:10');
+    expect(big(row).style.color).toBe('var(--status-change-text)');
+    expect(small(row).textContent).toBe('Scheduled 11:00 +1h 10m');
+  });
+
+  it('shows a clock with the scheduled time only when it differs, and never in red', () => {
+    open([train('90001', '12:00'), train('90002', '12:05', { delay_out: 2 })]);
+    expect(big(rowOf('90001')).textContent).toBe('12:00');
+    expect(small(rowOf('90001'))).toBeNull();
+    expect(big(rowOf('90002')).textContent).toBe('12:07');
+    expect(small(rowOf('90002')).textContent).toBe('Scheduled 12:05 +2 min');
+    expect(big(rowOf('90002')).textContent).not.toContain('New time');
+  });
+
+  it('turns the digits red within 2 minutes, also when the train is late, and the arriving dot follows', () => {
+    open([train('90001', '10:01', { delay_out: 1 }), train('90002', '09:50', { delay_out: 10 })]);
+    expect(big(rowOf('90001')).textContent).toContain('2min'); // 120 s
+    expect(big(rowOf('90001')).style.color).toBe('var(--status-hurry-fill)');
+    expect(big(rowOf('90002')).style.color).toBe('var(--status-hurry-fill)'); // 0 s: red wins over orange
+    expect(big(rowOf('90002')).textContent).toContain('Arriving');
+    const dot = rowOf('90002').querySelector('[data-testid="station-arriving-dot"]');
+    expect(dot.style.background).toBe('currentcolor');
+    expect(within(rowOf('90002')).getByText('Delayed').style.color).toBe('var(--status-change-text)'); // the word keeps its own role
+  });
+
+  it('shows a Cancelled Train struck through with a soft red word, its scheduled clock, no live mark, platform or delay', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: cercanias, nowSec: 0, cancelled: new Set(['24031']) });
+    open([train('24031', '10:35', { platform: '3', delay_out: 20, commercial_id: [{ numbers: ['24031'], product: 'C2' }] })]);
+    const row = within(screen.getByTestId('adif-table')).getByText('Cancelled').closest('tr');
+    const word = within(row).getByText('Cancelled');
+    expect([word.style.color, word.style.background]).toEqual(['var(--status-off-text)', 'var(--status-off-fill)']);
+    expect(big(row).textContent).toBe('10:35');
+    expect(big(row).style.color).toBe('var(--text-primary)');
+    expect(small(row)).toBeNull();
+    expect(row.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
+    expect(within(row).queryByText(/Platform/)).toBeNull();
+    expect(within(row).queryByText(/\+20/)).toBeNull();
+    expect(row.querySelector('[style*="line-through"]').textContent).toBe(row.querySelector('td:nth-child(2) span').textContent);
+  });
+
+  it('cuts nothing with an ellipsis: destinations, labels and notes wrap whole', () => {
+    open([train('90001', '10:30', { platform: '5', observation: 'Por carretera' })]);
+    expect([...rowOf('90001').querySelectorAll('*')].filter((el) => el.style.textOverflow)).toHaveLength(0);
   });
 });

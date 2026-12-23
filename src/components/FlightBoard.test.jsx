@@ -10,7 +10,8 @@ import { ArrivalsHead } from './ArrivalsTableParts';
 import { countdownHeat } from '../utils/countdownHeat';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 import { airportName } from '../utils/airportNames';
-import { FLIGHT_BACK, delayText } from '../utils/flightBoard';
+import { FLIGHT_BACK } from '../utils/flightBoard';
+import { delayText } from '../utils/delay';
 
 // Row calls airportName on every render, so its calls count how many rows were drawn.
 vi.mock('../utils/airportNames', async (orig) => { const m = await orig(); return { ...m, airportName: vi.fn(m.airportName) }; });

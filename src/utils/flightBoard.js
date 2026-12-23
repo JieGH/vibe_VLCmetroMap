@@ -31,6 +31,3 @@ export const clock = (ms) => clockFormat.format(ms);
 
 /** Android Back asks the board to peel a layer first: a cancelled event means it did, so the app leaves the board open. */
 export const FLIGHT_BACK = 'flightboard:back';
-
-// '45 min', and from an hour '1h 10m' or '2h'; the same in the three languages.
-export const delayText = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`);

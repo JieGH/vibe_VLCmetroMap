@@ -6,7 +6,8 @@ import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
-import { clockAt, CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
+import TrainRow from './TrainRow';
+import { CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
 import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
@@ -16,7 +17,6 @@ import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 import { isCancelledAdifRow } from '../services/renfeBoard';
-import { isRowLive } from '../utils/liveRow';
 import { madridDay } from '../services/adifBoardService';
 import { useAdifRows } from '../utils/useAdifRows';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
@@ -44,33 +44,19 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
   const rows = all.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
-  <table className="station-arrivals-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+  <table className="station-arrivals-table board-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
     <ArrivalsHead t={t} top={top} />
     <tbody>
       {rows.map((r, i) => {
-        const dueSec = Math.max(0, ((r.scheduledMs + r.delayMin * 60000) - now) / 1000);
         // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
         const off = isCancelledAdifRow(r, cancelled, now);
         const live = { isLive: Boolean(r.isLive || liveNumbers.has(r.number) || liveNumbers.has(r.technicalNumber)), seenAt };
         return (
           <React.Fragment key={r.key}>
           {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
-          <tr className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
-            <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-              {r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : (
-                <AdifBadge row={r} theme={theme} />
-              )}
-            </td>
-            <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
-              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)', ...(off && CANCELLED_NAME_STYLE) }}>{r.destination}</div>
-              <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {off ? [clockAt(r.scheduledMs), r.number].join(' · ') : [clockAt(r.scheduledMs), r.number, r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : !isRowLive(live, now) ? t('renfe.scheduled') : null, r.platform && t('renfe.platform', { platform: r.platform })].filter(Boolean).join(' · ')}
-              </div>
-              {r.note && <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{r.note}</div>}
-            </td>
-            <ArrivalDueCell row={live} dueSec={dueSec} clock={clockAt(r.scheduledMs + r.delayMin * 60000)} theme={theme} now={now} t={t} cancelled={off} />
-          </tr>
+          <TrainRow rowKey={r.key} destination={r.destination} number={r.number} platform={r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now}
+            node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />} />
           </React.Fragment>
         );
       })}

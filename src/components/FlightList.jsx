@@ -3,14 +3,14 @@ import React, { memo, useEffect, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { airportName } from '../utils/airportNames';
-import { clock, delayText, flightKey } from '../utils/flightBoard';
+import { clock, flightKey } from '../utils/flightBoard';
+import { delayText, LATE_MIN } from '../utils/delay';
 import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
 import { ArrivalsHead } from './ArrivalsTableParts';
 import BoardRow from './BoardRow';
 
 const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
-const LATE_MIN = 5; // under this a delay is noise
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 
