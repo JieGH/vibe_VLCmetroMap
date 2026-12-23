@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built so far: the route, the strip, the panel and Renfe (#293); EMT, Metrovalencia and MetroBus follow in #294 to #296.
+Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built: the route, the strip, the panel and Renfe (#293), EMT, Metrovalencia and MetroBus (#294 to #296), and the finish in #298: the Feedbacks button removed, Android Back, landscape and safe areas, contrast, privacy texts and the check script. Shipped as 1.23.0.
 
 ## Context
 
@@ -39,7 +39,15 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 12. **Caching:** each source is read at most every 10 minutes, FGV's and Renfe's feeds every 2. After a failure the last good answer is used for up to 60 minutes, with its own time, and the failed read is not repeated before the interval has passed; then No data. One source failing never affects the others. On Cloudflare the reduced result of each source is kept in the location's cache (`caches.default`), because its servers do not share memory; every source answered it on 2026-12-23, so no way around a refusal is needed (#292).
 13. **The app** asks when it opens, on return to it, and every 5 minutes while visible. Never in the background, and the map never waits for it.
 14. Texts are plain text, never HTML.
-15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device.
+15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device. Off gives the bar with the wide search button and no strip.
+
+### Finish (#298)
+16. **The Feedbacks button is gone** with its component, styles and texts. "Contact Author" in the menu opens the form.
+17. **Android Back** closes the panel. It is above the menu and the sheets (the panel is at z-index 60) and under the search and the dialogs. The app keeps which network is open.
+18. **Safe areas:** the bar and the panel keep clear of the notch on the left and right in landscape and of the bottom inset. On a phone shorter than 500 px the panel scrolls as one piece, so the notices get the room. The Android lift of the bar also applies to landscape phones wider than 768 px.
+19. **Contrast:** text at least 4.5:1 and icons at least 3:1 in both themes at the largest Font size. Line chips take white or black text, whichever reads better (Renfe C1 and Metro line 2 did not reach 4.5:1 with the official white).
+20. **Privacy and credits** name FGV, Metrovalencia, EMT València, Met Go and Renfe, and say that the app asks our server, which reads the operators.
+21. **`npm run check:status`** reads the live sources with the app's own readers, per language where the source has several, and exits 1 when one is broken.
 
 ## Alternatives
 

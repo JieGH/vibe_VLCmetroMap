@@ -31,6 +31,8 @@ To show live city-bus arrivals the app contacts the public information service o
 
 The app also asks the city of València's bus position service (`geoportal.valencia.es`) over an encrypted (HTTPS) connection for the buses of one line, every 30 seconds, only while a journey shows the bus you are waiting for and the app is open on screen. The request names the line; it does not include your location, an account, an advertising identifier or any other identifier of you or your device. As with any internet connection, the city's servers can see your device's IP address when you connect. The city's own privacy policy applies to its service.
 
+To show the service status of the networks (notices of FGV and Metrovalencia, EMT València, Met Go and Renfe), the app asks Xarxa's own server (`xarxa.net`) over an encrypted (HTTPS) connection when it opens, when you return to it and every 5 minutes while it is on screen. The request does not include your location, an account or any other identifier of you or your device; the server can see your IP address, as with any internet connection. The server reads the notices from FGV, Metrovalencia, EMT València, Met Go and Renfe, so those operators see our server and not you.
+
 On Android, the app asks GitHub (`api.github.com`) over an encrypted (HTTPS) connection for the newest version of the app, at most once a day and when you tap Check for updates. The request contains no personal data, but GitHub can see your device's IP address.
 
 ## Address search

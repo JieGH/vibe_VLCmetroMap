@@ -69,11 +69,18 @@ describe('APP_LEGAL_INFO metadata', () => {
   );
 
   it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
+    'names the sources of the service notices in %s',
+    (_lang, info) => {
+      for (const name of ['FGV', 'EMT', 'Met Go', 'Renfe']) expect(info.attributions.notices.text).toContain(name);
+    },
+  );
+
+  it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
     'discloses what is sent in %s',
     (_lang, info) => {
       const text = info.privacy.points.join(' ');
-      expect(info.privacy.points).toHaveLength(5);
-      for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes', 'CartoCiudad', 'geoportal.valencia.es']) expect(text).toMatch(new RegExp(fact));
+      expect(info.privacy.points).toHaveLength(6);
+      for (const fact of ['Telegram', 'IP', '100 m', 'cookies|galetes', 'CartoCiudad', 'geoportal.valencia.es', 'xarxa.net', 'Met Go', 'Renfe', 'EMT']) expect(text).toMatch(new RegExp(fact));
     },
   );
 });
