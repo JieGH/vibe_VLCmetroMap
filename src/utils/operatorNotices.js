@@ -5,44 +5,68 @@ export const NETWORKS = ['metrovalencia', 'emt', 'metrobus', 'renfe'];
 export const NEW_DAYS = 7; // a change is "new" from its start day up to this many Madrid calendar days later
 export const STALE_MS = 60 * 60 * 1000;
 
-// A stem must start a word, so "ininterrumpido" (uninterrupted) is not "interrumpido".
-const words = (alts) => new RegExp(`(?<!\\p{L})(?:${alts})`, 'giu');
-const STRONG = words('suspend|suspensi|suspes|suspés|interrump|interromp|interrupt|interrupci|huelga|vaga(?!\\p{L})|vagues(?!\\p{L})|strikes?(?!\\p{L})|no presta(?:n)? servi');
-// "out of service" is a disruption of a line, but only a broken lift when the text is about a lift.
-const OUT = words('sin servicio|sense servici|no service|fuera de servicio|fora de servici|out of service');
-// Wordings that end a disruption. Future forms ("se restablecerá") are deliberately absent: the service is still cut.
-const RESOLVED = words('restablecid|restablert|reanudad|reprès|représ|resumed|normalizad|normalitzat|normalidad|normalitat|back to normal');
-// "Servicio normal en el resto" says nothing about the rest of the text, so it ends a notice only when nothing else in it is a change.
-const NORMAL_REST = words('(?:servicio|servici|service) normal|normal service');
-const ACCESS = words('ascensor|accesibilidad|accessibilitat|accessibility|lift(?!\\p{L})|elevator|escalera mecánica|escales? mecàni|escalator');
-// Words of a change win over words of information; neither: the text is a change too (decision 5).
-const CHANGE = words('desv|detour|diver[ts]|obras?(?!\\p{L})|obres|works?(?!\\p{L})|roadwork|recorrido|recorregut|routes?(?!\\p{L})|itinerari|parad|cerrad|tancad|closed|closure|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?!\\p{L})|cut(?!\\p{L})|autob[uú]s|autocar|sustitut|substitut|replacement|alternativ|alternatiu');
-const INFO = words('horari|timetable|schedule|tarifa|precio|preu|price|fares?(?!\\p{L})|abono|abonament|bono|pass(?:es)?(?!\\p{L})|ticket|billete|bitllet|tarjeta|targeta|recarga|recàrrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|aplicaci|app(?!\\p{L})|web(?!\\p{L})|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)');
-// "sin interrupciones", "no se suspende": a negator right before or one word before the trigger.
-const NEGATED = /(?<!\p{L})(?:sin|sense|no|ni|cap|without|not)\s+(?:\p{L}+\s+)?$/iu;
-// "restablecido tras la huelga": the disruption is only named as past.
-const PAST = /(?<!\p{L})(?:tras|después de|després de|after|following)\s+(?:(?:la|el|las|los|els|les|the)\s+)?$/iu;
-// A notice about one train ("Tren con salida prevista...", "Tren 12345 suprimido") is information, after an optional "Línea C6." label.
-const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|i|and|e)\s*[\w-]+)*\.\s*/i; // the server cuts the same one from titles
-const ONE_TRAIN = /^(?:(?:el|the)\s+)?(?:tren|train)(?!\p{L})/iu;
+// The label "Línea C6." / "#Línia C3." at the start of an operator text. The server cuts the same one from titles (netlify/functions/service-status.js).
+export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|i|and|e)\s*[\w-]+)*\.\s*/i;
 
-const field = (texts, f) => Object.values(texts ?? {}).map((t) => t?.[f] ?? '').join('\n');
-const says = (re, text, skip = []) => [...text.matchAll(re)].some((m) => !skip.some((s) => s.test(text.slice(0, m.index))));
-const judge = (text) => (says(CHANGE, text) ? 'change' : says(INFO, text) ? 'info' : null);
+// A notice is read clause by clause (a clause is a sentence, a line, a part after ";" or "pero"), each clause with the first list it matches,
+// most serious first. Texts are compared without accents or case, so every list is written in plain a-z; a stem must start a word
+// ("ininterrumpido" is not "interrumpido"). Wordings of a disruption that is over or denied are not in `cut`: see `live`.
+const LISTS = {
+  cut: 'suspe[ns]|interr(?:um|om)p|interrupt|interrupci|disrupt|huelga|vagues?(?![a-z])|vaga(?![a-z])|paros?(?![a-z])|aturad|strikes?(?![a-z])|stoppage'
+    + '|no circul|no prest\\w* serv(?:i|ei)|no (?:hay|habra|hi ha|hi haura|havera) (?:\\w+ )?(?:servicio|servei|servici|trenes|trens|tren|metros?|buses|autobuses)|no (?:trains?|buses|trams?|metros?)(?![a-z])'
+    + '|cancel\\w* (?:(?:el|la|los|las|els|les|the) )?(?:servicio|servei|servici|service)|(?:servicio|servei|servici|service) (?:\\w+ ){0,2}(?:cancelad|cancellat|cancelled|canceled)',
+  // "out of service" is a cut of a line, but only a broken lift or a dead ticket machine when the clause is about one.
+  out: 'sin servicio|sense servei|sense servici|no service|fuera de servicio|fora de servei|fora de servici|out of service',
+  // "no se ha restablecido", "aún no reanudado", "sin restablecer", "not yet restored": still cut. "Se restablecerá" alone is not resolved.
+  notRestored: '(?:no|sin|sense|not|ni)(?: \\w+){0,2} (?:restabl|reanud|restor|resum|normaliz|normalitz|repres)',
+  ended: 'desconvoc|(?:ha|han) (?:finalizado|finalitzat)|(?:fin|fi|final) de (?:la |el )?(?:huelga|vaga|paro)|(?:strike|huelga|vaga) (?:\\w+ ){0,2}(?:ended|over|finalizad|finalitzad)|called off',
+  unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|no afectar|not (?:be )?affect|unaffected',
+  resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
+  access: 'ascensor|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
+  // What is not the service: a broken one of these is information.
+  thing: 'maquina|expendedor|validador|taquilla|vending|machine|web(?![a-z])|app(?![a-z])|aplicaci|ticket',
+  place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
+  change: 'desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
+  info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)',
+  oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
+};
+const R = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new RegExp(k === 'oneTrain' ? v : `(?<![a-z])(?:${v})`)]));
+// "sin interrupciones", "no se ha suspendido": a negator up to two words before the trigger. "tras la huelga": only named as past.
+const NEGATED = /(?<![a-z])(?:sin|sense|no|ni|cap|without|not) (?:\w+ ){0,2}$/;
+const PAST = /(?<![a-z])(?:tras|despues de|despres de|after|following) (?:(?:la|el|las|los|els|les|the) )?$/;
+const live = (re, c) => [...c.matchAll(new RegExp(re.source, 'g'))].some((m) => !NEGATED.test(c.slice(0, m.index)) && !PAST.test(c.slice(0, m.index)));
 
-/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. A source kind of 'disruption' (FGV's incident feed) wins whatever the text says. */
+/** The kind one clause says, or null when no list knows it. */
+function clauseKind(c) {
+  const lift = R.access.test(c);
+  const stuff = lift || R.thing.test(c);
+  const ended = R.ended.test(c);
+  if (R.notRestored.test(c) || (!ended && !R.unaffected.test(c) && (live(R.cut, c) || (!stuff && live(R.out, c))))) return 'disruption';
+  if (R.oneTrain.test(c)) return 'info';
+  if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
+  if (lift) return 'access';
+  if (ended || R.resolved.test(c)) return 'resolved';
+  return R.info.test(c) || R.thing.test(c) ? 'info' : null;
+}
+
+// Sentence ends (not after "av." or "pl."; "9:20" and "3.5" have no space), line breaks, ";" and " pero / però / but / mientras".
+const ABBREVIATION = /(?<![a-z])(av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta)\./g;
+const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
+  .split(/[.!?]+\s+|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
+// A title the server cut from the body's first sentence says nothing the body does not.
+const repeats = (title, body) => { const stem = title.replace(/[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
+
+/** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
+ *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5). */
 export function noticeKind({ kind, texts }) {
   if (['disruption', 'access', 'info', 'resolved'].includes(kind)) return kind;
   if (kind === 'works') return 'change';
-  const titles = field(texts, 'title');
-  const bodies = field(texts, 'body');
-  const text = `${titles}\n${bodies}`;
-  if (Object.values(texts ?? {}).some((t) => ONE_TRAIN.test(((t?.body || t?.title) ?? '').replace(LABEL, '')))) return 'info';
-  const access = says(ACCESS, text);
-  if (says(STRONG, text, [NEGATED, PAST]) || (!access && says(OUT, text, [NEGATED, PAST]))) return 'disruption';
-  if (says(RESOLVED, text, [NEGATED]) || (says(NORMAL_REST, text, [NEGATED]) && !says(CHANGE, text))) return 'resolved';
-  if (access) return 'access';
-  return judge(titles) ?? judge(bodies) ?? 'change'; // 'incident' (a detour for works) and a kind we cannot read: never hidden
+  return Object.values(texts ?? {})
+    .flatMap((t) => clauses(repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`))
+    .map(clauseKind)
+    .reduce((top, k) => (RANK.indexOf(k) > RANK.indexOf(top) ? k : top), null) ?? 'change';
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });

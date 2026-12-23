@@ -74,6 +74,8 @@ describe('service status route', () => {
       expect(await link('Más en http://renfe.com/x')).toBe('https://renfe.com/x');
       expect(await link('Más en renfe.com.evil.com/x')).toBeNull();
       expect(await link('Más en evilrenfe.com')).toBeNull();
+      expect(await link('Más en https://evil.com/renfe.com')).toBeNull();
+      expect(await link('Más en evil.com/renfe.com')).toBeNull();
       expect(await link('Escribe a atencion@renfe.com')).toBeNull();
     });
 

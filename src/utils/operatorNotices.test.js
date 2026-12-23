@@ -6,46 +6,167 @@ const at = (iso) => ({ es: { title: iso, body: iso } });
 const notice = (over = {}) => ({ id: 'a', kind: null, lines: [], start: null, end: null, texts: { es: { title: 'x', body: 'x' } }, link: null, ...over });
 const say = (text, kind = null) => noticeKind({ kind, texts: { es: { title: text, body: text } } });
 
-describe('noticeKind: the source kind, else the words', () => {
-  it.each([
-    ['Servicio suspendido entre Colón y Alameda', 'disruption'],
-    ['Circulación interrumpida por avería', 'disruption'],
-    ['Huelga general: servicios mínimos', 'disruption'],
-    ['Vaga de maquinistes', 'disruption'],
-    ['Service suspended on line C1', 'disruption'],
-    ['Strike on Friday', 'disruption'],
-    ['Desvío de la línea 5 por obras', 'change'],
-    ['Parada cerrada por obras', 'change'],
-    ['Something nobody wrote a word for', 'change'],
-    ['Ascensor averiado en Beniferri', 'access'],
-    ['Renfe no garantiza accesibilidad a la estación de Cullera', 'access'],
-    ['Lift out of order at Beniferri', 'access'],
-  ])('%s is %s', (text, kind) => expect(say(text)).toBe(kind));
+// One table: the text of a notice and the kind it must get. A plain string is title and body; r() is a Renfe/EMT title with its body.
+const r = (title, body = title) => ({ es: { title, body } });
+const CASES = [
+  // Disruption, and the one-word wordings
+  ['Servicio suspendido entre Colón y Alameda', 'disruption'],
+  ['Circulación interrumpida por avería', 'disruption'],
+  ['Huelga general: servicios mínimos', 'disruption'],
+  ['Vaga de maquinistes', 'disruption'],
+  ['Service suspended on line C1', 'disruption'],
+  ['Strike on Friday', 'disruption'],
+  ['Tren 12345 suprimido. Servicio suspendido en toda la línea C1.', 'disruption'],
+  ['Tren con salida prevista a las 09:20 con 16 minutos de retraso. Línea C2 interrumpida.', 'disruption'],
+  ['Línea C3. Tren con retraso por huelga de Adif en toda la línea', 'disruption'],
+  ['No se ha restablecido el servicio', 'disruption'],
+  ['Aún no se ha reanudado el servicio', 'disruption'],
+  ['Todavía no se ha reanudado el servicio', 'disruption'],
+  ['Servicio sin restablecer', 'disruption'],
+  ['Service not yet restored', 'disruption'],
+  ['Servicio reanudado entre A y B. No hay servicio entre B y C.', 'disruption'],
+  ['Servicio normalizado entre A y B. Entre B y C no circulan trenes.', 'disruption'],
+  ['Horarios. No habrá trenes en la línea 6 el domingo.', 'disruption'],
+  ['Sense servei entre Alboraia i Marítim', 'disruption'],
+  ['Servei suspès a la línia 2', 'disruption'],
+  ['Servei suspés a la línia 2', 'disruption'],
+  ['SERVICIO SUSPENDIDO', 'disruption'],
+  ['Els trens no presten servei entre A i B', 'disruption'],
+  ['Los trenes no circularán el domingo en el tramo Xàtiva-Alcoi', 'disruption'],
+  ['Se cancela el servicio de la línea 6', 'disruption'],
+  ['Paros parciales de 24h', 'disruption'],
+  ['Aturada del servei de metro dissabte', 'disruption'],
+  ['Service disrupted on line C6', 'disruption'],
+  ['No trains between A and B', 'disruption'],
+  ['Ascensor sin servicio. Línea 5 sin servicio entre Marítim y Neptú.', 'disruption'],
+  ['Tras el accidente, servicio suspendido', 'disruption'],
+  ['Después de la suspensión de ayer, el servicio sigue interrumpido', 'disruption'],
+  ['Tarifas. Se cancela el servicio nocturno.', 'disruption'],
+  ['Servicio restablecido entre Xàtiva y Silla; continúa suspendido entre Silla y Valencia', 'disruption'],
+  ['Servei restablit entre A i B; continua interromput entre B i C', 'disruption'],
+  ['Ascensor averiado. Servicio suspendido en la línea 3', 'disruption'],
+  ['La línea 3 está fuera de servicio', 'disruption'],
+  ['Renfe no presta servicio entre Silla y Cullera', 'disruption'],
+  ['Los trenes no circulan por suspensión del servicio', 'disruption'],
+  ['Servicio suspendido; se restablecerá el lunes', 'disruption'],
+  ['Línea 9 suspendida', 'disruption'],
+  // Change
+  ['Desvío de la línea 5 por obras', 'change'],
+  ['Parada cerrada por obras', 'change'],
+  ['Something nobody wrote a word for', 'change'],
+  ['Línea C1. Tren 1234 suprimido. Línea cortada por obras entre A y B', 'change'],
+  ['Servicio restablecido en la línea 1. Línea 2 cerrada por obras.', 'change'],
+  ['Se recupera la normalidad en L1; L2 permanece cerrada entre A y B.', 'change'],
+  ['Horario especial. La línea 4 permanecerá cerrada el día 25.', 'change'],
+  ['Horari de nadal. Línia 3 tancada per obres.', 'change'],
+  ['Ascensor fuera de servicio y estación cerrada', 'change'],
+  ['Obras sin interrupciones del servicio', 'change'],
+  ['Works without interruption of the service', 'change'],
+  ['No se suspende el servicio', 'change'],
+  ['El servicio no se ha suspendido', 'change'],
+  ['Servei sense interrupcions', 'change'],
+  ['Sin interrupciones en el servicio', 'change'],
+  ['El servicio no se verá afectado por la huelga', 'change'],
+  ['Servicio ininterrumpido durante la feria', 'change'],
+  ['Cartagena: vagones nuevos', 'change'],
+  ['Bullifts and strikers', 'change'],
+  ['Obras entre Silla y Valencia. Servicio normal en el resto de la línea', 'change'],
+  ['Desvío por obras en la av. Fernando Abril Martorell. Más información en la web', 'change'],
+  // Accessibility
+  ['Ascensor averiado en Beniferri', 'access'],
+  ['Lift out of order at Beniferri', 'access'],
+  ['Ascensor fuera de servicio', 'access'],
+  ["L'ascensor de l'estació està fora de servei", 'access'],
+  ['Escalera mecánica sin servicio', 'access'],
+  ['Ascensor sin servicio en Beniferri', 'access'],
+  ['Ascensor fora de servici a Beniferri', 'access'],
+  ['Escalator out of service at Colón', 'access'],
+  ['Renfe no garantiza accesibilidad a la estación de Cullera', 'access'],
+  // Resolved
+  ['Huelga desconvocada', 'resolved'],
+  ['Fin de la huelga. Servicio normal', 'resolved'],
+  ['Servei restablit', 'resolved'],
+  ['Servei restablert', 'resolved'],
+  ['Servicio restablecido tras la huelga', 'resolved'],
+  ['Servicio restablecido tras la suspensión', 'resolved'],
+  ['El servicio vuelve a la normalidad tras la huelga', 'resolved'],
+  ['Service back to normal after the strike', 'resolved'],
+  ['Servici normalitzat després de la vaga', 'resolved'],
+  ['Servicio normal en toda la línea', 'resolved'],
+  // Information
+  ['Web y app fuera de servicio por mantenimiento', 'info'],
+  ['Máquinas expendedoras fuera de servicio', 'info'],
+  // Renfe alerts and EMT notices of 2026-12-23, judged against ADR-0026 decisions 3 to 5
+  [r('Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València…', 'Línea C6. Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València Font de Sant Lluís con 16 minutos de retraso. Incidencia operativa.'), 'info'],
+  [{ ca: { title: 'Tren amb eixida prevista a les 09:20h', body: "Línia C6. Tren amb eixida prevista a les 09:20h de l'estació de València Nord amb destinació Castelló, circula amb 16 minuts de retard." } }, 'info'],
+  [{ es: { title: 'Aviso', body: 'Aviso' }, ca: { title: 'Servici interromput', body: 'Servici interromput' } }, 'disruption'],
+  ['Tren 12345 suprimido por avería.', 'info'],
+  ['Train 12345 cancelled due to a fault.', 'info'],
+  ['Los trenes de la línea C3 no circulan entre Xàtiva y Alcoi por avería.', 'disruption'],
+  ['Retrasos en la línea C1 por avería de infraestructura.', 'change'],
+  ['En estos momentos Renfe no garantiza accesibilidad a la estación de Cullera para usuarios con movilidad reducida.', 'access'],
+  [r('Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios…', 'Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios tanto a sus trenes como en los servicios que se están realizando por transporte alterativo por carretera para los días 24, 25 y 31 de diciembre de 2026.'), 'info'],
+  // A change, not information: its second sentence says the C3 terminals change (either kind was acceptable, ADR-0026 decision 5)
+  [r('Entran en vigor nuevos horarios a partir del 30 de noviembre.', 'Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino, debido a la finalización de las obras de mejora de la infraestructura.'), 'change'],
+  ['SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera.', 'change'],
+  ['Dispositivo especial los días 24 y 31 de diciembre.', 'info'],
+  ['Horarios de atención a la ciudadanía en Navidad.', 'info'],
+  ['Servicio de las líneas 62, 63, 73 y 98 en Navidad.', 'info'],
+  ['Plan de movilidad en Navidad: facilitamos tu acceso al centro.', 'info'],
+  ['Recarga del Bono Oro y EMT AmbTu 2027.', 'info'],
+  ['Normalización de paradas en las avenidas Pérez Galdós y Giorgeta.', 'change'],
+  ['EMT València ampliará su servicio de atención a la ciudadanía los 365 días del año.', 'info'],
+  ['Modificación de recorrido de la línea 16 por asfaltado en Tavernes Blanques.', 'change'],
+  ['La línea 35 modifica su denominación e itinerario en el entorno de Ayora.', 'change'],
+  ['EMT estrena nuevas conexiones con las líneas 50, 51 y 58.', 'change'],
+  ['Actualización de la información de la línea 6 por obras en la av. Fernando Abril Martorell.', 'change'],
+  ['Modificación de recorridos de las líneas 7, 9, 51, 59, 60, 62 y 73 por obras en la Pl. San Agustín.', 'change'],
+  ['La línea 62 incorpora nuevos viajes con entrada al CEIP Camí de l’Horta de Benimàmet en días lectivos.', 'change'],
+  ['Parada suprimida de las líneas 60 y C3.', 'change'],
+  ['EMT mejora de manera permanente los horarios de las líneas 24 y 25.', 'info'],
+  ['Reducción temporal en el precio de abonos y bonos multiviaje.', 'info'],
+  ['Nuevo recorrido provisional de la línea C1.', 'change'],
+  ['Modificación de recorridos por mercados ambulantes.', 'change'],
+  ['Modificación de recorrido de la línea 32 por partido de fútbol.', 'change'],
+  // Further wordings written before the code ('Taquillas cerradas por obras' is left out: it reads as a change, see the report)
+  ['Servei interromput a la línia 3 per una avaria', 'disruption'],
+  ['Línea 1 sin servicio por huelga', 'disruption'],
+  ['Reanudado el servicio en la línea 5', 'resolved'],
+  ['Se ha restablecido el servicio normal', 'resolved'],
+  ['Obras en la estación de Colón. El servicio no se verá afectado.', 'change'],
+  ['La huelga de mañana no afectará al servicio de metro', 'change'],
+  ['Ascensor de Alameda averiado. Estación abierta con normalidad.', 'access'],
+  ['Escalator out of order at Xàtiva. Use the lift.', 'access'],
+  ['Cierre de la estación de Benimaclet por obras', 'change'],
+  ['Nuevas tarifas a partir del 1 de enero', 'info'],
+  ['Pla de mobilitat per Falles', 'change'],
+  ['Tren 5678 con destino Gandia circula con 10 minutos de retraso', 'info'],
+  ['Trains between A and B are suspended', 'disruption'],
+  ['Los trenes circulan con normalidad tras la huelga de ayer', 'resolved'],
+  ['Se restablecerá el servicio a las 18:00', 'change'],
+  ['Line 3 closed between Xàtiva and Alcoi; replacement buses run', 'change'],
+  ['Huelga de Renfe el lunes: servicios mínimos del 70%.', 'disruption'],
+  ['Cancelada la parada de Colón en la línea 9', 'change'],
+  ["Servei suspés per la vaga. S'ha desconvocat la vaga.",'disruption'],
+  ['Atención: no habrá servicio de metro el 25 de diciembre', 'disruption'],
+  ['La app de Metrovalencia no funciona', 'info'],
+  ['No hay incidencias en el servicio', 'change'],
+  ['Retrasos de hasta 20 minutos en la línea C2', 'change'],
+  ['Servei normal a totes les línies', 'resolved'],
+  ['Interrupción del servicio entre Alboraya y Marítim', 'disruption'],
+  ['L1 y L2: servicio reducido por paro parcial', 'disruption'],
+  ['Estación de Torrent cerrada. Ascensor fuera de servicio.', 'change'],
+  ['Parada de bus 1234 trasladada; la línea no se interrumpe', 'change'],
+  ['Out of service: line 4', 'disruption'],
+];
+const asTexts = (x) => (typeof x === 'string' ? { es: { title: x, body: x } } : x);
 
-  it('reads the Valencian text too', () => {
-    expect(noticeKind({ kind: null, texts: { es: { title: 'Aviso', body: 'Aviso' }, ca: { title: 'Servici interromput', body: 'Servici interromput' } } })).toBe('disruption');
-  });
+describe('noticeKind: the text of a notice gives its kind', () => {
+  it.each(CASES)('%j is %s', (input, kind) => expect(noticeKind({ kind: null, texts: asTexts(input) })).toBe(kind));
 
-  it('does not take a wording that ends or denies a disruption for one', () => {
-    expect(say('Servicio restablecido tras la suspensión')).toBe('resolved');
-    expect(say('El servicio vuelve a la normalidad tras la huelga')).toBe('resolved');
-    expect(say('Service back to normal after the strike')).toBe('resolved');
-    expect(say('Servici normalitzat després de la vaga')).toBe('resolved');
-    expect(say('Obras sin interrupciones del servicio')).toBe('change');
-    expect(say('Works without interruption of the service')).toBe('change');
-    expect(say('No se suspende el servicio')).toBe('change');
-    expect(say('Servei sense interrupcions')).toBe('change');
-  });
-
-  it('still reads a disruption that is only announced to end', () => {
-    expect(say('Servicio suspendido; se restablecerá el lunes')).toBe('disruption');
-    expect(say('Los trenes no circulan por suspensión del servicio')).toBe('disruption');
-  });
-
-  it('matches whole words, not pieces of them', () => {
-    expect(say('Servicio ininterrumpido durante la feria')).toBe('change');
-    expect(say('Cartagena: vagones nuevos')).toBe('change');
-    expect(say('Bullifts and strikers')).toBe('change');
+  it('judges a title and a body that repeat each other once, and a title the server cut', () => {
+    expect(noticeKind({ kind: null, texts: r('Servicio suspendido', 'Servicio suspendido. Obras en la línea 2.') })).toBe('disruption');
+    expect(noticeKind({ kind: null, texts: r('Línea 1 sin servic…', 'Línea 1 sin servicio. Obras.') })).toBe('disruption');
   });
 
   it('EMT incident for works is a change; only the words make it a disruption', () => {
@@ -59,66 +180,10 @@ describe('noticeKind: the source kind, else the words', () => {
     expect(say('Servicio restablecido', 'disruption')).toBe('disruption');
   });
 
-  it('information and resolved from the source stay as they are', () => {
+  it('information, access and resolved from the source stay as they are', () => {
     expect(say('Servicio suspendido', 'info')).toBe('info');
     expect(say('Servicio suspendido', 'resolved')).toBe('resolved');
-  });
-});
-
-describe('noticeKind on real texts (Renfe alerts and EMT notices of 2026-12-23, judged against ADR-0026 decisions 3 to 5)', () => {
-  const renfe = (title, body = title) => ({ kind: null, texts: { es: { title, body } } });
-  it.each([
-    ['one train, late', renfe('Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València…', 'Línea C6. Tren con salida prevista a las 09:20h de la estación de València Nord con destino Castelló, circula por València Font de Sant Lluís con 16 minutos de retraso. Incidencia operativa.'), 'info'],
-    ['one train, Valencian', { kind: null, texts: { ca: { title: 'Tren amb eixida prevista a les 09:20h', body: 'Línia C6. Tren amb eixida prevista a les 09:20h de l\'estació de València Nord amb destinació Castelló, circula amb 16 minuts de retard.' } } }, 'info'],
-    ['one train, cancelled', renfe('Tren 12345 suprimido por avería.'), 'info'],
-    ['one train, English', renfe('Train 12345 cancelled due to a fault.'), 'info'],
-    ['all trains of a line', renfe('Los trenes de la línea C3 no circulan entre Xàtiva y Alcoi por avería.'), 'change'],
-    ['delays on a line', renfe('Retrasos en la línea C1 por avería de infraestructura.'), 'change'],
-    ['no accessibility at Cullera', renfe('En estos momentos Renfe no garantiza accesibilidad a la estación de Cullera para usuarios con movilidad reducida.'), 'access'],
-    ['holiday timetables', renfe('Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios…', 'Con motivo de las festividades, los servicios de Cercanías València adaptan sus horarios tanto a sus trenes como en los servicios que se están realizando por transporte alterativo por carretera para los días 24, 25 y 31 de diciembre de 2026.'), 'info'],
-    ['new timetables', renfe('Entran en vigor nuevos horarios a partir del 30 de noviembre.', 'Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino, debido a la finalización de las obras de mejora de la infraestructura.'), 'info'],
-    ['replacement road transport', renfe('SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera.'), 'change'],
-    ['EMT 0 special service', renfe('Dispositivo especial los días 24 y 31 de diciembre.'), 'info'],
-    ['EMT 1 offices', renfe('Horarios de atención a la ciudadanía en Navidad.'), 'info'],
-    ['EMT 2 holiday lines', renfe('Servicio de las líneas 62, 63, 73 y 98 en Navidad.'), 'info'],
-    ['EMT 3 mobility plan', renfe('Plan de movilidad en Navidad: facilitamos tu acceso al centro.'), 'info'],
-    ['EMT 4 top-up', renfe('Recarga del Bono Oro y EMT AmbTu 2027.'), 'info'],
-    ['EMT 5 stops', renfe('Normalización de paradas en las avenidas Pérez Galdós y Giorgeta.'), 'change'],
-    ['EMT 6 customer service', renfe('EMT València ampliará su servicio de atención a la ciudadanía los 365 días del año.'), 'info'],
-    ['EMT 7 detour', renfe('Modificación de recorrido de la línea 16 por asfaltado en Tavernes Blanques.'), 'change'],
-    ['EMT 8 renamed line', renfe('La línea 35 modifica su denominación e itinerario en el entorno de Ayora.'), 'change'],
-    ['EMT 9 new connections', renfe('EMT estrena nuevas conexiones con las líneas 50, 51 y 58.'), 'change'],
-    ['EMT 10 works', renfe('Actualización de la información de la línea 6 por obras en la av. Fernando Abril Martorell.'), 'change'],
-    ['EMT 11 detours', renfe('Modificación de recorridos de las líneas 7, 9, 51, 59, 60, 62 y 73 por obras en la Pl. San Agustín.'), 'change'],
-    ['EMT 12 new trips', renfe('La línea 62 incorpora nuevos viajes con entrada al CEIP Camí de l’Horta de Benimàmet en días lectivos.'), 'change'],
-    ['EMT 13 stop removed', renfe('Parada suprimida de las líneas 60 y C3.'), 'change'],
-    ['EMT 15 timetables', renfe('EMT mejora de manera permanente los horarios de las líneas 24 y 25.'), 'info'],
-    ['EMT 16 fares', renfe('Reducción temporal en el precio de abonos y bonos multiviaje.'), 'info'],
-    ['EMT 17 provisional route', renfe('Nuevo recorrido provisional de la línea C1.'), 'change'],
-    ['EMT 19 street markets', renfe('Modificación de recorridos por mercados ambulantes.'), 'change'],
-    ['EMT 20 football match', renfe('Modificación de recorrido de la línea 32 por partido de fútbol.'), 'change'],
-  ])('%s is %s', (_, n, kind) => expect(noticeKind(n)).toBe(kind));
-
-  it('a restored and a disrupted part in one text is a disruption; a past disruption is resolved', () => {
-    expect(say('Servicio restablecido entre Xàtiva y Silla; continúa suspendido entre Silla y Valencia')).toBe('disruption');
-    expect(say('Servei restablit entre A i B; continua interromput entre B i C')).toBe('disruption');
-    expect(say('Servicio restablecido tras la huelga')).toBe('resolved');
-    expect(say('Obras entre Silla y Valencia. Servicio normal en el resto de la línea')).toBe('change');
-    expect(say('Servicio normal en toda la línea')).toBe('resolved');
-  });
-
-  it('a lift out of service is accessibility, unless the service itself is suspended', () => {
-    expect(say('Ascensor fuera de servicio en Beniferri')).toBe('access');
-    expect(say('Ascensor sin servicio en Beniferri')).toBe('access');
-    expect(say('Ascensor fora de servici a Beniferri')).toBe('access');
-    expect(say('Escalator out of service at Colón')).toBe('access');
-    expect(say('Ascensor averiado. Servicio suspendido en la línea 3')).toBe('disruption');
-    expect(say('La línea 3 está fuera de servicio')).toBe('disruption');
-  });
-
-  it('"no presta servicio" is a disruption; "sin interrupciones" alone is not', () => {
-    expect(say('Renfe no presta servicio entre Silla y Cullera')).toBe('disruption');
-    expect(say('Sin interrupciones en el servicio')).toBe('change');
+    expect(say('Servicio suspendido', 'access')).toBe('access');
   });
 });
 

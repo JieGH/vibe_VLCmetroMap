@@ -25,7 +25,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 4. **No data is not Normal.** If a source fails or its page no longer has the expected structure, the network shows No data.
 5. **When a kind cannot be recognised**, the notice counts as a change, so it is never hidden.
    - A notice about one train ("Tren con salida prevista a las 09:20h... con 16 minutos de retraso", "Tren 12345 suprimido") is information, even with words like "suprimido": it stays listed, folded, and never changes the level (#293).
-   - A text that both says service is restored and names a disruption ("restablecido entre A y B; continúa suspendido entre B y C") is a disruption, because a disruption is never hidden. A disruption named only as past ("restablecido tras la huelga") stays resolved.
+   - A notice is read clause by clause (sentence, line, ";" or "pero"). Each clause gets one kind from short word lists, and the notice takes its most serious clause: disruption, change, accessibility, resolved, information. A clause that is not recognised next to a recognised one is ignored, and a disruption named only as past ("restablecido tras la huelga") or denied ("sin interrupciones") is not one. A broken lift is accessibility also when it is "fuera de servicio"; "about one train" and "about a lift" make only their own clause harmless.
 
 ### What a notice tells
 6. **Key facts first, built by us from data and so in the user's language:** kind, lines affected, dates. Then the operator's title. The full text opens on tap.
@@ -36,7 +36,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 
 ### Delivery
 11. **One route on our server, `/api/service-status`**, reads the operators, reduces them to one small JSON for all networks and languages, and serves every host (Cloudflare, Netlify, LAN, dev) from one handler. The native apps call it at `xarxa.net`.
-12. **Caching:** each source is read at most every 10 minutes, FGV's and Renfe's feeds every 2. After a failure the last good answer is used for up to 60 minutes, with its own time; then No data. One source failing never affects the others. On Cloudflare the reduced result of each source is kept in the location's cache (`caches.default`), because its servers do not share memory; every source answered it on 2026-12-23, so no way around a refusal is needed (#292).
+12. **Caching:** each source is read at most every 10 minutes, FGV's and Renfe's feeds every 2. After a failure the last good answer is used for up to 60 minutes, with its own time, and the failed read is not repeated before the interval has passed; then No data. One source failing never affects the others. On Cloudflare the reduced result of each source is kept in the location's cache (`caches.default`), because its servers do not share memory; every source answered it on 2026-12-23, so no way around a refusal is needed (#292).
 13. **The app** asks when it opens, on return to it, and every 5 minutes while visible. Never in the background, and the map never waits for it.
 14. Texts are plain text, never HTML.
 15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device.

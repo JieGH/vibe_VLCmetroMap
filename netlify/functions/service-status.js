@@ -2,18 +2,16 @@
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
 // No user input reaches an upstream URL. #294-#296 add their source to SOURCES.
 import { RENFE_USER_AGENT } from './renfe-proxy.js';
+import { LABEL } from '../../src/utils/operatorNotices.js';
 
 const TIMEOUT_MS = 8000;
 const STALE_MS = 60 * 60 * 1000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
 const TITLE_MAX = 90;
-const RENFE_LINK = /(?<![@\w.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
+const RENFE_LINK = /(?<![@\w./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
 
 const iso = (seconds) => (seconds ? new Date(Number(seconds) * 1000).toISOString() : null);
 const plain = (s) => s.replace(/<[^>]*>/g, '').replace(/\r\n?/g, '\n').trim();
-
-// "Línea C6." / "#Línia C3." at the start of a text. The app strips the same label (operatorNotices.js splitText).
-const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:\s*(?:,|y|i|and|e)\s*[\w-]+)*\.\s*/i;
 
 // The first sentence after the line label, cut at a word (or at TITLE_MAX when it has no space) when it runs past TITLE_MAX.
 function titleOf(text) {

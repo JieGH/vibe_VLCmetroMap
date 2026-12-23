@@ -236,7 +236,7 @@ _Avoid_: Renfe board, transfer list
 ### Service Status
 
 **Operator Notice**:
-A message an operator publishes about its own service: an incident, a change (works, detour, closed stop), an accessibility fault or plain information. It is about lines, stations or a whole network, never about one train. Its kind, lines and dates are shown in the user's language, its text in the operator's words (ADR-0026).
+A message an operator publishes about its own service: an incident, a change (works, detour, closed stop), an accessibility fault or plain information. It is about lines, stations or a whole network, never about one train (a notice about one train is information and stays folded). Its kind, lines and dates are shown in the user's language, its text in the operator's words (ADR-0026).
 _Avoid_: Alert, avís, Service Note (that is a text about one train)
 
 **Network Status**:

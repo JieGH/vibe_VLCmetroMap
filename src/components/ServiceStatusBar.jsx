@@ -113,7 +113,7 @@ const ariaFor = (t, network, st) => {
   return st.count ? t('serviceStatus.ariaLevelCount', { ...args, count: countText(t, st.count) }) : t('serviceStatus.ariaLevel', args);
 };
 
-const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose, anchor }) => {
+const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose, inBar }) => {
   const closeBtn = useRef(null);
   const panelRef = useRef(null);
   const [folded, setFolded] = useState(false);
@@ -134,7 +134,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   useLayoutEffect(() => {
-    const bar = anchor.current?.parentElement; // the top bar; on desktop it slides for 300 ms when the menu opens or closes
+    const bar = inBar.current?.parentElement; // inBar is the strip inside the top bar; the bar is what is measured, and on desktop it slides for 300 ms when the menu opens or closes
     const measure = () => {
       const r = bar?.getBoundingClientRect();
       if (r) setPos({ top: Math.round(r.bottom + 8), left: Math.round(r.left) });
@@ -148,7 +148,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
       window.removeEventListener('orientationchange', measure);
       bar?.removeEventListener('transitionend', measure);
     };
-  }, [anchor]);
+  }, [inBar]);
   const onTabKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
@@ -247,7 +247,7 @@ export default function ServiceStatusBar({ isSearchOpen, onToggleSearch }) {
           </button>
         ))}
       </div>
-      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} anchor={stripRef} />}
+      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} inBar={stripRef} />}
     </>
   );
 }
