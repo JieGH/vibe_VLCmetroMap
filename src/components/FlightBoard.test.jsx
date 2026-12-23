@@ -10,7 +10,7 @@ import { ArrivalsHead } from './ArrivalsTableParts';
 import { countdownHeat } from '../utils/countdownHeat';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 import { airportName } from '../utils/airportNames';
-import { FLIGHT_BACK } from '../utils/flightBoard';
+import { FLIGHT_BACK, delayText } from '../utils/flightBoard';
 
 // Row calls airportName on every render, so its calls count how many rows were drawn.
 vi.mock('../utils/airportNames', async (orig) => { const m = await orig(); return { ...m, airportName: vi.fn(m.airportName) }; });
@@ -54,6 +54,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the rows', () => {
+  it.each([[59, '59 min'], [60, '1h'], [70, '1h 10m'], [130, '2h 10m']])('writes a delay of %i minutes as %s', (min, text) => expect(delayText(min)).toBe(text));
+
   it('show flight number, city, time, gate and status of a departure, and belt for an arrival', async () => {
     respond = () => answer(board([flight({ gate: 'B12', status: 'boarding' })]), board([flight({ no: 'IB2000', iata: 'MAD', city: 'Madrid-Barajas Adolfo Suárez', belt: '3', status: 'landed' })]));
     await mount();
@@ -149,7 +151,7 @@ describe('the rows', () => {
     await mount();
     const [closed, small] = rowsOf(departures());
     expect(within(closed).getByText('Gate closed')).toBeTruthy();
-    expect(closed.textContent).toContain('+115 min');
+    expect(closed.textContent).toContain('+1h 55m');
     expect(small.textContent).not.toMatch(/late/);
   });
 

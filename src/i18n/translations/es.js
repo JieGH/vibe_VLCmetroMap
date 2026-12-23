@@ -536,7 +536,7 @@ export default {
     belt: 'Cinta',
     statusHead: 'Estado',
     alsoAs: 'También se vende como {{numbers}}',
-    delay: '{{n}} min de retraso',
+    delay: '{{time}} de retraso',
     tomorrow: 'Mañana, {{date}}',
     empty: 'No hay vuelos que mostrar.',
     loading: 'Cargando vuelos…',

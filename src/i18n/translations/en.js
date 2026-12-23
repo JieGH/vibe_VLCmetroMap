@@ -540,7 +540,7 @@ export default {
     belt: 'Belt',
     statusHead: 'Status',
     alsoAs: 'Also sold as {{numbers}}',
-    delay: '{{n}} min late',
+    delay: '{{time}} late',
     tomorrow: 'Tomorrow, {{date}}',
     empty: 'No flights to show.',
     loading: 'Loading flights…',

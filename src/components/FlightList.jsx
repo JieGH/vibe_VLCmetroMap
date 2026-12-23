@@ -3,7 +3,7 @@ import React, { memo, useEffect, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { airportName } from '../utils/airportNames';
-import { clock, flightKey } from '../utils/flightBoard';
+import { clock, delayText, flightKey } from '../utils/flightBoard';
 import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
 import { CANCELLED_NAME_STYLE, cancelledWordStyle, countdownHeat } from '../utils/countdownHeat';
@@ -33,7 +33,7 @@ const Row = memo(({ f, kind, shown, open, onToggle, theme }) => {
   // Facts we have, in the order of the flight's day; the ones Aena left empty are not listed. The live aircraft (#306) will add its facts here.
   const facts = [
     ['numbers', names.join(', ')], ['airline', f.airline], ['scheduled', clock(f.scheduled)], ['expected', !cancelled && f.expected != null ? clock(f.expected) : null],
-    ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { n: f.delay })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
+    ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { time: delayText(f.delay) })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
     ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
   ].filter(([, v]) => v);
   // The codeshares take turns in the second line; the operator's own number is the badge after the city.
@@ -74,7 +74,7 @@ const Row = memo(({ f, kind, shown, open, onToggle, theme }) => {
         {(expected || late) && (
           <div style={{ fontSize: '.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
             <span className="visually-hidden">{t('flights.scheduled')} </span>{clock(f.scheduled)}
-            {late && <span style={{ color: warn, fontWeight: 800 }}> {t('renfe.delayed', { min: f.delay })}</span>}
+            {late && <span style={{ color: warn, fontWeight: 800 }}> +{delayText(f.delay)}</span>}
           </div>
         )}
       </td>

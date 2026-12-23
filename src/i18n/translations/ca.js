@@ -536,7 +536,7 @@ export default {
     belt: 'Cinta',
     statusHead: 'Estat',
     alsoAs: 'També es ven com {{numbers}}',
-    delay: '{{n}} min de retard',
+    delay: '{{time}} de retard',
     tomorrow: 'Demà, {{date}}',
     empty: 'No hi ha vols per mostrar.',
     loading: 'Carregant vols…',
