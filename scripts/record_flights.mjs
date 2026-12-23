@@ -78,8 +78,8 @@ async function readAena(type) {
   if (d.odd) return odd(d.odd, d.collapsed);
   collapseStreak[type] = 0;
   if (lm) lastLm[type] = lm;
+  append('aena', d.events.map((e) => ({ t, src: 'aena', ...e }))); // before the board: a failed write is compared again next time
   boards[type] = d.next;
-  append('aena', d.events.map((e) => ({ t, src: 'aena', ...e })));
   stats.aena += d.events.length;
   log('aena', type, `${d.next.size} rows, ${d.events.length} changes`);
 }

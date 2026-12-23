@@ -4,6 +4,8 @@ const NEAR_KM = 6; // a report this close to the field counts as "at the airport
 const AIR_KM = 15; // the first or last airborne report of a takeoff or landing may be a bit further out
 const PAIR_MS = 120000; // two reports of one aircraft further apart than this are not consecutive
 const PT_EVERY_MS = 60000;
+const PT_MOVED_KM = 0.1; // parked transmitters stay on for days: without this their snapshots grow without end
+const SIGHTING_MAX_MS = 6 * 3600000; // the same for airport vehicles that keep driving
 const SIGHTING_GAP_MS = 5 * 60000;
 const FORGET_MS = 10 * 60000;
 const REPEAT_MS = 2000; // the same report comes back with a time that jitters by a second or so
@@ -87,7 +89,7 @@ export const readAircraft = (json, now) => (Array.isArray(json?.ac) ? json.ac : 
   }];
 });
 
-const isRepeat = (p, a) => p.lat === a.lat && p.lon === a.lon && Math.abs(a.t - p.t) <= REPEAT_MS;
+const isRepeat = (p, a) => p.lat === a.lat && p.lon === a.lon && p.ground === a.ground && Math.abs(a.t - p.t) <= REPEAT_MS;
 
 /** Landings and takeoffs at VLC from consecutive reports of one hex. `last` is a Map hex -> previous report, updated in place. */
 export function detect(last, aircraft) {
@@ -111,26 +113,26 @@ export function detect(last, aircraft) {
 }
 export const forget = (last, now) => { for (const [h, p] of last) if (now - p.t > FORGET_MS) last.delete(h); };
 
-/** One sighting per hex+callsign: first, last, the last report and a position about once a minute. `open` is a Map, updated in place. */
+/** One sighting per hex+callsign: first, last, the last report and a position about once a minute while it moves. `open` is a Map, updated in place. */
 export function track(open, aircraft) {
   for (const a of aircraft) {
     if (!a.cs) continue;
     const k = `${a.hex}|${a.cs}`;
     let s = open.get(k);
-    if (!s) { s = { src: 'adsb', ev: 'sighting', id: `${k}|${a.t}`, hex: a.hex, cs: a.cs, reg: a.reg, type: a.type, first: a.t, last: a.t, n: 0, pts: [], lastPos: null, lastPt: 0 }; open.set(k, s); }
+    if (!s) { s = { src: 'adsb', ev: 'sighting', id: `${k}|${a.t}`, hex: a.hex, cs: a.cs, reg: a.reg, type: a.type, first: a.t, last: a.t, n: 0, pts: [], lastPos: null, lastPt: null }; open.set(k, s); }
     const pos = [a.t, +a.lat.toFixed(4), +a.lon.toFixed(4), a.alt, a.gs];
     if (s.n && (a.t <= s.last || (pos[1] === s.lastPos[1] && pos[2] === s.lastPos[2] && a.t - s.last <= REPEAT_MS))) continue;
     s.last = a.t; s.n++; s.lastPos = pos;
-    if (a.t - s.lastPt >= PT_EVERY_MS) { s.pts.push(pos.slice(0, 4)); s.lastPt = a.t; }
+    if (!s.lastPt || (a.t - s.lastPt.t >= PT_EVERY_MS && km(s.lastPt, a) >= PT_MOVED_KM)) { s.pts.push(pos.slice(0, 4)); s.lastPt = a; }
   }
 }
 const toRow = (s, t, extra) => { const { lastPt: _, ...row } = s; return { t, ...row, ...extra }; };
 /** Copies of the open sightings with open:true. A later row with the same id (more n, a later lastPos) replaces it; the closing row has no open. */
 export const openSightings = (open, now) => [...open.values()].map((s) => toRow(s, now, { open: true }));
-/** Removes and returns finished sightings (no report for 5 min, or all with force). */
+/** Removes and returns finished sightings (no report for 5 min, older than 6 h, or all with force). */
 export function closeSightings(open, now, force = false) {
   const out = [];
-  for (const [k, s] of open) if (force || now - s.last > SIGHTING_GAP_MS) { out.push(toRow(s, now)); open.delete(k); }
+  for (const [k, s] of open) if (force || now - s.last > SIGHTING_GAP_MS || now - s.first > SIGHTING_MAX_MS) { out.push(toRow(s, now)); open.delete(k); }
   return out;
 }
 

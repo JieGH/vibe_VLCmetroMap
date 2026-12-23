@@ -68,11 +68,11 @@ describe('adsb landings and takeoffs', () => {
     detect(far, read([ac({ alt_baro: 5000, lat: 40.2 })], 1_000_000));
     expect(detect(far, read([ac({ alt_baro: 'ground', lat: 40.2 })], 1_015_000))).toEqual([]);
   });
-  it('does not pair a repeated report whose time jitters', () => {
+  it('sees the ground flag change within 2 s at the same position', () => {
     const last = new Map();
-    detect(last, read([ac({ alt_baro: 200 })], 1_000_000));
-    expect(detect(last, read([ac({ alt_baro: 'ground' })], 1_001_000))).toEqual([]);
-    expect(detect(last, read([ac({ alt_baro: 'ground', lat: 39.4901 })], 1_016_000))[0].ev).toBe('land');
+    detect(last, read([ac({ alt_baro: 25 })], 1_000_000));
+    expect(detect(last, read([ac({ alt_baro: 25 })], 1_001_000))).toEqual([]); // the same report again
+    expect(detect(last, read([ac({ alt_baro: 'ground' })], 1_001_500))[0].ev).toBe('land');
   });
   it('does not pair reports that are minutes apart', () => {
     const last = new Map();
@@ -115,7 +115,7 @@ describe('read counters', () => {
 describe('sightings', () => {
   it('keeps one position a minute and closes after a gap', () => {
     const open = new Map();
-    for (let t = 0; t <= 150000; t += 15000) track(open, read([ac()], 1_000_000 + t));
+    for (let t = 0; t <= 150000; t += 15000) track(open, read([ac({ lat: 39.4 + t / 1e6 })], 1_000_000 + t));
     track(open, read([ac({ flight: null, hex: 'zzz' })], 1_000_000));
     expect(open.size).toBe(1);
     expect(closeSightings(open, 1_150_000)).toEqual([]);
@@ -123,6 +123,14 @@ describe('sightings', () => {
     expect(s).toMatchObject({ ev: 'sighting', cs: 'VLG3581', n: 11, first: 999_700 });
     expect(s.pts.length).toBe(3);
     expect(open.size).toBe(0);
+  });
+  it('a parked transmitter keeps one position, and a sighting ends after 6 hours', () => {
+    const open = new Map();
+    const HOURS = 3600000;
+    for (let t = 0; t <= 6 * HOURS; t += 60000) track(open, read([ac({ lat: 39.49 + (t % 120000 ? 0.0002 : 0) })], 1_000_000 + t));
+    expect([...open.values()][0].pts).toHaveLength(1);
+    expect(closeSightings(open, 1_000_000 + 6 * HOURS - 1000)).toEqual([]);
+    expect(closeSightings(open, 1_000_000 + 6 * HOURS + 1000)).toHaveLength(1);
   });
   it('does not count a repeated report with a jittering time', () => {
     const open = new Map();
