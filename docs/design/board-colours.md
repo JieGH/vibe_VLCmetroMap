@@ -83,15 +83,15 @@ Red digits are for trains only, and train rows do not open. If a row with red di
 | Boarding, Ready | `go` | | On time | none |
 | Landed, Baggage | `go` | | Scheduled | none |
 | Last call | `hurry` | | 5 minutes late or more | `change` |
-| Delayed, New gate, Diverted | `change` | | Leaves within 2 minutes | `hurry`, digits only |
+| Delayed, New gate, Diverted | `change` | | Leaves within 2 minutes | `hurry`: red digits, on a card a red label |
 | Cancelled | `off` | | Cancelled | `off` |
 | Gate closed, Departed, Finished | `past` | | | |
 | Scheduled, On time, In the air, Approaching | none | | | |
 
 ## Small places
 
-- **Connecting Trains cards** keep their one-line rows. They take the time colours, and "Cancelled" keeps its place instead of the time, in `off`.
-- **Renfe train panel** (tap a train on the map) keeps its shape. Platform becomes the `place` label, the delay `change`, Cancelled `off`.
+- **Connecting Trains cards** keep their one-line rows. They take the time colours, and "Cancelled" keeps its place instead of the time, in `off`. Within 2 minutes the time is a red label, because red digits reach only 3.58:1 on the card in the dark theme.
+- **Renfe train panel** (tap a train on the map) keeps its shape. Platform becomes the `place` label, the delay `change`, Cancelled `off`. When its data is old, the text goes quiet, the platform turns `past` and the panel says so in words.
 
 ## Not included
 

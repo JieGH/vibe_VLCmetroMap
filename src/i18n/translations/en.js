@@ -601,8 +601,7 @@ export default {
     cancelled: 'Cancelled',
     adifFootnote: 'Departures: Adif station boards (unofficial)',
     adifUnavailable: 'Long-distance trains unavailable right now',
-    delayed: '+{{min}} min',
-    train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time' },
+    train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time', old: 'Last known data' },
   },
   arrivals: {
     errors: {

@@ -91,6 +91,6 @@ export const countdownUnit = (seconds) => {
 
 export default countdownHeat;
 
-// The one look of a Cancelled Train (#287): the destination is struck through and the word replaces the time, in the due red (contrast-tested on both themes).
+// A Cancelled Train or Flight (#287): the name is struck through. cancelledWordStyle is the journey planner's word in the due red; the boards use the 'off' Status Colour (ADR-0028).
 export const CANCELLED_NAME_STYLE = { textDecoration: 'line-through' };
 export const cancelledWordStyle = (theme) => ({ color: countdownHeat(0, theme), fontWeight: 700 });

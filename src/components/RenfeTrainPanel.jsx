@@ -1,7 +1,7 @@
 // Tap panel of a live Renfe train (#218): destination, next station with its ETA, delay and platform. A compact card; the
 // next-station row comes from the same board data as the station board (useRenfeBoard), so it works from the bundled timetable
 // and the live delay alike. The panel reads its train from the latest poll (`trains`) by tripId; when the train
-// leaves the feed it keeps the last data, faded.
+// leaves the feed it keeps the last data, in quiet text, and says so.
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '../i18n';
@@ -30,7 +30,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const row = rows?.find((r) => r.numbers?.includes(number));
   const p = train ? trainMarkerProps(train, Date.now()) : null;
   const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
-  const faded = !found || p?.faded; // the train left the feed: quiet text, never opacity on text
+  const faded = !found || p?.faded; // the train left the feed or its place is old: quiet text and words, never opacity on text
   const platform = row?.platform ?? train?.platform;
   const dueMin = row ? Math.max(0, Math.ceil((row.min * 60 - nowSec) / 60)) : null;
 
@@ -47,7 +47,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
       aria-label={t('renfe.train.aria', { line: p.label })}
       style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
     >
-      <span className="station-line-badge" style={{ opacity: faded ? 0.6 : undefined, background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
+      <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, ...(faded && { color: 'var(--text-secondary)' }) }}>
         {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(off && CANCELLED_NAME_STYLE) }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
         {off && <div><Label role="off">{t('renfe.cancelled')}</Label></div>}
@@ -57,8 +57,9 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
           </div>
         )}
         {!off && <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px' }}>
-          {delayMin > 0 ? <span style={faded ? { color: 'var(--text-secondary)' } : delayMin >= LATE_MIN ? { color: 'var(--status-change-text)', fontWeight: 800 } : undefined}>+{delayText(delayMin)}</span> : <span>{t('renfe.train.onTime')}</span>}
+          {delayMin > 0 ? <span style={!faded && delayMin >= LATE_MIN ? { color: 'var(--status-change-text)', fontWeight: 800 } : undefined}>+{delayText(delayMin)}</span> : <span>{t('renfe.train.onTime')}</span>}
           {platform && <Label role={faded ? 'past' : 'place'}>{placeText(platform, t)}</Label>}
+          {faded && <span>{t('renfe.train.old')}</span>}
         </div>}
       </div>
       <button type="button" onClick={onClose} className="station-panel-close pressable" aria-label={t('stationPanel.closeAria')}

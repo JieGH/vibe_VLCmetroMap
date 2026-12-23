@@ -597,8 +597,7 @@ export default {
     cancelled: 'Cancelado',
     adifFootnote: 'Salidas: paneles de estación de Adif (no oficial)',
     adifUnavailable: 'Trenes de larga distancia no disponibles ahora mismo',
-    delayed: '+{{min}} min',
-    train: { aria: 'Tren Renfe {{line}}', towards: 'Dirección {{destination}}', next: 'Próxima estación', due: 'llegando', onTime: 'Puntual' },
+    train: { aria: 'Tren Renfe {{line}}', towards: 'Dirección {{destination}}', next: 'Próxima estación', due: 'llegando', onTime: 'Puntual', old: 'Últimos datos conocidos' },
   },
   arrivals: {
     errors: {

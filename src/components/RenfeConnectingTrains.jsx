@@ -47,7 +47,7 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
       {rows.map((r) => {
         const dueSec = Math.max(0, r.min * 60 - nowSec);
         const unit = countdownUnit(dueSec);
-        const role = r.cancelled ? undefined : timeRole(dueSec, r.delayMin);
+        const role = r.cancelled ? 'off' : timeRole(dueSec, r.delayMin);
         return (
           <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span
@@ -57,14 +57,10 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
               {r.line}
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
-            {r.cancelled
-              ? <span data-testid="renfe-card-time" style={{ ...TIME_STYLE, color: 'var(--status-off-text)' }}>{t('renfe.cancelled')}</span>
-              : (
-                <Time role={role}>
-                  {countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
-                  {unit && <span style={{ ...timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' }), ...(role === 'hurry' && { color: 'inherit' }) }}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
-                </Time>
-              )}
+            <Time role={role}>
+              {r.cancelled ? t('renfe.cancelled') : countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
+              {unit && !r.cancelled && <span style={{ ...timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' }), ...(role === 'hurry' && { color: 'inherit' }) }}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
+            </Time>
           </div>
         );
       })}

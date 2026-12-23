@@ -72,24 +72,26 @@ describe('RenfeTrainPanel (#218)', () => {
     });
 
     it('a delay from 5 minutes is orange, a smaller one is quiet, and an hour reads 1h 10m', () => {
-      panel({ delaySec: 6 * 60 });
-      expect(screen.getByText(/6 min/).style.color).toBe('var(--status-change-text)');
+      panel({ delaySec: 5 * 60 });
+      expect(screen.getByText('+5 min').style.color).toBe('var(--status-change-text)');
       cleanup();
-      panel({ delaySec: 2 * 60 });
-      expect(screen.getByText(/2 min/).style.color).toBe('');
+      panel({ delaySec: 4 * 60 });
+      expect(screen.getByText('+4 min').style.color).toBe('');
       cleanup();
       const c = panel({ delaySec: 70 * 60 });
       expect(c.textContent).toContain('1h 10m');
       expect(c.textContent).not.toContain('70 min');
     });
 
-    it('a faded panel has no opacity on its text: quiet text, past place label, badge at 60%', () => {
+    it.each([['left the feed', []], ['has an old place', [train({ platform: '3', delaySec: 6 * 60, ts: Date.now() - 3_600_000 })]]])('a train that %s goes quiet and says its data is old, with no text faded by opacity', (_, later) => {
       const { rerender, container: c } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train({ platform: '3', delaySec: 6 * 60 })]} onClose={() => {}} />);
-      rerender(<RenfeTrainPanel tripId="4049X24037C2" trains={[]} onClose={() => {}} />);
-      expect(c.querySelector('aside').style.opacity).toBe('');
-      expect(c.querySelector('.station-line-badge').style.opacity).toBe('0.6');
+      expect(screen.queryByText('Last known data')).toBeNull();
+      rerender(<RenfeTrainPanel tripId="4049X24037C2" trains={later} onClose={() => {}} />);
+      expect(screen.getByText('Last known data')).toBeTruthy();
+      expect(c.innerHTML).not.toMatch(/opacity/);
+      expect(screen.getByText(/Next station/).parentElement.style.color).toBe('var(--text-secondary)');
       expect(screen.getByText('Platform 3').style.background).toBe('var(--status-past-fill)');
-      expect(screen.getByText(/6 min/).style.color).toBe('var(--text-secondary)');
+      expect(screen.getByText('+6 min').style.color).toBe('');
     });
   });
 
