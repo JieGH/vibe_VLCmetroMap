@@ -71,7 +71,7 @@ The function therefore serves the public website from the old relay by default, 
 
 ## Other paths on the same API
 
-Seen but unused: `estaciones`, `lineas`, `incidencias`, and `POST horarios-online2`. They live under the same `/fgv/app/es/api/v1/V/` base.
+Seen but unused: `estaciones`, `lineas`, `incidencias`, and `POST horarios-online2`. They live under the same `/fgv/app/es/api/v1/V/` base. `incidencias` is recorded by `scripts/record_incidents.mjs` (#297).
 
 ## Not the same as
 
