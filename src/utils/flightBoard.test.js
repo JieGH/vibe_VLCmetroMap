@@ -27,7 +27,42 @@ describe('flights leaving the Flight Board (ADR-0027 decision 9)', () => {
     expect(stays(f, T + 120 * MIN)).toBe(false);
   });
 
-  it('every other flight stays, however late', () => {
-    for (const status of ['scheduled', 'delayed', 'boarding', 'closed', 'air', 'landed']) expect(stays(flight({ status }), T + 9 * 60 * MIN)).toBe(true);
+  it('every other flight stays while it is under the 3 hour bound', () => {
+    for (const status of ['scheduled', 'delayed', 'boarding', 'closed', 'air', 'landed']) expect(stays(flight({ status }), T + 170 * MIN)).toBe(true);
+  });
+
+  it('any flight that is not cancelled leaves 3 hours after its expected time, else its scheduled time', () => {
+    for (const status of ['scheduled', 'delayed', 'closed', 'lastcall', 'landed', 'diverted', 'air']) {
+      const f = flight({ status, scheduled: T, expected: T + 60 * MIN });
+      expect(stays(f, T + 239 * MIN)).toBe(true);
+      expect(stays(f, T + 240 * MIN)).toBe(false);
+      const noExpected = flight({ status, expected: null });
+      expect(stays(noExpected, T + 179 * MIN)).toBe(true);
+      expect(stays(noExpected, T + 180 * MIN)).toBe(false);
+    }
+  });
+});
+
+describe('the board ends with the end of tomorrow, Madrid time (ADR-0027)', () => {
+  const madrid = (iso) => Date.parse(iso);
+  const later = (iso, now) => stays(flight({ scheduled: madrid(iso), expected: madrid(iso) }), madrid(now));
+
+  it('drops the day after tomorrow, by scheduled time', () => {
+    expect(later('2026-12-24T23:59:00+01:00', '2026-12-23T10:00:00+01:00')).toBe(true);
+    expect(later('2026-12-25T00:01:00+01:00', '2026-12-23T10:00:00+01:00')).toBe(false);
+  });
+
+  it('moves with midnight', () => {
+    expect(later('2026-12-25T00:01:00+01:00', '2026-12-23T23:59:00+01:00')).toBe(false);
+    expect(later('2026-12-25T00:01:00+01:00', '2026-12-24T00:01:00+01:00')).toBe(true);
+  });
+
+  it('holds on the day the clocks go back (25 hours) and forward (23 hours)', () => {
+    expect(later('2026-10-26T23:50:00+01:00', '2026-10-25T00:30:00+02:00')).toBe(true);
+    expect(later('2026-10-27T00:10:00+01:00', '2026-10-25T00:30:00+02:00')).toBe(false);
+    expect(later('2026-03-29T23:50:00+02:00', '2026-03-28T23:30:00+01:00')).toBe(true);
+    expect(later('2026-03-30T00:10:00+02:00', '2026-03-28T23:30:00+01:00')).toBe(false);
+    expect(later('2026-03-30T23:50:00+02:00', '2026-03-29T12:00:00+02:00')).toBe(true);
+    expect(later('2026-03-31T00:10:00+02:00', '2026-03-29T12:00:00+02:00')).toBe(false);
   });
 });

@@ -2,15 +2,15 @@
 // open layer wins, top-most first, so back peels the interface one layer at a
 // time and only leaves the app when nothing is left to close.
 export const BACK_PRIORITY = [
+  ['rationaleOpen', 'decline-rationale'], // z-index 3000
+  ['flightBoardOpen', 'close-flight-board'], // z-index 1000: over the dialogs below (100 to 110), which cannot open while it is up
   ['endTripOpen', 'keep-trip'],
-  ['rationaleOpen', 'decline-rationale'],
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
   ['updateOpen', 'close-update'],
   ['downloadOpen', 'close-download'],
   ['aboutOpen', 'close-about'],
-  ['welcomeVisible', 'dismiss-welcome'],
-  ['flightBoardOpen', 'close-flight-board'], // a full-screen dialog over the map, the sheets and the menu, under the dialogs above
+  ['welcomeVisible', 'dismiss-welcome'], // web only, where there is no Back button
   ['dashboardMode', 'exit-dashboard'],
   ['searchFocused', 'close-search'],
   ['statusPanelOpen', 'close-status-panel'], // above the menu and the sheets (z-index 60), under the search and the dialogs

@@ -20,18 +20,22 @@ const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 const clockFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const clock = (ms) => clockFormat.format(ms);
 
+// Another modal dialog drawn above the board (the location rationale, z-index 3000) owns the keyboard. The menu and the status panel are drawn under it.
+const zOf = (el) => { for (let n = el; n; n = n.parentElement) { const v = parseInt(getComputedStyle(n).zIndex, 10); if (!Number.isNaN(v)) return v; } return 0; };
+const covered = (root) => [...document.querySelectorAll('[aria-modal="true"]')].some((d) => d !== root && zOf(d) > zOf(root));
+
 const TONE = { boarding: 'good', lastcall: 'good', ready: 'good', approaching: 'good', air: 'good', landed: 'good', bags: 'good', delayed: 'warn', newgate: 'warn', diverted: 'warn' };
 
 const Row = ({ f, kind, shown, t }) => {
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
   const late = !cancelled && f.delay != null && f.delay >= LATE_MIN;
-  const place = kind === 'departures' ? (f.gate && t('flights.gateValue', { gate: f.gate })) : (f.belt && t('flights.beltValue', { belt: f.belt }));
+  const place = kind === 'departures' ? f.gate : f.belt;
   const names = [f.no, ...(f.also ?? [])];
   return (
     <div role="row" className="fb-row">
       <span role="cell" className="fb-time">{clock(f.scheduled)}</span>
-      <span role="cell" className="fb-exp">{expected && <><span aria-hidden="true">→ </span><span className="fb-sr">{t('flights.expected')} </span>{expected}</>}</span>
+      <span role="cell" className="fb-exp">{expected && <><span className="fb-sr">{t('flights.expected')} </span>{expected}</>}</span>
       <span role="cell" className="fb-no">
         {names.length === 1 ? f.no : (
           <>
@@ -41,7 +45,7 @@ const Row = ({ f, kind, shown, t }) => {
         )}
       </span>
       <span role="cell" className="fb-city" style={cancelled ? CANCELLED_NAME_STYLE : undefined}>{f.city ?? f.iata}</span>
-      <span role="cell" className="fb-place">{place}</span>
+      <span role="cell" className="fb-place">{place && <><span className="fb-sr">{t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} </span>{place}</>}</span>
       <span role="cell" className={`fb-status fb-status-${TONE[f.status] ?? 'dim'}`} style={cancelled ? cancelledWordStyle('dark') : undefined}>
         {t(`flights.status.${f.status}`)}
         {late && <small>{t('flights.delay', { n: f.delay })}</small>}
@@ -51,10 +55,10 @@ const Row = ({ f, kind, shown, t }) => {
 };
 
 const Table = ({ label, kind, flights, shown, t }) => (
-  <div role="table" aria-label={label}>
+  <div role="table" aria-label={label} className="fb-table">
     <div role="row" className="fb-head-row">
-      {['time', 'expected', 'flight', 'to', kind === 'departures' ? 'gate' : 'belt', 'statusHead'].map((k) => (
-        <span key={k} role="columnheader">{t(k === 'to' && kind === 'arrivals' ? 'flights.from' : `flights.${k}`)}</span>
+      {[['time', 'time'], ['expected', 'expected'], ['flight', 'flight'], ['city', kind === 'departures' ? 'to' : 'from'], ['place', kind === 'departures' ? 'gate' : 'belt'], ['status', 'statusHead']].map(([cls, k]) => (
+        <span key={cls} role="columnheader" className={`fb-h-${cls}`}>{t(`flights.${k}`)}</span>
       ))}
     </div>
     {flights.map((f) => <Row key={`${f.no}-${f.scheduled}`} f={f} kind={kind} shown={shown} t={t} />)}
@@ -76,7 +80,7 @@ const Board = ({ kind, board, now, shown, t, language }) => {
       {board.stale && (
         <p role="status" className="fb-note"><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
       )}
-      <div className="fb-scroll">
+      <div className="fb-scroll" role="group" aria-labelledby={`fb-${kind}`} tabIndex={0}>
         {flights === null && (
           <>
             <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>
@@ -104,7 +108,6 @@ export default function FlightBoard({ onClose }) {
   const [shown, setShown] = useState(0);
   const root = useRef(null);
   const closeBtn = useRef(null);
-
   // Codeshare numbers take turns; with reduced motion the operator's number stands still.
   useEffect(() => {
     if (reducedMotion()) return undefined;
@@ -115,7 +118,7 @@ export default function FlightBoard({ onClose }) {
   // A dialog takes the focus in, keeps it in (what is behind stays on the page) and gives it back to what opened it.
   useEffect(() => {
     const opener = document.activeElement;
-    const keepIn = (e) => { if (!root.current?.contains(e.target)) closeBtn.current?.focus(); };
+    const keepIn = (e) => { if (!root.current?.contains(e.target) && !covered(root.current)) closeBtn.current?.focus(); };
     closeBtn.current?.focus();
     document.addEventListener('focusin', keepIn);
     return () => {
@@ -126,7 +129,7 @@ export default function FlightBoard({ onClose }) {
 
   // On the window, so Escape also works after a tap on the dialog's background took the focus away.
   useEffect(() => {
-    const onEsc = (e) => { if (e.key === 'Escape') onClose(); };
+    const onEsc = (e) => { if (e.key === 'Escape' && !covered(root.current)) onClose(); };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
   }, [onClose]);

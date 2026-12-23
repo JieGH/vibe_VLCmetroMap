@@ -102,4 +102,31 @@ describe('polling the flight board', () => {
     expect(result.current.off).toBe(false);
     expect(result.current.f.boards).toEqual(body);
   });
+
+  it('after unmount the interval and the visibility listener are gone', async () => {
+    const { unmount } = renderHook(() => useFlights());
+    await flush();
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS * 3));
+    act(() => visibility('visible'));
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a request that ends lets the next poll go, and coming back to the screen meanwhile does not start a second one', async () => {
+    let release;
+    fetchMock.mockImplementation(() => new Promise((r) => { release = () => r({ ok: true, json: () => Promise.resolve(body) }); }));
+    renderHook(() => useFlights());
+    await flush();
+    act(() => visibility('visible'));
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    release();
+    await flush();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    release();
+    await flush();
+  });
 });

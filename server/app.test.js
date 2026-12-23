@@ -361,7 +361,9 @@ describe('service status', () => {
 describe('flights', () => {
   it('answers /api/flights from the shared handler, GET only', async () => {
     upstream.mockClear();
-    upstream.mockImplementation(async () => new Response(JSON.stringify([{ numVuelo: '1', fecha: '23/12/2026', horaProgramada: '10:00:00', estado: 'SCH' }]), { status: 200 }));
+    // A flight 10 minutes ahead in Madrid time: the board drops flights that are long gone, so a fixed date would age out.
+    const [date, time] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23' }).format(Date.now() + 10 * 60_000).split(', ');
+    upstream.mockImplementation(async () => new Response(JSON.stringify([{ numVuelo: '1', fecha: date, horaProgramada: time, estado: 'SCH' }]), { status: 200 }));
     const res = await get('/api/flights');
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');

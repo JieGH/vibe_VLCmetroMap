@@ -36,20 +36,36 @@
   .fb-boards[data-dir] .fb-board { display: flex; }
 }
 
-/* One two-line row: time over expected time, city over flight number, gate or belt, status over delay. The roles keep the table for a screen reader. */
-.fb-row {
-  display: grid; grid-template-columns: 3.4em minmax(0, 1fr) 4.6em minmax(5.6em, 7.4em); grid-template-areas: 'time city place status' 'exp flight place status';
-  column-gap: 8px; align-items: center; min-height: 44px; padding: 5px 10px; border-top: 1px solid var(--fb-line); font-size: .85rem;
-}
-.fb-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb-head-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.fb-time { grid-area: time; }
-.fb-exp { grid-area: exp; color: var(--fb-amber); }
-.fb-city { grid-area: city; font-weight: 700; text-transform: uppercase; }
-.fb-no { grid-area: flight; color: var(--fb-dim); font-size: .78rem; }
-.fb-place { grid-area: place; }
-.fb-status { grid-area: status; font-weight: 700; font-size: .78rem; text-transform: uppercase; white-space: normal; line-height: 1.25; }
+/* From 900 px the prototype's columns: time, expected, flight, city, gate or belt, status, each under its own heading. Only the city is
+   shortened, at its end; time, gate and everything else wrap or keep their width. The roles keep the table for a screen reader. */
+.fb-table { --fb-cols: 2.9rem 3.2rem 4.5rem minmax(0, 1fr) 3.6rem 5.2rem; } /* rem, not em: the heading row has a smaller font and must line up */
+.fb-row, .fb-head-row { display: grid; grid-template-columns: var(--fb-cols); column-gap: 6px; align-items: center; padding: 5px 10px; font-size: .8rem; }
+.fb-row { min-height: 44px; border-top: 1px solid var(--fb-line); }
+.fb-row > *, .fb-head-row > * { min-width: 0; overflow-wrap: anywhere; }
+/* Sticky, so the headings stay while the list scrolls. */
+.fb-head-row { position: sticky; top: 0; z-index: 1; padding-block: 2px 4px; background: var(--fb-panel); font-size: .6rem; letter-spacing: .04em; text-transform: uppercase; color: var(--fb-dim); }
+.fb-time { white-space: nowrap; }
+.fb-exp { color: var(--fb-amber); white-space: nowrap; }
+.fb-city { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; text-transform: uppercase; }
+.fb-no { font-weight: 700; overflow-wrap: normal; }
+.fb-status { font-weight: 700; font-size: .72rem; text-transform: uppercase; line-height: 1.25; }
 .fb-status small { display: block; font-size: .72rem; font-weight: 400; text-transform: none; color: var(--fb-amber); }
+
+/* Below 900 px a two-line row: time over expected time, city over flight number, gate or belt, status over delay. */
+@media (max-width: 899px) {
+  .fb-table { --fb-cols: 3.2rem minmax(0, 1fr) 4.4rem clamp(4.8rem, 22vw, 6.4rem); } /* a fixed size, or the status would take the city's room */
+  .fb-row { font-size: .85rem; }
+  .fb-row { grid-template-areas: 'time city place status' 'exp flight place status'; }
+  .fb-head-row { grid-template-areas: 'time city place status'; }
+  .fb-time, .fb-h-time { grid-area: time; }
+  .fb-exp { grid-area: exp; }
+  .fb-city, .fb-h-city { grid-area: city; }
+  .fb-no { grid-area: flight; color: var(--fb-dim); font-size: .78rem; font-weight: 400; }
+  .fb-place, .fb-h-place { grid-area: place; }
+  .fb-status, .fb-h-status { grid-area: status; }
+  /* The two headings of the second line stay for a screen reader. */
+  .fb-h-expected, .fb-h-flight { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .fb-status-good { color: var(--fb-green); }
 .fb-status-warn { color: var(--fb-amber); }
 .fb-status-dim { color: var(--fb-dim); }

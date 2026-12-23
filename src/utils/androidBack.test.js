@@ -27,10 +27,12 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ lineFilterActive: true })).toBe('clear-filter');
     expect(resolveBackAction({ busLineOpen: true })).toBe('close-bus-line');
   });
-  it('the Flight Board closes before the menu and the sheets under it, and after the dialogs over it', () => {
+  it('the Flight Board closes in drawing order: before the menu, the sheets and the dialogs under it, after the rationale over it', () => {
     expect(resolveBackAction({ flightBoardOpen: true, sidebarOpen: true, stationOpen: true, searchFocused: true })).toBe('close-flight-board');
-    expect(resolveBackAction({ flightBoardOpen: true, aboutOpen: true })).toBe('close-about');
-    expect(resolveBackAction({ flightBoardOpen: true, welcomeVisible: true })).toBe('dismiss-welcome');
+    for (const under of ['aboutOpen', 'whatsNewOpen', 'endTripOpen', 'feedbackOpen', 'updateOpen', 'downloadOpen']) {
+      expect(resolveBackAction({ flightBoardOpen: true, [under]: true })).toBe('close-flight-board');
+    }
+    expect(resolveBackAction({ flightBoardOpen: true, rationaleOpen: true })).toBe('decline-rationale');
   });
   it('the line inspector closes under the stop board and over the station sheet (#189 N8)', () => {
     expect(resolveBackAction({ busLineOpen: true, busStopOpen: true })).toBe('close-bus-stop');

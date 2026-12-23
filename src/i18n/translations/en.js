@@ -531,8 +531,6 @@ export default {
     gate: 'Gate',
     belt: 'Belt',
     statusHead: 'Status',
-    gateValue: 'Gate {{gate}}',
-    beltValue: 'Belt {{belt}}',
     alsoAs: 'Also sold as {{numbers}}',
     delay: '{{n}} min late',
     tomorrow: 'Tomorrow, {{date}}',

@@ -19,19 +19,19 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 
 ### Phone first
 4. **Width decides the layout, not the device.** From 900 px, departures and arrivals stand side by side. Below that, also on a phone in landscape, there is one list with a switch, opening on Departures.
-5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling and no city cut to a few letters at 320 px.
+5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling. From 900 px every column has its own visible heading; below it a slim heading row sits over the two-line rows. A time or a gate is never cut: other text wraps and only the city is shortened, at its end.
 6. **A tap opens the flight in place:** all flight numbers, desks, gate, hall, belt, terminal, aircraft and its live facts. Rows and buttons are at least 44 px high.
 
 ### What a row says
 7. **One row per flight.** Codeshares are merged under the operator's number; the others take turns in the flight column (they stand still with reduced motion) and are all listed on tap.
 8. **Delay is separate from status**, so a flight can be "Gate closed" and 55 minutes late. It shows from 5 minutes. A Cancelled Flight never shows a delay or an expected time, although Aena sends one.
-9. **Leaving the board:** a departed flight 15 minutes after it left, an arrival 30 minutes after its bags, a Cancelled Flight 2 hours after its scheduled time, because people come looking for it.
+9. **Leaving the board:** a departed flight 15 minutes after it left, an arrival 30 minutes after its bags, a Cancelled Flight 2 hours after its scheduled time, because people come looking for it. Aena sends no moment of departure and no moment of the bags, so the expected time stands in for both. Any other flight that is not cancelled leaves 3 hours after its expected time (else its scheduled time), so no status can keep a flight on the board for ever. The board ends with the end of tomorrow, Madrid time, by scheduled time, although Aena sends three days; the server drops the rest and the app applies the same rule as time passes.
 10. **An unknown status code** shows as scheduled and is logged, never hidden and never guessed.
 
 ### Fast and accurate
 11. **Aena is asked with a unique address each time.** Its cache answers the plain address with data up to 9 minutes old, and different cache servers take turns, so a flight went from departed back to gate closed.
 12. **An older answer never replaces a newer one.** `Last-Modified` decides.
-13. **Our server reads each board at most every 30 s and the aircraft at most every 15 s**, only while someone looks, and shares the answer between everyone. The unique address costs Aena real work, so the client never calls it and no other request uses it.
+13. **Our server reads each board at most every 30 s and the aircraft at most every 15 s**, only while someone looks, and shares the answer between everyone. The unique address costs Aena real work, so the client never calls it and no other request uses it. The 30 s limit holds per Cloudflare location, not worldwide, and after a cold start (nobody looked for 10 minutes) visitors who arrive together may each read once.
 14. **ADS-B moves a flight forward, never back.** An arrival seen on the ground at the airport is Landed, a departure seen in the air is In the air, and an arrival seen flying is In the air, also when Aena has not said so yet. Gate, belt, expected time and cancellation always come from Aena. We do not compute our own arrival time.
 15. **An aircraft is matched by callsign, or by airline, route and time**, using the operator's code (IB2433 flies as ANE74XV). Without a fitting aircraft the flight simply has none. A match never comes from time alone.
 

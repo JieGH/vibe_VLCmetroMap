@@ -47,6 +47,15 @@ describe('/api/flights', () => {
     expect((await get()).departures.flights.some((f) => f.no === 'FR4487')).toBe(false);
   });
 
+  it('ends the board with the end of tomorrow, Madrid time: the third day Aena sends is not sent', async () => {
+    const { departures: d, arrivals: a } = await setup().get();
+    const last = Date.parse('2026-12-24T23:59:59+01:00');
+    for (const board of [d, a]) {
+      expect(board.flights.some((f) => f.scheduled > Date.parse('2026-12-24T12:00:00+01:00'))).toBe(true);
+      expect(board.flights.every((f) => f.scheduled <= last)).toBe(true);
+    }
+  });
+
   it('asks Aena with a unique address, no user input and no User-Agent', async () => {
     const { fetch, ask, advance } = setup();
     await ask(new Request('https://xarxa.net/api/flights?airport=MAD&flightType=X&t=1', { headers: { 'User-Agent': 'x' } }));

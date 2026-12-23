@@ -527,8 +527,6 @@ export default {
     gate: 'Puerta',
     belt: 'Cinta',
     statusHead: 'Estado',
-    gateValue: 'Puerta {{gate}}',
-    beltValue: 'Cinta {{belt}}',
     alsoAs: 'También se vende como {{numbers}}',
     delay: '{{n}} min de retraso',
     tomorrow: 'Mañana, {{date}}',

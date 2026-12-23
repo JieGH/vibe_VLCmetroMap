@@ -42,9 +42,36 @@ describe('the rows', () => {
     respond = () => answer(board([flight({ gate: 'B12', status: 'boarding' })]), board([flight({ no: 'IB2000', city: 'Madrid', belt: '3', status: 'landed' })]));
     await mount();
     const row = within(departures()).getAllByRole('row')[1];
-    ['10:30', 'VY1000', 'Barcelona', 'Gate B12', 'Boarding'].forEach((text) => expect(within(row).getByText(text)).toBeTruthy());
+    ['10:30', 'VY1000', 'Barcelona', 'B12', 'Boarding'].forEach((text) => expect(within(row).getByText(text)).toBeTruthy());
     const arrival = within(arrivals()).getAllByRole('row')[1];
-    ['IB2000', 'Madrid', 'Belt 3', 'Landed'].forEach((text) => expect(within(arrival).getByText(text)).toBeTruthy());
+    ['IB2000', 'Madrid', '3', 'Landed'].forEach((text) => expect(within(arrival).getByText(text)).toBeTruthy());
+  });
+
+  it('shows gate and belt as the bare value, with a spoken label, and the expected time with no arrow', async () => {
+    respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
+    await mount();
+    const row = within(departures()).getAllByRole('row')[1];
+    const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(['10:30', 'Expected 10:51', 'VY1000', 'Barcelona', 'Gate 11 / 12', 'Delayed21 min late']);
+    expect(within(row).getByText('11 / 12')).toBeTruthy();
+    expect(row.textContent).not.toMatch(/→|…/);
+    expect(within(within(arrivals()).getAllByRole('row')[1]).getAllByRole('cell')[4].textContent).toBe('Belt 3 / 2');
+  });
+
+  it('puts a heading over every column, so a screen reader and the eye both find them', async () => {
+    respond = () => answer(board([flight()]), board([flight()]));
+    await mount();
+    const names = (region) => within(region).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(names(departures())).toEqual(['Time', 'Expected', 'Flight', 'To', 'Gate', 'Status']);
+    expect(names(arrivals())).toEqual(['Time', 'Expected', 'Flight', 'From', 'Belt', 'Status']);
+  });
+
+  it('lets the keyboard reach the scroll area of each board', async () => {
+    await mount();
+    for (const region of [departures(), arrivals()]) {
+      const scroller = within(region).getByRole('group');
+      expect(scroller.tabIndex).toBe(0);
+    }
   });
 
   it('shows Madrid time whatever the device zone, and the expected time when it differs', async () => {
@@ -83,6 +110,19 @@ describe('the rows', () => {
     const heading = within(departures()).getByRole('heading', { name: 'Tomorrow, 24 December' });
     expect(heading).toBeTruthy();
     expect(within(departures()).getAllByRole('table')).toHaveLength(2);
+  });
+
+  it('ends with tomorrow: the third day Aena sends is not shown, and midnight moves the line', async () => {
+    const start = Date.parse('2026-12-23T22:50:00Z'); // 23:50 in Madrid
+    vi.setSystemTime(start);
+    respond = () => answer(board([flight({ no: 'VY24', scheduled: at('06:10', '2026-12-24') }), flight({ no: 'VY25', scheduled: at('06:10', '2026-12-25') })]));
+    await mount();
+    expect(screen.getByText('VY24')).toBeTruthy();
+    expect(screen.queryByText('VY25')).toBeNull();
+    expect(within(departures()).getByRole('heading', { name: 'Tomorrow, 24 December' })).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(30 * 60_000));
+    expect(screen.getByText('VY25')).toBeTruthy();
+    expect(within(departures()).getByRole('heading', { name: 'Tomorrow, 25 December' })).toBeTruthy();
   });
 
   it('shows the operator number with how many more, taking turns, and standing still with reduced motion', async () => {
@@ -178,6 +218,53 @@ describe('the dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  describe('with another dialog above it', () => {
+    const above = (z) => {
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.style.zIndex = String(z);
+      dialog.innerHTML = '<button>other</button>';
+      document.body.appendChild(dialog);
+      return dialog;
+    };
+    let style;
+    beforeEach(() => { style = document.createElement('style'); style.textContent = '.fb { z-index: 1000; }'; document.head.appendChild(style); });
+    afterEach(() => { style.remove(); document.querySelectorAll('body > [role="dialog"]').forEach((d) => d.remove()); });
+
+    it('leaves Escape and the focus to a dialog drawn above (z-index 3000)', async () => {
+      await mount();
+      const other = above(3000);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+      other.querySelector('button').focus();
+      expect(document.activeElement).toBe(other.querySelector('button'));
+    });
+
+    it('still acts when the dialogs drawn under it are open (the menu, z-index 40)', async () => {
+      await mount();
+      above(40);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('leaves nothing running after it closes: every interval it started is cleared, and the key listener is gone', async () => {
+    respond = () => answer(board([flight({ also: ['VY5000'] })]));
+    const started = [];
+    const cleared = [];
+    const set = globalThis.setInterval;
+    const clear = globalThis.clearInterval;
+    vi.spyOn(globalThis, 'setInterval').mockImplementation((...args) => { const id = set(...args); started.push(id); return id; });
+    vi.spyOn(globalThis, 'clearInterval').mockImplementation((id) => { cleared.push(id); clear(id); });
+    await mount();
+    expect(started.length).toBeGreaterThanOrEqual(2); // the poll and the codeshare turn
+    cleanup();
+    expect(started.filter((id) => !cleared.includes(id))).toEqual([]);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('gives the focus back to what opened it', async () => {

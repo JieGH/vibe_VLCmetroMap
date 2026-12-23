@@ -824,7 +824,7 @@ function App() {
     enabled: android,
     idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
-      && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
+      && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
   });
   const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status panel is open
   const backStateRef = useRef({});
@@ -875,6 +875,7 @@ function App() {
     window.history.pushState({ flightBoard: true }, '', url);
     setFlightsOpen(true);
   };
+  const onOpenFlights = flightBoardOn() && !flightsOff ? openFlights : undefined;
   const closeFlights = () => {
     if (window.history.state?.flightBoard) { window.history.back(); return; }
     const url = new URL(window.location.href);
@@ -1025,7 +1026,7 @@ function App() {
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
         onOpenDashboard={guarded('ui', () => selectMode('dashboard'))}
-        onOpenFlights={flightBoardOn() && !flightsOff ? openFlights : undefined}
+        onOpenFlights={onOpenFlights}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
         update={update}
         fontSize={fontSize}
@@ -1185,7 +1186,7 @@ function App() {
           onSelectFeederStop={handleSelectBusStopFromHub}
           onSelectStation={handleSelectStationFromHub}
           onSelectRenfeStation={handleSelectRenfeStationFromHub}
-          onOpenFlights={flightBoardOn() && !flightsOff ? openFlights : undefined}
+          onOpenFlights={onOpenFlights}
           userLocation={userLocation}
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}

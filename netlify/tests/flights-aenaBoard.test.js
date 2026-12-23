@@ -141,6 +141,15 @@ describe('what cannot be read', () => {
     expect(read({})).toEqual([]);
   });
 
+  it('logs the rows it dropped once per read with their count, not once per row', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    read([{ ...departures[0], numVuelo: '' }, { ...departures[1], horaProgramada: 'null' }, { ...departures[2], numVuelo: null }, departures[3]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0].join(' ')).toMatch(/3/);
+    read([departures[3]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('shows an unknown code as scheduled and logs it once per code, not once per row per read', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const rows = [{ ...departures[0], estado: 'ZZZ' }, { ...departures[1], estado: 'ZZZ' }, { ...departures[2], estado: 'YYY' }];

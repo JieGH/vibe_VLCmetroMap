@@ -86,9 +86,10 @@ const rowToFlight = (r, direction, now) => {
 export const readBoard = (rows, direction, now) => {
   const groups = new Map();
   const flights = [];
+  let dropped = 0;
   for (const row of Array.isArray(rows) ? rows : []) {
     const r = rowToFlight(row, direction, now);
-    if (!r) continue;
+    if (!r) { dropped += 1; continue; }
     const list = groups.get(r.key) ?? [];
     groups.set(r.key, list);
     const into = list.find((g) => !g.airlines.has(r.airline)); // two rows of one airline are two flights
@@ -101,5 +102,6 @@ export const readBoard = (rows, direction, now) => {
     if (r.flight.no !== into.flight.no && !into.flight.also.includes(r.flight.no)) into.flight.also.push(r.flight.no);
     for (const k of ['gate', 'desks', 'belt', 'hall', 'terminal']) into.flight[k] ??= r.flight[k];
   }
+  if (dropped) console.warn(`flights: ${dropped} Aena rows without a flight number or time were dropped`);
   return flights.sort((a, b) => a.scheduled - b.scheduled);
 };
