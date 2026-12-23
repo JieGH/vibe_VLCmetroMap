@@ -22,7 +22,7 @@ describe('Metrovalencia notices page', () => {
     const f = fakeFetch(pages());
     const [n, ...rest] = await metrovalenciaPage.read(f);
     expect(rest).toEqual([]);
-    expect(n).toMatchObject({ id: 'metrovalencia-access-28', kind: 'access', lines: ['2', '1'], start: null, end: null });
+    expect(n).toMatchObject({ id: 'metrovalencia-access-28-0', kind: 'access', lines: ['1', '2'], start: null, end: null });
     expect(n.texts.es.title).toBe('Beniferri: Avería en ascensor');
     expect(n.texts.ca.title).toBe('Beniferri: Avaria en ascensor');
     expect(n.texts.en.title).toBe('Beniferri: Elevator failure');
@@ -40,9 +40,28 @@ describe('Metrovalencia notices page', () => {
     await expect(metrovalenciaPage.read(fakeFetch(pages({ es: fx('metrovalencia-changed.html') })))).rejects.toThrow();
   });
 
-  it('fails when one language fails', async () => {
-    await expect(metrovalenciaPage.read(fakeFetch(pages({ ca: undefined })))).rejects.toThrow();
-    await expect(metrovalenciaPage.read(fakeFetch(pages({ en: new Response('x', { status: 500 }) })))).rejects.toThrow();
+  it('is empty when the page says that every lift works (archived pages of 2024), in whatever words English has', async () => {
+    const [es, ca] = [fx('metrovalencia-all-working-es.html'), fx('metrovalencia-all-working-ca.html')];
+    expect(es).toContain('Todos los ascensores en funcionamiento.');
+    const en = es.replace('Todos los ascensores en funcionamiento.', 'Lifts are fine');
+    expect(await metrovalenciaPage.read(fakeFetch({ es, ca, en }))).toEqual([]);
+    expect(await metrovalenciaPage.read(fakeFetch({ ca }))).toEqual([]);
+    const broken = es.replace('Todos los ascensores en funcionamiento.', 'Todos los ascensores fuera de servicio');
+    expect(await metrovalenciaPage.read(fakeFetch({ es: broken }))).toHaveLength(1);
+  });
+
+  it('keeps every fault of one station (archived page of 2025-09-13)', async () => {
+    const page = fx('metrovalencia-three-faults.html');
+    const out = await metrovalenciaPage.read(fakeFetch({ es: page, ca: page, en: page }));
+    expect(out.map((n) => n.texts.en.body)).toEqual([
+      'Aragó: Avería en ascensor. Andén destino Marítim', 'Aragó: Avería en ascensor. Acceso Av de Aragón, 32', 'Aragó: Avería en ascensor. Andén destino Aeroport / Torrent Avinguda']);
+    expect(new Set(out.map((n) => n.id)).size).toBe(3);
+  });
+
+  it('goes on with the languages that answer, and fails when none does', async () => {
+    const [n] = await metrovalenciaPage.read(fakeFetch(pages({ ca: undefined, en: new Response('x', { status: 500 }) })));
+    expect(Object.keys(n.texts)).toEqual(['es']);
+    await expect(metrovalenciaPage.read(fakeFetch({}))).rejects.toThrow();
   });
 
   it('decodes entities into plain text', async () => {
@@ -65,7 +84,7 @@ describe('Metrovalencia notices page', () => {
   it('keeps a lift of a station not named in every language', async () => {
     const ca = fx('metrovalencia-ca.html').replace('data-estacion="28"', 'data-estacion="99"');
     const out = await metrovalenciaPage.read(fakeFetch(pages({ ca })));
-    expect(out.map((n) => n.id).sort()).toEqual(['metrovalencia-access-28', 'metrovalencia-access-99']);
+    expect(out.map((n) => n.id).sort()).toEqual(['metrovalencia-access-28-0', 'metrovalencia-access-99-0']);
   });
 });
 
@@ -104,7 +123,13 @@ describe('Metrovalencia incident feed', () => {
   it('fails when the answer has no incidencias list or is not JSON', async () => {
     await expect(metrovalenciaFeed.read(fakeFetch(feeds('{"error":"x"}')))).rejects.toThrow();
     await expect(metrovalenciaFeed.read(fakeFetch(feeds('<html>')))).rejects.toThrow();
-    await expect(metrovalenciaFeed.read(fakeFetch({ es: '{"incidencias":[]}', ca: '{"incidencias":[]}' }))).rejects.toThrow();
+  });
+
+  it('still shows an incident when a language fails or lists fewer entries', async () => {
+    const es = JSON.stringify({ incidencias: [{ titulo: 'Corte en L1' }, { titulo: 'Corte en L3' }] });
+    const out = await metrovalenciaFeed.read(fakeFetch({ es, ca: '<html>' }));
+    expect(out.map((n) => n.texts)).toEqual([{ es: { title: 'Corte en L1' } }, { es: { title: 'Corte en L3' } }]);
+    expect(await metrovalenciaFeed.read(fakeFetch({ es: '{"incidencias":[]}', ca: '{"incidencias":[]}', en: es }))).toHaveLength(2);
   });
 });
 
