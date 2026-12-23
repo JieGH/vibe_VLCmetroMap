@@ -233,6 +233,16 @@ The section of a Metro station board that lists Renfe Trains from Renfe Stations
 It also fills the station sheet's **Train tab** (ADR-0021), which appears only when the list is not empty; a card opens its Renfe Station board.
 _Avoid_: Renfe board, transfer list
 
+### Service Status
+
+**Operator Notice**:
+A message an operator publishes about its own service: an incident, a change (works, detour, closed stop), an accessibility fault or plain information. It is about lines, stations or a whole network, never about one train. Its kind, lines and dates are shown in the user's language, its text in the operator's words (ADR-0026).
+_Avoid_: Alert, avís, Service Note (that is a text about one train)
+
+**Network Status**:
+The state of one network in the top bar, worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are four networks: Metrovalencia (metro and tram together), EMT, MetroBus and Renfe. No data means the operator could not be read; it never means Normal.
+_Avoid_: Service level, traffic light, Network Sync
+
 ### Journey Planning
 
 **Journey**:
