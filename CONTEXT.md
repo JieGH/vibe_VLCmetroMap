@@ -243,6 +243,20 @@ _Avoid_: Alert, avís, Service Note (that is a text about one train)
 The state of one network, shown in the panel of the Status quick button in the top bar (the button itself shows the worst of the four), worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are four networks: Metrovalencia (metro and tram together), EMT, MetroBus and Renfe. No data means the operator could not be read; it never means Normal.
 _Avoid_: Service level, traffic light, Network Sync
 
+### Usage
+
+**Usage Log**:
+The stored list of what people did in the app, one event per line, without IP address or exact position, kept for 90 days (ADR-0029).
+_Avoid_: Telemetry log, `feedback.log.jsonl` (a local development file, not user feedback)
+
+**Session**:
+One stretch of use of the app, ending after 30 minutes without an event. It is not a person: the same person tomorrow is a new Session (ADR-0029).
+_Avoid_: User, visitor
+
+**Unmet Need**:
+A moment when someone asked the app for something and it had no answer, such as "No journey found" or a search without results (ADR-0029).
+_Avoid_: Error, incident
+
 ### Journey Planning
 
 **Journey**:

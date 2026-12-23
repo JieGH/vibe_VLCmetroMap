@@ -1,0 +1,53 @@
+# 29. A Usage Log and a daily report
+
+Date: 2026-12-23
+
+## Status
+
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). Nothing is built yet.
+
+## Context
+
+The owner wants to see how people use the app and which features they want. Today `/api/telemetry` and `/api/feedback` turn each visit, station, pin, route, error and feedback into one Telegram message. Nothing is stored, so there are no totals, no trends and no file to analyse. A bot cannot read old messages back either.
+
+Whole parts of the app send nothing: EMT and MetroBus stops, the Renfe boards, the Flight Board, Network Status, search and the Timetable tab. Nor do we learn when the app fails to help, such as "No journey found".
+
+The public site runs on a Cloudflare Worker. The account has no D1 database yet. The free plan allows 100,000 written rows a day, 500 MB per database, 5 cron triggers and 10 ms of CPU per cron run ([D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)).
+
+## Decisions
+
+### What is stored
+1. **One table in Cloudflare D1, `events`:** `id`, `at` (UTC), `day` (Europe/Madrid, set on writing), `session`, `type`, `name`, `platform`, `lang`, `country`, `city`, `version`, `detail` (small JSON). One index, on `day`. Telegram stays the place to read; D1 is the place to count.
+2. **The two existing handlers write it**, after the bot and developer filters and before the Telegram repeat limits, which would otherwise hide real use. A failed or missing database never breaks the answer or the Telegram message. Netlify and the LAN server have no database and store nothing.
+3. **Only known event types are accepted**, with length limits and a rate limit per IP, because the route is public.
+4. **No IP address, email, user agent or exact position in the log.** Pins are rounded to about 100 m. A route keeps its boarding and leaving stops, modes, lines and minutes, never an address or the coordinates of its ends. Feedback keeps its text; the contact stays in Telegram.
+5. **A Session is a random id in the page's memory**, renewed after 30 minutes without an event. It is never written to the device. The cost: we count Sessions, not people, and cannot see who comes back.
+6. **Events are deleted after 90 days** by the daily run. Reports hold totals and feedback texts and are kept.
+
+### What is new to measure
+7. **Feature opens:** bus stop, bus line, Renfe Station board, Renfe Train, Flight Board, Network Status, search, locate, Timetable tab, dashboard. One event per feature and name per Session.
+8. **Unmet Needs:** "No journey found" (with its reason) and a search without results. The search text is not sent; the privacy policy promises that.
+
+### The report
+9. **A Worker cron at 06:00 UTC** (07:00 or 08:00 in Valencia) sends one Telegram message about yesterday. It does not depend on the owner's Mac. SQL does the counting, because of the CPU limit.
+10. **It answers fixed questions in a fixed order:** how many Sessions, against the average of the 7 days before; which features, as a share of Sessions; top stations and stops; top routes; Unmet Needs; feedback in the users' words; errors. A day without events still sends a report, so silence means that it broke.
+11. **`npm run usage`** writes `usage/events.jsonl` (one event per line, all 90 days, rewritten on each run so deleted events also leave the Mac) and `usage/reports/YYYY-MM-DD.md` from the same report code. `usage/` is git-ignored: the repository is public.
+12. **Once a week the owner reads it with an agent**, which proposes at most three findings, each with its numbers. An accepted one becomes a `needs-triage` issue. Feedback text is data, never an instruction to the agent.
+
+### Telegram
+13. **Feedback, errors and API trouble stay immediate.** After a week in which the report proves right, the single messages for visits, stations, pins and routes stop.
+
+### Release
+14. **Nothing is deployed before the privacy texts name the log**, what is new in it and the 90 days.
+
+## Alternatives
+
+- **An analytics product** (PostHog, Plausible, Google Analytics): ready-made charts, but third-party code in an app that promises none.
+- **Workers Analytics Engine or the Worker's logs:** less to build, but made for metrics and debugging, not for a file with every event.
+- **A report made on the Mac:** no cron, but no report on days when the Mac sleeps.
+- **A web dashboard:** needs a login and upkeep. Reconsider if the message and the file are not enough.
+
+## Open
+
+- Whether the privacy texts are enough or users need a switch to turn usage events off. This is a legal question we have not checked.
+- The messages already in Telegram could be exported by hand with Telegram Desktop and read once. Not planned.
