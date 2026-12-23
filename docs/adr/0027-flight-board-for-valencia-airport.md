@@ -1,0 +1,59 @@
+# 27. Flight Board for Valencia Airport
+
+Date: 2026-12-23
+
+## Status
+
+Accepted (grilling 2026-12-23: the owner chose variant B of the prototype, asked for a phone version, and asked for the recommended answers to be taken as given). Not built yet.
+
+## Context
+
+Metro lines 3 and 5 end at the airport, but the app says nothing about flights. Aena publishes them on its website through an undocumented feed. Aircraft broadcast their position (ADS-B), and volunteers publish it. The facts and measurements are in [airport-flights-sources.md](../research/airport-flights-sources.md).
+
+## Decisions
+
+### Place in the app
+1. **A full-screen Flight Board** (variant B): always dark, dense rows, departures and arrivals. Not a tab of the station panel (A) and not a map view (C).
+2. **Two ways in:** a row in the menu under the departure board, and a row in the panel of the metro station Aeroport. The address is `?mode=flights`, so back, reload and sharing work.
+3. **On by default**, `?flightBoard=0` turns it off on the device.
+
+### Phone first
+4. **Width decides the layout, not the device.** From 900 px, departures and arrivals stand side by side. Below that, also on a phone in landscape, there is one list with a switch, opening on Departures.
+5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling and no city cut to a few letters at 320 px.
+6. **A tap opens the flight in place:** all flight numbers, desks, gate, hall, belt, terminal, aircraft and its live facts. Rows and buttons are at least 44 px high.
+
+### What a row says
+7. **One row per flight.** Codeshares are merged under the operator's number; the others take turns in the flight column (they stand still with reduced motion) and are all listed on tap.
+8. **Delay is separate from status**, so a flight can be "Gate closed" and 55 minutes late. It shows from 5 minutes. A Cancelled Flight never shows a delay or an expected time, although Aena sends one.
+9. **Leaving the board:** a departed flight 15 minutes after it left, an arrival 30 minutes after its bags, a Cancelled Flight 2 hours after its scheduled time, because people come looking for it.
+10. **An unknown status code** shows as scheduled and is logged, never hidden and never guessed.
+
+### Fast and accurate
+11. **Aena is asked with a unique address each time.** Its cache answers the plain address with data up to 9 minutes old, and different cache servers take turns, so a flight went from departed back to gate closed.
+12. **An older answer never replaces a newer one.** `Last-Modified` decides.
+13. **Our server reads each board at most every 30 s and the aircraft at most every 15 s**, only while someone looks, and shares the answer between everyone. The unique address costs Aena real work, so the client never calls it and no other request uses it.
+14. **ADS-B moves a flight forward, never back.** An arrival seen on the ground at the airport is Landed, a departure seen in the air is In the air, and an arrival seen flying is In the air, also when Aena has not said so yet. Gate, belt, expected time and cancellation always come from Aena. We do not compute our own arrival time.
+15. **An aircraft is matched by callsign, or by airline, route and time**, using the operator's code (IB2433 flies as ANE74XV). Without a fitting aircraft the flight simply has none. A match never comes from time alone.
+
+### Delivery
+16. **One route, `/api/flights`**, one handler for every host, small JSON in one answer. The native apps call it at `xarxa.net`.
+17. **Failure:** the last good board serves for up to 10 minutes with its own time and a warning, then No data with a link to Aena's page. Without aircraft data the board works on.
+18. **City names in English, Spanish and Valencian** from our own table by airport code. Aena sends Spanish only. An airport not in the table shows Aena's name, tidied.
+
+### Rights
+19. **The owner decided to build and publish without waiting for permission.** Aena's legal notice asks for written authorisation, adsb.fi allows personal, non-commercial use and must be cited with a link, and adsbdb's routes may not be copied into another database. So: sources are credited, adsbdb is asked per callsign and never bundled, and the server has an off switch that needs no new app version. If a source refuses us, the board shows No data; we do not work around a refusal.
+
+## Alternatives
+
+- **Aena's plain address:** lighter for Aena, but stale and it goes backwards.
+- **A paid flight API:** licensed, but costs money per call and was not compared for accuracy at this airport.
+- **Only Aena:** simpler, but no aircraft facts and later news of landings.
+- **Flights as rows in the station panel:** it hides two long lists behind a metro board.
+
+## Consequences
+
+- An undocumented feed can change or close without notice. A check script reads the live source with the app's own reader.
+- Someone may ask us to stop. The off switch makes that a matter of minutes.
+- No real cancellation at Valencia was seen yet; the rule rests on real rows from Barcelona.
+
+Not included: aircraft on the map, notifications, other airports, flight history.

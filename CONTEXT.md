@@ -297,3 +297,25 @@ _Avoid_: Redesigned variant, experimental UI, tabbed metro sheet
 
 **Production Repo**:
 The primary repository at `/Users/peterab/Documents/GitHub/vib_metroValencia` on branch `main`. Contains the shipping Metrovalencia application. Independent from the prototype worktree.
+
+### Airport
+
+**Flight Board**:
+The full-screen list of departures and arrivals at Valencia Airport (ADR-0027). Not a Station's board: it shows Flights, never metro trains.
+_Avoid_: Terminal board, airport tab, FIDS
+
+**Flight**:
+One aircraft journey from or to Valencia Airport, under one operator's flight number. The numbers other airlines sell it under are its **Codeshares**, never Flights of their own.
+_Avoid_: Vuelo row, service, trip
+
+**Cancelled Flight**:
+A Flight that Aena marks as cancelled. It has no delay and no expected time, whatever else the feed sends.
+_Avoid_: Suppressed flight, very late flight
+
+**Callsign**:
+What an aircraft calls itself on the radio, such as SWR245T for Flight LX2140. Often not the flight number, so it needs matching.
+_Avoid_: Flight number, registration
+
+**Tracked Aircraft**:
+The aircraft matched to a Flight, with the position it broadcasts itself (ADS-B). Always a real report, never estimated. A Flight without one is simply not tracked.
+_Avoid_: Vehicle (metro only), simulated plane
