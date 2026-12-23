@@ -4,7 +4,6 @@ import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
 import { logEvent, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
-
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)
 const recentVisits = new Map();

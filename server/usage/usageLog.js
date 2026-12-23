@@ -21,8 +21,8 @@ const str = (v, max) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const num = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(Math.trunc(v), 1e9)) : null);
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const strList = (v, n, max) => (Array.isArray(v) ? v.slice(0, n).map((s) => str(String(s ?? ''), max)) : null);
-// Personal data that can sit in an error text: addresses, IPs and coordinates (3 or more decimals, about 100 m).
-// IPv6 is only caught in its full 8-group form.
+// Personal data that can sit in an error text: email addresses, IPs and coordinates (3 or more decimals, about
+// 100 m). IPv6 is only caught in its full 8-group form, and a street written outside an absolute URL is not caught.
 const redact = (v) => v
   .replace(/[^\s@<>"']+@[^\s@<>"']+\.[A-Za-z]{2,}/g, '[email]')
   .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]')
@@ -37,7 +37,7 @@ const cleanError = (e) => {
 const cleanSource = (s) => {
   const v = str(s, 1000);
   if (!v) return null;
-  const pos = /[?#]/.test(v) ? (v.match(/(:\d+){1,2}$/)?.[0] ?? '') : '';
+  const pos = v.match(/(:\d+){1,2}$/)?.[0] ?? '';
   return str(redact(/[?#]/.test(v) ? v.split(/[?#]/)[0] + pos : v), 100);
 };
 
