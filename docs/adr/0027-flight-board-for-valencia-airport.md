@@ -19,7 +19,7 @@ Metro lines 3 and 5 end at the airport, but the app says nothing about flights. 
 
 ### Phone first
 4. **Width decides the layout, not the device.** From 900 px, departures and arrivals stand side by side. Below that, also on a phone in landscape, there is one list with a switch, opening on Departures.
-5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling. From 900 px every column has its own visible heading; below it a slim heading row sits over the two-line rows. A time or a gate is never cut: other text wraps and only the city is shortened, at its end.
+5. **Two-line rows on narrow screens:** time with the expected time under it, city with the flight number under it, gate or belt, status. No horizontal scrolling and no city cut to a few letters at 320 px. Every column has a visible heading. A time or a gate is never cut, and a long city wraps. The two boards side by side keep these rows until there is room for six columns (1100 px).
 6. **A tap opens the flight in place:** all flight numbers, desks, gate, hall, belt, terminal, aircraft and its live facts. Rows and buttons are at least 44 px high.
 
 ### What a row says
