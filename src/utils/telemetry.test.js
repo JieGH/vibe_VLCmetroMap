@@ -7,6 +7,8 @@ import {
   reportIncident,
   reportMapPin,
   reportRoute,
+  reportApiTrouble,
+  getSessionId,
 } from './telemetry';
 
 describe('telemetry utility', () => {
@@ -271,5 +273,74 @@ describe('reportIncident noise filter', () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Session id', () => {
+  const stubs = () => {
+    const store = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh)', language: 'ca', languages: ['ca'] });
+    vi.stubGlobal('window', {
+      screen: { width: 1200, height: 800 }, innerWidth: 1200, innerHeight: 800,
+      sessionStorage: store, localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: '/', search: '', hash: '', hostname: 'xarxa.net', href: 'https://xarxa.net/' },
+    });
+    vi.stubGlobal('document', { referrer: '' });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    return { store, fetchMock };
+  };
+  const body = (fetchMock, i) => JSON.parse(fetchMock.mock.calls[i][1].body);
+
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('goes with every event, with the language and the app version, whichever sender is used', async () => {
+    const { fetchMock } = stubs();
+    vi.setSystemTime(Date.parse('2026-12-23T10:00:00Z'));
+    await reportStationAccess('Colón');
+    await reportMapPin([-0.34, 39.48]);
+    await reportIncident({ error: 'boom one' });
+    await reportApiTrouble({ api: 'bus', kind: 'blocked' });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    const first = body(fetchMock, 0);
+    expect(first.session).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(first).toMatchObject({ language: 'ca' });
+    expect(typeof first.appVersion).toBe('string');
+    for (let i = 1; i < 4; i += 1) expect(body(fetchMock, i)).toMatchObject({ session: first.session, language: 'ca', appVersion: first.appVersion });
+  });
+
+  it('is renewed after 30 minutes without an event, and stays while events keep coming', async () => {
+    const { fetchMock } = stubs();
+    const at = (min) => vi.setSystemTime(Date.parse('2026-12-23T10:00:00Z') + min * 60_000);
+    at(0); await reportMapPin([-0.34, 39.48]);
+    at(29); await reportMapPin([-0.34, 39.48]);
+    at(58); await reportMapPin([-0.34, 39.48]); // 29 minutes after the last event: same Session
+    at(89); await reportMapPin([-0.34, 39.48]); // 31 minutes after: a new one
+    const ids = [0, 1, 2, 3].map((i) => body(fetchMock, i).session);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).toBe(ids[0]);
+    expect(ids[3]).not.toBe(ids[0]);
+    expect(getSessionId()).toBe(ids[3]);
+  });
+
+  it('is never written to storage, and does not need crypto.randomUUID', async () => {
+    const { store, fetchMock } = stubs();
+    vi.stubGlobal('crypto', { getRandomValues: (a) => a.fill(7) && a });
+    vi.setSystemTime(Date.parse('2027-01-01T00:00:00Z'));
+    await reportMapPin([-0.34, 39.48]);
+    const { session } = body(fetchMock, 0);
+    expect(session).toBeTruthy();
+    expect(store.setItem.mock.calls.flat().join(' ')).not.toContain(session);
+    expect(window.localStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('lets the API trouble report say whether it comes from the owner\'s device', async () => {
+    const { fetchMock } = stubs();
+    await reportApiTrouble({ api: 'bus', kind: 'blocked' });
+    expect(body(fetchMock, 0)).toMatchObject({ type: 'api_trouble', isDev: false });
+    window.location.hostname = 'localhost';
+    await reportApiTrouble({ api: 'bus', kind: 'blocked' });
+    expect(body(fetchMock, 1)).toMatchObject({ isDev: true });
   });
 });

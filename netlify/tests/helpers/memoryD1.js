@@ -1,0 +1,34 @@
+// A D1-shaped database (prepare/bind/run/all/first/batch) on node:sqlite in memory, with the migrations applied.
+import { DatabaseSync } from 'node:sqlite';
+import { readdirSync, readFileSync } from 'node:fs';
+
+const MIGRATIONS = new URL('../../../migrations/', import.meta.url);
+
+export function memoryD1() {
+  const db = new DatabaseSync(':memory:');
+  for (const file of readdirSync(MIGRATIONS).sort()) db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+
+  const statement = (sql, args = []) => ({
+    bind: (...values) => statement(sql, values),
+    run: async () => {
+      const r = db.prepare(sql).run(...args);
+      return { success: true, results: [], meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+    },
+    all: async () => ({ success: true, results: db.prepare(sql).all(...args).map((row) => ({ ...row })) }),
+    first: async (column) => {
+      const row = db.prepare(sql).get(...args);
+      return row ? (column ? row[column] : { ...row }) : null;
+    },
+  });
+
+  return {
+    prepare: (sql) => statement(sql),
+    batch: async (statements) => {
+      const out = [];
+      for (const s of statements) out.push(await s.run());
+      return out;
+    },
+    /** Test helper, not part of D1: every row of the events table. */
+    rows: () => db.prepare('SELECT * FROM events ORDER BY id').all().map((row) => ({ ...row })),
+  };
+}

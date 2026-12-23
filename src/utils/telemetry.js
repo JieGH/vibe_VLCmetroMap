@@ -89,11 +89,34 @@ const getPlatform = () => {
   return isAndroid() ? 'Android Chrome (Web)' : 'Web Desktop';
 };
 
+// The Session id (ADR-0029) lives only in this variable: not in storage, a cookie or a URL, so closing the page ends it.
+const SESSION_IDLE_MS = 30 * 60 * 1000;
+let session = { id: null, lastEventAt: 0 };
+
+// crypto.randomUUID does not exist on plain http, getRandomValues does.
+const newSessionId = () => {
+  if (!globalThis.crypto?.getRandomValues) return null; // no Session id is better than a guessable one
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+};
+
+/** The current Session id; each call counts as an event, so the id is renewed after 30 minutes without one. */
+export function getSessionId(now = Date.now()) {
+  if (!session.id || now - session.lastEventAt > SESSION_IDLE_MS) session = { id: newSessionId(), lastEventAt: now };
+  session.lastEventAt = now;
+  return session.id;
+}
+
 const postTelemetry = (payload) =>
   fetch(Capacitor.isNativePlatform() ? 'https://xarxa.net/api/telemetry' : '/api/telemetry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      language: typeof navigator !== 'undefined' ? navigator.language : undefined,
+      appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
+      ...payload,
+      session: getSessionId(),
+    }),
   });
 
 /**
@@ -257,20 +280,12 @@ export async function reportIncident(incidentData) {
       return;
     }
 
-    const targetUrl = Capacitor.isNativePlatform()
-      ? 'https://xarxa.net/api/telemetry'
-      : '/api/telemetry';
-
-    await fetch(targetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'incident',
-        ...incidentData,
-        userAgent: navigator.userAgent,
-        url: window.location.href,
-        timestamp: new Date().toISOString(),
-      }),
+    await postTelemetry({
+      type: 'incident',
+      ...incidentData,
+      userAgent: navigator.userAgent,
+      url: window.location.href,
+      timestamp: new Date().toISOString(),
     });
 
     window.sessionStorage?.setItem(errorKey, '1');
@@ -287,21 +302,16 @@ export async function reportIncident(incidentData) {
 export async function reportApiTrouble(alert) {
   if (typeof window === 'undefined') return;
   try {
-    const targetUrl = Capacitor.isNativePlatform()
-      ? 'https://xarxa.net/api/telemetry'
-      : '/api/telemetry';
     let platform = 'Web';
     if (Capacitor.isNativePlatform()) platform = isAndroid() ? 'Android Native' : 'iOS Native';
-    await fetch(targetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'api_trouble',
-        ...alert,
-        platform,
-        userAgent: navigator.userAgent,
-        timestamp: new Date().toISOString(),
-      }),
+    await postTelemetry({
+      type: 'api_trouble',
+      ...alert,
+      platform,
+      // Telegram still hears of the owner's tests; the Usage Log must not count them.
+      isDev: isDeveloperClient(),
+      userAgent: navigator.userAgent,
+      timestamp: new Date().toISOString(),
     });
   } catch {
     // Non-fatal: the watcher must never break the app

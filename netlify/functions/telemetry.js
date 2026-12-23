@@ -1,10 +1,12 @@
 // Netlify & Cloudflare Workers serverless function for receiving normal user access telemetry
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
 import { escapeHtml, escapeClip, extractClientInfo, isEventRateLimited } from './feedback.js';
+import { isBot, isDevRequest } from '../../server/usage/clientFilters.js';
+import { logEvent } from '../../server/usage/usageLog.js';
 
-export { isEventRateLimited };
-
-export const BOT_UA_REGEX = /(bot|spider|crawl|slurp|mediapartners|googlebot|bingbot|yandex|duckduckbot|baiduspider|sogou|exabot|facebot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|headlesschrome|phantomjs|selenium|puppeteer|playwright|cypress|python|curl|wget|httpclient|postman|go-http|java|zgrab|censys|shodan|nmap)/i;
+// Re-exported so existing imports keep working; the filters live where feedback.js can share them.
+export { isEventRateLimited, isBot, isDevRequest };
+export { BOT_UA_REGEX, DEV_IPS } from '../../server/usage/clientFilters.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)
@@ -51,35 +53,6 @@ function isStationRateLimited(key) {
     return true;
   }
   recentStationVisits.set(key, now);
-  return false;
-}
-
-export function isBot(userAgent) {
-  if (!userAgent || typeof userAgent !== 'string') return true;
-  return BOT_UA_REGEX.test(userAgent);
-}
-
-export const DEV_IPS = new Set([
-  '79.117.186.128',
-  '127.0.0.1',
-  '::1',
-]);
-
-export function isDevRequest(clientInfo, data) {
-  const ip = clientInfo?.ip || '';
-  if (DEV_IPS.has(ip) || ip.startsWith('79.117.186.')) {
-    return true;
-  }
-  if (data?.isDev) {
-    return true;
-  }
-  // Author dev fingerprint: iPhone 440x956 (dpr: 3) + Europe/Madrid + en-GB
-  const screen = String(data?.screen || '');
-  const tz = String(data?.timezone || '');
-  const lang = String(data?.language || data?.languages || '');
-  if (screen.includes('440x956') && tz === 'Europe/Madrid' && lang.includes('en-GB')) {
-    return true;
-  }
   return false;
 }
 
@@ -305,7 +278,7 @@ async function callTelegram(env, method, params) {
   }
 }
 
-export default async (req, env) => {
+export default async (req, env, ctx) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'method not allowed' }), {
       status: 405,
@@ -316,6 +289,7 @@ export default async (req, env) => {
   try {
     const data = await req.json();
     const clientInfo = extractClientInfo(req);
+    const log = () => logEvent({ env, ctx, clientInfo, data });
     const userAgent = data?.userAgent || req.headers?.get?.('user-agent') || req.headers?.['user-agent'] || '';
 
     // Filter strange bots and automated crawlers
@@ -330,6 +304,8 @@ export default async (req, env) => {
     if (data?.type === 'api_trouble') {
       const timestamp = new Date().toISOString();
       const key = `${data?.api}:${data?.recovered ? 'recovered' : data?.kind}`;
+      // The log keeps the owner's device out, unlike Telegram.
+      if (TROUBLE_APIS[data?.api] && !isDevRequest(clientInfo, data)) await log();
       if (!TROUBLE_APIS[data?.api] || isTroubleThrottled(key)) {
         return new Response(JSON.stringify({ ok: true, throttled: true }), {
           status: 200,
@@ -354,6 +330,7 @@ export default async (req, env) => {
     const timestamp = new Date().toISOString();
 
     if (data?.type === 'incident') {
+      await log();
       // shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
       // Per IP (a missing IP shares one bucket), then a cap over all IPs; a limited IP does not use up the global cap.
       if (isEventRateLimited(`incident:${clientInfo.ip}`, Date.now(), 10) || isEventRateLimited('incident:*', Date.now(), 30)) {
@@ -381,6 +358,7 @@ export default async (req, env) => {
           headers: { 'Content-Type': 'application/json' },
         });
       }
+      await log();
       if (isEventRateLimited(`${data.type}:${clientInfo.ip}`)) {
         return new Response(JSON.stringify({ ok: true, throttled: true }), {
           status: 200,
@@ -400,6 +378,7 @@ export default async (req, env) => {
     }
 
     if (data?.type === 'station_access') {
+      await log();
       const stationKey = `${clientInfo.ip}:${data?.station}`;
       if (isStationRateLimited(stationKey)) {
         return new Response(JSON.stringify({ ok: true, throttled: true }), {
@@ -415,7 +394,8 @@ export default async (req, env) => {
       });
     }
 
-    // Normal user visit
+    // Normal user visit (a body without a known type is not stored)
+    await log();
     if (isRateLimited(clientInfo.ip)) {
       return new Response(JSON.stringify({ ok: true, throttled: true }), {
         status: 200,

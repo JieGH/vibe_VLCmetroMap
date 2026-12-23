@@ -16,8 +16,8 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/metro/')) return proxy(request);
     if (pathname.startsWith('/api/renfe/')) return renfe(request);
-    if (pathname === '/api/feedback') return feedback(request, env);
-    if (pathname === '/api/telemetry') return telemetry(request, env);
+    if (pathname === '/api/feedback') return feedback(request, env, ctx);
+    if (pathname === '/api/telemetry') return telemetry(request, env, ctx);
     if (pathname === '/api/region') return region(request);
     if (pathname === '/api/service-status') return serviceStatus(request, ctx);
     if (pathname === '/api/flights') return flights(request, ctx);

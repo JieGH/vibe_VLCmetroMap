@@ -177,6 +177,11 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
         if (payload.metadata) console.log(`Metadata: ${JSON.stringify(payload.metadata)}`);
         console.log('=========================================================\n');
 
+        // Never fire real external notifications, nor fill the development log, during tests
+        if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+          return void res.end(JSON.stringify({ success: true, message: 'Feedback received', clientIp }));
+        }
+
         try {
           const entry = JSON.stringify({
             timestamp,
@@ -189,11 +194,6 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
           fs.appendFileSync(path.resolve('feedback.log.jsonl'), entry, 'utf-8');
         } catch {
           // Fallback if read-only filesystem
-        }
-
-        // Never fire real external notifications during tests
-        if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
-          return void res.end(JSON.stringify({ success: true, message: 'Feedback received', clientIp }));
         }
 
         const token = process.env.TELEGRAM_BOT_TOKEN;

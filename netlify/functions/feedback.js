@@ -1,4 +1,9 @@
 // Netlify & Cloudflare Workers serverless function for receiving direct in-app user feedback.
+import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
+import { logEvent } from '../../server/usage/usageLog.js';
+
+export { isEventRateLimited };
+
 export function escapeHtml(str) {
   if (!str) return '';
   return String(str)
@@ -16,24 +21,6 @@ export function escapeClip(str, max) {
     out += e;
   }
   return out;
-}
-
-// shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
-// Per-key counts per 10 minutes for events that reach the owner's Telegram (pins, routes, incidents, feedback).
-// The Map is kept in least-recently-used order and capped, so spoofed IPs cannot grow it without bound.
-const EVENT_LIMIT = 20;
-const EVENT_WINDOW_MS = 10 * 60 * 1000;
-const MAX_TRACKED_KEYS = 2000;
-const recentEvents = new Map();
-
-export function isEventRateLimited(key, now = Date.now(), limit = EVENT_LIMIT) {
-  const seen = recentEvents.get(key);
-  recentEvents.delete(key);
-  const entry = !seen || now - seen.since > EVENT_WINDOW_MS ? { since: now, count: 0 } : seen;
-  entry.count += 1;
-  recentEvents.set(key, entry);
-  if (recentEvents.size > MAX_TRACKED_KEYS) recentEvents.delete(recentEvents.keys().next().value);
-  return entry.count > limit;
 }
 
 export function extractClientInfo(req) {
@@ -146,7 +133,7 @@ async function forwardToTelegram(env, { cleanMsg, email, clientInfo, metadata, t
   }
 }
 
-export default async (req, env) => {
+export default async (req, env, ctx) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'method not allowed' }), {
       status: 405,
@@ -171,6 +158,12 @@ export default async (req, env) => {
         status: 429,
         headers: { 'Content-Type': 'application/json', 'Retry-After': '600' },
       });
+    }
+    // No filter guards Telegram here, but the log leaves out bots and the owner. The browser fields are in the metadata.
+    const md = data.metadata && typeof data.metadata === 'object' ? data.metadata : {};
+    const devData = { screen: md.screen, timezone: md.timezone, language: md.language };
+    if (!isBot(md.userAgent || req.headers?.get?.('user-agent')) && !isDevRequest(clientInfo, devData)) {
+      await logEvent({ env, ctx, clientInfo, data: { ...data, type: 'feedback', metadata: md } });
     }
     const timestamp = new Date().toISOString();
     const geoParts = [clientInfo.city, clientInfo.region, clientInfo.country].filter(Boolean);

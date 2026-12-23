@@ -17,7 +17,17 @@
     "METRO_SOURCE": "fgv",
     "TELEGRAM_CHAT_ID": "5007040501"
   },
+  // The Usage Log (ADR-0029). Create it once with `npx wrangler d1 create xarxa-usage`, then apply migrations/.
+  "d1_databases": [
+    {
+      "binding": "USAGE_DB",
+      "database_name": "xarxa-usage",
+      "database_id": "e6c18566-e77a-404f-8464-d74e334bc2e0",
+      "migrations_dir": "migrations"
+    }
+  ],
   // `wrangler preview` (non-production branch builds) wants its own values rather than inheriting production's.
+  // No database here: preview visits stay out of the Usage Log.
   "previews": {
     "vars": {
       "METRO_SOURCE": "fgv",
