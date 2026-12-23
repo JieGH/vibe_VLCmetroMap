@@ -54,6 +54,8 @@ import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileR
 import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
 import BusStopBoard from './components/BusStopBoard';
+import ServiceStatusBar from './components/ServiceStatusBar';
+import { serviceStatusOn } from './utils/serviceStatusSwitch';
 const RenfeStationBoard = lazy(() => import('./components/RenfeStationBoard')); // lazy: the first paint never loads them
 const RenfeTrainPanel = lazy(() => import('./components/RenfeTrainPanel'));
 import { guardTrip } from './utils/tripGuard';
@@ -1016,19 +1018,23 @@ function App() {
           <AppBadge size={40} bare />
           {update?.version && <span className="update-dot" aria-hidden="true" />}
         </button>
-        <div className={`search-field glass-panel ${isSearchOpen ? 'active' : ''}`}>
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen((prev) => !prev)}
-            className="pressable search-toggle-btn"
-            title={t('searchBar.ariaLabel')}
-            aria-expanded={isSearchOpen}
-          >
-            <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
-          </button>
-          <FeedbackChip onOpen={() => setIsFeedbackOpen(true)} />
-        </div>
+        {serviceStatusOn() ? (
+          <ServiceStatusBar isSearchOpen={isSearchOpen} onToggleSearch={() => setIsSearchOpen((prev) => !prev)} />
+        ) : (
+          <div className={`search-field glass-panel ${isSearchOpen ? 'active' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen((prev) => !prev)}
+              className="pressable search-toggle-btn"
+              title={t('searchBar.ariaLabel')}
+              aria-expanded={isSearchOpen}
+            >
+              <Search size={22} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span className="search-toggle-text">{t('searchBar.placeholder')}</span>
+            </button>
+            <FeedbackChip onOpen={() => setIsFeedbackOpen(true)} />
+          </div>
+        )}
       </div>
 
       {/* Search Overlay Modal */}

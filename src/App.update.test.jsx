@@ -15,6 +15,7 @@ vi.mock('@capacitor/app', () => ({
     getInfo: vi.fn(async () => ({ version: '1.14.0' })),
   },
 }));
+vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => false })); // these tests drive the Feedbacks button of today's bar
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
 vi.mock('./components/StationPanel', () => ({
