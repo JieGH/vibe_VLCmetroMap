@@ -10,6 +10,7 @@ import { useLandmarks, searchLandmarks } from '../../utils/landmarks';
 import { cleanSearchText, searchFuzzy } from '../../utils/fuzzySearch';
 import { useTranslation } from '../../i18n';
 import { ResultOption } from '../SearchBar';
+import { useNoResultsReport } from '../../utils/useNoResultsReport';
 import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
 import { renfeServedStations } from '../../utils/renfeStationsNear';
 import { MetroMark, EmtMark, RenfeMark } from '../ModeMarks';
@@ -61,6 +62,9 @@ export default function ToField({ destination, onPick }) {
     ...local.places.map((r, i) => ({ key: `p-${i}`, place: r.place, mark: <Landmark size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />, sub: t(`searchBar.placeCategory.${r.category}`) })),
     ...places.map((p, i) => ({ key: `a-${i}`, place: p, mark: <MapPin size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} /> })),
   ];
+
+  // A second search (ADR-0029): empty only when the addresses answered, and the places file is in.
+  useNoResultsReport(q, rows.length > 0 ? 'results' : wantsAddr && addrState === 'ok' && landmarks.length > 0 ? 'empty' : 'waiting');
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); setQuery(null); e.currentTarget.blur(); }

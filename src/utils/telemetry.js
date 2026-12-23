@@ -285,19 +285,20 @@ export const usageLineName = (line) => (line?.id ? `${line.network === 'metrobus
 /**
  * Reports what a person did or missed, for the Usage Log only (ADR-0029): the server never turns these into Telegram messages.
  *   reportUsage('feature_open', { feature, name })  once per feature and name per Session; name is a stop, line or station, else null
- *   reportUsage('unmet_need', { need, reason })     the caller sends it once per search; neither field holds what the person typed
- * Call it from the person's tap, never from an effect that also runs on a restore, a refresh or a re-render.
+ *   reportUsage('unmet_need', { need, reason })     neither field holds what the person typed; the caller sends it once per search and guards itself
+ * A feature_open comes from the person's tap, never from an effect that also runs on a restore, a refresh or a re-render.
  */
 export async function reportUsage(type, fields) {
   if (typeof window === 'undefined') return;
   try {
     if (isDeveloperClient() || !isNormalUserEnvironment()) return;
-    const payload = type === 'feature_open'
-      ? { type, feature: fields.feature, name: fields.name ?? null }
-      : { type, need: fields.need, reason: fields.reason ?? null };
     const common = { platform: getPlatform(), userAgent: navigator.userAgent };
-    if (type === 'feature_open') await sendOnce(`feature_open:${payload.feature}:${payload.name ?? ''}`, { ...payload, ...common });
-    else await postTelemetry({ ...payload, ...common });
+    if (type === 'feature_open') {
+      const payload = { type, feature: fields.feature, name: fields.name ?? null, ...common };
+      await sendOnce(`feature_open:${payload.feature}:${payload.name ?? ''}`, payload);
+    } else {
+      await postTelemetry({ type, need: fields.need, reason: fields.reason ?? null, ...common });
+    }
   } catch {
     // Non-fatal
   }

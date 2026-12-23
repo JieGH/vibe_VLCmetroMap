@@ -19,12 +19,11 @@ import WaveDots from './WaveDots';
 import { buildAddressPing } from '../utils/centrePin';
 import { nearestFeature } from '../utils/geoUtils';
 import { reportUsage } from '../utils/telemetry';
+import { useNoResultsReport } from '../utils/useNoResultsReport';
 
 const ADDRESS_MIN_CHARS = 3;
 const ADDRESS_DEBOUNCE_MS = 300;
 const PLACE_CAP = 4;
-// How long a query stays empty, with every source answered, before it counts as a search without results (not a key press).
-const NO_RESULTS_SETTLE_MS = 1500;
 
 // Dropdown fit: it reaches the viewport bottom minus this margin (and the safe-area inset); the gap is its offset below the field.
 const BOTTOM_MARGIN = 12;
@@ -81,6 +80,9 @@ export const ResultOption = ({ idx, highlighted, onPick, onHover, children }) =>
     {children}
   </div>
 );
+
+// Using the search: its first character, or a pick from the suggestions shown before one. Once per Session; no text is sent.
+const openSearch = () => reportUsage('feature_open', { feature: 'search' });
 
 const SearchBar = ({
   onSelectStation,
@@ -154,7 +156,7 @@ const SearchBar = ({
     const timer = setTimeout(() => {
       searchAddresses(addrQ, { signal: ac.signal })
         .then((places) => setAddr({ q: addrQ, places }))
-        .catch((e) => { if (e?.name !== 'AbortError') setAddr({ q: addrQ, places: [] }); }); // a failure ends the wait, showing nothing
+        .catch((e) => { if (e?.name !== 'AbortError') setAddr({ q: addrQ, places: [], failed: true }); }); // a failure ends the wait, showing nothing
     }, ADDRESS_DEBOUNCE_MS);
     return () => { clearTimeout(timer); ac.abort(); };
   }, [addrQ, isOpen, onSelectStation]);
@@ -192,16 +194,10 @@ const SearchBar = ({
   const placesFirst = !stationLeads && shownPlaces.length > 0;
   const lead = addrFirst || placesFirst; // something is listed above the lines
 
-  // An Unmet Need (ADR-0029): once per search, never with the text. Typing on after an empty result is the same search;
-  // it ends when the field is cleared or a result shows. Only the flag is kept, so the text is not stored.
-  const emptyReported = useRef(false);
-  const noResults = isOpen && addrQ !== '' && items.length === 0 && !addressesPending && Boolean(metrobus);
-  useEffect(() => {
-    if (!addrQ || items.length > 0) emptyReported.current = false;
-    if (!noResults || emptyReported.current) return undefined;
-    const timer = setTimeout(() => { emptyReported.current = true; reportUsage('unmet_need', { need: 'no_results' }); }, NO_RESULTS_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [noResults, addrQ, items.length]);
+  // Judged on the full results, not the list trimmed to the screen; a failed address lookup or a data file that did not load is no finding.
+  const anyResult = Object.values(groups).some(g => g.rows.length > 0);
+  const answered = wantsAddresses && addr.q === addrQ && !addr.failed && Boolean(metrobus) && landmarks.length > 0;
+  useNoResultsReport(addrQ, anyResult ? 'results' : answered ? 'empty' : 'waiting');
 
   // The suggestions are wider than the search field, so place them inside the viewport.
   useEffect(() => {
@@ -403,7 +399,7 @@ const SearchBar = ({
           value={query}
           onChange={e => {
             const val = e.target.value;
-            if (val.trim() && !query.trim()) reportUsage('feature_open', { feature: 'search' }); // the first character; once per Session, no text
+            if (val.trim() && !query.trim()) openSearch();
             setQuery(val);
             setIsOpen(true);
             setHighlighted(-1);
@@ -459,7 +455,7 @@ const SearchBar = ({
                 key={st.properties.name}
                 type="button"
                 className="search-suggest-station"
-                onClick={() => handleSelectStation(st)}
+                onClick={() => { openSearch(); handleSelectStation(st); }}
               >
                 <span className="search-suggest-name">{st.properties.name}</span>
                 <span className="search-suggest-dots" aria-hidden="true">
@@ -480,9 +476,11 @@ const SearchBar = ({
                     key={row.name}
                     type="button"
                     className="search-suggest-station search-suggest-place"
-                    onClick={() => (row.station
-                      ? handleSelectStation(resolveCommonStops([row.station])[0])
-                      : handleSelectAddress({ kind: 'pin', ...row }))}
+                    onClick={() => {
+                      openSearch();
+                      if (row.station) handleSelectStation(resolveCommonStops([row.station])[0]);
+                      else handleSelectAddress({ kind: 'pin', ...row });
+                    }}
                   >
                     <Icon size={14} color="var(--text-secondary)" aria-hidden="true" style={{ flexShrink: 0 }} />
                     <span className="search-suggest-name">{row.name}</span>

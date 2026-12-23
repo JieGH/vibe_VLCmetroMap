@@ -5,7 +5,7 @@ import { madridDay } from '../../src/utils/operatorNotices.js';
 import { isEventRateLimited } from './clientFilters.js';
 
 const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback', 'feature_open', 'unmet_need']);
-// Fixed lists, so a client cannot write its own words into the log through these two.
+// feature, need and reason come from fixed lists; a feature_open name is free text, cut to 100.
 const FEATURES = new Set(['bus_stop', 'bus_line', 'renfe_station', 'renfe_train', 'flight_board', 'network_status', 'search', 'locate', 'timetable', 'dashboard']);
 const NEEDS = new Set(['no_journey', 'no_results']);
 const NEED_REASONS = new Set(['no_journey', 'regional_only', 'no_stop_near']);

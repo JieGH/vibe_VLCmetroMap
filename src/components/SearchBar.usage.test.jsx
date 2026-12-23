@@ -10,7 +10,7 @@ import { reportUsage } from '../utils/telemetry';
 vi.mock('../utils/telemetry', () => ({ reportUsage: vi.fn() }));
 vi.mock('../data/useMetrobus', () => ({ useMetrobus: () => ({ split: null, lines: [] }) }));
 vi.mock('../services/geocoder', () => ({ searchAddresses: vi.fn(async () => []) }));
-vi.mock('../data/landmarks.json', () => ({ default: { categories: [], items: [] } }));
+vi.mock('../data/landmarks.json', () => ({ default: { categories: ['market'], items: [['Mercat Central', -0.37893, 39.4735, 0, 1]] } }));
 
 beforeEach(() => { vi.useFakeTimers(); vi.mocked(reportUsage).mockClear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -30,6 +30,22 @@ describe('feature_open search', () => {
     expect(sent()).toEqual([['feature_open', { feature: 'search' }]]);
     type(''); type('x');
     expect(sent().filter(([t]) => t === 'feature_open')).toHaveLength(2); // the first character of a second search; the Session rule is telemetry's
+  });
+});
+
+describe('feature_open search from the suggestions', () => {
+  it('goes out when a popular station or a popular place is picked, and not for focus alone', async () => {
+    renderBar();
+    await settle();
+    expect(sent()).toEqual([]);
+    fireEvent.click(document.querySelector('.search-suggest-station'));
+    expect(sent()).toEqual([['feature_open', { feature: 'search' }]]);
+    cleanup();
+    vi.mocked(reportUsage).mockClear();
+    renderBar();
+    const place = document.querySelectorAll('.search-suggest-place');
+    fireEvent.click(place[place.length - 1]);
+    expect(sent()).toEqual([['feature_open', { feature: 'search' }]]);
   });
 });
 
@@ -70,11 +86,18 @@ describe('unmet_need no_results', () => {
     expect(sent().filter(([t]) => t === 'unmet_need')).toEqual([]);
   });
 
-  it('counts a search whose address lookup failed', async () => {
+  it('does not count a search whose address lookup failed', async () => {
     vi.mocked(searchAddresses).mockRejectedValueOnce(new Error('offline'));
     renderBar();
     type(`${NOTHING} street`); await settle();
-    expect(sent().filter(([t]) => t === 'unmet_need')).toHaveLength(1);
+    expect(sent().filter(([t]) => t === 'unmet_need')).toEqual([]);
+  });
+
+  it('does not count a query too short for the addresses to be asked', async () => {
+    renderBar();
+    type('qq'); await settle();
+    expect(searchAddresses).not.toHaveBeenCalled();
+    expect(sent().filter(([t]) => t === 'unmet_need')).toEqual([]);
   });
 
   it('never sends what was typed, also for a street address with no result', async () => {
