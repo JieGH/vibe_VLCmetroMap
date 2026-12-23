@@ -22,15 +22,18 @@ const LISTS = {
   ended: 'desconvoc|(?:ha|han) (?:finalizado|finalitzat)|(?:fin|fi|final) de (?:la |el )?(?:huelga|vaga|paro)|(?:strike|huelga|vaga) (?:\\w+ ){0,2}(?:ended|over|finalizad|finalitzad)|called off',
   unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|no afectar|not (?:be )?affect|unaffected',
   resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
-  access: 'ascensor|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
+  access: 'ascensor|asc(?![a-z])|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
   // What is not the service: a broken one of these is information.
   thing: 'maquina|expendedor|validador|taquilla|vending|machine|web(?![a-z])|app(?![a-z])|aplicaci|ticket',
   place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
-  change: 'desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
+  change: 'stops?(?![a-z])|desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
   info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)',
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
+  thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
+  whole: 'linea|linia|line(?![a-z])|huelga|vaga(?![a-z])|strike', // unless the clause is about the line as well
+  oneStop: '^(?:(?:la|las|les|the) )?(?:parad|stop)', // EMT: "La parada 680 está fuera de servicio" is a closed stop, not a cut
 };
-const R = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new RegExp(k === 'oneTrain' ? v : `(?<![a-z])(?:${v})`)]));
+const R = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new RegExp(v.startsWith('^') ? v : `(?<![a-z])(?:${v})`)]));
 // "sin interrupciones", "no se ha suspendido": a negator up to two words before the trigger. "tras la huelga": only named as past.
 const NEGATED = /(?<![a-z])(?:sin|sense|no|ni|cap|without|not) (?:\w+ ){0,2}$/;
 const PAST = /(?<![a-z])(?:tras|despues de|despres de|after|following) (?:(?:la|el|las|los|els|les|the) )?$/;
@@ -41,7 +44,8 @@ function clauseKind(c) {
   const lift = R.access.test(c);
   const stuff = lift || R.thing.test(c);
   const ended = R.ended.test(c);
-  if (R.notRestored.test(c) || (!ended && !R.unaffected.test(c) && (live(R.cut, c) || (!stuff && live(R.out, c))))) return 'disruption';
+  if (R.thisTrain.test(c) && !R.whole.test(c)) return 'info';
+  if (R.notRestored.test(c) || (!ended && !R.unaffected.test(c) && (live(R.cut, c) || (!stuff && !R.oneStop.test(c) && live(R.out, c))))) return 'disruption';
   if (R.oneTrain.test(c)) return 'info';
   if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
   if (lift) return 'access';
@@ -49,10 +53,10 @@ function clauseKind(c) {
   return R.info.test(c) || R.thing.test(c) ? 'info' : null;
 }
 
-// Sentence ends (not after "av." or "pl."; "9:20" and "3.5" have no space), line breaks, ";" and " pero / però / but / mientras".
-const ABBREVIATION = /(?<![a-z])(av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta)\./g;
+// Sentence ends (not after "av.", "P. Pío" or before "Se encuentra fuera de servicio", which needs its subject; "9:20" and "3.5" have no space), line breaks, ";" and " pero / però / but / mientras".
+const ABBREVIATION = /(?<![a-z])([a-z]|av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta)\./g;
 const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
-  .split(/[.!?]+\s+|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  .split(/[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
 const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
