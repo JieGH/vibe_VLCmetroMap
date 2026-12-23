@@ -5,15 +5,23 @@ import { WalkMark } from './ModeMarks';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import { formatClock } from '../services/journeyPlanner/journeyShape';
-import { countdownHeat, countdownLabel, countdownUnit, CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
+import { countdownLabel, countdownUnit, CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
+import { timeRole } from '../utils/boardRoles';
+import { Label } from './BoardRow';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
 
 const MAX_ROWS = 4;
+const TIME_STYLE = { fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
-const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
+// The time of a train: red label when it leaves within 2 minutes (red digits would be 3.58:1 on the card, so the label), orange from 5 minutes late, else normal text.
+const Time = ({ role, children }) => role === 'hurry'
+  ? <Label role="hurry" data-testid="renfe-card-time" style={{ ...TIME_STYLE, padding: '0 4px', lineHeight: 'inherit' }}>{children}</Label>
+  : <span data-testid="renfe-card-time" style={{ ...TIME_STYLE, color: role ? `var(--status-${role}-text)` : 'var(--text-primary)' }}>{children}</span>;
+
+const StationCard = ({ station, compact, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
@@ -39,6 +47,7 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
       {rows.map((r) => {
         const dueSec = Math.max(0, r.min * 60 - nowSec);
         const unit = countdownUnit(dueSec);
+        const role = r.cancelled ? undefined : timeRole(dueSec, r.delayMin);
         return (
           <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span
@@ -48,10 +57,14 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
               {r.line}
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
-            <span style={{ fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', ...(r.cancelled ? cancelledWordStyle(theme) : { color: countdownHeat(dueSec, theme) }) }}>
-              {r.cancelled ? t('renfe.cancelled') : countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
-              {unit && !r.cancelled && <span style={timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' })}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
-            </span>
+            {r.cancelled
+              ? <span data-testid="renfe-card-time" style={{ ...TIME_STYLE, color: 'var(--status-off-text)' }}>{t('renfe.cancelled')}</span>
+              : (
+                <Time role={role}>
+                  {countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
+                  {unit && <span style={{ ...timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' }), ...(role === 'hurry' && { color: 'inherit' }) }}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
+                </Time>
+              )}
           </div>
         );
       })}
@@ -59,7 +72,7 @@ const StationCard = ({ station, theme, compact, onSelectRenfeStation }) => {
   );
 };
 
-export const RenfeConnectingTrains = ({ coords, theme = 'dark', compact = false, onSelectRenfeStation }) => {
+export const RenfeConnectingTrains = ({ coords, compact = false, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stations = useMemo(() => (coords ? renfeStationsNear(coords) : []), [coords]);
   if (stations.length === 0) return null;
@@ -70,7 +83,7 @@ export const RenfeConnectingTrains = ({ coords, theme = 'dark', compact = false,
           {t('renfe.connectingTrains')}
         </span>
       </div>
-      {stations.map((s) => <StationCard key={s.id} station={s} theme={theme} compact={compact} onSelectRenfeStation={onSelectRenfeStation} />)}
+      {stations.map((s) => <StationCard key={s.id} station={s} compact={compact} onSelectRenfeStation={onSelectRenfeStation} />)}
     </div>
   );
 };

@@ -85,3 +85,39 @@ describe('Connecting Trains Cancelled Train (#287)', () => {
     expect(within(container).getAllByText('Gandia')[0].style.textDecoration).not.toBe('line-through');
   });
 });
+
+describe('Connecting Trains colours (#316)', () => {
+  const rows = [
+    { key: 'hurry', line: 'C1', destination: 'Hurry', min: 1, live: true, delayMin: 0 },
+    { key: 'hurry-late', line: 'C1', destination: 'HurryLate', min: 2, live: true, delayMin: 8 },
+    { key: 'late', line: 'C1', destination: 'Late', min: 20, live: true, delayMin: 6 },
+    { key: 'small', line: 'C1', destination: 'Small', min: 30, live: true, delayMin: 2 },
+    { key: 'clock', line: 'C1', destination: 'Clock', min: 300, live: false, delayMin: 0 },
+    { key: 'off', line: 'C1', destination: 'Off', min: 40, scheduledMin: 40, live: false, delayMin: 0, cancelled: true },
+  ];
+  const time = (destination) => within(screen.getAllByText(destination)[0].parentElement).getByTestId('renfe-card-time');
+  // a card shows 4 rows at most
+  const show = (from, to) => { board.override = { nowSec: 0, rows: rows.slice(from, to) }; render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} />); };
+
+  it('red label within 2 minutes, also when late; orange from 5 minutes late; else normal text', () => {
+    show(0, 4);
+    expect(time('Hurry').style.background).toBe('var(--status-hurry-fill)');
+    expect(time('Hurry').style.color).toBe('var(--status-hurry-text)');
+    expect(time('HurryLate').style.background).toBe('var(--status-hurry-fill)');
+    expect(time('Late').style.color).toBe('var(--status-change-text)');
+    expect(time('Late').style.background).toBe('');
+    expect(time('Small').style.color).toBe('var(--text-primary)');
+    expect(time('Small').style.background).toBe('');
+  });
+
+  it('a clock stays normal text', () => {
+    show(4, 5);
+    expect(time('Clock').style.color).toBe('var(--text-primary)');
+  });
+
+  it('the word Cancelled keeps the place of the time, in the off colour', () => {
+    show(5);
+    expect(time('Off').textContent).toBe('Cancelled');
+    expect(time('Off').style.color).toBe('var(--status-off-text)');
+  });
+});

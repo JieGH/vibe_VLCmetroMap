@@ -8,13 +8,16 @@ import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
-import { showsClock, CANCELLED_NAME_STYLE, cancelledWordStyle } from '../utils/countdownHeat';
+import { showsClock, CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
 import { formatClock } from '../services/journeyPlanner/journeyShape';
+import { delayText, LATE_MIN } from '../utils/delay';
+import { placeText } from '../utils/boardRoles';
+import { Label } from './BoardRow';
 import { trainMarkerProps, delayMinutes } from '../utils/renfeTrains';
 
 const nameOf = new Map(stations.map((s) => [s.id, s.name]));
 
-export const RenfeTrainPanel = ({ tripId, trains, theme = 'dark', onClose }) => {
+export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const { t } = useTranslation();
   const found = trains.find((x) => x.tripId === tripId);
   const last = useRef(found);
@@ -27,6 +30,7 @@ export const RenfeTrainPanel = ({ tripId, trains, theme = 'dark', onClose }) => 
   const row = rows?.find((r) => r.numbers?.includes(number));
   const p = train ? trainMarkerProps(train, Date.now()) : null;
   const delayMin = row?.live ? row.delayMin : delayMinutes(train?.delaySec);
+  const faded = !found || p?.faded; // the train left the feed: quiet text, never opacity on text
   const platform = row?.platform ?? train?.platform;
   const dueMin = row ? Math.max(0, Math.ceil((row.min * 60 - nowSec) / 60)) : null;
 
@@ -41,20 +45,20 @@ export const RenfeTrainPanel = ({ tripId, trains, theme = 'dark', onClose }) => 
     <aside
       className="glass-panel station-panel renfe-train-panel"
       aria-label={t('renfe.train.aria', { line: p.label })}
-      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420, opacity: found && !p.faded ? 1 : 0.6 }}
+      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
     >
-      <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <span className="station-line-badge" style={{ opacity: faded ? 0.6 : undefined, background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, ...(faded && { color: 'var(--text-secondary)' }) }}>
         {row?.destination && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(off && CANCELLED_NAME_STYLE) }}>{t('renfe.train.towards', { destination: row.destination })}</div>}
-        {off && <div style={cancelledWordStyle(theme)}>{t('renfe.cancelled')}</div>}
+        {off && <div><Label role="off">{t('renfe.cancelled')}</Label></div>}
         {!off && train.nextStop && (
           <div style={{ fontSize: '.85rem' }}>
             {t('renfe.train.next')}: {nameOf.get(nextId) ?? nextId}{dueMin != null && ` · ${dueMin === 0 ? t('renfe.train.due') : showsClock(dueMin * 60) ? formatClock(row.min) : `${dueMin} min`}`}
           </div>
         )}
-        {!off && <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)' }}>
-          {delayMin > 0 ? t('renfe.delayed', { min: delayMin }) : t('renfe.train.onTime')}
-          {platform && ` · ${t('renfe.platform', { platform })}`}
+        {!off && <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px' }}>
+          {delayMin > 0 ? <span style={faded ? { color: 'var(--text-secondary)' } : delayMin >= LATE_MIN ? { color: 'var(--status-change-text)', fontWeight: 800 } : undefined}>+{delayText(delayMin)}</span> : <span>{t('renfe.train.onTime')}</span>}
+          {platform && <Label role={faded ? 'past' : 'place'}>{placeText(platform, t)}</Label>}
         </div>}
       </div>
       <button type="button" onClick={onClose} className="station-panel-close pressable" aria-label={t('stationPanel.closeAria')}

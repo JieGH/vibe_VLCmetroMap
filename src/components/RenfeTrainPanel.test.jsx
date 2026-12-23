@@ -26,7 +26,7 @@ describe('RenfeTrainPanel (#218)', () => {
     expect(container.textContent).toMatch(/7/);
     rerender(<RenfeTrainPanel tripId="4049X24037C2" trains={[]} onClose={() => {}} />);
     expect(container.textContent).toMatch(/7/);
-    expect(container.querySelector('aside').style.opacity).toBe('0.6');
+    expect(container.querySelector('aside').style.opacity).toBe('');
   });
 
   describe('time to the next stop past 60 minutes (#279)', () => {
@@ -52,12 +52,48 @@ describe('RenfeTrainPanel (#218)', () => {
     });
   });
 
+  describe('colours (#316)', () => {
+    const panel = (over, board = { rows: null, nowSec: 0 }, trains) => { hook.useRenfeBoard.mockReturnValue(board); return render(<RenfeTrainPanel tripId="4049X24037C2" trains={trains ?? [train(over)]} onClose={() => {}} />).container; };
+    afterEach(() => hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 }));
+
+    it('the platform is the place label, BUS stays BUS', () => {
+      const c = panel({ platform: '3' });
+      expect(screen.getByText('Platform 3').style.background).toBe('var(--status-place-fill)');
+      cleanup();
+      panel({ platform: 'BUS' });
+      expect(screen.getByText('BUS').style.color).toBe('var(--status-place-text)');
+      expect(c.textContent).not.toMatch(/Platform BUS/);
+    });
+
+    it('a delay from 5 minutes is orange, a smaller one is quiet, and an hour reads 1h 10m', () => {
+      panel({ delaySec: 6 * 60 });
+      expect(screen.getByText(/6 min/).style.color).toBe('var(--status-change-text)');
+      cleanup();
+      panel({ delaySec: 2 * 60 });
+      expect(screen.getByText(/2 min/).style.color).toBe('');
+      cleanup();
+      const c = panel({ delaySec: 70 * 60 });
+      expect(c.textContent).toContain('1h 10m');
+      expect(c.textContent).not.toContain('70 min');
+    });
+
+    it('a faded panel has no opacity on its text: quiet text, past place label, badge at 60%', () => {
+      const { rerender, container: c } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train({ platform: '3', delaySec: 6 * 60 })]} onClose={() => {}} />);
+      rerender(<RenfeTrainPanel tripId="4049X24037C2" trains={[]} onClose={() => {}} />);
+      expect(c.querySelector('aside').style.opacity).toBe('');
+      expect(c.querySelector('.station-line-badge').style.opacity).toBe('0.6');
+      expect(screen.getByText('Platform 3').style.background).toBe('var(--status-past-fill)');
+      expect(screen.getByText(/6 min/).style.color).toBe('var(--text-secondary)');
+    });
+  });
+
   describe('Cancelled Train (#287)', () => {
     it('says "Cancelled" with the shared look and shows no time, delay or live wording', () => {
       hook.useRenfeBoard.mockReturnValue({ rows: [{ numbers: ['24037'], destination: 'Gandia', min: 1000, live: false, cancelled: true }], nowSec: 990 * 60, cancelled: new Set(['24037']) });
       const { container } = render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train({ delaySec: 420 })]} onClose={() => {}} />);
       const word = screen.getByText('Cancelled');
-      expect(word.getAttribute('style')).toContain('font-weight: 700');
+      expect(word.style.color).toBe('var(--status-off-text)');
+      expect(word.style.background).toBe('var(--status-off-fill)');
       expect(screen.getByText(/Gandia/).getAttribute('style')).toContain('line-through');
       expect(container.textContent).not.toMatch(/min|\d{2}:\d{2}|on time|7|Due|scheduled/i);
       hook.useRenfeBoard.mockReturnValue({ rows: null, nowSec: 0 });

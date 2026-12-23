@@ -36,7 +36,7 @@ describe('the Status Colours', () => {
       Object.entries(texts).forEach(([what, c]) => bg.forEach((b) => expect(contrastRatio(c, b), `${what} on ${b}`).toBeGreaterThanOrEqual(4.5)));
     });
   };
-  Object.entries(themes).forEach(([n, t]) => plain(n, t, ['change']));
+  Object.entries(themes).forEach(([n, t]) => plain(n, t, ['change', 'off'])); // the Connecting Trains card has the background of an opened row
   Object.entries(androids).forEach(([n, t]) => plain(n, t, ['go', 'change', 'off']));
 
   it.each(Object.entries(themes))('give red digits 4.5:1 on the panel in the %s theme (trains only, rows that do not open)', (_, { v }) => {

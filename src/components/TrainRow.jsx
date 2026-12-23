@@ -4,11 +4,11 @@ import React, { memo } from 'react';
 import { useTranslation } from '../i18n';
 import { clockAt, countdownLabel, countdownUnit, DUE_THRESHOLD_SECONDS, showsClock } from '../utils/countdownHeat';
 import { delayText, LATE_MIN } from '../utils/delay';
+import { HURRY_SEC, placeText, timeRole } from '../utils/boardRoles';
 import { isRowLive } from '../utils/liveRow';
 import RowLive from './RowLive';
 import BoardRow from './BoardRow';
 
-const HURRY_SEC = 120;
 const expectedMs = ({ scheduledMs, delayMin }) => scheduledMs + (delayMin || 0) * 60000;
 const dueSecOf = (train) => Math.max(0, (expectedMs(train) - train.now) / 1000);
 
@@ -24,14 +24,12 @@ function TrainRow({ rowKey, node, destination, number, platform, note, scheduled
   const first = clockAt(scheduledMs);
   const [role, key] = cancelled ? ['off', 'renfe.cancelled'] : late ? ['change', 'flights.status.delayed'] : [undefined, isRowLive(live ?? {}, now) ? 'renfe.train.onTime' : 'flights.status.scheduled'];
   const word = { role, text: t(key) };
-  // Adif writes BUS as the platform when a bus replaces the train.
-  const labels = [!cancelled && platform && { role: 'place', text: platform === 'BUS' ? platform : t('renfe.platform', { platform }) }, word].filter(Boolean);
+  const labels = [!cancelled && platform && { role: 'place', text: placeText(platform, t) }, word].filter(Boolean);
 
   let time;
   if (cancelled) time = { big: first };
   else {
     const showClock = showsClock(dueSec);
-    const hurry = !showClock && dueSec <= HURRY_SEC;
     const unit = countdownUnit(dueSec);
     time = {
       before: live && (
@@ -42,7 +40,7 @@ function TrainRow({ rowKey, node, destination, number, platform, note, scheduled
       ),
       flag: showClock && late ? t('flights.newTime') : undefined,
       big: <span><span className="station-arrival-num">{countdownLabel(dueSec, t('common.due'), clock)}</span>{unit && <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 3, color: 'var(--text-secondary)' }}>{t(`common.${unit}`)}</span>}</span>,
-      bigRole: hurry ? 'hurry' : late ? 'change' : undefined,
+      bigRole: timeRole(dueSec, delayMin),
       first: !showClock || first !== clock ? first : undefined,
       firstWord: t('flights.scheduled'),
       delay: delayMin > 0 ? `+${delayText(delayMin)}` : undefined,

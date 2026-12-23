@@ -8,6 +8,8 @@ const ROW_STYLE = { borderTop: '1px solid var(--border-color)', height: 44, user
 const LABEL_STYLE = { display: 'inline-block', whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 6, fontSize: '.72rem', fontWeight: 800, lineHeight: 1.35 };
 const text = (role) => `var(--status-${role}-text)`;
 const fill = (role) => `var(--status-${role}-fill)`;
+// A label of a role: its text on its fill. style is for the few places that need another size.
+export const Label = ({ role, style, ...rest }) => <span {...rest} style={{ ...LABEL_STYLE, color: text(role), background: fill(role), ...style }} />;
 
 /**
  * node: the first column, the identity (a logo, a badge). name: the destination. nameProps: when given, the name is a button with these props.
@@ -29,11 +31,11 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
       <td style={{ padding: '4px 6px 4px 8px', width: '100%', maxWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px' }}>
           {nameProps ? <button type="button" className="fb-open" style={nameStyle} {...nameProps}>{name}</button> : <span style={{ ...nameStyle, overflowWrap: 'anywhere' }}>{name}</span>}
-          {number && <span style={{ ...LABEL_STYLE, fontVariantNumeric: 'tabular-nums', color: text(past ? 'past' : 'number'), background: fill(past ? 'past' : 'number') }}>{number}</span>}
+          {number && <Label role={past ? 'past' : 'number'} style={{ fontVariantNumeric: 'tabular-nums' }}>{number}</Label>}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3px 5px', marginTop: 2, fontSize: '.78rem', color: ink }}>
           {labels.map(({ role, text: word }, i) => (role
-            ? <span key={i} style={{ ...LABEL_STYLE, color: text(roleOf(role)), background: fill(roleOf(role)) }}>{word}</span>
+            ? <Label key={i} role={roleOf(role)}>{word}</Label>
             : <span key={i} style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{word}</span>))}
           {aside}
         </div>
