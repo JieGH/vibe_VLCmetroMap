@@ -22,6 +22,11 @@ export const onBoard = (flights, now) => {
   return flights.filter((f) => now < leavesAt(f) && madridDay(f.scheduled) <= last);
 };
 
+// shortcut: Aena names the desks but not when they open or close, so the usual hours stand in: from 3 hours before the scheduled time to 60 minutes
+// before it (Ryanair's limit, the earliest we found). A late flight does not move them. Upgrade to hours per airline if a source gives them.
+const BEFORE_BOARDING = new Set(['scheduled', 'ontime', 'delayed', 'newgate']);
+export const checkInOpen = (f, now) => Boolean(f.desks) && BEFORE_BOARDING.has(f.status) && now >= f.scheduled - 180 * MIN && now < f.scheduled - 60 * MIN;
+
 /** The identity of a Flight: its alphabetically first number (Aena may send the rows of a codeshare group in any order) and its scheduled time. */
 export const flightKey = (f) => `${[f.no, ...(f.also ?? [])].sort()[0]}-${f.scheduled}`;
 

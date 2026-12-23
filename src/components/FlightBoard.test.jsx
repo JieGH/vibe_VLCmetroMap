@@ -70,6 +70,20 @@ describe('the rows', () => {
     ['Madrid', 'IB2000', 'Belt 3', 'Landed'].forEach((text) => expect(arrival.textContent).toContain(text));
   });
 
+  it('shows the check-in desks before the gate from 3 hours to 60 minutes before the scheduled time, and not once boarding or cancelled', async () => {
+    const f = (no, hhmm, over) => flight({ no, scheduled: at(hhmm), desks: '29-34', ...over });
+    respond = () => answer(board([
+      f('VY1', '11:00'), f('VY2', '11:01', { gate: '7', status: 'delayed', expected: at('12:30'), delay: 89 }), f('VY3', '12:00', { status: 'cancelled' }),
+      f('VY4', '12:01', { status: 'boarding' }), f('VY5', '12:02', { desks: null }), f('VY6', '13:00'), f('VY7', '13:01'),
+    ]));
+    await mount();
+    const rows = rowsOf(departures());
+    expect(rows.map((r) => r.textContent.includes('Check-in'))).toEqual([false, true, false, false, false, true, false]);
+    const desks = within(rows[1]).getByText('Check-in 29-34');
+    expect(desks.style.background).toBe('var(--status-place-fill)');
+    expect(desks.nextSibling.textContent).toBe('Gate 7');
+  });
+
   it('puts the number badge beside the city, gate and status in line 2, and the expected time over the scheduled one with the delay', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();

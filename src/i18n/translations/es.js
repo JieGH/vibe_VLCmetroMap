@@ -391,6 +391,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemCheckInTitle: "Mira tus mostradores de facturación",
+    itemCheckInDesc: "Las salidas del aeropuerto muestran ahora los mostradores de facturación antes de la puerta, desde 3 horas hasta 60 minutos antes de la hora programada. Los mostradores vienen de Aena, pero el horario es una estimación nuestra: consulta con tu aerolínea cuándo cierran. En cualquier otro momento, pulsa el vuelo para ver sus mostradores.",
     itemColoursTitle: "Un solo lenguaje de colores para trenes y vuelos",
     itemColoursDesc: "Los paneles de las estaciones de Renfe y del aeropuerto usan ahora los mismos colores. El amarillo es adónde ir: tu puerta, cinta o vía. El naranja es retraso, con la hora programada debajo de la nueva. El rojo indica que te des prisa: última llamada, o un tren que sale en menos de 2 minutos. Los vuelos que ya no puedes coger se atenúan. El metro y los autobuses mantienen sus colores.",
     itemFlightsTitle: "Mira los vuelos del aeropuerto de Valencia",
@@ -563,6 +565,7 @@ export default {
     terminal: 'Terminal',
     aircraft: 'Aeronave',
     desks: 'Mostradores de facturación',
+    checkIn: 'Facturación',
     hall: 'Sala',
     status: {
       scheduled: 'Programado', ontime: 'Puntual', delayed: 'Retrasado', boarding: 'Embarcando', lastcall: 'Última llamada', closed: 'Puerta cerrada',

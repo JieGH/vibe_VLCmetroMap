@@ -27,7 +27,7 @@ How colour works in this app, and what to check before adding or changing a scre
 
 | Role | Meaning | Look |
 |---|---|---|
-| `place` | Where to go: gate, belt, platform | Black on yellow |
+| `place` | Where to go: check-in desks, gate, belt, platform | Black on yellow |
 | `go` | Act now: boarding, landed, baggage | Soft green |
 | `change` | Not as planned: delayed, new time, new gate, diverted | Orange |
 | `hurry` | Almost too late: last call, a train leaving within 2 minutes | Solid red label, or red digits |

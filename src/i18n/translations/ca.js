@@ -391,6 +391,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemCheckInTitle: "Mira els teus taulells de facturació",
+    itemCheckInDesc: "Les eixides de l'aeroport mostren ara els taulells de facturació abans de la porta, des de 3 hores fins a 60 minuts abans de l'hora programada. Els taulells vénen d'Aena, però l'horari és una estimació nostra: consulta amb la teua aerolínia quan tanquen. En qualsevol altre moment, prem el vol per a veure'n els taulells.",
     itemColoursTitle: "Un sol llenguatge de colors per a trens i vols",
     itemColoursDesc: "Els panells de les estacions de Renfe i de l'aeroport usen ara els mateixos colors. El groc és on has d'anar: la teua porta, cinta o via. El taronja és retard, amb l'hora programada davall de la nova. El roig indica que t'afanyes: última crida, o un tren que ix en menys de 2 minuts. Els vols que ja no pots agafar s'atenuen. El metro i els autobusos mantenen els seus colors.",
     itemFlightsTitle: "Mira els vols de l'aeroport de València",
@@ -563,6 +565,7 @@ export default {
     terminal: 'Terminal',
     aircraft: 'Aeronau',
     desks: 'Taulells de facturació',
+    checkIn: 'Facturació',
     hall: 'Sala',
     status: {
       scheduled: 'Programat', ontime: 'Puntual', delayed: 'Retardat', boarding: 'Embarcant', lastcall: 'Última crida', closed: 'Porta tancada',

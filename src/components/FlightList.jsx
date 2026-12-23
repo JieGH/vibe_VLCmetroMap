@@ -3,7 +3,7 @@ import React, { memo, useEffect, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { airportName } from '../utils/airportNames';
-import { clock, flightKey } from '../utils/flightBoard';
+import { checkInOpen, clock, flightKey } from '../utils/flightBoard';
 import { delayText, LATE_MIN } from '../utils/delay';
 import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
@@ -18,7 +18,7 @@ const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 const ROLE = { boarding: 'go', ready: 'go', landed: 'go', bags: 'go', lastcall: 'hurry', delayed: 'change', newgate: 'change', diverted: 'change', cancelled: 'off', closed: 'past', departed: 'past', finished: 'past' };
 const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 3, borderRadius: 7, background: '#fff' }; // white, or the dark logos vanish in the dark theme
 // memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
-const Row = memo(({ f, kind, shown, open, onToggle }) => {
+const Row = memo(({ f, kind, shown, checkIn, open, onToggle }) => {
   const { t, language } = useTranslation();
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
@@ -44,6 +44,7 @@ const Row = memo(({ f, kind, shown, open, onToggle }) => {
     </span>
   );
   const labels = [
+    checkIn && { role: 'place', text: `${t('flights.checkIn')} ${f.desks}` },
     !cancelled && place && { role: 'place', text: `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}` },
     { role, text: t(`flights.status.${f.status}`) },
   ].filter(Boolean);
@@ -101,7 +102,7 @@ export default function Board({ kind, board, now, flights, query, other, openKey
               {flights.map((f, i) => (
                 <React.Fragment key={flightKey(f)}>
                   {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('flights.tomorrow', { date })}</th></tr>}
-                  <Row f={f} kind={kind} shown={f.also?.length ? shown : 0} open={flightKey(f) === openKey} onToggle={onToggle} />
+                  <Row f={f} kind={kind} shown={f.also?.length ? shown : 0} checkIn={kind === 'departures' && checkInOpen(f, now)} open={flightKey(f) === openKey} onToggle={onToggle} />
                 </React.Fragment>
               ))}
             </tbody>

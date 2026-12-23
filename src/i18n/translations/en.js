@@ -395,6 +395,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemCheckInTitle: "See your check-in desks",
+    itemCheckInDesc: "The airport's departures now show the check-in desks before the gate, from 3 hours to 60 minutes before the scheduled time. The desks come from Aena, but the hours are our estimate, so check with your airline when its desks close. At any other time, tap the flight to see its desks.",
     itemColoursTitle: "One colour language for trains and flights",
     itemColoursDesc: "The boards of Renfe stations and the airport now use the same colours. Yellow is where to go: your gate, belt or platform. Orange means late, with the scheduled time under the new one. Red means hurry: last call, or a train leaving within 2 minutes. Flights you can no longer catch go quiet. Metro and buses keep their colours.",
     itemFlightsTitle: "See the flights at Valencia Airport",
@@ -567,6 +569,7 @@ export default {
     terminal: 'Terminal',
     aircraft: 'Aircraft',
     desks: 'Check-in desks',
+    checkIn: 'Check-in',
     hall: 'Hall',
     status: {
       scheduled: 'Scheduled', ontime: 'On time', delayed: 'Delayed', boarding: 'Boarding', lastcall: 'Last call', closed: 'Gate closed',

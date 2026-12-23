@@ -17,7 +17,7 @@ So Iryo's red badge never reads as "hurry", and C2's yellow badge never reads as
 
 | Role | Meaning | Look |
 |---|---|---|
-| `place` | Where to go: gate, belt, platform | Black on yellow, like an airport sign |
+| `place` | Where to go: check-in desks, gate, belt, platform | Black on yellow, like an airport sign |
 | `go` | You can act now: boarding, landed, baggage | Soft green label |
 | `change` | Not as planned: delayed, new time, new gate, diverted | Orange text or soft orange label |
 | `hurry` | Almost too late: last call, a train leaving within 2 minutes | Solid red label, or red digits. The only solid red outside the first column |
