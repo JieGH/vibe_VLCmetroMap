@@ -10,13 +10,13 @@ const T = {
   CLJ: ['Cluj-Napoca'], CMN: ['Casablanca'], CRL: ['Brussels Charleroi', 'Bruselas Charleroi', 'Brussel·les Charleroi'], CTA: ['Catania', 'Catania', 'Catània'],
   DUB: ['Dublin', 'Dublín'], DUS: ['Düsseldorf'], EIN: ['Eindhoven'], EVN: ['Yerevan', 'Ereván', 'Erevan'],
   FCO: ['Rome Fiumicino', 'Roma Fiumicino'], FEZ: ['Fez', 'Fez', 'Fes'], FKB: ['Karlsruhe/Baden-Baden'], FLR: ['Florence', 'Florencia', 'Florència'],
-  FMM: ['Memmingen (Munich)', 'Memmingen (Múnich)', 'Memmingen (Munic)'], FRA: ['Frankfurt', 'Fráncfort', 'Frankfurt'], GHV: ['Brașov'],
+  FMM: ['Memmingen (Munich)', 'Memmingen (Múnich)', 'Memmingen (Múnic)'], FRA: ['Frankfurt', 'Fráncfort', 'Frankfurt'], GHV: ['Brașov'],
   GRX: ['Granada'], GVA: ['Geneva', 'Ginebra'], HEL: ['Helsinki'], IAS: ['Iași'], IBZ: ['Ibiza', 'Ibiza', 'Eivissa'], IST: ['Istanbul', 'Estambul', 'Istanbul'],
-  KAO: ['Kuusamo'], KRK: ['Krakow', 'Cracovia', 'Cracòvia'], KUN: ['Kaunas'], LCG: ['A Coruña', 'A Coruña', 'A Corunya'],
+  KAO: ['Kuusamo'], KRK: ['Krakow', 'Cracovia', 'Cracòvia'], KUN: ['Kaunas'], LCG: ['A Coruña', 'A Coruña', 'La Corunya'],
   LGW: ['London Gatwick', 'Londres Gatwick'], LHR: ['London Heathrow', 'Londres Heathrow'], LIS: ['Lisbon', 'Lisboa'], LPA: ['Gran Canaria'],
   LTN: ['London Luton', 'Londres Luton'], LUX: ['Luxembourg', 'Luxemburgo', 'Luxemburg'], LXR: ['Luxor'], LYS: ['Lyon', 'Lyon', 'Lió'],
   MAD: ['Madrid'], MAH: ['Menorca (Mahón)', 'Menorca (Mahón)', 'Menorca (Maó)'], MAN: ['Manchester'], MRS: ['Marseille', 'Marsella'],
-  MUC: ['Munich', 'Múnich', 'Munic'], MXP: ['Milan Malpensa', 'Milán Malpensa', 'Milà Malpensa'], NAP: ['Naples', 'Nápoles', 'Nàpols'], NTE: ['Nantes'],
+  MUC: ['Munich', 'Múnich', 'Múnic'], MXP: ['Milan Malpensa', 'Milán Malpensa', 'Milà Malpensa'], NAP: ['Naples', 'Nápoles', 'Nàpols'], NTE: ['Nantes'],
   NUE: ['Nuremberg', 'Núremberg', 'Nuremberg'], OPO: ['Porto', 'Oporto', 'Porto'], ORY: ['Paris Orly', 'París Orly'], OTP: ['Bucharest', 'Bucarest', 'Bucarest'],
   OVD: ['Asturias', 'Asturias', 'Astúries'], PMI: ['Palma de Mallorca', 'Palma de Mallorca', 'Palma'], PMO: ['Palermo'], POZ: ['Poznań'],
   PSA: ['Pisa'], PSR: ['Pescara'], RAK: ['Marrakech', 'Marrakech', 'Marràqueix'], RMO: ['Chișinău', 'Chisináu', 'Chisinau'], RTM: ['Rotterdam', 'Róterdam', 'Rotterdam'],
@@ -24,7 +24,7 @@ const T = {
   SVQ: ['Seville', 'Sevilla'], TFN: ['Tenerife North', 'Tenerife Norte', 'Tenerife Nord'], TLS: ['Toulouse', 'Toulouse', 'Tolosa'], TNG: ['Tangier', 'Tánger', 'Tànger'],
   TRN: ['Turin', 'Turín', 'Torí'], TRS: ['Trieste'], TSF: ['Venice Treviso', 'Venecia Treviso', 'Venècia Treviso'], TSR: ['Timișoara'],
   VCE: ['Venice Marco Polo', 'Venecia Marco Polo', 'Venècia Marco Polo'], VIE: ['Vienna', 'Viena'], WAW: ['Warsaw', 'Varsovia', 'Varsòvia'], WRO: ['Wrocław'],
-  YUL: ['Montreal'], ZRH: ['Zurich', 'Zúrich', 'Zuric'],
+  YUL: ['Montreal'], ZRH: ['Zurich', 'Zúrich', 'Zúric'],
 };
 
 export const AIRPORT_CODES = Object.keys(T);
