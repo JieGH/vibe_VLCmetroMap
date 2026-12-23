@@ -21,7 +21,6 @@
 .fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); font-weight: 700; }
 .fb-message { margin: 0; padding: 16px 10px; color: var(--text-secondary); }
 
-.fb-scroll thead th:nth-child(2) { padding-left: 8px !important; }
 .fb-detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
 .fb-detail dt { color: var(--text-secondary); }
 .fb-detail dd { margin: 0; font-weight: 700; overflow-wrap: break-word; }

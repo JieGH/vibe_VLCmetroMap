@@ -376,6 +376,32 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(within(rowOf('90002')).getByText('Scheduled', { selector: 'span:not(.visually-hidden)' }).style.background).toBe('');
   });
 
+  it('keeps the countdown number and its unit in one piece, so they sit together', () => {
+    open([train('90001', '10:30')]);
+    const num = rowOf('90001').querySelector('.station-arrival-num');
+    expect(num.parentElement.parentElement).toBe(big(rowOf('90001')));
+    expect(num.parentElement.textContent).toBe('30min');
+  });
+
+  it('lets a destination break after a slash, and the train table has the stacked class for narrow phones', () => {
+    open([train('90001', '10:30', { destinations: [{ code: '60911' }] })]);
+    expect(screen.getByTestId('adif-table').classList.contains('train-table')).toBe(true);
+    expect(rowOf('90001').querySelector('wbr').previousSibling.textContent).toBe('Alacant/');
+    expect(rowOf('90001').textContent).toContain('Alacant/Alicante Terminal');
+  });
+
+  it('keeps the row element on a tick that changes nothing it shows, and still turns the live mark off after 90 s', () => {
+    open([train('90001', '10:30')]);
+    const row = rowOf('90001');
+    advance(10000);
+    expect(rowOf('90001')).toBe(row);
+    expect(within(row).getByTestId('live')).toBeTruthy();
+    advance(90000);
+    expect(rowOf('90001')).toBe(row);
+    expect(within(row).getByTestId('not-live')).toBeTruthy();
+    expect(row.querySelector('.station-arrival-num').textContent).toBe('28');
+  });
+
   it('shows a countdown with the scheduled time under it and no delay for an on-time train', () => {
     open([train('90001', '10:30')]);
     const row = rowOf('90001');

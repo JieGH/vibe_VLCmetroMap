@@ -1,10 +1,11 @@
 /* The button looks like the city it holds; the row's own click opens the flight, so a tap anywhere on the row works. */
 .fb-open { display: block; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 
-/* The row of a board (BoardRow.jsx) on a phone at a large Font size: number and logo beside the time, and the name gets the full width below,
-   so no name breaks in the middle of a word. The table that holds the rows takes the class board-table. */
+/* The row of a board (BoardRow.jsx) on a phone: number and logo beside the time, and the name gets the full width below, so no name breaks in the middle of a word.
+   A train table (class train-table, the badge, name and time are too much for one narrow line) does it on every phone; the Flight Board only at a large Font size.
+   The table that holds the rows takes the class board-table. */
 @media (max-width: 480px) {
-  :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .board-table {
+  :is(.train-table, :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .board-table) {
     &, & :is(thead, tbody, tr) { display: block; }
     & thead tr { display: flex; justify-content: space-between; }
     & .board-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: auto !important; }
@@ -12,3 +13,5 @@
     & .board-row > td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding-left: 6px !important; }
   }
 }
+/* The heading "Towards" lines up with the names (the name column has 8 px of padding on the left). */
+.board-table thead th:nth-child(2) { padding-left: 8px !important; }
