@@ -596,7 +596,6 @@ export default {
   renfe: {
     connectingTrains: 'Connecting Trains',
     stationAria: 'Renfe station {{name}}',
-    scheduled: 'scheduled',
     platform: 'Platform {{platform}}',
     tomorrow: 'Tomorrow',
     cancelled: 'Cancelled',

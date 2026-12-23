@@ -592,7 +592,6 @@ export default {
   renfe: {
     connectingTrains: 'Trenes de conexión',
     stationAria: 'Estación de Renfe {{name}}',
-    scheduled: 'programado',
     platform: 'Vía {{platform}}',
     tomorrow: 'Mañana',
     cancelled: 'Cancelado',

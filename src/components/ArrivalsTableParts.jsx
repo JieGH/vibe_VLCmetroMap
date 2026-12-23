@@ -1,6 +1,6 @@
 // Parts of the arrivals table shared by the EMT stop board and the Renfe Station board (#232, ADR-0021 decision 3).
 import React from 'react';
-import { countdownHeat, countdownLabel, countdownUnit, cancelledWordStyle } from '../utils/countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import RowLive from './RowLive';
 
 export const ARRIVAL_ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
@@ -19,7 +19,7 @@ export const ArrivalsHead = ({ t, top = 0, labels = [t('stationPanel.line'), t('
 );
 
 // The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt).
-export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t, cancelled = false }) => {
+export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
   const heat = countdownHeat(dueSec, theme);
   return (
     <td
@@ -30,9 +30,7 @@ export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t, cancelled = 
         color: heat,
       }}
     >
-      {cancelled ? (
-        <span style={cancelledWordStyle(theme)}>{t('renfe.cancelled')}</span>
-      ) : dueSec <= 30 ? (
+      {dueSec <= 30 ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
           <RowLive row={row} now={now} />
           <span

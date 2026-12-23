@@ -5,10 +5,8 @@ import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
-import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } from './ArrivalsTableParts';
+import { ArrivalsHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
-import { CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
-import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
@@ -16,6 +14,7 @@ import { adifBadge } from '../utils/adifOperator';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { useRenfeBoard } from '../utils/useRenfeBoard';
+import { serviceMs } from '../utils/renfeBoardTime';
 import { isCancelledAdifRow } from '../services/renfeBoard';
 import { madridDay } from '../services/adifBoardService';
 import { useAdifRows } from '../utils/useAdifRows';
@@ -37,6 +36,15 @@ const AdifBadge = ({ row, theme }) => {
   return <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: '.7rem', fontWeight: 800, lineHeight: 1, ...look }}>{text}</span>;
 };
 
+// Both lists of the board are one table; the caller gives the rows.
+const BoardTable = ({ t, top, name, testId, children }) => (
+  <table className="station-arrivals-table board-table train-table" data-testid={testId} style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+    <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
+    <ArrivalsHead t={t} top={top} />
+    <tbody>{children}</tbody>
+  </table>
+);
+
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
 const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, top, name }) => {
   const today = madridDay(now);
@@ -44,10 +52,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
   const rows = all.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
-  <table className="station-arrivals-table board-table train-table" data-testid="adif-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
-    <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
-    <ArrivalsHead t={t} top={top} />
-    <tbody>
+    <BoardTable t={t} top={top} name={name} testId="adif-table">
       {rows.map((r, i) => {
         // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
         const off = isCancelledAdifRow(r, cancelled, now);
@@ -60,8 +65,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
           </React.Fragment>
         );
       })}
-    </tbody>
-  </table>
+    </BoardTable>
   );
 };
 
@@ -229,30 +233,12 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         ) : !rows?.length ? (
           adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
         ) : (
-          <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
-            <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: station.name })}</caption>
-            <ArrivalsHead t={t} top={pillHeight} />
-            <tbody>
-              {rows.map((r) => {
-                const dueSec = Math.max(0, r.min * 60 - nowSec);
-                return (
-                  <tr key={r.key} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', minHeight: ROW_HEIGHT_PX, height: ROW_HEIGHT_PX }}>
-                    <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-                      <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />
-                    </td>
-                    <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
-                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</div>
-                      <div style={{ fontSize: '.7rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {r.cancelled ? formatClock(r.scheduledMin) : r.live ? (r.delayMin > 0 ? t('renfe.delayed', { min: r.delayMin }) : null) : t('renfe.scheduled')}
-                        {!r.cancelled && r.platform && `${r.live && r.delayMin <= 0 ? '' : ' · '}${t('renfe.platform', { platform: r.platform })}`}
-                      </div>
-                    </td>
-                    <ArrivalDueCell row={{ isLive: r.live }} dueSec={dueSec} clock={formatClock(r.min)} theme={theme} now={Date.now()} t={t} cancelled={r.cancelled} />
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <BoardTable t={t} top={pillHeight} name={station.name}>
+            {rows.map((r) => (
+              <TrainRow key={r.key} rowKey={r.key} nodeKey={`${r.line}|${theme}`} node={<RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />} destination={r.destination} platform={r.platform}
+                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={{ isLive: r.live }} now={serviceMs(nowSec / 60)} />
+            ))}
+          </BoardTable>
         )}
           </>
         )}
