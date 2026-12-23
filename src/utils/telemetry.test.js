@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   isNormalUserEnvironment,
@@ -110,6 +111,12 @@ describe('telemetry utility', () => {
     // Localhost
     setupWindow({ hostname: 'localhost' });
     expect(isDeveloperClient()).toBe(true);
+
+    // The installed apps also run from localhost (Capacitor), and their users are not developers.
+    const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    setupWindow({ hostname: 'localhost', screenWidth: 390, screenHeight: 844, languages: ['es-ES'] });
+    expect(isDeveloperClient()).toBe(false);
+    native.mockRestore();
 
     // Author hardware fingerprint (440x956, Europe/Madrid, en-GB)
     setupWindow({

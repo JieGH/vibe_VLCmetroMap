@@ -553,7 +553,7 @@ function App() {
   // ask, and answering "where am I" without moving the map would answer
   // nothing. It is the only exception.
   const handleLocate = async () => {
-    reportUsage('feature_open', { feature: 'locate' }); // every press of the button; the launch-time locate does not come through here
+    reportUsage('feature_open', { feature: 'locate' }); // a press of the button; the launch-time locate does not come through here
     // On trip the button recenters on the current step and resumes following; it takes no fix.
     if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.

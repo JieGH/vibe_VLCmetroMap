@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321), the daily report with the deletion (decisions 6, 9 and 10, #322), the feature opens and Unmet Needs (decisions 7 and 8, #323), `npm run usage` with the weekly review (decisions 11 and 12, #324), and the switch, the cleaned Telegram messages and the privacy texts (decisions 14 to 17, #325) are built on branch `feat/320-usage-log` and not released. Decision 13 (fewer single messages) waits for #326.
+Accepted as a design (the owner asked on 2026-12-23 for the recommended answers to be taken as given). The storing (decisions 1 to 5, #321), the daily report with the deletion (decisions 6, 9 and 10, #322), the feature opens and Unmet Needs (decisions 7 and 8, #323), `npm run usage` with the weekly review (decisions 11 and 12, #324), and the switch, the cleaned Telegram messages and the privacy texts (decisions 14 to 17, #325) are released in v1.27.0. Decision 13 (fewer single messages) waits for #326.
 
 ## Context
 
@@ -22,7 +22,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 3. **Only known event types are accepted**, with length limits and a rate limit per IP, because the route is public.
 4. **No IP address, email, user agent or exact position in the log.** Pins are rounded to about 100 m. A route keeps its boarding and leaving stops, modes, lines and minutes, never an address or the coordinates of its ends. Feedback keeps its text; the contact stays in Telegram.
 5. **A Session is a random id in the page's memory**, renewed after 30 minutes without an event. It is never written to the device. The cost: we count Sessions, not people, and cannot see who comes back.
-6. **Events are deleted after 90 days** by the daily run. Reports hold totals and are kept.
+6. **Events are deleted after 90 days** by the daily run. Reports hold totals and the most frequent error texts, and are kept.
 
 ### What is new to measure
 7. **Feature opens:** bus stop, bus line, Renfe Station board, Renfe Train, Flight Board, Network Status, search, locate, Timetable tab, dashboard. One event per feature and name per Session, sent from the tap and never from a restore, a refresh or Back. The visit, station and route events are also sent once per Session, kept in page memory beside the Session id: `sessionStorage` lives for days in the native app's webview, so a later Session there would have sent nothing.
@@ -39,7 +39,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ### Privacy, decided by the owner on 2026-12-23
 15. **A switch under About turns the automatic reports off** (usage events, error reports, API trouble). It is on by default. Feedback still goes out, because the person sends it.
-16. **Telegram gets no IP address and no exact position either, from the same release on:** pins and the ends of a route are rounded to about 100 m, and an address or pin is not named. Until then the messages held both.
+16. **Telegram gets no IP address and no exact position either, from the same release on:** pins and the ends of a route are rounded to about 100 m, and an address or pin is not named. Until then the messages held both. Cloudflare's request logs are off as well, because they keep the headers with the IP address; our own error lines stay.
 17. **The report shows how many feedback messages came, not their texts.** The owner gets each text at once, and a second copy of what may hold names has no use. The texts stay in the log for 90 days.
 
 ### Release

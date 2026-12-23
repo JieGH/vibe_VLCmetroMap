@@ -31,9 +31,9 @@ A **Session id** is a random code that groups the events of one visit. The app k
 Your events go to two places.
 
 - **The developer's private Telegram chat.** Visits, stations opened, pins, routes, errors, API trouble and feedback become a message at once; feature opens and Unmet Needs go only to the Usage Log. Depending on the event, a message shows the approximate location (city, region, country), the platform, the screen size, language and time zone, the browser or device identification string and, for visits, the site you came from. With feedback it also shows your email address, if you gave one. Telegram does not delete messages automatically; they stay in the chat until the developer deletes them.
-- **A Usage Log** in a database of Cloudflare, restricted to the EU. The log keeps the event, the fields listed above and, for feedback, your message. It deletes each event after 90 days. The deletion runs once a day, so an event can stay up to a day longer. The developer can copy the log to a computer to analyse it; that copy is replaced each time, so deleted events leave it too.
+- **A Usage Log** in a database of Cloudflare, restricted to the EU. The log keeps the event, the fields listed above and, for feedback, your message. It deletes each event after 90 days. The deletion runs once a day, so an event can stay up to two days longer. The developer can copy the log to a computer to analyse it; that copy is replaced each time the developer makes a new one, and deleted events then leave it too.
 
-Every morning the developer also gets a **daily report** in Telegram about the day before. It holds totals only: Sessions, platforms, languages, features used, top stations, stops and routes, Unmet Needs, errors, and the number of feedback messages (not their text). Reports are kept.
+Every morning the developer also gets a **daily report** in Telegram about the day before. It holds totals: Sessions, platforms, languages, features used, top stations, stops and routes, Unmet Needs and the number of feedback messages (not their text). It also names the most frequent errors, with the cleaned error text. Reports are kept.
 
 ## What is left out
 
@@ -81,13 +81,19 @@ To show the flight board of Valencia Airport, the app asks Xarxa's own server (`
 
 On Android, the app asks GitHub (`api.github.com`) over an encrypted (HTTPS) connection for the newest version of the app, at most once a day and when you tap Check for updates. The request contains no personal data, but GitHub can see your device's IP address.
 
+To show live MetroBus arrivals the app contacts the service behind MetroBus's own stop times (`api.softoursistemas.com`) over an encrypted (HTTPS) connection, only when you open a stop, a pin or your own location. To show Renfe trains the installed apps contact Renfe (`gtfsrt.renfe.com` and `tiempo-real.renfe.com`) directly, while the website asks through Xarxa's server. These requests do not include your location or any identifier of you or your device. As with any internet connection, those servers can see your device's IP address when you connect directly.
+
+The app asks Xarxa's own server which country your connection comes from, when it opens, every minute while it is in use and when you return to it, because FGV and EMT can refuse connections from outside Spain. Only the country code comes back, and it is not stored.
+
+The map comes with the app or from `xarxa.net`. When that map is not available, the app loads map images from Esri (`server.arcgisonline.com`) or CARTO (`basemaps.cartocdn.com`), and it can load map lettering from `protomaps.github.io`. Those servers see your IP address and which part of the map is on screen.
+
 ## Address search
 
 When you type in the search bar or in the destination field of the journey planner, the text you type is sent from your device, directly and over an encrypted (HTTPS) connection, to the CartoCiudad geocoder (`www.cartociudad.es`) after a short pause in typing, once you have typed at least three characters. The request carries only that text and a filter for the city and province of València. It does not include your location. As with any internet connection, CartoCiudad's server can see your device's IP address when you connect. The text is not sent to Xarxa's server.
 
 ## Information stored on your phone
 
-The app stores your preferences (language, text size, theme choice, whether the reports switch is on, and whether it has already explained location or shown an install banner) and recently fetched departure times on your phone so that it works faster. This stays on your phone and is removed when you uninstall the app or clear its storage.
+The app stores your preferences (language, text size, whether the reports switch is on, which feature switches are set, and whether it has already explained location, shown an install banner or shown what is new), when it last looked for an update, a mark on the developer's own devices, and recently fetched departure times, so that it works faster. Until you close it, it also remembers which errors it has already reported. This stays on your phone and is removed when you uninstall the app or clear its storage.
 
 ## Children
 

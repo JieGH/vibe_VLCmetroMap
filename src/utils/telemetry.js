@@ -3,7 +3,7 @@ import { isAndroid } from './platform';
 import { isIosDevice } from './appDownload';
 import { isChunkLoadError, isOpaqueScriptError } from './chunkReload';
 import { reportsOn } from './reportsSwitch';
-import { PUBLIC_KINDS, PRIVATE_PLACE, siteOf } from './publicPlace';
+import { PUBLIC_KINDS, PRIVATE_PLACE, round3, siteOf } from './publicPlace';
 
 const getAppMode = () => {
   try {
@@ -61,8 +61,8 @@ export function isDeveloperClient() {
       return true;
     }
 
-    // 3. Localhost development
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    // 3. Localhost development. Capacitor serves the installed apps from localhost too, and those are real users.
+    if (!Capacitor.isNativePlatform() && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
       return true;
     }
 
@@ -241,7 +241,7 @@ export async function reportMapPin(coordinates) {
   }
 }
 
-const roundTo100m = (c) => c.map((v) => Math.round(v * 1000) / 1000);
+const roundTo100m = (c) => c.map(round3);
 
 /**
  * Reports a navigation route the user opened or started, once per session per stage, route and destination.
@@ -328,6 +328,7 @@ export async function reportIncident(incidentData) {
     await postTelemetry({
       type: 'incident',
       ...incidentData,
+      platform: getPlatform(),
       userAgent: navigator.userAgent,
       url: window.location.origin + window.location.pathname, // no query string or hash
       mode: getAppMode(),

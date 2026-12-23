@@ -2,6 +2,7 @@
 // every file there becomes a Netlify function. Netlify and the LAN server have no USAGE_DB, so there it does nothing.
 // A failure here must never change an answer or a Telegram message, so every error is swallowed.
 import { madridDay } from '../../src/utils/operatorNotices.js';
+import { round3 } from '../../src/utils/publicPlace.js';
 import { isEventRateLimited } from './clientFilters.js';
 
 const TYPES = new Set(['user_visit', 'station_access', 'map_pin', 'route', 'incident', 'api_trouble', 'feedback', 'feature_open', 'unmet_need']);
@@ -22,12 +23,11 @@ const GLOBAL_LIMIT = 2000;
 
 const str = (v, max) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const num = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(Math.trunc(v), 1e9)) : null);
-export const round3 = (v) => Math.round(v * 1000) / 1000;
 const strList = (v, n, max) => (Array.isArray(v) ? v.slice(0, n).map((s) => str(String(s ?? ''), max)) : null);
-// Also used for the incident message in Telegram. A '/' cannot end an address's local part, so "@scope/pkg" paths
-// in a stack survive, and no '/' or ':' can sit in its domain, so Safari's frames ("f@https://...") do too.
 // Personal data that can sit in an error text: email addresses, IPs and coordinates (3 or more decimals, about
 // 100 m). IPv6 is only caught in its full 8-group form, and a street written outside an absolute URL is not caught.
+// Also used for the incident message in Telegram: an email address holds no '/', and no ':' in its domain, so
+// "@scope/pkg" paths and Safari's frames ("f@https://...") in a stack survive.
 export const redact = (v) => v
   .replace(/[^\s@<>"'/]+@[^\s@<>"'/:]+\.[A-Za-z]{2,}/g, '[email]')
   .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]')

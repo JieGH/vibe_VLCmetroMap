@@ -2,8 +2,8 @@
 // and reporting major runtime incidents to Telegram, while filtering out automated bots and crawlers.
 import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
-import { PUBLIC_KINDS, PRIVATE_PLACE, siteOf } from '../../src/utils/publicPlace.js';
-import { logEvent, redact, round3, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
+import { PUBLIC_KINDS, PRIVATE_PLACE, round3, siteOf } from '../../src/utils/publicPlace.js';
+import { logEvent, redact, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
 // by rapid reloads from the same human IP (1 notification per IP per hour)

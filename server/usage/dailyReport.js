@@ -43,8 +43,9 @@ export async function readDay(db, day) {
     q(`SELECT COUNT(*) AS events, COUNT(DISTINCT CASE WHEN ${USED} THEN session END) AS sessions,
         COALESCE(SUM(session IS NULL), 0) AS noSession FROM events WHERE day = ?`, day),
     q(`SELECT COUNT(DISTINCT day || '/' || session) AS n, (SELECT MIN(day) FROM events) AS first FROM events WHERE day >= ? AND day < ? AND ${USED}`, addDays(day, -AVERAGE_DAYS), day),
-    list("COALESCE(platform, 'unknown') AS name", `AND ${USED}`, '1 ORDER BY n DESC, name LIMIT 5'),
-    list("COALESCE(lang, 'unknown') AS name", `AND ${USED}`, '1 ORDER BY n DESC, name LIMIT 5'),
+    // Feedback names the platform and language in its own way, which would count its Session twice.
+    list("COALESCE(platform, 'unknown') AS name", `AND ${USED} AND type <> 'feedback'`, '1 ORDER BY n DESC, name LIMIT 5'),
+    list("COALESCE(lang, 'unknown') AS name", `AND ${USED} AND type <> 'feedback'`, '1 ORDER BY n DESC, name LIMIT 5'),
     q(`SELECT f AS name, COUNT(DISTINCT session) AS n FROM (SELECT session, ${FEATURE} AS f FROM events WHERE day = ?) WHERE f IS NOT NULL GROUP BY f HAVING n > 0 ORDER BY n DESC, f`, day),
     list(`name, ${FEATURE} AS kind`, `AND name IS NOT NULL AND ${PLACE}`, 'name, kind ORDER BY n DESC, name, kind LIMIT 10'),
     list('name', "AND name IS NOT NULL AND type = 'route'", 'name ORDER BY n DESC, name LIMIT 5'),
@@ -120,5 +121,8 @@ export async function runDailyReport(env, now, send = callTelegram) {
   } catch (err) {
     failure ??= err;
   }
-  if (failure) throw failure; // the run shows as failed in Cloudflare
+  if (failure) {
+    console.error('[usage] daily report failed:', failure.message);
+    throw failure; // the run shows as failed in Cloudflare
+  }
 }
