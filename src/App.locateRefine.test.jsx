@@ -71,7 +71,7 @@ const FINE = { ...COARSE, coordinates: [-0.3820, 39.4699], accuracy: 8, isRefine
 const dot = () => { const e = document.querySelector('.user-location-marker'); return e ? JSON.parse(e.dataset.c) : null; };
 const hubAt = () => h.sheet.station.geometry.coordinates;
 const near = (a, b) => Boolean(a) && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4;
-const start = async () => { render(<App />); await wait(120); expect(h.maps.length).toBeGreaterThan(0); };
+const start = async () => { render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50); expect(h.maps.length).toBeGreaterThan(0); await wait(120); /* style.load */ };
 
 beforeEach(() => { h.maps.length = 0; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
 afterEach(cleanup);
