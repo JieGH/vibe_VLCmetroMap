@@ -16,6 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { lastOrdinaryByWeekday } = require('./lib/holidays.cjs');
+
 const projectRoot = path.resolve(__dirname, '..');
 
 const newestFeed = () => {
@@ -74,11 +76,10 @@ const expandCalendar = (calendar, calendarDates) => {
   return dates;
 };
 
-/** { 0..6: [service] } from the last date of each weekday (0 = Sunday): the app uses it for days past feedEnd (#245). */
+/** { 0..6: [service] } from the last ordinary (not public holiday) date of each weekday (0 = Sunday): the app uses it for days past feedEnd (#245). */
 const weekdaysOf = (dates) => {
-  const weekdays = {};
-  for (const k of Object.keys(dates).sort()) weekdays[dateOfKey(k).getDay()] = dates[k];
-  return weekdays;
+  const last = lastOrdinaryByWeekday(Object.keys(dates), (k) => dateOfKey(k).getDay());
+  return Object.fromEntries(Object.entries(last).map(([d, k]) => [d, dates[k]]));
 };
 
 const toMinutes = (hhmmss) => {

@@ -32,6 +32,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { lastOrdinaryByWeekday } = require('./lib/holidays.cjs');
 
 const { PAUSE_MS, sleep, get } = require('./lib/metrobusApi.cjs');
 
@@ -217,11 +218,9 @@ const main = async () => {
     }
     write(`L${l.shortName}.json`, buildLineFile(l.shortName, perService));
   }
-  const dates = {}; const weekdays = {};
-  for (const g of groups) for (const key of g.keys) {
-    dates[key] = [g.id];
-    weekdays[dateOfKey(key).getDay()] = [g.id];
-  }
+  const dates = {};
+  for (const g of groups) for (const key of g.keys) dates[key] = [g.id];
+  const weekdays = Object.fromEntries(Object.entries(lastOrdinaryByWeekday(Object.keys(dates), (k) => dateOfKey(k).getDay())).map(([d, k]) => [d, dates[k]]));
   write('calendar.json', { feedEnd: daySigs.at(-1).key, built: daySigs.map((d) => d.key), dates, weekdays });
   console.log(`Wrote ${outDir}: ${lines.length} lines, ${tripCount} trips, ${rowCount} rows chained, ${dropped} rows dropped (unchainable)`);
 };

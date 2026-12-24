@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
+import calendar from '../data/stop-timetables/calendar.json';
 import { departuresFor, timetableFill } from './stationTimetable';
 
 const { expandCalendar, weekdaysOf, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
@@ -23,6 +24,21 @@ describe('build_stop_timetables calendar expansion (#166)', () => {
   it('weekdaysOf keeps the services of the last built date of each weekday (0 = Sunday), for days past feedEnd (#245)', () => {
     // 2026-11-09 Mon, 10 Tue, 16 Mon: the later Monday wins.
     expect(weekdaysOf({ 20261109: ['A'], 20261110: ['B'], 20261116: ['C'] })).toEqual({ 1: ['C'], 2: ['B'] });
+  });
+
+  it('weekdaysOf skips public holidays: the last ordinary Wednesday wins (#329)', () => {
+    // 2026-12-30 and 2027-01-06 are Wednesdays; 6 January is Epiphany.
+    expect(weekdaysOf({ 20261230: ['LAB'], 20270106: ['FES'] })[3]).toEqual(['LAB']);
+  });
+
+  it('weekdaysOf keeps the last holiday when every date of that weekday is one', () => {
+    expect(weekdaysOf({ 20261225: ['A'], 20270101: ['B'] })[5]).toEqual(['B']);
+  });
+
+  it('no weekday of the bundled calendar equals the services of a public holiday (#329)', () => {
+    const { HOLIDAYS } = createRequire(import.meta.url)('../../scripts/lib/holidays.cjs');
+    const held = [...HOLIDAYS].filter((k) => calendar.dates[k]).map((k) => JSON.stringify(calendar.dates[k]));
+    for (const d of Object.keys(calendar.weekdays)) expect(held).not.toContain(JSON.stringify(calendar.weekdays[d]));
   });
 
   it('splits quoted CSV fields with commas', () => {

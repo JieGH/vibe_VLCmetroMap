@@ -1,0 +1,20 @@
+// Public holidays observed in València city, 2026-12 to 2027-12 (YYYYMMDD). Sources: DOGV-C-2026-8641 (Decreto 42/2026, regional 2027),
+// and the city's two local days (22 January, 5 April), reported but not yet seen in the DOGV; Easter 2027 is 28 March (computed).
+// Bus and train timetables of a holiday are not the pattern of its weekday, so `weekdays` skips them (#329). Extend before 2028.
+const HOLIDAYS = new Set([
+  '20261208', '20261225',
+  '20270101', '20270106', '20270122', '20270319', '20270326', '20270329', '20270405',
+  '20270501', '20271009', '20271012', '20271101', '20271206', '20271208', '20271225',
+]);
+
+/** { 0..6: key } the last ordinary date of each weekday (0 = Sunday); if all its dates are holidays, the last one. */
+const lastOrdinaryByWeekday = (keys, weekdayOf) => {
+  const out = {};
+  for (const k of [...keys].sort()) {
+    const d = weekdayOf(k);
+    if (!HOLIDAYS.has(k) || !(d in out) || HOLIDAYS.has(out[d])) out[d] = k;
+  }
+  return out;
+};
+
+module.exports = { HOLIDAYS, lastOrdinaryByWeekday };
