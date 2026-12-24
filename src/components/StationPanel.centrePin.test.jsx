@@ -77,3 +77,75 @@ describe('#338 the hard request budget survives a reset of the fetch anchor', ()
     expect(policy.plan({ pin: c0, codes }).fetch).toHaveLength(0);
   });
 });
+
+describe('#338 the section keeps what it knows when the stop list or the pin changes', () => {
+  const centre = [-0.3874, 39.4596]; // a spot where a 30 m move changes the four nearest stops
+  const allShared = () => { h.metrobus = { split: { only: [], sharedLines: new Map(getAllBusStops().map((s) => [String(s.stopCode), ['161']])) }, lines: [] }; };
+  const cardsByCode = (c) => new Map([...c.querySelectorAll('[data-testid="feeder-card"]')].slice(0, 4).map((x) => [x.textContent.match(/P-(\d+)/)?.[1], x.textContent]));
+  const settle = async (r, to) => { act(() => centreGesture.setMoving(true)); r.rerender(panel(to)); act(() => centreGesture.setMoving(false)); };
+
+  it('EMT answered, MetroBus takes 0.8 s, the pin moves 30 m at 0.3 s: the rows show', async () => {
+    allShared();
+    vi.stubGlobal('fetch', async (url) => { if (String(url).includes('softour')) await new Promise((res) => setTimeout(res, 800)); return net(url); });
+    act(() => centreGesture.setActive(true));
+    const r = render(panel(centre));
+    await tick(300);
+    await settle(r, [centre[0], centre[1] + 0.00027]);
+    await tick(30000);
+    expect(cardTexts(r.container).every((x) => x.includes('Torrefiel'))).toBe(true);
+  });
+
+  it('EMT is down and the EMT tab says No info: a 30 m move that changes the stop list still says it', async () => {
+    allShared();
+    vi.stubGlobal('fetch', async (url) => { if (String(url).includes('emtvalencia')) throw new Error('offline'); return net(url); });
+    const r = render(panel(centre));
+    act(() => centreGesture.setActive(true));
+    await tick(100);
+    fireEvent.click(screen.getByRole('tab', { name: 'EMT bus departures' }));
+    await tick(5000);
+    const before = cardsByCode(r.container);
+    expect([...before.values()].every((x) => x.includes('No info'))).toBe(true);
+    r.rerender(panel([centre[0], centre[1] + 0.00027]));
+    await tick(130000);
+    const after = cardsByCode(r.container);
+    const kept = [...after].filter(([code]) => before.has(code));
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every(([, x]) => x.includes('No info'))).toBe(true);
+  });
+
+  it('rows loaded, 30 s wait, a 30 m move: the stops that stay keep their rows, and no card shows another stop', async () => {
+    allShared();
+    let slow = false;
+    // each EMT stop answers with its own destination, so a card showing another stop's rows is caught
+    vi.stubGlobal('fetch', async (url) => {
+      if (slow) await new Promise((res) => setTimeout(res, 500));
+      const code = String(url).match(/parada=(\d+)/)?.[1];
+      return code ? { ok: true, status: 200, headers: new Headers(), text: async () => xml.replace('Torrefiel', `D${code}X`) } : net(url);
+    });
+    const r = render(panel(centre));
+    act(() => centreGesture.setActive(true));
+    await tick(300);
+    const before = cardsByCode(r.container);
+    await tick(30000);
+    slow = true; // the new answers take 0.5 s: until then the card must keep the rows it has
+    await settle(r, [centre[0], centre[1] + 0.00027]);
+    await tick(100);
+    const after = cardsByCode(r.container);
+    const kept = [...after].filter(([code]) => before.has(code));
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every(([code, x]) => x.includes(`D${code}X`))).toBe(true);
+    expect([...after].every(([code, x]) => [...x.matchAll(/D(\d+)X/g)].every((m) => m[1] === code))).toBe(true);
+  });
+
+  it('a long drag asks for as many requests as before', async () => {
+    allShared();
+    const r = render(panel(centre));
+    act(() => centreGesture.setActive(true));
+    await tick(300);
+    for (let i = 1; i <= 12; i += 1) { await settle(r, [centre[0], centre[1] + i * 0.00027]); await tick(400); }
+    await tick(30000);
+    // 10 and 10 before the fix too (measured on this drag)
+    expect(emtCalls()).toBeLessThanOrEqual(10);
+    expect(calls.filter((u) => u.includes('softour')).length).toBeLessThanOrEqual(10);
+  });
+});

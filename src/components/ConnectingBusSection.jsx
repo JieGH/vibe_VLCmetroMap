@@ -108,10 +108,10 @@ export const ConnectingBusSection = ({
     return () => clearInterval(id);
   }, []);
 
-  // Re-seed cached arrivals when feeder stops change
+  // The stop list changed: cached rows go over the rows already held. The map is keyed by stop code, and rows expire by the clock (#338).
   if (activeCodesKey !== stopCodesKey) {
     setActiveCodesKey(stopCodesKey);
-    setLiveArrivalsMap(buildCachedArrivalsMap(feeders));
+    setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(feeders) }));
   }
 
   // #109: only the nearest batch of stops fetches; a sentinel after the last card
@@ -164,11 +164,14 @@ export const ConnectingBusSection = ({
 
   // A mounted-again section has lost its rows, so the anchor's "already requested" list must not hide the stops from it (the request budget stays).
   useEffect(() => { centreFetchPolicy.reset(); }, []);
+  // An answer is right for its stop wherever the pin is now, so only an unmounted section drops it (#338; #136 dropped answers after a move).
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   // Non-blocking strictly on-demand arrival fetch adhering to "Train-First, Then Bus"
   useEffect(() => {
     if (!fetchCodesKey || moving) return undefined;
-    // Latest wins: an answer for a pin position the centre pin has left is dropped (#136).
+    // Latest wins for the queue only: a round for a pin position the centre pin has left stops sending (#136).
     const guard = createLatestGuard();
     const ticket = guard.next();
     let retry = null;
@@ -205,7 +208,7 @@ export const ConnectingBusSection = ({
       fetcher: feederFetcher(feedersRef.current),
       shouldContinue: () => guard.isCurrent(ticket),
       onArrivals: (code, arrivals) => {
-        if (!guard.isCurrent(ticket)) return;
+        if (!mounted.current) return;
         setLiveArrivalsMap((prev) => ({ ...prev, [code]: arrivals }));
       },
     });
