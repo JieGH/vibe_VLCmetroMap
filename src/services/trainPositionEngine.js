@@ -267,6 +267,7 @@ class TrainPositionEngine {
             line: lineId,
             name: station.name,
             metres: Math.round(station.offTrackMetres),
+            trackDist: station.trackDist,
           });
         }
       }
@@ -496,6 +497,10 @@ class TrainPositionEngine {
     if (destination_ && destination_.trackDist !== target.trackDist && !this.hasReturnTrack(lineId)) {
       return destination_.trackDist > target.trackDist;
     }
+
+    // An Off-Track Station is no part of the Chain, but where it projects still says which way it lies.
+    const offTrack = this.offTrackStations.find(s => s.line === String(lineId) && normalise(s.name) === normalise(destination));
+    if (offTrack && offTrack.trackDist !== target.trackDist) return offTrack.trackDist > target.trackDist;
 
     const normDest = normalise(destination);
     const firstStop = stations[0];

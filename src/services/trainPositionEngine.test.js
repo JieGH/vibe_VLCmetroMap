@@ -778,3 +778,39 @@ describe('dropping Sightings that contradict the Station Chain', () => {
     expect(trainPositionEngine.consistentSightings('3', all, forward).length).toBe(3);
   });
 });
+
+describe('a headsign the Line 4 track cannot reach (#336)', () => {
+  beforeEach(() => {
+    arrivalStore.memory.clear();
+    trainPositionEngine.renderState.clear();
+  });
+
+  const chain = (name) => trainPositionEngine.findStation('4', name, false).trackDist;
+
+  it('draws a tram to Terramelar, 120 s before La Granja, on the Empalme side running west', () => {
+    const now = Date.UTC(2026, 11, 28, 11);
+    sighting('101', 'La Granja', '4', 'Ll. Llarga - Terramelar', '4090', 120, now);
+    const [v] = trainPositionEngine.getLiveVehiclesFromMemory(now);
+    const west = Math.sign(chain('Campus') - chain('Empalme'));
+    expect({ heading: v.isForward ? 1 : -1, side: Math.sign(v.distanceAlongTrack - chain('La Granja')) })
+      .toEqual({ heading: west, side: -west });
+  });
+
+  it('resolves the direction of every Line 4 timetable pattern to its next stop', async () => {
+    const { default: timetable } = await import('../data/station-timetables/L4.json');
+    const { default: calendar } = await import('../data/station-timetables/calendar.json');
+    const chains = [true, false].map(fw => new Map(
+      trainPositionEngine.getLineStations('4', fw).map(s => [String(s.stopId), s.trackDist]),
+    ));
+    const wrong = [];
+    for (const { h, s } of timetable.patterns) {
+      const stops = s.split(' ');
+      const m = chains.find(c => c.has(stops[0]));
+      const next = stops.find((x, i) => i > 0 && m?.has(x) && m.get(x) !== m.get(stops[0]));
+      if (!next) continue;
+      const got = trainPositionEngine.locateArrival('4', calendar.stops[stops[0]], h)?.isForward;
+      if (got !== m.get(next) > m.get(stops[0])) wrong.push(`${h} from ${calendar.stops[stops[0]]}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+});
