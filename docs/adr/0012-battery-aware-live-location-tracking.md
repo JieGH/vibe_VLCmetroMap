@@ -46,3 +46,7 @@ The rules above assumed `userLocation` is a GPS fix. A journey can start from a 
 ## Addendum (2026-12-01): shorter moving interval
 
 Moving is now one fix per 3 s with an 8 m gate (it was 4 s and 10 m): at walking pace the dot moves about every 6 s instead of 8 s. Stationary (20 s), the idle stop (10 min) and On trip (2 s, 5 m) keep their values. The moving and On trip watches also set the Android `interval`, whose default is the 15 s timeout.
+
+## Addendum (2026-12-24): Approximate location on Android (#335)
+
+With Approximate chosen, only the coarse permission is held. Every watch and resume fix then uses `enableHighAccuracy: false`, whatever `liveTracking.js` asks for, because `true` raises the permission prompt again. `userLocation.js` reads the permission at each such call, so a Precise grant made later counts from the next locate or watch. Fixes worse than `MAX_USABLE_ACCURACY_M` are still dropped, so the dot may not move.

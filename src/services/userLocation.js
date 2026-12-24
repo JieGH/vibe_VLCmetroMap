@@ -89,6 +89,7 @@ const isCoarseOnly = (p) => hasAccess(p) && p.location !== 'granted';
 // On Android, a call with enableHighAccuracy: true asks for the exact permission again when only the coarse one is
 // held (plugin getAlias). The permission is read on every call, so a Precise grant made later in Settings counts.
 const fixOptions = async (options) => {
+  if (!options?.enableHighAccuracy) return options;
   try {
     if (isCoarseOnly(await Geolocation.checkPermissions())) return { ...options, enableHighAccuracy: false };
   } catch {
@@ -409,7 +410,8 @@ export const locate = async ({
 
   // Stage 1: Fast fix (cell / Wi-Fi / cached fix, enableHighAccuracy: false)
   const elapsedStage1 = Date.now() - startTime;
-  const stage1Timeout = promptMayBePending
+  // Coarse only has no second stage, so its one request gets the whole time, counted from the answered prompt.
+  const stage1Timeout = coarseOnly ? timeoutMs : promptMayBePending
     ? Math.max(10, budget - elapsedStage1)
     : Math.min(FAST_FIX_TIMEOUT_MS, Math.max(10, timeoutMs - elapsedStage1));
 

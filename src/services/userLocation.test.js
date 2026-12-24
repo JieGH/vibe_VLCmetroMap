@@ -541,6 +541,24 @@ describe('Approximate location (Android 12+, coarse only)', () => {
     expect(provider.calls.some((o) => o.enableHighAccuracy === true)).toBe(true);
   });
 
+  it.each([
+    ['a fix that takes 4 s', { location: 'denied', coarseLocation: 'granted' }, 0],
+    ['a prompt read for 12 s and a fix that takes 4 s', { location: 'prompt', coarseLocation: 'prompt' }, 12000],
+  ])('waits the whole time budget: %s', async (_, before, promptMs) => {
+    vi.useFakeTimers();
+    try {
+      const after = { location: 'denied', coarseLocation: 'granted' };
+      const slow = (ms, value) => new Promise((r) => { setTimeout(() => r(value), ms); });
+      const pending = locate({ isSecureContext: true, provider: {
+        checkPermissions: async () => before,
+        requestPermissions: () => slow(promptMs, after),
+        getCurrentPosition: () => slow(4000, { coords: { longitude: -0.3774, latitude: 39.4699, accuracy: 1800 } }),
+      } });
+      await vi.advanceTimersByTimeAsync(promptMs + 11000);
+      expect(await pending).toMatchObject({ status: 'located', reason: 'imprecise' });
+    } finally { vi.useRealTimers(); }
+  });
+
   it('keeps the live tracker watch and resume fix off high accuracy while only coarse is held', async () => {
     mockGeo.checkPermissions.mockResolvedValue({ location: 'denied', coarseLocation: 'granted' });
     await defaultProvider.watchPosition({ enableHighAccuracy: true }, () => {});
