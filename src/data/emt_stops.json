@@ -14964,28 +14964,40 @@
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2472"
   },
   {
-    "stopCode": "1950",
-    "stopName": "Pere II el Cerimoniós - Luis Merelo y Mas",
+    "stopCode": "1686",
+    "stopName": "Pérez Galdós - Tres Forques",
     "coordinates": [
-      -0.348864,
-      39.463065
+      -0.388547,
+      39.4646
     ],
     "lines": [
-      "35"
+      "C3"
     ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1950"
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1686"
   },
   {
-    "stopCode": "1951",
-    "stopName": "Pere II el Cerimoniós - Vicente Beltrán Grimal",
+    "stopCode": "2172",
+    "stopName": "El Palmar",
     "coordinates": [
-      -0.347192,
-      39.462559
+      -0.317714,
+      39.311665
     ],
     "lines": [
-      "35"
+      "24"
     ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1951"
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2172"
+  },
+  {
+    "stopCode": "2205",
+    "stopName": "Albufera - Plaça de la Sequiota",
+    "coordinates": [
+      -0.317683,
+      39.310617
+    ],
+    "lines": [
+      "24"
+    ],
+    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2205"
   },
   {
     "stopCode": "2313",
@@ -15000,30 +15012,5 @@
       "9"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2313"
-  },
-  {
-    "stopCode": "2467",
-    "stopName": "Buen Orden - Cuenca",
-    "coordinates": [
-      -0.386793,
-      39.467263
-    ],
-    "lines": [
-      "C3"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2467"
-  },
-  {
-    "stopCode": "2468",
-    "stopName": "Joan Llorenç - Erudito Orellana",
-    "coordinates": [
-      -0.389057,
-      39.470407
-    ],
-    "lines": [
-      "67",
-      "C3"
-    ],
-    "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2468"
   }
 ]
