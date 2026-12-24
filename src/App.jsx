@@ -207,6 +207,7 @@ function App() {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
     autoLocatorRef.current?.interrupt();
     pickSeqRef.current += 1;
+    lineTokenRef.current += 1; // a MetroBus line still loading must not replace what was picked since
   };
 
   // Live train counts for the sidebar stats panel. Recomputed on every
@@ -418,6 +419,7 @@ function App() {
     } else {
       setSelectedBusStop(null);
       setSelectedRenfeStation(null);
+      if (!isHubStation(station)) setActiveBusLine(null); // a pin or the GPS hub keeps the line card, as before
     }
     // A map tap (Map Ping) enters centre mode without needing a GPS fix (no blue dot to keep); the centre pin's
     // own republish (options.centrePin) leaves it as it is.
@@ -941,7 +943,7 @@ function App() {
     window.history.replaceState(window.history.state, '', url);
     setFlightsOpen(false);
   };
-  const runBackClose = (action) => (action === 'close-bus-stop' ? closeBusStop() : closeStation());
+  const runBackClose = (action) => (action === 'close-bus-stop' ? closeBusStop() : action === 'close-renfe' ? closeRenfeStation() : closeStation());
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
   const guarded = (source, fn) => (...args) =>
     guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
@@ -975,11 +977,10 @@ function App() {
         case 'close-status-panel': setStatusNetwork(null); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
         case 'keep-trip': setBackCloseAsk(null); break;
-        case 'close-bus-stop': case 'close-station':
+        case 'close-bus-stop': case 'close-station': case 'close-renfe':
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
         case 'close-renfe-train': setSelectedRenfeTrain(null); break;
-        case 'close-renfe': setSelectedRenfeStation(null); break; // no End your trip? ask: a Renfe board cannot be open on a trip
         case 'close-bus-line': setActiveBusLine(null); break;
         case 'clear-filter': setActiveLineFilter([]); break;
         default: CapApp.exitApp();
@@ -1315,7 +1316,7 @@ function App() {
       {pickAsk && (
         <EndTripDialog
           onKeep={() => setPickAsk(null)}
-          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); run(); }}
+          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); setSelectedRenfeStation(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); run(); }}
         />
       )}
       {backCloseAsk && (

@@ -5,7 +5,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null }));
+const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, renfe: null, line: null }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
@@ -18,7 +18,8 @@ vi.mock('./components/StationPanel', () => ({
   default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; },
 }));
 // The board loads lazily, so without this the real one may or may not arrive during a test (it needs more of StationPanel than the mock above has).
-vi.mock('./components/RenfeStationBoard', () => ({ default: () => null }));
+vi.mock('./components/RenfeStationBoard', () => ({ default: (p) => { h.renfe = p; return <div data-testid="renfe-sheet"><button onClick={p.onClose}>x-renfe</button></div>; } }));
+vi.mock('./data/metrobusLineView', () => ({ getMetrobusLineView: () => new Promise((r) => { h.line = r; }) }));
 vi.mock('./components/BusStopBoard', () => ({
   default: (p) => { h.board = p; return <div data-testid="stop-sheet"><button onClick={p.onClose}>x-stop</button></div>; },
 }));
@@ -376,5 +377,65 @@ describe('Renfe Station selection (#215)', () => {
     await act0(() => h.map.onSelectRenfeStation(RENFE));
     await act0(() => h.map.onSelectRenfeStation(null));
     expect(ringed()).toBe(null);
+  });
+});
+
+describe('a trip in a Renfe board, and a late MetroBus line (#333)', () => {
+  const RENFE = { id: 'renfe:65000', name: 'Valencia-Nord', lines: ['C1'], coordinates: [-0.37, 39.46] };
+  const renfeOpen = () => Boolean(screen.queryByTestId('renfe-sheet'));
+  const renfeTrip = async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectRenfeStation(RENFE));
+    await act0(() => h.renfe.onJourneyOverlayChange({ onTrip: true, view: 'trip' }));
+  };
+  it('Back asks before it ends a trip that runs in the Renfe board', async () => {
+    await renfeTrip();
+    await back();
+    expect(renfeOpen()).toBe(true);
+    expect(screen.getByText(/keep/i)).toBeTruthy();
+  });
+  it('End your trip? from the sidebar ends a trip in the Renfe board', async () => {
+    await renfeTrip();
+    fireEvent.click(screen.getAllByText('toggle-sidebar')[0]);
+    fireEvent.click(screen.getByText(/end/i, { selector: 'button' }));
+    expect(renfeOpen()).toBe(false);
+  });
+  it('the X of a Renfe board opened from a pin returns to the pin sheet', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
+    await act0(() => h.sheet.onSelectRenfeStation(RENFE));
+    fireEvent.click(screen.getByText('x-renfe'));
+    expect(sheets().station).toBe(true);
+  });
+  it('Back on a Renfe board opened from a pin does the same as the X', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
+    await act0(() => h.sheet.onSelectRenfeStation(RENFE));
+    await back();
+    expect({ sheet: sheets().station, pin: screen.getByTestId('map').dataset.pin }).toEqual({ sheet: true, pin: 'yes' });
+  });
+  it('a MetroBus line that loads late does not close a station picked meanwhile', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('161', 'metrobus'));
+    await act0(() => h.map.onSelectStation(STATION));
+    await act0(() => h.line({ id: '161', network: 'metrobus', routes: [], stops: [] }));
+    expect(sheets()).toEqual({ station: true, stop: false, line: false });
+  });
+  it('a MetroBus line that loads late does not end a trip started meanwhile', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('161', 'metrobus'));
+    await act0(() => h.map.onSelectStation(STATION));
+    await startTrip();
+    await act0(() => h.line({ id: '161', network: 'metrobus', routes: [], stops: [] }));
+    expect(sheets().station).toBe(true);
+  });
+  it('a station picked over the line inspector closes the inspector', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('1'));
+    await act0(() => h.map.onSelectStation(STATION));
+    expect(sheets()).toEqual({ station: true, stop: false, line: false });
   });
 });
