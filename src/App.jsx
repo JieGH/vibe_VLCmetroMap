@@ -424,7 +424,7 @@ function App() {
     } else {
       setSelectedBusStop(null);
       setSelectedRenfeStation(null);
-      if (!isHubStation(station)) setActiveBusLine(null); // a pin or the GPS hub is no station: its sheet and the line card go together
+      if (!isHubStation(station)) setActiveBusLine(null); // a pin or the GPS hub is no station: its sheet and the line card stay open together
     }
     // A map tap (Map Ping) enters centre mode without needing a GPS fix (no blue dot to keep); the centre pin's
     // own republish (options.centrePin) leaves it as it is.
@@ -1324,7 +1324,14 @@ function App() {
           onEnd={() => {
             const { run } = pickAsk;
             // Flushed, so the sheet is gone before the pick runs: picking the station the trip runs in must not keep the old sheet and its trip.
-            flushSync(() => { setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); setSelectedRenfeStation(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); });
+            flushSync(() => {
+              setPickAsk(null);
+              setSelectedStation(null);
+              setSelectedBusStop(null);
+              setSelectedRenfeStation(null);
+              setJourneyOverlay(null); // the closed sheet reports the end of its trip only later
+              if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin();
+            });
             run();
           }}
         />
