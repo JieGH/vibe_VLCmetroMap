@@ -52,6 +52,7 @@ import { useNetworkNotice } from './services/useNetworkNotice';
 import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble, reportUsage, usageStopName, usageLineName } from './utils/telemetry';
 import { watchApiTrouble } from './services/apiTroubleWatch';
 import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
+import { centreGesture } from './utils/centrePinBuffer';
 import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
 import { getMetrobusLineView } from './data/metrobusLineView';
@@ -516,6 +517,14 @@ function App() {
   // A locate press enters centre-pin mode (#135), keeping the fix so the blue dot stays where it was.
   const enterCentreMode = (fix) => setCentre({ fix });
 
+  // The exact fix after a rough one replaces the hub only while the viewer has not touched the map since the press
+  // or launch fix (#334); the blue dot moves either way.
+  const refinementTouched = (fix) => Boolean(fix.isRefinement) && centreGesture.getState().touched;
+  const moveDotOnly = (fix, mayTouchLocation) => {
+    setCentre((c) => (c?.fix ? { ...c, fix } : c));
+    if (mayTouchLocation && !userLocationRef.current?.isMapClick) applyUserLocation(fix, false);
+  };
+
   // Applies a User Location fix to the state. Does not displace a Station
   // the viewer has chosen manually while a background refinement was in flight.
   const applyUserLocation = (fix, updateStation = true) => {
@@ -589,11 +598,15 @@ function App() {
     // No hub: a fix feeds only the dot and tracker, and only for a press made over a Journey that is still the same
     // one, which must stay put. Any other lost place drops the fix: nothing the viewer owns changes.
     const applyFix = (fix) => {
-      const open = mayApplyHub();
+      const may = mayApplyHub();
+      const touched = refinementTouched(fix); // the exact fix leaves the hub and camera of a touched map alone
+      const open = may && !touched;
       if (open || (journeyAtPress && journeyOpenRef.current && !onTripRef.current && pickSeqRef.current === pressSeq)) {
         applyUserLocation(fix, open);
         held = fix;
         if (open) enterCentreMode(fix);
+      } else if (touched) {
+        moveDotOnly(fix, may);
       }
     };
 
@@ -660,7 +673,7 @@ function App() {
           ownGenRef.current = gen;
           if (selectedStationRef.current !== ownHubRef.current) ownHubRef.current = null;
         }
-        if (!autoLocateMayAct({
+        const may = autoLocateMayAct({
           busStopOpen: Boolean(selectedBusStopRef.current),
           renfeOpen: Boolean(selectedRenfeStationRef.current),
           lineOpen: Boolean(activeBusLineRef.current),
@@ -668,7 +681,9 @@ function App() {
           onTrip: onTripRef.current,
           selectedStation: selectedStationRef.current,
           ownHub: ownHubRef.current,
-        })) return;
+        });
+        if (refinementTouched(fix)) { moveDotOnly(fix, may); return; }
+        if (!may) return;
         applyUserLocation(fix, true);
         // The launch fix behaves like a locate press: the first drag turns the hub into the centre pin.
         if (fix.status === 'located' && fix.coordinates) enterCentreMode(fix);

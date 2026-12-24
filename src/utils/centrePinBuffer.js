@@ -84,13 +84,17 @@ export const createFetchPolicy = ({ budget = createBudget(), now = () => Date.no
   };
 };
 
-/** Gesture state shared between the map (writer) and the bus section (reader). */
+/**
+ * Gesture state shared between the map (writer) and the bus section (reader).
+ * `touched` is separate from the centre pin: any hand gesture start since the last locate press or launch fix was
+ * framed, with or without the pin and with a journey open. The exact fix moves camera and hub only while it is false.
+ */
 export const createGestureStore = () => {
   const listeners = new Set();
-  let state = { active: false, moving: false };
+  let state = { active: false, moving: false, touched: false };
   const set = (patch) => {
     const next = { ...state, ...patch };
-    if (next.active === state.active && next.moving === state.moving) return;
+    if (next.active === state.active && next.moving === state.moving && next.touched === state.touched) return;
     state = next;
     listeners.forEach((l) => l());
   };
@@ -99,6 +103,7 @@ export const createGestureStore = () => {
     subscribe: (l) => { listeners.add(l); return () => listeners.delete(l); },
     setActive: (active) => set(active ? { active } : { active, moving: false }),
     setMoving: (moving) => set({ moving }),
+    setTouched: (touched) => set({ touched }),
   };
 };
 

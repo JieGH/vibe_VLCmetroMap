@@ -692,6 +692,7 @@ const MapView = ({
   journeyOverlayRef.current = journeyOverlay;
   const onReadyRef      = useRef(onReady);
   const selectedStationRef = useRef(selectedStation);
+  const focusRunRef = useRef(null); // the selection the Station Focus effect last ran for
   const lastFramedFetchedAtRef = useRef(null); // prevents camera jumps on accuracy refinements
   const trainCountRef   = useRef(null);
   const focusMarkerRef  = useRef(null); // the expanded node for the Station in focus
@@ -1187,6 +1188,10 @@ const MapView = ({
       trainCountRef.current = trainCount;
       updateTrainCount(trainPositionEngine.getLiveVehiclesFromMemory(Date.now()));
       mapRef.current = map;
+      // Any hand gesture (drag, zoom, wheel, pinch, rotate, pitch; also in place) marks the map as touched: the exact
+      // fix that follows a locate must then leave camera and hub alone (#334). The app's own eases carry no originalEvent.
+      ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach((name) =>
+        map.on(name, (e) => { if (e?.originalEvent) centreGesture.setTouched(true); }));
 
       const updateZoomScale = () => {
         const zoom = map.getZoom();
@@ -1445,6 +1450,12 @@ const MapView = ({
     const map = mapRef.current;
     if (!map) return undefined;
 
+    // Only readyMap changed since the last run: the marker is drawn again, but the selection was already framed.
+    const prevRun = focusRunRef.current;
+    focusRunRef.current = { map, selectedStation, selectedBusStop };
+    const freshMap = prevRun?.map !== map; // the dashboard leaves a new map: nothing has framed anything on it yet
+    const readyOnly = !freshMap && prevRun?.selectedStation === selectedStation && prevRun?.selectedBusStop === selectedBusStop;
+
     if (focusMarkerRef.current) {
       focusMarkerRef.current.remove();
       focusMarkerRef.current = null;
@@ -1468,12 +1479,15 @@ const MapView = ({
     }
 
     // Live tracking refreshes the GPS hub in place (#104): same hub, new fix. Rebuild its pieces but leave the camera.
-    const isHubRefresh = (prevStationRef.current?.properties?.apiId === 'user-location-gps' &&
+    const isHubRefresh = !freshMap && ((prevStationRef.current?.properties?.apiId === 'user-location-gps' &&
       selectedStation.properties?.apiId === 'user-location-gps') ||
       // A centre-pin publish (#136) refreshes the hub in place whatever was selected before (the first pan
       // after a GPS press comes from the GPS hub): no focus ease, so the camera never fights a pan.
-      (isCentrePinRefresh(userLocation) && Boolean(selectedStation.isPin));
+      (isCentrePinRefresh(userLocation) && Boolean(selectedStation.isPin)));
     prevStationRef.current = selectedStation;
+    // The exact fix after a rough one is framed by the effect below, which asks whether the viewer touched the map.
+    const loc = userLocationRef.current;
+    const byRefinement = Boolean(loc?.isRefinement) && !loc.isMapClick && lastFramedFetchedAtRef.current === loc.fetchedAt;
 
     const isPinTarget = Boolean(
       selectedStation.isPin ||
@@ -1535,7 +1549,7 @@ const MapView = ({
 
     focusCoordsRef.current = focusCoords;
     focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
-    if (!isHubRefresh) {
+    if (!isHubRefresh && !readyOnly && !byRefinement) {
       focusTarget(map, focusCoords, focusPaddingRef.current);
     }
 
@@ -1872,23 +1886,32 @@ const MapView = ({
 
     prevUserLocationRef.current = userLocation;
 
-    // Only animate the camera once per locate request (keyed by fetchedAt timestamp).
-    // Subsequent accuracy refinements for the same fix update the marker dot and
-    // accuracy ring in place without disrupting the user's view or overriding a station click.
-    // The exact fix after a rough one (isRefinement) is the exception: the camera follows it (#334).
-    const refined = Boolean(userLocation.isRefinement) && !userLocation.isMapClick;
-    if (!refined && lastFramedFetchedAtRef.current === userLocation.fetchedAt) {
-      return;
-    }
+    // The camera is framed once per locate request (keyed by fetchedAt). Walking updates and a re-fixed dot keep it.
+    // The exact fix after a rough one (isRefinement, same fetchedAt) is the exception: it moves the camera, but only
+    // while the viewer has not touched the map since the press, and not for a shift too small to see (#334).
+    const framed = lastFramedFetchedAtRef.current === userLocation.fetchedAt;
+    const refined = framed && Boolean(userLocation.isRefinement) && !userLocation.isMapClick;
+    if (framed && !refined) return;
     lastFramedFetchedAtRef.current = userLocation.fetchedAt;
     // The centre pin sits at the map centre already; framing it would only fight the viewer's pan (#136).
     if (isCentrePinRefresh(userLocation)) return;
-    // Never under the viewer's hand, and not for a shift too small to see.
-    if (refined && (centreGesture.getState().moving || !movedEnough(visibleCentreLngLat(map), userLocation.coordinates))) return;
+    if (refined) {
+      if (centreGesture.getState().touched || !movedEnough(visibleCentreLngLat(map), userLocation.coordinates)) return;
+    } else {
+      centreGesture.setTouched(false); // a new press or launch fix starts untouched
+    }
 
     focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
       minZoom: STATION_FOCUS_ZOOM,
     });
+    if (refined) {
+      // The pending press-time pin would publish the middle of this ease: arm it again for after the ease.
+      centreSyncRef.current?.cancel();
+      map.once('moveend', () => {
+        pressPlacedRef.current = true;
+        centreSyncRef.current?.schedule({ force: true });
+      });
+    }
   }, [userLocation]);
 
   const clearBusMarkers = () => {

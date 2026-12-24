@@ -96,7 +96,15 @@ describe('gesture store and buffer', () => {
     s.setActive(true); s.setActive(true); s.setMoving(true);
     expect(l).toHaveBeenCalledTimes(2);
     s.setActive(false);
-    expect(s.getState()).toEqual({ active: false, moving: false });
+    expect(s.getState()).toEqual({ active: false, moving: false, touched: false });
+  });
+  it('touched survives deactivating the pin and notifies once (#334)', () => {
+    const s = createGestureStore();
+    const l = vi.fn();
+    s.subscribe(l);
+    s.setTouched(true); s.setTouched(true); s.setActive(false);
+    expect(l).toHaveBeenCalledTimes(1);
+    expect(s.getState().touched).toBe(true);
   });
   it('adds at most maxExtra buffer stops beyond the radius', () => {
     expect(withPrefetchBuffer(['a', 'b'], ['b', 'c', 'd', 'e', 'f', 'g'], 4)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);

@@ -4,14 +4,14 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [] }));
+const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], eases: [], styleDelay: 20, onAnchor: null }));
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('maplibre-gl', () => {
   class M {
     constructor(o) {
       this.o = o; this.c = o.center.slice(); this.z = o.zoom; this.pad = { top: 0, right: 0, bottom: 0, left: 0 }; this.l = {}; this.markers = new Set(); this.style = {}; this.layers = {}; this.sources = {}; this.t = null;
       Object.defineProperty(o.container, 'clientWidth', { value: 400, configurable: true }); Object.defineProperty(o.container, 'clientHeight', { value: 800, configurable: true });
-      h.maps.push(this); setTimeout(() => this.emit('style.load'), 20);
+      h.maps.push(this); setTimeout(() => this.emit('style.load'), h.styleDelay);
     }
     on(n, f) { (this.l[n] ||= []).push(f); return this; }
     once(n, f) { const g = (e) => { this.off(n, g); f(e); }; g.f = f; return this.on(n, g); }
@@ -22,7 +22,13 @@ vi.mock('maplibre-gl', () => {
     project(p) { const [x, y] = Array.isArray(p) ? p : [p.lng, p.lat]; const u = this.u(); return { x: u.x + (x - this.c[0]) * this.s(), y: u.y - (y - this.c[1]) * this.s() }; }
     u() { return { x: (this.pad.left + 400 - this.pad.right) / 2, y: (this.pad.top + 800 - this.pad.bottom) / 2 }; }
     unproject([x, y]) { const u = this.u(); return { lng: this.c[0] + (x - u.x) / this.s(), lat: this.c[1] - (y - u.y) / this.s() }; }
-    easeTo({ center, zoom, padding, duration }) { if (center) this.c = center.slice(); if (zoom) this.z = zoom; if (padding) this.pad = padding; clearTimeout(this.t); this.t = setTimeout(() => { this.t = null; this.emit('moveend'); }, duration || 0); }
+    // An ease runs over time and, like MapLibre's _stop, ends with a moveend when something interrupts it.
+    tick() { const a = this.a; if (!a) return; const k = Math.min(1, (Date.now() - a.t0) / a.d); const mix = (x, y) => x + (y - x) * k; this.c = [mix(a.c0[0], a.c1[0]), mix(a.c0[1], a.c1[1])]; this.z = mix(a.z0, a.z1); this.pad = Object.fromEntries(Object.keys(a.p1).map((q) => [q, mix(a.p0[q] || 0, a.p1[q] || 0)])); this.emit('move'); if (k === 1) this.end(); }
+    end() { if (!this.a) return; clearInterval(this.a.iv); this.a = null; this.t = null; this.emit('moveend', {}); }
+    easeTo({ center, zoom, padding, duration }) { this.end(); h.eases.push({ center, zoom }); this.t = 1; this.a = { t0: Date.now(), d: duration || 1, c0: this.c.slice(), c1: center || this.c.slice(), z0: this.z, z1: zoom ?? this.z, p0: this.pad, p1: padding || this.pad }; this.emit('movestart', {}); this.a.iv = setInterval(() => this.tick(), 16); }
+    // A hand gesture: its events carry originalEvent. `hold` keeps the finger down.
+    hand(dLng, zoom, hold) { this.end(); const e = { originalEvent: {} }; this.t = 1; this.emit('movestart', e); if (dLng) this.emit('dragstart', e); if (zoom) { this.emit('zoomstart', e); this.z = zoom; } this.c = [this.c[0] + dLng, this.c[1]]; this.emit('move', e); if (!hold) this.lift(); }
+    lift() { this.t = null; this.emit('moveend', { originalEvent: {} }); }
     fitBounds() {} isMoving() { return this.t !== null; }
     getBounds() { return { getEast: () => this.c[0] + 0.001, getWest: () => this.c[0] - 0.001, getNorth: () => this.c[1] + 0.001, getSouth: () => this.c[1] - 0.001 }; }
     isStyleLoaded() { return true; } setMinZoom() {} setStyle() {} remove() {}
@@ -45,14 +51,14 @@ vi.mock('./components/BusStopBoard', () => ({ default: () => <div data-testid="s
 vi.mock('./components/RenfeStationBoard', () => ({ default: () => null }));
 vi.mock('./components/Sidebar', () => ({ default: (p) => <div><button onClick={p.onToggleSidebar}>toggle-sidebar</button><button onClick={p.onOpenDashboard}>open-dashboard</button></div> }));
 vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button onClick={p.onExit}>exit-dashboard</button> }));
-vi.mock('./components/SearchBar', () => ({ default: () => null }));
+vi.mock('./components/SearchBar', () => ({ default: (p) => <button onClick={() => p.onSelectStation(STATION_PICK)}>pick</button> }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }; } }));
 vi.mock('./services/userLocation', () => ({ locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 2000 }));
-vi.mock('./services/liveTracking', () => ({ createLiveTracker: () => ({ state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }) }));
+vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => { h.onAnchor = o.onAnchor; return { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }; }, createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }) }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false, getStationArrivals() {} }, STATION_ID_MAP: {}, NETWORK_SYNC_INTERVAL_MS: 60000 }));
 vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [], renderState: new Map() } }));
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
@@ -61,6 +67,7 @@ vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }))
 vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportMapPin() {}, reportApiTrouble() {}, reportUsage() {}, usageStopName: () => null, usageLineName: () => null }));
 vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
 
+const STATION_PICK = { properties: { name: 'Benimaclet', lines: ['3'] }, geometry: { type: 'Point', coordinates: [-0.3600, 39.4850] } };
 import App from './App';
 
 const STATION = { properties: { name: 'Benimaclet', lines: ['3'] }, geometry: { type: 'Point', coordinates: [-0.3600, 39.4850] } };
@@ -73,10 +80,10 @@ const hubAt = () => h.sheet.station.geometry.coordinates;
 const near = (a, b) => Boolean(a) && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4;
 const start = async () => { render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50); expect(h.maps.length).toBeGreaterThan(0); await wait(120); /* style.load */ };
 
-beforeEach(() => { h.maps.length = 0; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
+beforeEach(() => { h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
 afterEach(cleanup);
 
-describe('SH3 the accurate fix after a rough one', () => {
+describe('the accurate fix after a rough one', () => {
   for (const [label, delay] of [['control: 100 ms later', 100], ['3 s later', 3000]]) {
     it(`locate press, no touch of the map, accurate fix ${label}: dot and hub move to it`, async () => {
       await start();
@@ -98,7 +105,7 @@ describe('SH3 the accurate fix after a rough one', () => {
   }, 10000);
 });
 
-describe('SH4 a selection that exists before the map', () => {
+describe('a selection that exists before the map', () => {
   it('a station open when the dashboard is left is marked on the map again', async () => {
     await start();
     await act0(() => h.maps[0] && fireEvent.click([...document.querySelectorAll('.metro-stop-marker')].find((e) => e.title === 'Benimaclet')));
@@ -119,4 +126,71 @@ describe('SH4 a selection that exists before the map', () => {
     await wait(200);
     expect(dot()).toBeTruthy();
   });
+});
+
+// The exact fix moves the camera and the hub only while the viewer has not touched the map since the press.
+const m = () => h.maps.at(-1);
+const vis = () => { const u = m().u(); const p = m().unproject([u.x, u.y]); return [p.lng, p.lat]; };
+const metres = (a, b) => Math.round(Math.hypot((a[0] - b[0]) * 85900, (a[1] - b[1]) * 111200));
+const rough = async () => { fireEvent.click(screen.getByText('locate')); await act0(() => h.locate.o.onProgressiveFix(COARSE)); };
+const fine = async (f = FINE) => { await act0(() => h.locate.resolve(f)); };
+
+describe('the exact fix and the viewer\'s hand', () => {
+  it('an exact fix 500 ms after the rough one: the hub is published once, at the exact place', async () => {
+    await start(); await rough(); await wait(500); await fine(); await wait(1500);
+    expect(metres(hubAt(), FINE.coordinates)).toBeLessThan(15);
+    expect(metres(vis(), FINE.coordinates)).toBeLessThan(15);
+  }, 15000);
+  it('a fix just after a quick drag, before its publish, leaves the camera and the hub where the hand put them', async () => {
+    await start(); await rough(); await wait(2000); h.eases.length = 0;
+    await act0(() => m().hand(0.003)); const at = vis(); await fine(); await wait(1500);
+    expect(h.eases.length).toBe(0);
+    expect(metres(vis(), at)).toBeLessThan(15);
+    expect(metres(hubAt(), at)).toBeLessThan(15);
+    expect(metres(dot(), FINE.coordinates)).toBeLessThan(15); // the blue dot always moves
+  }, 15000);
+  it('a finger that is down gets no ease under it', async () => {
+    await start(); await rough(); await wait(2000); h.eases.length = 0;
+    await act0(() => m().hand(0.003, 0, true)); await fine(); await wait(300);
+    expect(h.eases.length).toBe(0);
+    await act0(() => m().lift());
+  }, 15000);
+  for (const z of [12, 17]) it(`a zoom to ${z} is not undone by the exact fix`, async () => {
+    await start(); await rough(); await wait(2000); h.eases.length = 0;
+    await act0(() => m().hand(0, z)); await wait(1000); await fine(); await wait(1500);
+    expect(h.eases.length).toBe(0);
+    expect(m().z).toBe(z);
+  }, 15000);
+  it('with a journey plan open the exact fix does not pull a panned map back', async () => {
+    await start(); await rough(); await wait(1500);
+    await act0(() => h.sheet.onJourneyOpenChange(true));
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, fetchedAt: 2000 })); await wait(1000);
+    await act0(() => m().hand(0.02)); await wait(500); const at = vis(); h.eases.length = 0;
+    await fine({ ...FINE, fetchedAt: 2000 }); await wait(1000);
+    expect(h.eases.length).toBe(0);
+    expect(metres(vis(), at)).toBeLessThan(15);
+  }, 15000);
+  it('a walking update after the exact fix never moves the camera', async () => {
+    await start(); await rough(); await fine(); await wait(200); const n = h.eases.length; // before the pin publish
+    await act0(() => h.onAnchor({ coordinates: [-0.3720, 39.4699], accuracy: 8, updatedAt: Date.now() }));
+    await wait(300);
+    expect(h.eases.length).toBe(n);
+  }, 15000);
+  it('a station searched before the style loads is not pulled back when the style loads', async () => {
+    h.styleDelay = 1500;
+    render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50);
+    await act0(() => fireEvent.click(document.querySelector('.ss-search')));
+    await act0(() => fireEvent.click(screen.getByText('pick'))); await wait(600);
+    await act0(() => m().hand(0.02)); const at = vis();
+    for (let i = 0; i < 8; i += 1) await wait(500); // separate acts, so the style.load state change is flushed in between
+    expect(metres(vis(), at)).toBeLessThan(15);
+  }, 15000);
+  it('after the dashboard the centre pin sits where the sheet lists', async () => {
+    await start(); await rough(); await wait(1500); await fine(); await wait(1500);
+    const hub = hubAt();
+    fireEvent.click(screen.getByText('open-dashboard')); fireEvent.click(screen.getByText('exit-dashboard'));
+    for (let i = 0; i < 6; i += 1) await wait(300); // separate acts, so the new map's style.load is flushed in between
+    expect(metres(vis(), hub)).toBeLessThan(15);
+  }, 15000);
 });

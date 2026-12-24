@@ -52,3 +52,10 @@ A device re-check still showed 5 s+ waits for the top three stops, although EMT 
 Budget retuned by the owner after the follow-up above: `BUDGET_MAX` 24 per `BUDGET_WINDOW_MS` 6 s (was 12 per 10 s, a ceiling of 2.4 requests/s, now 4/s) and `BUDGET_RETRY_MS` 1.5 s (was 2.5 s). With 4 requests per drop, six drops fit in one window and a deferred stop waits at most about 6 s, usually 1.5 s. These are chosen values, not measured on a device.
 
 Amended 2026-12-24 (#338): the fetch anchor also ends when the bus section mounts again (a tab switch, a sheet reopened), because its rows are gone with it. The request budget is not reset.
+
+## Addendum (2026-12-24): the pin the app places itself is no drag, and the exact fix follows an untouched map (#334)
+
+- The press-time pin (and the launch fix's pin) is placed by the app after the camera settles. It is not a drag: the locate keeps its claim on the hub, so the exact fix that follows can still refine it.
+- The exact fix moves the camera and the hub only while the viewer has not touched the map since the press or launch fix. `centreGesture.touched` is set by any hand gesture start (drag, zoom, rotate, pitch, wheel, pinch, also a zoom in place), with or without the centre pin and with a journey open. It is cleared when a new press or launch fix is framed. Every camera move a refinement causes, including the Station Focus effect, asks it, and so does App before a refinement replaces its hub. The blue dot always moves.
+- A refinement that moves an untouched camera cancels the pending forced publish and arms it again after its own ease, so the hub is published once, at the exact place and without a second set of EMT requests.
+
