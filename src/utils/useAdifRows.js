@@ -1,25 +1,32 @@
 // The live Adif rows of an All-trains Board station (#269, ADR-0024 decisions 5, 6). rows is the Adif list once a board has arrived;
-// seenAt is when the last board arrived (the live mark goes yellow 90 s after); waiting is true until the first board or a failure, so the page shows dots, not timetable rows.
-// failed is true when no usable row is left and the client errored or no board came within ADIF_WAIT_MS (a later board still switches rows to Adif).
+// seenAt is when the last board arrived (the live mark goes yellow 90 s after). With no row left, only a board heard within those 90 s proves the
+// end of service (#340). Without one, waiting is true, so the page shows dots, until failed: the client errored or no board came within ADIF_WAIT_MS.
 import { useState, useEffect } from 'react';
 import { subscribeAdifBoard, adifBoardRows } from '../services/adifBoardService';
+import { ROW_LIVE_MS } from './liveRow';
 
 export const ADIF_WAIT_MS = 4000;
 
 export const useAdifRows = (code, enabled) => {
   const [board, setBoard] = useState(null);
-  const [errored, setErrored] = useState(false);
+  const [errored, setErrored] = useState(false); // until the next board: a retry in progress proves nothing
   const [timedOut, setTimedOut] = useState(false);
   const [seenAt, setSeenAt] = useState(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!enabled) return undefined;
-    const wait = setTimeout(() => setTimedOut(true), ADIF_WAIT_MS);
     const tick = setInterval(() => setNow(Date.now()), 10000);
-    const unsub = subscribeAdifBoard(code, (b) => { setBoard(b); setTimedOut(false); setSeenAt(Date.now()); setNow(Date.now()); }, (s) => setErrored(s === 'error'));
-    return () => { clearTimeout(wait); clearInterval(tick); unsub(); };
+    const unsub = subscribeAdifBoard(code, (b) => { setBoard(b); setErrored(false); setSeenAt(Date.now()); setNow(Date.now()); }, (s) => { if (s === 'error') setErrored(true); });
+    return () => { clearInterval(tick); unsub(); };
   }, [code, enabled]);
   // A board with no departures left falls back to the Cercanías rows, not to an empty table.
   const rows = board ? adifBoardRows(board, now) : null;
-  return { rows: rows?.length ? rows : null, now, seenAt, failed: !rows?.length && (errored || timedOut), waiting: enabled && !board && !errored && !timedOut };
+  const lost = enabled && !rows?.length && !(seenAt != null && now - seenAt < ROW_LIVE_MS);
+  useEffect(() => {
+    if (!lost) return undefined;
+    const wait = setTimeout(() => setTimedOut(true), ADIF_WAIT_MS);
+    return () => { clearTimeout(wait); setTimedOut(false); };
+  }, [lost]);
+  const failed = lost && (errored || timedOut);
+  return { rows: rows?.length ? rows : null, now, seenAt, failed, waiting: lost && !failed };
 };

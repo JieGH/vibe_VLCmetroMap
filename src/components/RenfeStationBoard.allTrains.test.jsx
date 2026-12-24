@@ -481,15 +481,57 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     open([train('90001', '10:30', { platform: '5', observation: 'Por carretera' })]);
     expect([...rowOf('90001').querySelectorAll('*')].filter((el) => el.style.textOverflow)).toHaveLength(0);
   });
+});
 
-  it('Sorolla, board a night old and every reconnect failing: unavailable, never "End of service" (#340)', () => {
-    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+describe('End of service needs a board that is not old (#340)', () => {
+  const connectWith = (board) => act(() => { sockets.at(-1).onopen(); sockets.at(-1).receive({}); sockets.at(-1).board(board); });
+  const empty = { ...sorolla, trains: [] };
+  const shown = () => ['adif-table', 'arrivals-loading', 'no-live-arrivals', 'adif-unavailable'].filter((id) => screen.queryByTestId(id));
+  beforeEach(() => { hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 }); });
+  /** Open with trains, two boards as the hub sends them, then the phone sleeps until the next morning. */
+  const sleptOver = () => {
     show(sorollaStation);
-    act(() => { sockets[0].onopen(); sockets[0].receive({}); sockets[0].board(sorolla); });
-    expect(screen.getByTestId('adif-table')).toBeTruthy();
+    connectWith(sorolla);
+    advance(30000);
+    act(() => sockets[0].board(sorolla));
+    expect(shown()).toEqual(['adif-table']);
     vi.setSystemTime(new Date('2026-12-23T08:00:00+01:00'));
-    for (let i = 0; i < 4; i++) { act(() => sockets.at(-1).onclose?.()); advance(31000); }
-    expect(screen.queryByText('End of service')).toBeNull();
-    expect(screen.getByTestId('adif-unavailable')).toBeTruthy();
+    advance(10000);
+  };
+
+  it('a night offline: dots, then unavailable, and never End of service while it retries', () => {
+    sleptOver();
+    expect(shown()).toEqual(['arrivals-loading']);
+    advance(5000);
+    for (let n = 0; n < 5; n += 1) {
+      act(() => sockets.at(-1).onclose?.());
+      for (let s = 0; s < 31; s += 1) { advance(1000); expect(shown()).toEqual(['adif-unavailable']); }
+    }
+  });
+  it('a night offline, then a new board: its trains, or End of service when it is empty', () => {
+    sleptOver();
+    act(() => sockets.at(-1).onclose?.());
+    advance(1000);
+    connectWith(empty);
+    expect(shown()).toEqual(['no-live-arrivals']);
+  });
+  it('a connected board without trains says End of service and keeps saying it', () => {
+    show(sorollaStation);
+    connectWith(empty);
+    for (let s = 1; s <= 120; s += 1) {
+      advance(1000);
+      if (s % 30 === 0) act(() => sockets[0].board(empty)); // the client asks again every 30 s
+      expect(shown()).toEqual(['no-live-arrivals']);
+    }
+  });
+  it('a short drop after the end of service changes nothing', () => {
+    show(sorollaStation);
+    connectWith(empty);
+    act(() => sockets[0].onclose());
+    advance(1000);
+    expect(shown()).toEqual(['no-live-arrivals']);
+    connectWith(empty);
+    advance(5000);
+    expect(shown()).toEqual(['no-live-arrivals']);
   });
 });
