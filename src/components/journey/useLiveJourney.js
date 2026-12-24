@@ -61,8 +61,11 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   useEffect(() => {
-    const id = setInterval(() => setWall(Date.now()), TICK_MS);
-    return () => clearInterval(id);
+    // No tick while hidden: GPS is paused then, so the clock alone must not move the trip; the first tick back shows the gap.
+    const tick = () => { if (!document.hidden) setWall(Date.now()); };
+    const id = setInterval(tick, TICK_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, []);
 
   // Pace is kept per opened Journey, in memory only.

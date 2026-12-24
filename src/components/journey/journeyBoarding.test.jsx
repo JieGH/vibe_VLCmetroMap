@@ -369,4 +369,32 @@ describe('Leg 0 lost at the stop: a phone that slept, weak fixes, a bus stop (#3
     await t.to(627);
     expect(t.step()).toBe('walk0');
   }, 60000);
+  it('a bus stop: no fix at all after the sleep, the trip still stays on Walk', async () => {
+    const t = await slept(null, { origin: bFrom, ride: { lines: ['71'] }, door: walkB(80) });
+    await t.to(627.5); // past the grace time, before the last listed bus of 10:28
+    expect(t.step()).toBe('walk0');
+  }, 60000);
+  it('a phone whose timers go on while hidden is no awake phone: opened 700 m away, the trip stays on Walk', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    try {
+      const t = await start({ ...metro, posAt: (min) => (min < 606 ? walkM(80)(min) : min < 630.3 ? null : moveBy(AYORA, 0, 700)) });
+      await t.to(606);
+      hidden.mockReturnValue(true);
+      await t.to(630);
+      hidden.mockReturnValue(false);
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+      await t.to(631);
+      expect(t.step()).toBe('walk0');
+    } finally { hidden.mockRestore(); }
+  }, 60000);
+  it('weak fixes that walk far away and then stop: the last of them still says the user is not at the stop', async () => {
+    const t = await start({ ...metro, posAt: (min) => (min < 610 ? walkM(100)(min) : min < 622 ? { p: moveBy(AYORA, 0, 100 + V * (min - 610)), accuracy: 80 } : null) });
+    await t.to(t.ride.departMin + 8);
+    expect(t.step()).toBe('walk0');
+  }, 60000);
+  it('underground fixes too weak to tell: the clock ends the Walk', async () => {
+    const t = await start({ ...metro, posAt: (min) => (min < 606 ? walkM(80)(min) : { p: moveBy(AYORA, 0, 300), accuracy: 200 }) });
+    await t.to(t.ride.departMin + 8);
+    expect(t.step()).not.toBe('walk0');
+  }, 60000);
 });

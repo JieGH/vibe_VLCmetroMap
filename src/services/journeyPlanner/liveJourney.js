@@ -108,19 +108,18 @@ export const holdOf = (leg) => {
 
 /**
  * Leg 0, a walk to a train: its fix was lost near the stop (#330, a Metro entrance), so the clock may end it. Needs a last good fix within NEAR_BOARD_M of the
- * stop and stale, and no reason to think the user is elsewhere: the app is not just awake from a sleep (it waits STALE_FIX_MS for a fix) and no fresh fix,
- * of any accuracy, puts the user clearly outside NEAR_BOARD_M. A very inaccurate fix (underground) puts nobody outside.
+ * stop and stale, and no reason to think the user is elsewhere: the app is not just awake from a sleep (it waits STALE_FIX_MS for a fix) and the latest fix,
+ * whatever its age and accuracy, does not put the user clearly outside NEAR_BOARD_M. A very inaccurate fix (underground) puts nobody outside.
  */
-const lostNearStop = (journey, trip, { nowMin, origin, originAgeMin }) => {
+const lostNearStop = (journey, trip, { nowMin, origin }) => {
   const stop = journey.legs[0].to.coordinates;
   const train = journey.legs[1]?.type === 'ride' && isStationMode(journey.legs[1].mode);
   if (!train || !stop || !trip.fix) return false;
   const staleMin = STALE_FIX_MS / 60000;
   const woke = wokeAt(trip, nowMin);
-  const fresh = origin?.coordinates && originAgeMin * 60000 <= STALE_FIX_MS;
   return nowMin - trip.fix.min > staleMin && getDistance(trip.fix.p, stop) <= NEAR_BOARD_M
     && !(woke != null && nowMin - woke < staleMin)
-    && !(fresh && getDistance(origin.coordinates, stop) - (origin.accuracy ?? 0) > NEAR_BOARD_M);
+    && !(origin?.coordinates && getDistance(origin.coordinates, stop) - (origin.accuracy ?? 0) > NEAR_BOARD_M);
 };
 
 /**
@@ -142,11 +141,11 @@ const lostNearStop = (journey, trip, { nowMin, origin, originAgeMin }) => {
  * @param {{departMin: number, line?: string, headsign?: string, seenMs?: number, siblings?: number[]}} [ctx.previewHold] Preview only (no `trip`): the departure the first bus Ride Leg showed last (holdOf), kept by the identity step while the user can still catch it, so the card does not flip between two buses on every answer.
  * @param {number} [ctx.originAgeMin] Minutes since the `origin` fix (0 = fresh). The first walk is shortened by this age, as
  *   the user is assumed to keep walking at pace during a GPS gap: `minutes = platformMin + max(0, walkMinutes - originAgeMin)`.
- *   `origin.accuracy` (metres) tells a fresh weak fix that puts the user clearly away from the stop (see `ctx.trip`).
+ *   `origin.accuracy` (metres) tells a weak fix that puts the user clearly away from the stop (see `ctx.trip`).
  * @param {number} [ctx.plannedAtMin] Only to rank: the first walk ends when the plan said, so a departure is missed once it has left, not by position.
  * @param {{legIndex: number, kind: 'walk'|'board'|'ride', departMin?: number|null, since?: number|null, missed?: Record<number, number>, fix?: {p: [number, number], min: number}, tick?: number|null, woke?: number|null}} [ctx.trip] The trip's current step (tripOf). Legs before it stay as planned; a current Walk after Leg 0 is
  *   re-timed from `fix`, the last good fix (its place and service-day minute), and without one runs on its planned minutes from `since`;
- *   Leg 0 is re-timed the same way only when it walks to a Metro or Renfe stop and its fix was lost near it (lostNearStop, #330: stale, within NEAR_BOARD_M, the app not just awake from a sleep (`tick`, `woke`), no fresh fix clearly outside NEAR_BOARD_M); at a Board the user is already at the stop since `since` (`locked` for that Leg holds its departure); the Leg being ridden runs on the effective
+ *   Leg 0 is re-timed the same way only when it walks to a Metro or Renfe stop and its fix was lost near it (lostNearStop, #330: stale, within NEAR_BOARD_M, the app not just awake from a sleep (`tick`, `woke`), the latest fix not clearly outside NEAR_BOARD_M); at a Board the user is already at the stop since `since` (`locked` for that Leg holds its departure); the Leg being ridden runs on the effective
  *   departure `departMin` and keeps the "missed" note it boarded with (`missed`, by Leg), and the Legs after it follow. Without `trip` the first walk and the first Ride Leg are the live ones.
  * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
  */
@@ -166,7 +165,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       let w = leg;
       // After Leg 0 a current walk runs from its last good fix, at the time of that fix; with none, as planned from when the step began. The clock can then end it.
       // Leg 0 does the same when its fix was lost at the stop of a train (#330), or the clock could never end it.
-      const fromFix = current && (i > 0 || lostNearStop(journey, trip, { nowMin, origin, originAgeMin }));
+      const fromFix = current && (i > 0 || lostNearStop(journey, trip, { nowMin, origin }));
       const last = fromFix ? trip.fix : null;
       if (fromFix) clock = last ? last.min : trip.since ?? nowMin;
       const here = leg.to.coordinates && (i === 0 && !fromFix ? origin?.coordinates : last?.p); // a stop can have no coordinates
