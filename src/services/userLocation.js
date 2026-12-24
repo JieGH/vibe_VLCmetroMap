@@ -81,11 +81,27 @@ export const findNearestStation = (coordinates) => {
   return best;
 };
 
+// Android 12+ lets the viewer pick Approximate: only `coarseLocation` is then 'granted' and `location` (fine and
+// coarse together) is not. iOS and the web report the same state under both names, so they never differ there.
+const hasAccess = (p) => Boolean(p) && (p.location === 'granted' || p.coarseLocation === 'granted');
+const isCoarseOnly = (p) => hasAccess(p) && p.location !== 'granted';
+
+// On Android, a call with enableHighAccuracy: true asks for the exact permission again when only the coarse one is
+// held (plugin getAlias). The permission is read on every call, so a Precise grant made later in Settings counts.
+const fixOptions = async (options) => {
+  try {
+    if (isCoarseOnly(await Geolocation.checkPermissions())) return { ...options, enableHighAccuracy: false };
+  } catch {
+    // Services off or no Permissions API: keep the options and let the call report it.
+  }
+  return options;
+};
+
 export const defaultProvider = {
   checkPermissions: () => Geolocation.checkPermissions(),
   requestPermissions: () => Geolocation.requestPermissions(),
-  getCurrentPosition: (options) => Geolocation.getCurrentPosition(options),
-  watchPosition: (options, callback) => Geolocation.watchPosition(options, callback),
+  getCurrentPosition: async (options) => Geolocation.getCurrentPosition(await fixOptions(options)),
+  watchPosition: async (options, callback) => Geolocation.watchPosition(await fixOptions(options), callback),
   clearWatch: (id) => Geolocation.clearWatch({ id }),
 };
 
@@ -236,7 +252,8 @@ export const resolveAutoLocate = async ({
 } = {}) => {
   let permission = 'unknown';
   try {
-    permission = (await provider.checkPermissions()).location;
+    const state = await provider.checkPermissions();
+    permission = hasAccess(state) ? 'granted' : state.location;
   } catch {
     // Services off, or a browser with no Permissions API: neither is a grant.
   }
@@ -333,6 +350,7 @@ export const locate = async ({
 
   if (!isSecureContext) return failure('insecure');
 
+  let coarseOnly = false;
   if (cachedPermission !== 'granted') {
     let permission = null;
     try {
@@ -344,14 +362,15 @@ export const locate = async ({
       if (!isMethodMissing(error)) return failure('unavailable');
     }
 
-    if (permission && permission.location === 'denied') {
+    coarseOnly = isCoarseOnly(permission);
+    if (permission && !hasAccess(permission) && permission.location === 'denied') {
       // iOS will not re-prompt after a hard denial. Asking again burns a round
       // trip to be told the same thing.
       cachedPermission = 'denied';
       return failure('denied');
     }
 
-    if (permission && permission.location !== 'granted') {
+    if (permission && !hasAccess(permission)) {
       if (typeof beforePrompt === 'function') {
         let proceed = false;
         try {
@@ -363,10 +382,11 @@ export const locate = async ({
       }
       try {
         const requested = await provider.requestPermissions();
-        if (!requested || requested.location !== 'granted') {
+        if (!hasAccess(requested)) {
           cachedPermission = 'denied';
           return failure('denied');
         }
+        coarseOnly = isCoarseOnly(requested);
       } catch (error) {
         if (!isMethodMissing(error)) return failure('unavailable');
         // No way to ask up front, so the prompt — and any refusal of it — arrives
@@ -374,15 +394,17 @@ export const locate = async ({
       }
     }
 
+    // Coarse only is not cached, so the next locate reads the permission again and finds a Precise grant.
     if (permission && permission.location === 'granted') {
       cachedPermission = 'granted';
     }
   }
+  const cacheGranted = () => { if (!coarseOnly) cachedPermission = 'granted'; };
 
   // Permission not known to be granted: the browser's own prompt may still be open when we ask for the fix, and
   // a person reading it is not a slow GPS. Give that case the whole budget plus a grace period, and skip the
   // 2.5 s fast-fix stopwatch, which would expire behind the prompt.
-  const promptMayBePending = cachedPermission !== 'granted';
+  const promptMayBePending = cachedPermission !== 'granted' && !coarseOnly;
   const budget = promptMayBePending ? timeoutMs + promptGraceMs : timeoutMs;
 
   // Stage 1: Fast fix (cell / Wi-Fi / cached fix, enableHighAccuracy: false)
@@ -408,7 +430,7 @@ export const locate = async ({
 
   let stage1Result = null;
   if (stage1Reading && stage1Reading !== TIMED_OUT && stage1Reading.coords) {
-    cachedPermission = 'granted';
+    cacheGranted();
     stage1Result = buildLocatedResult(stage1Reading, now);
     if (stage1Result) {
       if (typeof onProgressiveFix === 'function') {
@@ -420,6 +442,9 @@ export const locate = async ({
       }
     }
   }
+
+  // Coarse only: a high-accuracy request would ask for the exact permission again, so the first fix is the answer.
+  if (coarseOnly) return stage1Result || failure(stage1Error || 'timeout');
 
   // Stage 2: Refined high-accuracy fix (enableHighAccuracy: true)
   const elapsedStage2 = Date.now() - startTime;
@@ -452,7 +477,7 @@ export const locate = async ({
     return stage1Result || failure(stage2Error || 'unavailable');
   }
 
-  cachedPermission = 'granted';
+  cacheGranted();
   const stage2Result = buildLocatedResult(stage2Reading, now);
 
   if (stage1Result && stage2Result) {

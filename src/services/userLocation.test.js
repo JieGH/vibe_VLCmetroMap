@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+const mockGeo = vi.hoisted(() => ({
+  checkPermissions: vi.fn(),
+  getCurrentPosition: vi.fn(async () => ({})),
+  watchPosition: vi.fn(async () => 'w'),
+}));
+vi.mock('@capacitor/geolocation', () => ({ Geolocation: mockGeo }));
 import {
+  defaultProvider,
   locate,
   findNearestStation,
   resetPermissionCache,
@@ -497,6 +504,61 @@ describe('locate rationale hook (beforePrompt)', () => {
     const denied = await locate({ provider: fakeProvider({ permission: 'denied' }), beforePrompt });
     expect(beforePrompt).not.toHaveBeenCalled();
     expect(denied.status).toBe('denied');
+  });
+});
+
+describe('Approximate location (Android 12+, coarse only)', () => {
+  beforeEach(() => {
+    resetPermissionCache();
+  });
+
+  const coarseProvider = (states, accuracy = 1800) => {
+    const calls = [];
+    return {
+      calls,
+      checkPermissions: async () => states,
+      requestPermissions: async () => states,
+      getCurrentPosition: async (options) => {
+        calls.push(options);
+        return { coords: { longitude: -0.3774, latitude: 39.4699, accuracy } };
+      },
+    };
+  };
+
+  it('is located and imprecise, and never asks for high accuracy', async () => {
+    const provider = coarseProvider({ location: 'prompt-with-rationale', coarseLocation: 'granted' });
+    const r = await locate({ isSecureContext: true, timeoutMs: 200, provider });
+    expect({ status: r.status, reason: r.reason }).toEqual({ status: 'located', reason: 'imprecise' });
+    expect(provider.calls.length).toBe(1);
+    expect(provider.calls.every((o) => o.enableHighAccuracy === false)).toBe(true);
+  });
+
+  it('asks for high accuracy at the next locate once Precise is granted', async () => {
+    const provider = coarseProvider({ location: 'denied', coarseLocation: 'granted' });
+    await locate({ isSecureContext: true, timeoutMs: 200, provider });
+    provider.checkPermissions = async () => ({ location: 'granted', coarseLocation: 'granted' });
+    await locate({ isSecureContext: true, timeoutMs: 200, provider });
+    expect(provider.calls.some((o) => o.enableHighAccuracy === true)).toBe(true);
+  });
+
+  it('keeps the live tracker watch and resume fix off high accuracy while only coarse is held', async () => {
+    mockGeo.checkPermissions.mockResolvedValue({ location: 'denied', coarseLocation: 'granted' });
+    await defaultProvider.watchPosition({ enableHighAccuracy: true }, () => {});
+    await defaultProvider.getCurrentPosition({ enableHighAccuracy: true });
+    expect(mockGeo.watchPosition.mock.calls[0][0].enableHighAccuracy).toBe(false);
+    expect(mockGeo.getCurrentPosition.mock.calls[0][0].enableHighAccuracy).toBe(false);
+    mockGeo.checkPermissions.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
+    await defaultProvider.watchPosition({ enableHighAccuracy: true }, () => {});
+    expect(mockGeo.watchPosition.mock.calls[1][0].enableHighAccuracy).toBe(true);
+  });
+
+  it('lets the launch locate run', async () => {
+    const verdict = await resolveAutoLocate({
+      provider: coarseProvider({ location: 'denied', coarseLocation: 'granted' }),
+      isNative: true,
+      storage: { getItem: () => null, setItem: () => {} },
+    });
+    expect(verdict).toBe('locate');
   });
 });
 
