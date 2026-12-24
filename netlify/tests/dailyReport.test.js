@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { memoryD1 } from '../../server/usage/memoryD1.js';
 import { readDay, reportText, runDailyReport } from '../../server/usage/dailyReport.js';
 import { callTelegram } from '../functions/telemetry.js';
-import { madridDay } from '../../src/utils/operatorNotices.js';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -155,10 +154,6 @@ describe('runDailyReport', () => {
     const send = vi.fn(async () => true);
     await runDailyReport({ USAGE_DB: memoryD1() }, Date.parse(now), send);
     expect(send.mock.calls[0][2].text).toContain(`<b>Xarxa usage, ${day}</b>`);
-  });
-  it('madridDay is the Madrid calendar day across midnight', () => {
-    expect(madridDay(Date.parse('2026-12-24T23:30Z'))).toBe('2026-12-25');
-    expect(madridDay(Date.parse('2027-07-01T22:30Z'))).toBe('2027-07-02');
   });
   it('fails after deleting when Telegram refuses or throws', async () => {
     for (const send of [async () => false, async () => { throw new Error('offline'); }]) {

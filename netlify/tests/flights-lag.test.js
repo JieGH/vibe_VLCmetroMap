@@ -53,10 +53,10 @@ describe('IB2380 of 2026-12-23, an arrival read as on time and as cancelled in t
     numVuelo, iataAena: 'VLC', fecha: '23/12/2026', horaProgramada: '23:35:00', fechaEstimada: '23/12/2026', horaEstimada: '23:35:00', iataOtro: 'AGP', tipoVuelo: 'L',
     codigosCompania: `${iata},${icao},,${iata},${iata},${icao}`, terminal: '1', ciudadIataOtro: 'MALAGA-COSTA DEL SOL', compania: icao, iataCompania: iata, oaciCompania: icao, nombreCompania: name, ...over,
   });
-  // INI with an AT76 and a belt, then CAN with an AT75 and no belt, as the recording's rows changed together.
+  // INI with an AT76 and belt 4, then CAN with an AT75 and belt 1 (none for IB2380), as the recording's rows changed together.
   const board = (cancelled, rowOrder) => {
-    const over = cancelled ? { estado: 'CAN', tipoAeronave: 'AT75' } : { estado: 'INI', tipoAeronave: 'AT76', cintaPrimera: '4' };
-    const rows = [row('2380', 'IB', 'IBE', 'Iberia', over), row('5780', 'VY', 'VLG', 'Vueling', over), row('8074', 'QR', 'QTR', 'Qatar Airways', over)];
+    const over = cancelled ? { estado: 'CAN', tipoAeronave: 'AT75', cintaPrimera: '1' } : { estado: 'INI', tipoAeronave: 'AT76', cintaPrimera: '4' };
+    const rows = [row('2380', 'IB', 'IBE', 'Iberia', { ...over, codigosCompania: 'YW,ANE,,IB,ANE,IBE', ...(cancelled && { cintaPrimera: 'null' }) }), row('5780', 'VY', 'VLG', 'Vueling', over), row('8074', 'QR', 'QTR', 'Qatar Airways', over)];
     return rowOrder.map((i) => rows[i]);
   };
   it('stays one cancelled row from the first cancelled answer to the end, whatever the answer or the order of its rows', () => {

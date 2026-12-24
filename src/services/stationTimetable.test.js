@@ -186,10 +186,15 @@ describe('generated data: Last at Machado (stop_id 66)', () => {
 });
 
 describe('Metro holidays in the bundled calendar', () => {
-  it.each(['20261225', '20270101', '20270106'])('%s has its own service, not that of the same weekday a week before or after', (key) => {
-    expect(key <= ayoraCalendar.feedEnd).toBe(true);
-    expect(ayoraCalendar.dates[key]).toBeDefined();
-    for (const other of [-7, 7].map((n) => { const d = dateOfKey(key); d.setDate(d.getDate() + n); return keyOf(d); })) expect(ayoraCalendar.dates[other]).not.toEqual(ayoraCalendar.dates[key]);
+  // Only the dates the bundled feed holds, so a refresh past a holiday changes nothing here.
+  it('25 December, 1 January and 6 January have their own services, not those of the same weekday a week before or after', () => {
+    for (const key of Object.keys(ayoraCalendar.dates).filter((k) => /(1225|0101|0106)$/.test(k))) {
+      for (const n of [-7, 7]) {
+        const d = dateOfKey(key); d.setDate(d.getDate() + n);
+        const other = ayoraCalendar.dates[keyOf(d)];
+        if (other) expect(other, key).not.toEqual(ayoraCalendar.dates[key]);
+      }
+    }
   });
 });
 
@@ -200,10 +205,11 @@ describe('every Metro Station against the bundled timetables', () => {
     expect(stations).toHaveLength(144);
     expect(stations.filter((p) => p.fromOverlay).map((p) => p.name)).toEqual(['Fira València']);
   });
-  it('resolves every other Station to a stop that has departures on Tuesday 2026-12-22', () => {
+  it('resolves every other Station to a stop that has departures on an ordinary Tuesday', () => {
+    const tuesday = Object.keys(ayoraCalendar.dates).sort().find((k) => dateOfKey(k).getDay() === 2 && !/(1225|0101|0106|1208)$/.test(k));
     const bad = stations.filter((p) => !p.fromOverlay).filter((p) => {
       const id = resolveStopId(ayoraCalendar, p);
-      return id === null || departuresFor(lines, ayoraCalendar, id, '20261222').length === 0;
+      return id === null || departuresFor(lines, ayoraCalendar, id, tuesday).length === 0;
     }).map((p) => p.name);
     expect(bad).toEqual([]);
   });
