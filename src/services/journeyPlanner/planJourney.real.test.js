@@ -3,7 +3,7 @@ import { planJourney, getNetwork } from './index';
 import { plannedDeparture } from './journeyShape';
 import { keyOf } from '../../utils/dayKey';
 
-// Acceptance gate (#171), real timetable files. Saturday 2026-12-12 18:00 (inside the 2026-12-10 EMT feed; #251 moved it from 2026-11-28, which the new feed does not cover).
+// Acceptance gate (#171), real timetable files. Saturday 2026-12-19 18:00 (the 2026-12-13 Metro feed starts on 13 December, so #328 moved it from 2026-12-12; #251 had moved it from 2026-11-28).
 const origin = { kind: 'user', name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] };
 const colon = { kind: 'station', id: '70', name: 'Colón', coordinates: null };
 
@@ -15,10 +15,10 @@ describe('planJourney on the real timetables', () => {
     colon.name = f.properties.name;
 
     const t0 = performance.now();
-    const plan = await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
+    const plan = await planJourney(origin, colon, new Date(2026, 11, 19, 18, 0));
     const cold = performance.now() - t0;
     const t1 = performance.now();
-    await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
+    await planJourney(origin, colon, new Date(2026, 11, 19, 18, 0));
     const warm = performance.now() - t1;
     console.log(`cold ${cold.toFixed(0)} ms, warm ${warm.toFixed(0)} ms`);
     console.log(plan.status, plan.journeys.map((j) => `${j.id} total ${j.totalMin} leave ${j.leaveMin} arrive ${j.arriveMin} tr ${j.transfers}`));
@@ -39,8 +39,13 @@ describe('planJourney on the real timetables', () => {
     expect(plan.journeys.some((j) => j.legs.some((l) => l.type === 'ride' && l.mode === 'bus'))).toBe(true);
   });
 
+  it('Friday 8 January 2027 at 18:00 still has a Metro ride (the old feed had no service that day)', async () => {
+    const plan = await planJourney(origin, colon, new Date(2027, 0, 8, 18, 0));
+    expect(plan.journeys.some((j) => j.legs.some((l) => l.type === 'ride' && l.mode === 'metro'))).toBe(true);
+  });
+
   it('every Ride Leg carries the Line and headsign of a departure in its list', async () => {
-    const plan = await planJourney(origin, colon, new Date(2026, 11, 12, 18, 0));
+    const plan = await planJourney(origin, colon, new Date(2026, 11, 19, 18, 0));
     const ridesOf = plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));
     expect(ridesOf.length).toBeGreaterThan(0);
     for (const r of ridesOf) {

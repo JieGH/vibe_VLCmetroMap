@@ -20,7 +20,7 @@ vi.mock('../../services/journeyPlanner/liveArrivals', async (importOriginal) => 
 }));
 
 afterEach(() => { cleanup(); vi.useRealTimers(); sim.live = null; sim.calls = []; });
-beforeAll(async () => { await planJourney({ kind: 'user', name: 'warm-up', coordinates: [-0.3437, 39.4676] }, placeByName({ kind: 'station', name: 'Colón' }), new Date(2026, 10, 28, 18, 0)); }, 60000);
+beforeAll(async () => { await planJourney({ kind: 'user', name: 'warm-up', coordinates: [-0.3437, 39.4676] }, placeByName({ kind: 'station', name: 'Colón' }), new Date(2026, 11, 19, 18, 0)); }, 60000);
 
 const FIX_EVERY_S = 15;
 const plans = [];

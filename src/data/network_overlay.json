@@ -7,6 +7,20 @@
       "why": "The 2026-07-28 feed had no line 5 or 7 service east of Alameda and its service calendar had already expired on 2026-08-30. The live arrivals API was returning line 5 trains bound for Marítim, so the feed was stale rather than the network being out of service. The 2026-09-02 feed carries all three stations as real stops (Aragó 120, Amistat 121, Ayora 122) and the eastern routes, so the overlay is no longer needed."
     }
   ],
-  "addStations": [],
+  "addStations": [
+    {
+      "stop_id": "100",
+      "name": "Fira València",
+      "lat": 39.5041427612,
+      "lon": -0.4254944324,
+      "lines": [
+        "4"
+      ],
+      "zone": "A B",
+      "source": "stops.txt of the 20261126 and 20260902 feeds",
+      "added": "2026-12-24",
+      "why": "A trade-fair stop: the 20261126 feed serves it only on 27 to 29 November and the 20260902 feed on 3 to 5 September. The 20261213 feed has no fair, so it drops the stop, but the station exists."
+    }
+  ],
   "addLinesToStations": {}
 }

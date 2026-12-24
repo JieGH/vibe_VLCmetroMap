@@ -7,6 +7,7 @@ import ayoraL5 from '../data/station-timetables/L5.json';
 import ayoraL7 from '../data/station-timetables/L7.json';
 import feedL3 from '../data/station-timetables/L3.json';
 import feedL9 from '../data/station-timetables/L9.json';
+import { keyOf, dateOfKey } from '../utils/dayKey';
 
 // Local-time dates: the Service Day follows the rider's wall clock.
 const at = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi);
@@ -176,7 +177,7 @@ describe('lastDepartures', () => {
 
 describe('generated data: Last at Machado (stop_id 66)', () => {
   it('lands after midnight on a Saturday, not on the morning L5/L7 trips', () => {
-    const deps = departuresFor([ayoraL5, ayoraL7, feedL3, feedL9], ayoraCalendar, '66', '20261128');
+    const deps = departuresFor([ayoraL5, ayoraL7, feedL3, feedL9], ayoraCalendar, '66', '20261219');
     const last = lastDepartures(deps);
     expect(last[0].min).toBeGreaterThan(1440);
     expect(new Set(last.map((d) => d.line))).toEqual(new Set(['3', '9']));
@@ -187,15 +188,15 @@ describe('generated data for Ayora (stop_id 122)', () => {
   it('resolves by id and name against the feed', () => {
     expect(resolveStopId(ayoraCalendar, { stop_id: '122', name: 'Ayora' })).toBe('122');
   });
-  it('lists the 216 departures GTFS gives lines 5 and 7 on Sat 2026-12-05', () => {
-    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20261205');
+  it('lists the 216 departures GTFS gives lines 5 and 7 on Sat 2026-12-19', () => {
+    const deps = departuresFor([ayoraL5, ayoraL7], ayoraCalendar, '122', '20261219');
     expect(deps).toHaveLength(216);
     expect(formatMinutes(deps[0].min)).toBe('05:36');
     expect(formatMinutes(deps[deps.length - 1].min)).toBe('02:21');
     expect(deps.map((d) => d.min)).toEqual([...deps.map((d) => d.min)].sort((a, b) => a - b));
   });
   it('ends on the feed end date', () => {
-    expect(ayoraCalendar.feedEnd).toBe('20270627');
+    expect(ayoraCalendar.feedEnd).toBe('20270630');
   });
 });
 
@@ -327,5 +328,16 @@ describe('serviceEnded', () => {
   });
   it('counts a known stop with no departures today as ended', () => {
     expect(ended(at(2026, 9, 10, 12, 0), '2', lines, { ...cal, feedEnd: '20260915' })).toBe(true);
+  });
+});
+
+describe('the bundled calendar', () => {
+  it('has a service on every date from its first date to feedEnd (a hole shows "No more trains this day")', () => {
+    const first = Object.keys(ayoraCalendar.dates).sort()[0];
+    const missing = [];
+    for (const d = dateOfKey(first); keyOf(d) <= ayoraCalendar.feedEnd; d.setDate(d.getDate() + 1)) {
+      if (!ayoraCalendar.dates[keyOf(d)]?.length) missing.push(keyOf(d));
+    }
+    expect(missing).toEqual([]);
   });
 });

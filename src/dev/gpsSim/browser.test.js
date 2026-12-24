@@ -12,8 +12,8 @@ describe('browser emulator', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     await installSim('?sim=metro-happy&speed=600');
     expect(info).toHaveBeenCalledWith('[gpsSim] metro-happy at 18:00 x600');
-    expect(new Date().getDay()).toBe(6); // Saturday 2026-11-28
-    expect(Date.now() - new RealDate(2026, 10, 28, 18, 0).getTime()).toBeLessThan(60 * 1000 * 10); // started at 18:00, x600
+    expect(new Date().getDay()).toBe(6); // Saturday 2026-12-19
+    expect(Date.now() - new RealDate(2026, 11, 19, 18, 0).getTime()).toBeLessThan(60 * 1000 * 10); // started at 18:00, x600
     expect(new Date(2020, 0, 1).getFullYear()).toBe(2020); // dated constructors untouched
     expect(globalThis.__xarxaSim).toEqual({ noLive: true });
 

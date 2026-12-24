@@ -20,7 +20,7 @@ export const placeByName = ({ kind, name }) => {
 const coordsOf = (kind, name) => placeByName({ kind, name }).coordinates;
 const SANTS = { name: 'Sants Just i Pastor 103', coordinates: [-0.3437, 39.4676] }; // a street address, as in planJourney.real.test.js
 const COLON = { kind: 'station', name: 'Colón' };
-const SAT_18 = '2026-11-28T18:00';
+const SAT_18 = '2026-12-19T18:00';
 
 /**
  * @typedef {object} Scenario
@@ -46,7 +46,7 @@ export const SCENARIOS = [
   { name: 'jitter', title: '25 m noise, 40 m accuracy', from: SANTS, to: COLON, at: SAT_18, pick: 'metro', opts: { jitterM: 25, accuracyM: 40 } },
   { name: 'wrong-way', title: 'Walks away from the stop for 3 min first', from: { name: '300 m from Ayora', coordinates: moveBy(coordsOf('station', 'Ayora'), 0, 300) }, to: COLON, at: SAT_18, pick: 'metro', opts: { wrongWayMin: 3 } },
   { name: 'transfer', title: 'Metro 7 then Metro 1 (one Transfer)', from: SANTS, to: { kind: 'station', name: 'Alginet' }, at: SAT_18, pick: { mode: 'metro', transfers: 1 } },
-  { name: 'no-service', title: '03:00, nothing runs', from: SANTS, to: COLON, at: '2026-11-28T03:00', pick: 0 },
+  { name: 'no-service', title: '03:00, nothing runs', from: SANTS, to: COLON, at: '2026-12-21T03:00', pick: 0 },
   { name: 'walk-only', title: 'Destination within walking reach', from: { name: 'Next to Colón', coordinates: moveBy(coordsOf('station', 'Colón'), 120, 0) }, to: COLON, at: SAT_18, pick: 0 },
 ];
 
