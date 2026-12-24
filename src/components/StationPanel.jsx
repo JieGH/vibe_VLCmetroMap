@@ -321,7 +321,11 @@ const StationPanel = ({
       }
     };
     fetchArrivals();
-    const stop = visibleInterval(fetchArrivals, CACHE_TTL_MS + 1000);
+    // Back from hiding the old answer is stale: show loading, not an end or empty state, until this round answers.
+    const stop = visibleInterval(fetchArrivals, CACHE_TTL_MS + 1000, () => {
+      if (station.properties) setLiveResult({ id: null, error: null });
+      fetchArrivals();
+    });
     return () => { active = false; stop(); };
   }, [station, nearbyMetro]);
 

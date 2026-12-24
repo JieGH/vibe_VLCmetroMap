@@ -56,6 +56,8 @@ Concurrently, deep research on EMT València's data feeds confirmed:
 
 A locate or a 45 m tracking anchor used to fetch every feeder stop in range (about 34 `getSAE` requests in the centre). `ConnectingBusSection` now fetches only the nearest `FEEDER_FETCH_BATCH` (8) stops (`src/services/feederArrivalFetch.js`) and widens the batch by 8 when a sentinel after the last card scrolls into view. Nothing fetches while the bus list is not shown (metro-only tab) or the page is hidden. Stops still fresh in the 20 s cache cost no request, so an anchor refresh with an overlapping set fetches only new stops. Budget: at most 8 EMT requests per locate or anchor in a dense area, typically fewer.
 
+The Station panel, the Dashboard, the bus stop board and the Renfe board follow one rule (#341): their timers skip while the page is hidden, and on return they run one round (`src/utils/visibleInterval.js`) and restart the timer, unless the last round is younger than the timer's period, in which case they run nothing and the timer keeps its schedule. Back from hiding, a board keeps the rows it can show; the Station panel and the bus stop board also hold back End of service and No info until that round answers (the Renfe board's End of service comes from its timetable, not from the round). The Flight Board, the Adif boards and `ConnectingBusSection` have their own pauses.
+
 ## Update
 
 The `?variant=A` address above is the prototype worktree's. Production no longer has a variant switch: Variant A is its only UI, and the B/C layouts, mode toggle and walking box were removed (commit `3599c8d`). The preservation rule is unchanged.

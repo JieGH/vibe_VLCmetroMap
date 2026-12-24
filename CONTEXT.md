@@ -49,7 +49,7 @@ The absolute wall-clock epoch timestamp (`fetchedAt + seconds * 1000`) when a ve
 _Avoid_: Due date, deadline, scheduled epoch
 
 **Rate Budget**:
-The restraint the app keeps on requests to FGV's live feed, managed by client-side TTL caching, request deduplication, a bounded number of requests in flight at once (8 on the web build behind the local server's shared cache, 4 on the Capacitor apps), and cooldown throttling. FGV has shown no rate limit (ADR-0005), so the budget is courtesy and headroom rather than a known ceiling; a hung request spends one hedged duplicate from it on the local server, or one retry on the native apps, which call FGV directly (ADR-0006).
+The restraint the app keeps on requests to FGV's live feed, managed by client-side TTL caching, request deduplication, a bounded number of requests in flight at once (8 on the web build behind the local server's shared cache, 4 on the Capacitor apps), and cooldown throttling. FGV has shown no rate limit (ADR-0005), so the budget is courtesy and headroom rather than a known ceiling; a hung request spends one hedged duplicate from it on the local server, or one retry on the native apps, which call FGV directly (ADR-0006). An open Station panel, Dashboard, bus stop or Renfe board starts no new round while the page is hidden (a Dashboard sweep already running finishes) and runs one round when it shows again, unless its last round is younger than its refresh period (#341).
 _Avoid_: Request ceiling, throttle counter
 
 **Timetable Walk**:

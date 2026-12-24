@@ -77,4 +77,21 @@ describe('BusStopBoard bundled MetroBus timetable (#204)', () => {
     await flush();
     expect(container.textContent).toContain('Bundled Town');
   });
+
+  it('keeps the bundled rows on a return while the new round is out, and drops them when the Service Day changes', async () => {
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    const setHidden = (v) => { hidden = v; document.dispatchEvent(new Event('visibilitychange')); };
+    const { container } = render(<BusStopBoard stop={stop} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).toContain('Bundled Town');
+    setHidden(true); await act(async () => { await vi.advanceTimersByTimeAsync(60000); }); setHidden(false);
+    await flush();
+    expect(container.textContent).toContain('Bundled Town');
+    expect(container.textContent).not.toMatch(/End of service/);
+    setHidden(true); vi.setSystemTime(new Date(2026, 5, 16, 12, 0, 0)); await act(async () => { await vi.advanceTimersByTimeAsync(1000); }); // Tuesday: the bundle has no weekday 2
+    setHidden(false); await flush();
+    expect(container.textContent).not.toContain('Bundled Town');
+    hidden = false;
+  });
 });
