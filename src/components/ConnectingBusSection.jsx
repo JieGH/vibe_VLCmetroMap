@@ -12,6 +12,7 @@ import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles'
 import { FEEDER_FETCH_BATCH, visibleFeederCodes, fetchFeederArrivals, createLatestGuard } from '../services/feederArrivalFetch';
 import {
   getEmtCachedArrivals,
+  getEmtLastFailure,
   isEmtInFlight,
   normalizeStopCode,
   projectEmtArrivals,
@@ -19,7 +20,7 @@ import {
 import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
-import { fetchMetrobusArrivals, getMetrobusCachedArrivals } from '../services/metrobusArrivalService';
+import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
@@ -39,13 +40,34 @@ const feederFetcher = (feeders) => {
   };
 };
 
-// Seeds each stop from its own network's cache: a MetroBus stop never shows EMT rows (a Shared Stop seeds from EMT, the merged fetch fills the rest).
+const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || stop.id);
+// The networks a stop is asked on: EMT for EMT stops, MetroBus for MetroBus-only ones, both for a Shared Stop.
+const stopNetworks = (stop) => [
+  ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: (r) => r }]),
+  ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure, tag: asMetrobus }] : []),
+];
+
+/**
+ * A stop's cached rows with its networks merged, or null while any network has neither a cache nor a failure.
+ * A network that failed adds no rows, so a Shared Stop with one answer and one failure shows the answer
+ * (null again when none has rows, so a stop with nothing cached is still fetched).
+ */
+function cachedStopRows(stop) {
+  const code = stopCodeOf(stop);
+  if (!code) return null;
+  const parts = stopNetworks(stop).map((n) => ({ rows: n.cached(code), failed: Boolean(n.failure(code)), tag: n.tag }));
+  if (parts.some((p) => !p.rows && !p.failed) || parts.every((p) => !p.rows)) return null;
+  return parts.flatMap((p) => (p.rows ? p.tag(p.rows) : [])).sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
+}
+
+const stopFailed = (stop) => stopNetworks(stop).some((n) => n.failure(stopCodeOf(stop)));
+
+// Seeds each stop from its cache; a MetroBus stop never shows EMT rows.
 function buildCachedArrivalsMap(feeders) {
   const map = {};
   for (const stop of feeders || []) {
-    const code = normalizeStopCode(stop.stopCode || stop.code || stop.id);
-    const cached = code && (isMetrobus(stop.network) ? getMetrobusCachedArrivals(code) : getEmtCachedArrivals(code));
-    if (cached) map[code] = cached;
+    const cached = cachedStopRows(stop);
+    if (cached) map[stopCodeOf(stop)] = cached;
   }
   return map;
 }
@@ -139,6 +161,9 @@ export const ConnectingBusSection = ({
   const [retryTick, setRetryTick] = useState(0);
   const pinKey = buffered ? stationCoords.join(',') : '';
 
+  // A mounted-again section has lost its rows, so the anchor's "already requested" list must not hide the stops from it (the request budget stays).
+  useEffect(() => { centreFetchPolicy.reset(); }, []);
+
   // Non-blocking strictly on-demand arrival fetch adhering to "Train-First, Then Bus"
   useEffect(() => {
     if (!fetchCodesKey || moving) return undefined;
@@ -160,7 +185,10 @@ export const ConnectingBusSection = ({
       const plan = centreFetchPolicy.plan({
         pin: stationCoords,
         codes: withPrefetchBuffer(codes, bufferCodes),
-        isCached: (c) => (mbCodes.has(c) ? getMetrobusCachedArrivals(c) : getEmtCachedArrivals(c)) !== null,
+        isCached: (c) => {
+          const stop = feedersRef.current.find((s) => stopCodeOf(s) === c);
+          return stop ? cachedStopRows(stop) !== null : getEmtCachedArrivals(c) !== null;
+        },
         isInFlight: (c) => !mbCodes.has(c) && isEmtInFlight(c),
       });
       codes = plan.fetch;
@@ -267,7 +295,7 @@ export const ConnectingBusSection = ({
 
         // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
         // answered with nothing reads as "no data", not as loading.
-        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode);
+        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode) && !stopFailed(stop);
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals
@@ -391,7 +419,7 @@ export const ConnectingBusSection = ({
                     lineIds={(Array.isArray(stop.lines) ? stop.lines : []).map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l)).filter(Boolean)}
                     now={now}
                   >
-                    {t(compact ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}
+                    {t(compact || stopFailed(stop) ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}
                   </ServiceEndedText>
                 </div>
               ) : (

@@ -6,6 +6,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import BusStopBoard from './BusStopBoard';
 import ConnectingBusSection from './ConnectingBusSection';
 import { clearEmtCache, fetchStopArrivals } from '../services/emtArrivalService';
+import { clearMetrobusCache } from '../services/metrobusArrivalService';
 
 const xml = (m) => `<estimacion><bus><linea>6</linea><destino>Torrefiel</destino><minutos>${m} min.</minutos></bus></estimacion>`;
 const okFetch = (m) => vi.fn(async () => ({ ok: true, status: 200, text: async () => xml(m) }));
@@ -43,6 +44,43 @@ describe('ConnectingBusSection (#188 L3, M6)', () => {
     await fetchStopArrivals('2261', { fetchFn: vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })) });
     const { container } = render(<ConnectingBusSection feeders={feeders} active={false} />);
     expect(container.querySelector('[data-testid="feeder-no-arrivals"]')).not.toBeNull();
+  });
+
+  it('a failed fetch does not say that nothing more is due; an empty successful one does', async () => {
+    vi.stubGlobal('fetch', downFetch());
+    const failed = render(<ConnectingBusSection feeders={feeders} />);
+    await flush();
+    expect(failed.container.textContent).not.toContain('Nothing further due');
+    expect(failed.container.textContent).toContain('No info');
+    cleanup();
+    clearEmtCache();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
+    const empty = render(<ConnectingBusSection feeders={feeders} />);
+    await flush();
+    expect(empty.container.textContent).toContain('Nothing further due');
+  });
+
+  it('a Shared Stop with one network failed and the other empty says no info; one failed and one with buses shows the buses', async () => {
+    const shared = [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'], metrobusLines: ['161'] }];
+    const answer = (mb) => vi.fn(async (url) => {
+      if (String(url).includes('softour')) return { ok: true, status: 200, text: async () => mb };
+      throw new Error('offline');
+    });
+    vi.stubGlobal('fetch', answer('[]'));
+    const none = render(<ConnectingBusSection feeders={shared} />);
+    await flush();
+    expect(none.container.textContent).not.toContain('Nothing further due');
+    expect(none.container.textContent).toContain('No info');
+    cleanup();
+    clearEmtCache(); clearMetrobusCache();
+    vi.stubGlobal('fetch', answer(JSON.stringify([{ line: '161', route: 'Paterna', estimations: [{ minutesToArrival: 40, vehicleId: 1 }] }])));
+    const rows = render(<ConnectingBusSection feeders={shared} />);
+    await flush();
+    expect(rows.container.textContent).toContain('Paterna');
+    rows.rerender(<ConnectingBusSection feeders={[]} />);
+    rows.rerender(<ConnectingBusSection feeders={shared} active={false} />); // re-seeded from the caches, no fetch
+    expect(rows.container.textContent).toContain('Paterna');
+    expect(rows.container.textContent).not.toContain('...');
   });
 
   it('stops ticking on unmount', async () => {
