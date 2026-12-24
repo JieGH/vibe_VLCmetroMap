@@ -30,7 +30,7 @@ const LocationRationale = ({ onAllow, onDecline }) => {
         aria-labelledby="md-location-rationale-title"
         aria-describedby="md-location-rationale-body"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 'min(90vw, 360px)', padding: 24, borderRadius: 28, background: 'var(--bg-panel, #1D1D29)', color: 'var(--text-main, #fff)' }}
+        style={{ maxWidth: 'min(90vw, 360px)', padding: 24, borderRadius: 28, background: 'var(--bg-panel, #1D1D29)', color: 'var(--text-primary)' }}
       >
         <h2 id="md-location-rationale-title" className="md-dialog-title">{t('locate.rationaleTitle')}</h2>
         <p id="md-location-rationale-body" className="md-dialog-body">{t('locate.rationaleBody')}</p>
