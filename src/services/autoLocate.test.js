@@ -186,6 +186,20 @@ describe('createAutoLocator', () => {
     expect(resolveFn).toHaveBeenCalledTimes(1);
   });
 
+  it('tells the caller when a run starts, at launch and at a resume', async () => {
+    const onRun = vi.fn();
+    const locator = createAutoLocator({ provider: fakeProvider(), isNative: true, storage, doc, now: () => clock, onFix, onRun });
+    locator.setReady();
+    locator.start();
+    await settle();
+    expect(onRun).toHaveBeenCalledTimes(1);
+    doc.set(true);
+    clock += RESUME_AFTER_HIDDEN_MS;
+    doc.set(false);
+    await settle();
+    expect(onRun).toHaveBeenCalledTimes(2);
+  });
+
   describe('resume on native', () => {
     const resumeAfter = async (provider, ms) => {
       const locator = make(provider, { isNative: true });

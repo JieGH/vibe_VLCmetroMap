@@ -517,24 +517,38 @@ function App() {
   // A locate press enters centre-pin mode (#135), keeping the fix so the blue dot stays where it was.
   const enterCentreMode = (fix) => setCentre({ fix });
 
-  // The exact fix after a rough one replaces the hub only while the viewer has not touched the map since the press
-  // or launch fix (#334); the blue dot moves either way.
-  const refinementTouched = (fix) => Boolean(fix.isRefinement) && centreGesture.getState().touched;
+  // A locate press (#334): when the viewer touched the map after the first fix, a later delivery moves only the dot (and a
+  // GPS hub still showing); camera, pin and following stay as they are. A Map Ping keeps userLocation, so the
+  // dot then follows centre.fix.
   const moveDotOnly = (fix, mayTouchLocation) => {
-    setCentre((c) => (c?.fix ? { ...c, fix } : c));
-    if (mayTouchLocation && !userLocationRef.current?.isMapClick) applyUserLocation(fix, false);
+    setCentre((c) => (c ? { ...c, fix } : c));
+    if (mayTouchLocation && !userLocationRef.current?.isMapClick) {
+      applyUserLocation(fix, false, false);
+      refreshGpsHub(fix, false); // the sheet lists around userLocation, so a GPS hub still showing (no pin published yet) moves with it
+    }
+  };
+
+  // Refresh the GPS hub (geometry, nearest station) in place; fetchedAt is untouched so the camera is not
+  // re-framed. Only when the hub itself is showing; a stop opened from it is refreshed on return.
+  const refreshGpsHub = (fix, centreMode = centreModeRef.current) => {
+    if (!shouldRefreshGpsHub({ selectedStation: selectedStationRef.current, selectedBusStop: selectedBusStopRef.current, centreMode })) return;
+    const hub = buildGpsHub(fix);
+    // Keep the locate's claim on the hub it opened across the rebuild.
+    if (selectedStationRef.current === ownHubRef.current) ownHubRef.current = hub;
+    selectedStationRef.current = hub;
+    setSelectedStation(hub);
   };
 
   // Applies a User Location fix to the state. Does not displace a Station
   // the viewer has chosen manually while a background refinement was in flight.
-  const applyUserLocation = (fix, updateStation = true) => {
+  const applyUserLocation = (fix, updateStation = true, follow = true) => {
     setUserLocation(fix);
     userLocationRef.current = fix;
     if (fix.status === 'located' && fix.coordinates) {
       // A fresh fix resets the live dot and (re)starts following and tracking from it.
       liveFixChannelRef.current.publish(null);
       liveTrackerRef.current.start({ coordinates: fix.coordinates, accuracy: fix.accuracy });
-      setFollowing(true);
+      if (follow) setFollowing(true); // an exact fix on a touched map must not pull it back (ADR-0012)
     }
     if (fix.nearestStation) {
       // The multimodal hub answers a successful fix; the notice is for errors only.
@@ -586,6 +600,7 @@ function App() {
     const journeyAtPress = journeyOpenRef.current;
     let held = userLocationRef.current; // The dot this press may clear on failure; a pin placed since is not its to clear
     ownHubRef.current = null;
+    centreGesture.setTouched(false); // a press starts untouched; a pan after the first fix counts (framing it clears the flag before that)
     // A late fix opens or refreshes only the hub this press opened, and never over a later pick or a trip.
     const mayApplyHub = () => mayApplyLocateHub({
       onTrip: onTripRef.current,
@@ -597,15 +612,18 @@ function App() {
 
     // No hub: a fix feeds only the dot and tracker, and only for a press made over a Journey that is still the same
     // one, which must stay put. Any other lost place drops the fix: nothing the viewer owns changes.
+    let delivered = false;
     const applyFix = (fix) => {
       const may = mayApplyHub();
-      const touched = refinementTouched(fix); // the exact fix leaves the hub and camera of a touched map alone
+      // Every delivery after the first of this press (the exact fix, or the rough one again) leaves the hub and camera of a touched map alone
+      const touched = delivered && centreGesture.getState().touched;
+      delivered = true;
       const open = may && !touched;
       if (open || (journeyAtPress && journeyOpenRef.current && !onTripRef.current && pickSeqRef.current === pressSeq)) {
-        applyUserLocation(fix, open);
+        applyUserLocation(fix, open, !touched);
         held = fix;
         if (open) enterCentreMode(fix);
-      } else if (touched) {
+      } else if (fix.isRefinement || touched) {
         moveDotOnly(fix, may);
       }
     };
@@ -667,6 +685,7 @@ function App() {
     const locator = createAutoLocator({
       isNative: Capacitor.isNativePlatform(),
       beforePrompt: android ? beforePrompt : undefined,
+      onRun: () => centreGesture.setTouched(false), // launch and resume start untouched; a pan or tap then ends the run (interrupt), so no touched refinement arrives
       onFix: (fix, gen) => {
         // A new run (resume) keeps its predecessor's hub only while that hub is still showing.
         if (gen !== ownGenRef.current) {
@@ -682,7 +701,7 @@ function App() {
           selectedStation: selectedStationRef.current,
           ownHub: ownHubRef.current,
         });
-        if (refinementTouched(fix)) { moveDotOnly(fix, may); return; }
+        if (fix.isRefinement && !may) { moveDotOnly(fix, may); return; }
         if (!may) return;
         applyUserLocation(fix, true);
         // The launch fix behaves like a locate press: the first drag turns the hub into the centre pin.
@@ -736,15 +755,7 @@ function App() {
         };
         userLocationRef.current = next;
         setUserLocation(next);
-        // Refresh the GPS hub (geometry, nearest station) in place; fetchedAt is untouched so the camera is not
-        // re-framed. Only when the hub itself is showing; a stop opened from it is refreshed on return.
-        if (shouldRefreshGpsHub({ selectedStation: selectedStationRef.current, selectedBusStop: selectedBusStopRef.current, centreMode: centreModeRef.current })) {
-          const hub = buildGpsHub(next);
-          // Keep the locate's claim on the hub it opened across the rebuild.
-          if (selectedStationRef.current === ownHubRef.current) ownHubRef.current = hub;
-          selectedStationRef.current = hub;
-          setSelectedStation(hub);
-        }
+        refreshGpsHub(next);
       },
       onError: (status) => {
         // Permission revoked or GPS lost: stop quietly, say why once through the existing notice.

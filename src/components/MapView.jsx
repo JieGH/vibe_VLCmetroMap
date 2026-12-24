@@ -26,7 +26,7 @@ import {
   visibleCentreScreenPoint,
 } from '../utils/mapCamera';
 import { buildCentrePing, createCentrePinSync, createUserGestureGate, isCentrePinRefresh, movedEnough } from '../utils/centrePin';
-import { centreGesture, createThrottle } from '../utils/centrePinBuffer';
+import { centreGesture, createThrottle, GESTURE_START_EVENTS } from '../utils/centrePinBuffer';
 import { pinMarkup, pinWrapperStyle } from '../utils/pinIcon';
 
 // Safety net if `moveend` never arrives before the pin's drop (ease is CAMERA_EASE_MS).
@@ -1190,7 +1190,7 @@ const MapView = ({
       mapRef.current = map;
       // Any hand gesture (drag, zoom, wheel, pinch, rotate, pitch; also in place) marks the map as touched: the exact
       // fix that follows a locate must then leave camera and hub alone (#334). The app's own eases carry no originalEvent.
-      ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach((name) =>
+      GESTURE_START_EVENTS.forEach((name) =>
         map.on(name, (e) => { if (e?.originalEvent) centreGesture.setTouched(true); }));
 
       const updateZoomScale = () => {
@@ -2110,7 +2110,7 @@ const MapView = ({
       onHandStart: () => { pressPlacedRef.current = false; centreGesture.setMoving(true); },
       onHandMove: midDrag,
     });
-    const starts = ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'];
+    const starts = GESTURE_START_EVENTS;
     starts.forEach((name) => map.on(name, gate.onUserStart));
     map.on('move', gate.onMove);
     map.on('moveend', gate.onMoveEnd);

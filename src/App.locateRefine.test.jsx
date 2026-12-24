@@ -4,7 +4,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], eases: [], styleDelay: 20, onAnchor: null }));
+const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], eases: [], styleDelay: 20, onAnchor: null, interrupt: null }));
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('maplibre-gl', () => {
   class M {
@@ -56,16 +56,17 @@ vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
-vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }; } }));
+vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: h.interrupt }; } }));
 vi.mock('./services/userLocation', () => ({ locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 2000 }));
-vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => { h.onAnchor = o.onAnchor; return { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }; }, createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }) }));
+vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false, getStationArrivals() {} }, STATION_ID_MAP: {}, NETWORK_SYNC_INTERVAL_MS: 60000 }));
 vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [], renderState: new Map() } }));
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
 vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
 vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
 vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportMapPin() {}, reportApiTrouble() {}, reportUsage() {}, usageStopName: () => null, usageLineName: () => null }));
-vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
+const net = vi.hoisted(() => ({ calls: 0 }));
+vi.stubGlobal('fetch', async () => { net.calls += 1; throw new Error('offline'); });
 
 const STATION_PICK = { properties: { name: 'Benimaclet', lines: ['3'] }, geometry: { type: 'Point', coordinates: [-0.3600, 39.4850] } };
 import App from './App';
@@ -80,7 +81,7 @@ const hubAt = () => h.sheet.station.geometry.coordinates;
 const near = (a, b) => Boolean(a) && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4;
 const start = async () => { render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50); expect(h.maps.length).toBeGreaterThan(0); await wait(120); /* style.load */ };
 
-beforeEach(() => { h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
+beforeEach(() => { h.interrupt = vi.fn(); h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
 afterEach(cleanup);
 
 describe('the accurate fix after a rough one', () => {
@@ -129,6 +130,7 @@ describe('a selection that exists before the map', () => {
 });
 
 // The exact fix moves the camera and the hub only while the viewer has not touched the map since the press.
+const NET_ZOOM = 2; // the request count 2ac2ba3 sends in this scenario
 const m = () => h.maps.at(-1);
 const vis = () => { const u = m().u(); const p = m().unproject([u.x, u.y]); return [p.lng, p.lat]; };
 const metres = (a, b) => Math.round(Math.hypot((a[0] - b[0]) * 85900, (a[1] - b[1]) * 111200));
@@ -168,6 +170,58 @@ describe('the exact fix and the viewer\'s hand', () => {
     await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, fetchedAt: 2000 })); await wait(1000);
     await act0(() => m().hand(0.02)); await wait(500); const at = vis(); h.eases.length = 0;
     await fine({ ...FINE, fetchedAt: 2000 }); await wait(1000);
+    expect(h.eases.length).toBe(0);
+    expect(metres(vis(), at)).toBeLessThan(15);
+  }, 15000);
+  it('journey open, panned 1.7 km, exact fix, then a live fix: the camera stays where the hand put it', async () => {
+    await start(); await rough(); await wait(1500);
+    await act0(() => h.sheet.onJourneyOpenChange(true));
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, fetchedAt: 2000 })); await wait(1000);
+    await act0(() => m().hand(0.02)); await wait(500); const at = vis(); h.eases.length = 0;
+    await fine({ ...FINE, fetchedAt: 2000 }); await wait(1000);
+    await act0(() => h.trk.onFix({ coordinates: [-0.3822, 39.4699], accuracy: 8, updatedAt: Date.now() })); await wait(1000);
+    expect(h.eases.length).toBe(0);
+    expect(metres(vis(), at)).toBeLessThan(15);
+  }, 15000);
+  it('a pan before the resume run does not count as a touch of that run', async () => {
+    await start(); await act0(() => h.auto.onFix(COARSE, 1)); await wait(1500);
+    await act0(() => m().hand(0.02)); await wait(500);
+    fireEvent.click(screen.getByText('x-station')); await wait(300); // the viewer closes the sheets and leaves the app
+    await act0(() => h.auto.onRun?.()); // the resume locate starts
+    await act0(() => h.auto.onFix({ ...FINE, fetchedAt: 3000 }, 2)); await wait(1500);
+    expect(metres(hubAt(), FINE.coordinates)).toBeLessThan(15);
+  }, 15000);
+  it('a pan during the resume run ends it: the real locator drops the exact fix, so the dot stays at the rough place', async () => {
+    await start(); await act0(() => h.auto.onFix(COARSE, 1)); await wait(1500);
+    await act0(() => h.auto.onRun?.());
+    h.interrupt.mockClear();
+    await act0(() => m().hand(0.02)); await wait(500); const at = vis();
+    expect(h.interrupt).toHaveBeenCalled(); // autoLocate.interrupt() bumps its generation: no onFix follows
+    expect(metres(vis(), at)).toBeLessThan(15);
+    expect(metres(dot(), COARSE.coordinates)).toBeLessThan(15);
+  }, 15000);
+  it('a map tap between the two fixes: the exact fix still moves the blue dot', async () => {
+    await start(); await rough(); await wait(1500);
+    await act0(() => m().emit('click', { lngLat: { lng: -0.370, lat: 39.4725 }, point: { x: 1, y: 1 } })); await wait(1000);
+    await fine(); await wait(1000);
+    expect(metres(dot(), FINE.coordinates)).toBeLessThan(15);
+  }, 15000);
+  it('a zoom in place before the pin publishes, then the exact fix: sheet, hub and green pin agree, with no extra request round', async () => {
+    await start(); await rough(); await wait(500);
+    await act0(() => m().hand(0, 17)); await wait(1500); await fine(); await wait(1500);
+    expect(metres(h.sheet.userLocation.coordinates, hubAt())).toBeLessThan(15);
+    expect(metres(vis(), hubAt())).toBeLessThan(15);
+    expect(net.calls).toBe(NET_ZOOM);
+  }, 15000);
+  it('journey open, panned 1.7 km, the same rough result delivered again, then a live fix: the camera stays', async () => {
+    await start(); await rough(); await wait(1500);
+    await act0(() => h.sheet.onJourneyOpenChange(true));
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, fetchedAt: 2000 })); await wait(1000);
+    await act0(() => m().hand(0.02)); await wait(500); const at = vis(); h.eases.length = 0;
+    await fine({ ...COARSE, fetchedAt: 2000 }); await wait(1000); // stage 2 gave no better fix: the rough one again, no isRefinement
+    await act0(() => h.trk.onFix({ coordinates: [-0.3822, 39.4699], accuracy: 8, updatedAt: Date.now() })); await wait(1000);
     expect(h.eases.length).toBe(0);
     expect(metres(vis(), at)).toBeLessThan(15);
   }, 15000);

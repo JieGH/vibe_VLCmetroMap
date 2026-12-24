@@ -60,19 +60,24 @@ export const buildAddressPing = (place, fetchedAt, nearestStation = null) => {
  */
 export const createCentrePinSync = ({ map, publish, getLast, onSettle }) => {
   let timer = null;
+  let pendingForce = false;
   const cancel = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    pendingForce = false;
   };
   // `force` publishes even when the centre is within the jitter threshold (the press-time pin, which
-  // sits on the fix by design).
+  // sits on the fix by design). A later unforced schedule() (a hand gesture) keeps a pending force.
   const schedule = ({ force = false } = {}) => {
+    const forced = force || pendingForce;
     cancel();
+    pendingForce = forced;
     timer = setTimeout(() => {
       timer = null;
+      pendingForce = false;
       onSettle?.();
       const centre = visibleCentreLngLat(map);
-      if (force || movedEnough(getLast(), centre)) publish(centre);
+      if (forced || movedEnough(getLast(), centre)) publish(centre);
     }, CENTRE_PIN_DEBOUNCE_MS);
   };
   return { schedule, cancel };

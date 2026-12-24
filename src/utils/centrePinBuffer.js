@@ -84,10 +84,14 @@ export const createFetchPolicy = ({ budget = createBudget(), now = () => Date.no
   };
 };
 
+/** Every MapLibre start event a hand gesture can show up as, also in place. */
+export const GESTURE_START_EVENTS = ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'];
+
 /**
- * Gesture state shared between the map (writer) and the bus section (reader).
- * `touched` is separate from the centre pin: any hand gesture start since the last locate press or launch fix was
- * framed, with or without the pin and with a journey open. The exact fix moves camera and hub only while it is false.
+ * Gesture state shared between the map (writer) and its readers: the bus section, the map and the App (the exact fix, #334).
+ * `touched` is separate from the centre pin: any hand gesture start since the last locate run started (press, launch,
+ * resume) or its fix was framed, with or without the pin and with a journey open. A press's later deliveries move
+ * camera and hub only while it is false.
  */
 export const createGestureStore = () => {
   const listeners = new Set();
