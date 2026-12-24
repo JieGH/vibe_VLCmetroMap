@@ -44,6 +44,15 @@ describe('planJourney on the real timetables', () => {
     expect(plan.journeys.some((j) => j.legs.some((l) => l.type === 'ride' && l.mode === 'metro'))).toBe(true);
   });
 
+  it('a plan at 00:10 on Tuesday 22 December uses Monday\'s Service Day and still offers night buses', async () => {
+    const plan = await planJourney({ kind: 'user', name: 'A', coordinates: [-0.39119, 39.46119] }, { kind: 'pin', name: 'B', coordinates: [-0.38892, 39.5433] }, new Date(2026, 11, 22, 0, 10));
+    expect(plan.serviceDate).toBe('2026-12-21');
+    expect(plan.plannedAtMin).toBe(24 * 60 + 10);
+    const buses = plan.journeys.flatMap((j) => j.legs).filter((l) => l.type === 'ride' && l.mode === 'bus');
+    expect(buses.length).toBeGreaterThan(0);
+    for (const b of buses) expect(b.departMin).toBeGreaterThanOrEqual(24 * 60 + 10); // 24:10 or later on Monday's clock, not 00:10 of Tuesday's morning
+  });
+
   it('every Ride Leg carries the Line and headsign of a departure in its list', async () => {
     const plan = await planJourney(origin, colon, new Date(2026, 11, 19, 18, 0));
     const ridesOf = plan.journeys.flatMap((j) => j.legs.filter((l) => l.type === 'ride'));

@@ -47,6 +47,32 @@ describe('real sequences of 2026-12-23, read once a minute (fixture)', () => {
   });
 });
 
+describe('IB2380 of 2026-12-23, an arrival read as on time and as cancelled in turn, with two codeshares (recording of #308)', () => {
+  // The three rows of the 23:35 Málaga arrival, from the recording: IB2380, VY5780 and QR8074 are one flight. Only the fields the reader uses are kept.
+  const row = (numVuelo, iata, icao, name, over) => ({
+    numVuelo, iataAena: 'VLC', fecha: '23/12/2026', horaProgramada: '23:35:00', fechaEstimada: '23/12/2026', horaEstimada: '23:35:00', iataOtro: 'AGP', tipoVuelo: 'L',
+    codigosCompania: `${iata},${icao},,${iata},${iata},${icao}`, terminal: '1', ciudadIataOtro: 'MALAGA-COSTA DEL SOL', compania: icao, iataCompania: iata, oaciCompania: icao, nombreCompania: name, ...over,
+  });
+  // INI with an AT76 and a belt, then CAN with an AT75 and no belt, as the recording's rows changed together.
+  const board = (cancelled, rowOrder) => {
+    const over = cancelled ? { estado: 'CAN', tipoAeronave: 'AT75' } : { estado: 'INI', tipoAeronave: 'AT76', cintaPrimera: '4' };
+    const rows = [row('2380', 'IB', 'IBE', 'Iberia', over), row('5780', 'VY', 'VLG', 'Vueling', over), row('8074', 'QR', 'QTR', 'Qatar Airways', over)];
+    return rowOrder.map((i) => rows[i]);
+  };
+  it('stays one cancelled row from the first cancelled answer to the end, whatever the answer or the order of its rows', () => {
+    // INI, then CAN 2 min later, INI 2 min after that, CAN 1 min after that (the recording's 1798065220690, ...340907 and ...400388), then CAN once a minute.
+    const t0 = 1798065100690;
+    const reads = [[0, 0, [0, 1, 2]], [120, 1, [0, 1, 2]], [240, 0, [2, 1, 0]], [300, 1, [1, 2, 0]], ...[1, 2, 3, 4, 5, 6, 7, 8].map((m) => [300 + m * 60, 1, [0, 1, 2]])];
+    const kept = feed(reads.map(([, c, o]) => readBoard(board(Boolean(c), o), 'L', t0)), reads.map(([s]) => t0 + s * 1000));
+    expect(kept[0].flights.map((f) => f.status)).toEqual(['ontime']);
+    for (const k of kept.slice(1)) {
+      expect(k.flights).toHaveLength(1);
+      expect(k.flights[0]).toMatchObject({ status: 'cancelled', expected: null, delay: null });
+      expect([k.flights[0].no, ...k.flights[0].also].sort()).toEqual(['IB2380', 'QR8074', 'VY5780']);
+    }
+  });
+});
+
 describe('settle', () => {
   it('shows a new gate, a new expected time, a new status and a cancellation at once', () => {
     const [, k] = feed([[flight({ gate: '6' })], [flight({ gate: '7', expected: T0 + 90 * MIN, delay: 30, status: 'delayed' })]]);

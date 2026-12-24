@@ -197,6 +197,20 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     expect(onSelectLine).toHaveBeenCalledWith('161', 'metrobus');
   });
 
+  it('opening stop B while the answer for stop A is pending never shows the rows of A', async () => {
+    const stopB = { ...mbOnly, stopCode: '9002', stopName: 'Paterna Estació', coordinates: [-0.45, 39.51] };
+    let answerA;
+    h.mb.mockImplementation((code) => (code === '9001' ? new Promise((r) => { answerA = r; }) : Promise.resolve([row('170', 'Lliria', 7)])));
+    const { container, rerender } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
+    await flush();
+    rerender(<BusStopBoard stop={stopB} theme="dark" onClose={() => {}} />);
+    await flush();
+    expect(container.textContent).toContain('Lliria');
+    await act(async () => { answerA([row('161', 'Valencia', 4)]); await vi.advanceTimersByTimeAsync(0); });
+    expect(container.textContent).toContain('Lliria');
+    expect(container.textContent).not.toContain('Valencia');
+  });
+
   it('a MetroBus-only stop after its last departure says End of service (#202)', async () => {
     h.mbTimes.mockResolvedValue([dep('161', 'Valencia', '11:30'), dep('170', 'Lliria', '11:45')]);
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);

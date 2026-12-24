@@ -7,6 +7,7 @@ vi.mock('../netlify/functions/telemetry.js', () => ({ default: vi.fn(async () =>
 vi.mock('../netlify/functions/service-status.js', () => ({ default: vi.fn(async () => new Response('status-ok')) }));
 vi.mock('../server/usage/dailyReport.js', () => ({ runDailyReport: vi.fn(async () => {}) }));
 vi.mock('../server/flights/flights.js', () => ({ default: vi.fn(async () => new Response('flights-ok')) }));
+const { default: proxy } = await import('../netlify/functions/metro-proxy.js');
 const { default: flights } = await import('../server/flights/flights.js');
 const { default: serviceStatus } = await import('../netlify/functions/service-status.js');
 const { runDailyReport } = await import('../server/usage/dailyReport.js');
@@ -47,6 +48,18 @@ describe('worker routing', () => {
     const res = await worker.fetch(new Request('https://x.dev/basemap/valencia.pmtiles'), env);
     expect(await res.text()).toBe('asset');
     expect(env.ASSETS.fetch).toHaveBeenCalled();
+  });
+  it('when the upstream of one route throws, the other routes and the static files still answer', async () => {
+    const ctx = { waitUntil() {} };
+    proxy.mockRejectedValueOnce(new Error('FGV hung'));
+    await expect(worker.fetch(new Request('https://x.dev/api/metro/horarios-prevision-3/7'), env, ctx)).rejects.toThrow('FGV hung');
+    const text = async (path, init) => (await worker.fetch(new Request(`https://x.dev${path}`, init), env, ctx)).text();
+    expect(await text('/api/renfe/vehicle_positions.json')).toBe('renfe-ok');
+    expect(await text('/api/telemetry', { method: 'POST' })).toBe('telemetry-ok');
+    expect(await text('/api/service-status')).toBe('status-ok');
+    expect(await text('/api/flights')).toBe('flights-ok');
+    expect(await text('/index.html')).toBe('asset');
+    expect(await text('/api/metro/horarios-prevision-3/7')).toBe('proxied'); // the same route answers again on the next request
   });
   it('runs the daily report on the scheduled time, and fails when the report fails', async () => {
     await worker.scheduled({ scheduledTime: 1766469600000 }, env);

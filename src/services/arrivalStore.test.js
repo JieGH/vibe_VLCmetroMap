@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { arrivalStore, STATION_ID_MAP, MAJOR_STATIONS } from './arrivalStore';
+import { isRowLive } from '../utils/liveRow';
 
 // Ayora, Amistat and Aragó looked endpoint-less because their API ids (22, 23,
 // 24) sit far below the 112-121 range the rest of the eastern L5/L7 stations
@@ -51,6 +52,28 @@ describe('the eastern L5/L7 stations once thought to have no live endpoint', () 
     } finally {
       global.window = originalWindow;
     }
+  });
+});
+
+describe('arrivals restored from storage', () => {
+  afterEach(() => { arrivalStore.memory.clear(); delete global.window; });
+  // Restored now from a stored answer heard `ageSec` before; the train is due 2 min later, so the row is still shown.
+  const restored = (ageSec) => {
+    const now = Date.now();
+    const raw = JSON.stringify({ 22: { stationId: 22, fetchedAt: now - ageSec * 1000, fetchError: null, arrivals: [{ line: '3', destination: 'Rafelbunyol', targetTimestamp: now + 120_000, isLive: true }] } });
+    const storage = { getItem: () => raw, setItem: () => {} };
+    global.window = { localStorage: storage, sessionStorage: storage };
+    arrivalStore.memory.clear();
+    arrivalStore.hydrateFromSessionStorage();
+    return { rows: arrivalStore.getCachedArrivals({ apiId: 22 }, now).arrivals, now };
+  };
+  it('are live when heard under 90 s ago and not live when heard 91 s ago (ROW_LIVE_MS)', () => {
+    const fresh = restored(89);
+    expect(fresh.rows).toHaveLength(1);
+    expect(isRowLive(fresh.rows[0], fresh.now)).toBe(true);
+    const old = restored(91);
+    expect(old.rows).toHaveLength(1);
+    expect(isRowLive(old.rows[0], old.now)).toBe(false);
   });
 });
 

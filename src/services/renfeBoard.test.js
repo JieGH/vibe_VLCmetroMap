@@ -165,6 +165,15 @@ describe('renfeBoardRows', () => {
   });
 });
 
+describe('a train that crosses midnight late', () => {
+  // The 23:58 departure of 16 December, 6 min late (+360 s), is 00:04 on the clock: at 00:01 it is still on the board of the 16th and live.
+  const t2 = { calendar: { feedEnd: '20261231', dates: { '20261216': ['0'] } }, lines: [{ line: 'C1', patterns: [{ h: 'Gandia', s: '65001 65002', o: '0 10' }], starts: { 0: { 0: [23 * 60 + 58] } }, numbers: { 0: { 0: ['10009'] } } }] };
+  it('is still listed and live at 00:01, with its delay', () => {
+    const [r] = renfeBoardRows({ timetable: t2, stationId: '65001', now: new Date(2026, 11, 17, 0, 1), trains: [train('10009', 'renfe:65001', 360)], salidas: [] });
+    expect(r).toMatchObject({ scheduledMin: 1438, min: 1444, delayMin: 6, live: true, tomorrow: false });
+  });
+});
+
 describe('isCancelledAdifRow (#287)', () => {
   const at = (iso) => Date.parse(iso);
   const row = (over) => ({ line: 'C1', number: '24031', technicalNumber: null, scheduledMs: at('2026-12-22T10:35:00+01:00'), ...over });

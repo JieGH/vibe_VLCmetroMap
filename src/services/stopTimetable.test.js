@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 import calendar from '../data/stop-timetables/calendar.json';
 import fs from 'node:fs';
 import { departuresFor, timetableFill } from './stationTimetable';
-import { servicesOnDay } from '../utils/dayKey';
+import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
 
 const { expandCalendar, weekdaysOf, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
 
@@ -79,6 +79,14 @@ describe('generated EMT data uses live SAE destination names', () => {
   it('L32 shows "P. Ajuntament" / "Pass.Marítim", not the GTFS headsigns', async () => {
     const { default: l32 } = await import('../data/stop-timetables/L32.json');
     expect(new Set(l32.patterns.map((p) => p.h))).toEqual(new Set(['P. Ajuntament', 'Pass.Marítim']));
+  });
+});
+
+describe('EMT holidays in the bundled calendar', () => {
+  it.each(['20261225', '20270101', '20270106'])('%s has its own services, not those of the same weekday a week before or after', (key) => {
+    expect(key <= calendar.feedEnd).toBe(true);
+    expect(calendar.dates[key]).toBeDefined();
+    for (const other of [-7, 7].map((n) => { const d = dateOfKey(key); d.setDate(d.getDate() + n); return keyOf(d); })) expect(calendar.dates[other]).not.toEqual(calendar.dates[key]);
   });
 });
 

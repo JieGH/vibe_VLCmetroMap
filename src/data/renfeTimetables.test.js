@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import calendar from './renfe/calendar.json';
+import { keyOf, dateOfKey } from '../utils/dayKey';
 
 // #216: a physical train must not be listed twice on a line (a Cercanias and a Regional trip, or an exact copy).
 const dir = new URL('./renfe/', import.meta.url);
@@ -32,5 +34,19 @@ describe('bundled Renfe timetables', () => {
       });
     }
     expect(dupes).toEqual([]);
+  });
+});
+
+describe('bundled Renfe calendar and public holidays', () => {
+  it.each(['20261225', '20270101', '20270106'])('%s has its own service, not that of the same weekday a week before or after', (key) => {
+    expect(key <= calendar.feedEnd).toBe(true);
+    expect(calendar.dates[key]).toBeDefined();
+    for (const other of [-7, 7].map((n) => { const d = dateOfKey(key); d.setDate(d.getDate() + n); return keyOf(d); })) if (calendar.dates[other]) expect(calendar.dates[other]).not.toEqual(calendar.dates[key]);
+  });
+
+  // 25 December and 1 January 2026-27 (Friday), 6 January (Wednesday): the services of those dates, not of an ordinary Friday or Wednesday.
+  it('no weekdays entry holds the services of a public holiday', () => {
+    const held = ['20261225', '20270101', '20270106'].map((k) => JSON.stringify(calendar.dates[k]));
+    for (const d of Object.keys(calendar.weekdays)) expect(held).not.toContain(JSON.stringify(calendar.weekdays[d]));
   });
 });

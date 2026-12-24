@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { memoryD1 } from '../../server/usage/memoryD1.js';
 import { readDay, reportText, runDailyReport } from '../../server/usage/dailyReport.js';
 import { callTelegram } from '../functions/telemetry.js';
+import { madridDay } from '../../src/utils/operatorNotices.js';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -144,6 +145,20 @@ describe('runDailyReport', () => {
     expect(send.mock.calls[0][2].text).toContain('<b>Xarxa usage, 2026-12-22</b>');
     expect(send.mock.calls[0][2].parse_mode).toBe('HTML');
     expect(db.rows().map((r) => r.day)).toEqual([DAY, '2026-09-24']);
+  });
+  // Madrid clocks change on 2026-10-25 and 2027-03-28 (last Sundays, 01:00 UTC); the report is always about the Madrid day before the run.
+  it.each([
+    ['2027-03-28T06:00Z', '2027-03-27'], ['2027-03-29T06:00Z', '2027-03-28'], ['2026-10-25T06:00Z', '2026-10-24'], ['2026-10-26T06:00Z', '2026-10-25'],
+    ['2027-03-27T23:30Z', '2027-03-27'], ['2027-03-28T22:30Z', '2027-03-28'], ['2026-10-24T23:30Z', '2026-10-24'], ['2026-10-25T23:30Z', '2026-10-25'],
+    ['2027-01-01T06:00Z', '2026-12-31'], ['2026-12-31T23:30Z', '2026-12-31'],
+  ])('run at %s reports Madrid day %s', async (now, day) => {
+    const send = vi.fn(async () => true);
+    await runDailyReport({ USAGE_DB: memoryD1() }, Date.parse(now), send);
+    expect(send.mock.calls[0][2].text).toContain(`<b>Xarxa usage, ${day}</b>`);
+  });
+  it('madridDay is the Madrid calendar day across midnight', () => {
+    expect(madridDay(Date.parse('2026-12-24T23:30Z'))).toBe('2026-12-25');
+    expect(madridDay(Date.parse('2027-07-01T22:30Z'))).toBe('2027-07-02');
   });
   it('fails after deleting when Telegram refuses or throws', async () => {
     for (const send of [async () => false, async () => { throw new Error('offline'); }]) {

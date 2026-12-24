@@ -8,6 +8,7 @@ import ayoraL7 from '../data/station-timetables/L7.json';
 import feedL3 from '../data/station-timetables/L3.json';
 import feedL9 from '../data/station-timetables/L9.json';
 import { keyOf, dateOfKey } from '../utils/dayKey';
+import gtfs from '../data/gtfs_expanded.json';
 
 // Local-time dates: the Service Day follows the rider's wall clock.
 const at = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi);
@@ -181,6 +182,30 @@ describe('generated data: Last at Machado (stop_id 66)', () => {
     const last = lastDepartures(deps);
     expect(last[0].min).toBeGreaterThan(1440);
     expect(new Set(last.map((d) => d.line))).toEqual(new Set(['3', '9']));
+  });
+});
+
+describe('Metro holidays in the bundled calendar', () => {
+  it.each(['20261225', '20270101', '20270106'])('%s has its own service, not that of the same weekday a week before or after', (key) => {
+    expect(key <= ayoraCalendar.feedEnd).toBe(true);
+    expect(ayoraCalendar.dates[key]).toBeDefined();
+    for (const other of [-7, 7].map((n) => { const d = dateOfKey(key); d.setDate(d.getDate() + n); return keyOf(d); })) expect(ayoraCalendar.dates[other]).not.toEqual(ayoraCalendar.dates[key]);
+  });
+});
+
+describe('every Metro Station against the bundled timetables', () => {
+  const lines = Object.values(import.meta.glob('../data/station-timetables/L*.json', { eager: true, import: 'default' }));
+  const stations = gtfs.features.filter((f) => f.geometry.type === 'Point' && f.properties.type === 'station').map((f) => f.properties);
+  it('lists the 144 Stations of the map, Fira València (trade-fair trains only, ADR-0003) the only one without a timetable', () => {
+    expect(stations).toHaveLength(144);
+    expect(stations.filter((p) => p.fromOverlay).map((p) => p.name)).toEqual(['Fira València']);
+  });
+  it('resolves every other Station to a stop that has departures on Tuesday 2026-12-22', () => {
+    const bad = stations.filter((p) => !p.fromOverlay).filter((p) => {
+      const id = resolveStopId(ayoraCalendar, p);
+      return id === null || departuresFor(lines, ayoraCalendar, id, '20261222').length === 0;
+    }).map((p) => p.name);
+    expect(bad).toEqual([]);
   });
 });
 
