@@ -440,7 +440,8 @@ export const ConnectingBusSection = ({
                   <ServiceEndedText
                     kind="bus"
                     stopId={cleanCode}
-                    lineIds={(Array.isArray(stop.lines) ? stop.lines : []).map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l)).filter(Boolean)}
+                    lineIds={(Array.isArray(stop.lines) && !stop.metrobusLines?.length ? stop.lines : []) /* a Shared Stop: EMT's end is not the stop's end */
+                      .map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l)).filter(Boolean)}
                     now={now}
                   >
                     {t(compact || stopFailed(stop) ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}

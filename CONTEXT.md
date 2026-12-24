@@ -165,7 +165,7 @@ _Avoid_: Incomplete handoff, unsynced iOS build
 ### Multimodal Network & Bus Integration (EMT)
 
 **EMT Bus Stop**:
-A municipal surface transit stop in EMT València's 1,155-stop network, distinct from a Metrovalencia rail Station. Identified by a unique numeric `stopId` / `parada`.
+A municipal surface transit stop in EMT València's 1,166-stop network, distinct from a Metrovalencia rail Station. Identified by a unique numeric `stopId` / `parada`.
 _Avoid_: Metro station, rail stop, depot
 
 **EMT SAE Feed**:
@@ -173,7 +173,7 @@ The open real-time arrival estimation service operated by EMT València (`getSAE
 _Avoid_: FGV feed, metro API, timetable scraper
 
 **On-Demand Bus Fetching**:
-Fetching live bus predictions strictly upon direct user selection of a bus stop, station feeder, or pin drop within range, rather than continuously polling the city's 1,155 stops. Protects the device battery and network rate budget.
+Fetching live bus predictions strictly upon direct user selection of a bus stop, station feeder, or pin drop within range, rather than continuously polling the city's 1,166 stops. Protects the device battery and network rate budget.
 _Avoid_: Network sync, bus polling, bulk sync
 
 **Train-First Asynchronous Loading**:

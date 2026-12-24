@@ -124,6 +124,12 @@ describe('feeder card', () => {
     expect(r.container.textContent).toContain('No info');
     expect(r.container.textContent).not.toContain(ENDED);
   });
+  it('a Shared Stop never says End of service from the EMT timetable alone: MetroBus may still run (stop 892, Monday 23:05)', async () => {
+    setClock(23);
+    const { container } = render(<ConnectingBusSection feeders={[{ ...feeders[0], metrobusLines: ['183'] }]} active={false} />);
+    await flush();
+    expect(container.textContent).not.toContain(ENDED);
+  });
 });
 
 describe('CompactMetroSection card', () => {
