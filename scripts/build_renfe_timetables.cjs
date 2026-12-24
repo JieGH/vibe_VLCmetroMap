@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const crypto = require('crypto');
-const { lastOrdinaryByWeekday } = require('./lib/holidays.cjs');
+const { weekdaysOf } = require('./lib/holidays.cjs');
 const { execFileSync } = require('child_process');
 const { buildLineFile } = require('./build_metrobus_timetables.cjs');
 
@@ -245,7 +245,7 @@ const main = async () => {
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }
     dates[key] = [sigOf.get(sig)]; built.push(key);
   }
-  const weekdays = Object.fromEntries(Object.entries(lastOrdinaryByWeekday(built, (k) => keyDate(k).getDay())).map(([d, k]) => [d, dates[k]]));
+  const weekdays = weekdaysOf(dates);
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });

@@ -7,14 +7,19 @@ const HOLIDAYS = new Set([
   '20270501', '20271009', '20271012', '20271101', '20271206', '20271208', '20271225',
 ]);
 
-/** { 0..6: key } the last ordinary date of each weekday (0 = Sunday); if all its dates are holidays, the last one. */
-const lastOrdinaryByWeekday = (keys, weekdayOf) => {
-  const out = {};
-  for (const k of [...keys].sort()) {
-    const d = weekdayOf(k);
-    if (!HOLIDAYS.has(k) || !(d in out) || HOLIDAYS.has(out[d])) out[d] = k;
+const nextKey = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+const weekdayOfKey = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8))).getUTCDay();
+// 2 ordinary, 1 the eve of a holiday (late buses run Friday-style), 0 a holiday.
+const rank = (k) => (HOLIDAYS.has(k) ? 0 : HOLIDAYS.has(nextKey(k)) ? 1 : 2);
+
+/** { 0..6: services } of the last ordinary date of each weekday (0 = Sunday); else its last eve, else its last date (#329). */
+const weekdaysOf = (dates) => {
+  const best = {};
+  for (const k of Object.keys(dates).sort()) {
+    const d = weekdayOfKey(k);
+    if (!(d in best) || rank(k) >= rank(best[d])) best[d] = k;
   }
-  return out;
+  return Object.fromEntries(Object.entries(best).map(([d, k]) => [d, dates[k]]));
 };
 
-module.exports = { HOLIDAYS, lastOrdinaryByWeekday };
+module.exports = { HOLIDAYS, weekdaysOf };

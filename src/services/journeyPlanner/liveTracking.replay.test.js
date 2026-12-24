@@ -1,6 +1,6 @@
 // The live tracking audit of 2026-12-01 (docs/research/live-tracking-audit) as regression tests, through the real modules:
 // the case studies 1 to 9 and 93, and the property that the Board card and the bus marker never disagree on the departure,
-// over the 325 (stop, direction) cases of the recording (358 before #251: the 27 on lines 8, 10 and 11 left the network; 6 more on line 24 in #329), fed by simulated polls. Rows marked "inferred" were not recorded: they are
+// over the 331 (stop, direction) cases of the recording (358 before #251: the 27 on lines 8, 10 and 11 left the network), fed by simulated polls. Rows marked "inferred" were not recorded: they are
 // read off the audit's screenshots or reconstructed from what the screens showed.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -294,9 +294,9 @@ describe('every (stop, direction) case of the recording: the card and the marker
     return log;
   };
 
-  it('has the 325 (stop, direction) cases of the audit that still exist (358 less the 27 of the removed lines 8, 10, 11, and the 6 of line 24, which the 2026-12-23 feed does not run on 15 December)', () => {
+  it('has the 331 (stop, direction) cases of the audit that still exist (358 less the 27 of the removed lines 8, 10, 11)', () => {
     expect(cases.filter((c) => ['8', '10', '11'].includes(c.line))).toHaveLength(0);
-    expect(cases).toHaveLength(325);
+    expect(cases).toHaveLength(331);
   });
 
   it.each([['stable'], ['drift'], ['vanish'], ['fail'], ['empty']])('scenario %s: in Preview and on the Board step, with and without the plan drawn before the first answer', (scenario) => {

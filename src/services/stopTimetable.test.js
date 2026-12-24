@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import calendar from '../data/stop-timetables/calendar.json';
+import fs from 'node:fs';
 import { departuresFor, timetableFill } from './stationTimetable';
+import { servicesOnDay } from '../utils/dayKey';
 
 const { expandCalendar, weekdaysOf, splitCsvLine } = createRequire(import.meta.url)('../../scripts/build_stop_timetables.cjs');
 
@@ -29,6 +31,16 @@ describe('build_stop_timetables calendar expansion (#166)', () => {
   it('weekdaysOf skips public holidays: the last ordinary Wednesday wins (#329)', () => {
     // 2026-12-30 and 2027-01-06 are Wednesdays; 6 January is Epiphany.
     expect(weekdaysOf({ 20261230: ['LAB'], 20270106: ['FES'] })[3]).toEqual(['LAB']);
+  });
+
+  it('weekdaysOf skips the eve of a holiday too: 21 January runs Friday-style late buses (#329)', () => {
+    // 2027-01-14 and 21 are Thursdays; 22 January is a local holiday.
+    expect(weekdaysOf({ 20270114: ['ORD'], 20270121: ['EVE'] })[4]).toEqual(['ORD']);
+    expect(weekdaysOf({ 20270121: ['EVE'] })[4]).toEqual(['EVE']);
+  });
+
+  it('the bundled Thursday is the services of 14 January, not of the eve 21 January (#329)', () => {
+    expect(calendar.weekdays[4]).toEqual(calendar.dates['20270114']);
   });
 
   it('weekdaysOf keeps the last holiday when every date of that weekday is one', () => {
@@ -67,5 +79,17 @@ describe('generated EMT data uses live SAE destination names', () => {
   it('L32 shows "P. Ajuntament" / "Pass.Marítim", not the GTFS headsigns', async () => {
     const { default: l32 } = await import('../data/stop-timetables/L32.json');
     expect(new Set(l32.patterns.map((p) => p.h))).toEqual(new Set(['P. Ajuntament', 'Pass.Marítim']));
+  });
+});
+
+describe('line 24 in the bundled feed of 2026-12-23 (#329)', () => {
+  // The export lost line 24's Friday and Sunday/holiday services; the builder gives those dates the feed's own Saturday service.
+  const l24 = JSON.parse(fs.readFileSync('src/data/stop-timetables/L24.json', 'utf8'));
+  const trips = (key) => servicesOnDay(calendar, key).reduce((n, sid) => n + Object.values(l24.starts[sid] ?? {}).reduce((a, v) => a + v.length, 0), 0);
+
+  it.each(['20261225', '20270106', '20270108', '20270110'])('runs on %s', (key) => expect(trips(key)).toBeGreaterThan(0));
+  it.each(['20270129', '20270131'])('runs on %s, a Friday or Sunday after feedEnd, through the weekday pattern', (key) => {
+    expect(key > calendar.feedEnd).toBe(true);
+    expect(trips(key)).toBeGreaterThan(0);
   });
 });

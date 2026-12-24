@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { lastOrdinaryByWeekday } = require('./lib/holidays.cjs');
+const { weekdaysOf } = require('./lib/holidays.cjs');
 
 const projectRoot = path.resolve(__dirname, '..');
 
@@ -76,12 +76,6 @@ const expandCalendar = (calendar, calendarDates) => {
   return dates;
 };
 
-/** { 0..6: [service] } from the last ordinary (not public holiday) date of each weekday (0 = Sunday): the app uses it for days past feedEnd (#245). */
-const weekdaysOf = (dates) => {
-  const last = lastOrdinaryByWeekday(Object.keys(dates), (k) => dateOfKey(k).getDay());
-  return Object.fromEntries(Object.entries(last).map(([d, k]) => [d, dates[k]]));
-};
-
 const toMinutes = (hhmmss) => {
   const [h, m] = hhmmss.split(':').map(Number);
   return h * 60 + m;
@@ -94,12 +88,16 @@ const main = () => {
 
   const dates = expandCalendar(read('calendar.txt'), read('calendar_dates.txt'));
   const feedEnd = Object.keys(dates).sort().pop();
+  const lineOfRoute = Object.fromEntries(read('routes.txt').map(r => [r.route_id, r.route_short_name]));
+  const trips = Object.fromEntries(read('trips.txt').map(t => [t.trip_id, t]));
+
+  // The feed of 2026-12-23 lost line 24's Friday and Sunday/holiday services; give those dates its Saturday one. Delete once a feed has line 24 on every date.
+  const SAB24 = '24_1068_603_0_2359_T001_Sab';
+  const has24 = new Set(Object.values(trips).filter((t) => lineOfRoute[t.route_id] === '24').map((t) => t.service_id));
+  if (has24.has(SAB24)) for (const k of Object.keys(dates)) if (!dates[k].some((sid) => has24.has(sid))) dates[k].push(SAB24);
   const serviceIds = new Map(); // GTFS service_id -> short id
   const shortId = (sid) => { if (!serviceIds.has(sid)) serviceIds.set(sid, String(serviceIds.size)); return serviceIds.get(sid); };
   for (const k of Object.keys(dates)) dates[k] = dates[k].map(shortId);
-
-  const lineOfRoute = Object.fromEntries(read('routes.txt').map(r => [r.route_id, r.route_short_name]));
-  const trips = Object.fromEntries(read('trips.txt').map(t => [t.trip_id, t]));
 
   const runs = {}; // trip_id -> [{ seq, stop, min }]
   for (const st of read('stop_times.txt')) {

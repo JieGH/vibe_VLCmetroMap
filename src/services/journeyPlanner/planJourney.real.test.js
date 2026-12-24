@@ -35,7 +35,7 @@ describe('planJourney on the real timetables', () => {
   });
 
   it('a plan dated after the EMT feedEnd still rides a bus on the weekday services (#245)', async () => {
-    const plan = await planJourney(origin, colon, new Date(2026, 11, 26, 18, 0)); // a Saturday, ten days past feedEnd 2026-12-16
+    const plan = await planJourney(origin, colon, new Date(2027, 0, 30, 18, 0)); // a Saturday, nine days past feedEnd 2027-01-21
     expect(plan.journeys.some((j) => j.legs.some((l) => l.type === 'ride' && l.mode === 'bus'))).toBe(true);
   });
 
