@@ -49,7 +49,7 @@
 
 **Make it yours**
 
-- **Light, dark or auto**, and text up to XXL that also scales the map markers.
+- **Light, dark or auto**, with the same round buttons and solid panels on every screen, and text up to XXL that also scales the map markers.
 - **English, Español and Valencià.**
 - **Follow one line** to highlight it on the map.
 - **Departures board** for a spare screen: [?mode=dashboard](https://xarxa.net/?mode=dashboard).

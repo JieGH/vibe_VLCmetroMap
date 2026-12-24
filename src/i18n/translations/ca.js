@@ -398,6 +398,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemControlsTitle: "Botons i menús més clars",
+    itemControlsDesc: "Tots els botons, pestanyes i camps de cerca compartixen ara una mateixa forma redona, i els panells són opacs, així que el mapa ja no es transparenta. El botó groc Nav es llig bé en mode clar i el menú és una llista senzilla. Els colors i els taulers d'eixides continuen igual.",
     itemFixes327Title: "Horaris nous per a les festes i moltes correccions",
     itemFixes327Desc: "Els horaris de Metro i EMT estan al dia, també per Nadal, Cap d'Any i el 6 de gener. Un viatge ara t'avisa quan ja ha eixit l'última eixida, el mapa va a la teua posició exacta tan prompte com es coneix i les targetes d'autobús conserven les seues hores quan mous el mapa. En Android ja funciona la ubicació aproximada.",
     itemLoadRetryTitle: "L'app continua funcionant si el mapa no es carrega",

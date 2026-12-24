@@ -402,6 +402,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemControlsTitle: "A clearer look for buttons and menus",
+    itemControlsDesc: "All buttons, tabs and search fields now share one round shape, and panels are solid, so the map no longer shines through. The yellow Nav button is easy to read in light mode, and the menu is a simple list. Colours and departure boards stay as they were.",
     itemFixes327Title: "New timetables for the holidays, and many fixes",
     itemFixes327Desc: "Metro and EMT timetables are up to date, also for Christmas, New Year and 6 January. A trip now tells you when the last departure has gone, the map moves to your exact position as soon as it is known, and bus cards keep their times when you move the map. On Android, Approximate location now works.",
     itemLoadRetryTitle: "The app stays usable when the map cannot load",
