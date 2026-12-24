@@ -77,6 +77,23 @@ describe('live request budget (#173)', () => {
   });
 });
 
+describe('live rows belong to their Service Day (#332)', () => {
+  it('a re-plan to the next Service Day with the same stop drops the old day\'s rows and asks for nothing more', async () => {
+    const wallMs = Date.now();
+    const ayora = first('metro', '122', 'Ayora', 0);
+    const nextDay = { ...PLAN, status: 'noServiceNow', serviceDate: '2026-11-29', plannedAtMin: 300, journeys: [journey('j1', [ayora[0], { ...ayora[1], departMin: 321, arriveMin: 326, departures: [{ atMin: 321, live: false, line: '5', headsign: 'X' }, { atMin: 351, live: false, line: '5', headsign: 'X' }] }])] };
+    arrivalStore.getStationArrivals.mockResolvedValueOnce([{ line: '5', destination: 'X', targetTimestamp: wallMs + 5 * 60000 }]);
+    const { result, rerender } = renderHook(({ plan }) => useLiveJourney({ plan, plannedAtWallMs: wallMs, origin: ORIGIN, fixChannel: null, selectedId: null, tripId: null }), { initialProps: { plan: { ...PLAN, journeys: [PLAN.journeys[0]] } } });
+    await waitFor(() => expect(result.current.journeys[0].legs[1].departures.some((d) => d.live)).toBe(true));
+    rerender({ plan: nextDay });
+    await act(async () => {});
+    const { departures } = result.current.journeys[0].legs[1];
+    expect(departures.map((d) => d.atMin)).toEqual([321, 351]);
+    expect(departures.some((d) => d.live)).toBe(false);
+    expect(arrivalStore.getStationArrivals).toHaveBeenCalledTimes(1); // a noServiceNow plan has no live targets
+  });
+});
+
 describe('every location fix updates the first walk', () => {
   it('a fix closer to the stop shortens the walk and a fix far away lengthens it', async () => {
     const channel = createLiveFixChannel();

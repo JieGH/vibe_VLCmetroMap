@@ -7,6 +7,7 @@ import { INITIAL_TRIP, advanceTrip, tripOf, tripView } from '../../services/jour
 import { warmRenfeTrack, renfeKey } from '../../services/journeyPlanner/journeyOverlay';
 import { isRenfe } from '../../services/journeyPlanner/legMode';
 
+const NO_ROWS = {};
 const TICK_MS = 10000;
 const MAX_FIX_AGE_BRIDGE_MIN = 3;
 // The EMT cache lifetime; the services decide what hits the network, this only paces the asks.
@@ -49,7 +50,8 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const [fixAtMs, setFixAtMs] = useState(null); // wall time of the latest fix
   const [fixAccuracy, setFixAccuracy] = useState(null);
   const [paceMps, setPace] = useState(() => measuredPace([]));
-  const [arrivals, setArrivals] = useState({});
+  const [live, setLive] = useState({ day: null, rows: {} }); // the stops' live rows, with the Service Day whose minutes they are in
+  const arrivals = live.day === plan?.serviceDate ? live.rows : NO_ROWS; // a re-plan to another day starts afresh (#332)
   const [trip, setTrip] = useState(null); // { tripId, s }: the trip state of tripProgress
   const [preview, setPreview] = useState(null); // { plan, journeyId, hold }: the departure the opened Journey showed last (preview only)
   const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
@@ -96,12 +98,14 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     const run = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       const now = Date.now();
-      const due = targets.filter((leg) => now - (fetchedAt.current[arrivalsKey(leg)] ?? -Infinity) >= REFRESH_MS - 1000);
-      due.forEach((leg) => { fetchedAt.current[arrivalsKey(leg)] = now; });
+      const day = plan.serviceDate;
+      const stamp = (leg) => `${day}|${arrivalsKey(leg)}`; // another Service Day is another answer
+      const due = targets.filter((leg) => now - (fetchedAt.current[stamp(leg)] ?? -Infinity) >= REFRESH_MS - 1000);
+      due.forEach((leg) => { fetchedAt.current[stamp(leg)] = now; });
       const results = await Promise.all(due.map((leg) => fetchLegArrivals(leg, toMin).then((list) => [arrivalsKey(leg), list], () => null)));
       if (!alive.current) return; // closed meanwhile; a re-run for other targets keeps the answer, the stop is keyed
       const got = results.filter(Boolean);
-      if (got.length) setArrivals((prev) => ({ ...prev, ...Object.fromEntries(got) }));
+      if (got.length) setLive((prev) => ({ day, rows: { ...(prev.day === day ? prev.rows : NO_ROWS), ...Object.fromEntries(got) } }));
     };
     run();
     const id = setInterval(run, REFRESH_MS);
