@@ -30,7 +30,7 @@ http://100.67.112.34:5173/?sim=metro-happy&speed=10
 
 ## Scenarios
 
-Origin: Sants Just i Pastor 103 unless noted. Saturday 2026-11-28 18:00 unless noted.
+Origin: Sants Just i Pastor 103 unless noted. Saturday 2026-12-19 18:00 unless noted.
 
 | Name | Emulates | Look at |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Origin: Sants Just i Pastor 103 unless noted. Saturday 2026-11-28 18:00 unless n
 | `jitter` | 25 m noise, 40 m accuracy | Steps do not jump back |
 | `wrong-way` | Walks away for 3 min | Late arrival, next train |
 | `transfer` | Ayora to Alginet, Metro 7 then 1 | Two rides; only the first ride's departures are choosable |
-| `no-service` | 03:00 | "No service now", next morning's Journeys |
+| `no-service` | Monday 2026-12-21 03:00 | "No service now", next morning's Journeys |
 | `walk-only` | Destination 120 m away | One walking Journey, "Leave now" |
 
 ## Known bugs the suite found

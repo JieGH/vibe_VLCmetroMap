@@ -24,6 +24,8 @@ Feeds are gitignored. What is committed is what the app imports — `gtfs_expand
 
 `network_overlay.json` stays, emptied, with a `history` entry recording why it once had contents. **Empty is its healthy state.** It is there for a genuine feed error, not for a stale one.
 
+Amended 2026-12-24 (#328): it also holds a Station that FGV serves only on event days. Fira València has trains only during trade fairs, and a feed without a fair drops the stop. That entry stays through a refresh; without it the Station leaves the map and the search.
+
 ## Consequences
 
 Refetching produced a feed valid `20260902 → 20261227` carrying Ayora (122), Amistat (121) and Aragó (120) as real stops with the eastern routes, so the overlay deleted itself. Lines 5 and 7 gained eight Segment Intervals each: the eastern chain is now real timetable data rather than fallback estimates.

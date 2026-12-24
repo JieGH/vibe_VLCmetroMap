@@ -24,7 +24,8 @@ describe('walk reach fallback (#246)', () => {
   it('a plan that works at 800 m stays on the 800 m reach', async () => {
     const colon = { kind: 'station', name: 'Colon', coordinates: [-0.3667, 39.4701] };
     const sants = { kind: 'user', name: 'Sants', coordinates: [-0.3437, 39.4676] };
-    const plan = await planJourney(sants, colon, new Date(2026, 10, 28, 18, 0));
+    const plan = await planJourney(sants, colon, new Date(2026, 11, 19, 18, 0));
+    expect(rides(plan).some((l) => l.mode === 'metro')).toBe(true); // a date outside the Metro feed leaves only buses
     const ridden = plan.journeys.filter((j) => j.legs.some((l) => l.type === 'ride'));
     expect(ridden.length).toBeGreaterThan(0);
     for (const j of ridden) expect(j.legs[0].metres).toBeLessThanOrEqual(800 * 1.3 * 2); // street walk, under the graph cap

@@ -1,5 +1,5 @@
 {
-  "note": "Corrections applied on top of the GTFS feed by scripts/generate_gtfs_geojson.cjs. Empty is the healthy state: it means the feed describes the network as it actually runs. Add entries here only for something the feed gets wrong, and always with a source and a date, so the next person can tell a real correction from a stale workaround.",
+  "note": "Corrections applied on top of the GTFS feed by scripts/generate_gtfs_geojson.cjs. Empty is the healthy state, apart from Stations served only on event days (ADR-0003). Add entries here only for those or for something the feed gets wrong, and always with a source and a date, so the next person can tell a real correction from a stale workaround.",
   "history": [
     {
       "removed": "2026-09-04",
