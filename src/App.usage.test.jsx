@@ -54,6 +54,7 @@ vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnc
 
 import App from './App';
 import { resetFlightBoardSwitch } from './utils/flightBoardSwitch';
+import { buildAddressPing } from './utils/centrePin';
 
 const STOP = { id: '1', name: 'Colón', coordinates: [-0.37, 39.47] };
 const RENFE = { id: 'renfe:65000', name: 'Valencia-Nord', lines: ['C1'], coordinates: [-0.37, 39.46] };
@@ -174,5 +175,14 @@ describe('the visit', () => {
     expect(h.visit).not.toHaveBeenCalled();
     await act0(() => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(h.visit).toHaveBeenCalledTimes(1);
+  });
+
+  it('never holds the street name of an address pin (ADR-0029)', async () => {
+    await renderApp();
+    const { station, userLocation } = buildAddressPing({ name: 'Carrer de Colón 12, València', coordinates: [-0.37, 39.47] }, Date.now());
+    await act0(() => h.map.onSelectStation(station, { userLocation }));
+    await act0(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(h.visit).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(h.visit.mock.calls)).not.toContain('Colón');
   });
 });
