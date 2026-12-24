@@ -159,6 +159,7 @@ export const ConnectingBusSection = ({
   const buffered = gesture.active && Array.isArray(stationCoords);
   const moving = buffered && gesture.moving;
   const [retryTick, setRetryTick] = useState(0);
+  const [asked, setAsked] = useState([]); // the stops the running fetch round asks for
   const pinKey = buffered ? stationCoords.join(',') : '';
 
   // A mounted-again section has lost its rows, so the anchor's "already requested" list must not hide the stops from it (the request budget stays).
@@ -196,6 +197,7 @@ export const ConnectingBusSection = ({
       setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(feedersRef.current) }));
       if (plan.skipped.length) retry = setTimeout(() => setRetryTick((n) => n + 1), BUDGET_RETRY_MS);
     }
+    setAsked(codes);
     if (codes.length === 0) return () => { guard.invalidate(); clearTimeout(retry); };
 
     // Each stop fills its own card the moment it answers; a slow stop never holds the others back.
@@ -295,7 +297,7 @@ export const ConnectingBusSection = ({
 
         // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
         // answered with nothing reads as "no data", not as loading.
-        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode) && !stopFailed(stop);
+        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode) && (asked.includes(cleanCode) || !stopFailed(stop)); // failed and not asked again: no dots for ever
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals

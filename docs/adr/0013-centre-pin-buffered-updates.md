@@ -50,3 +50,5 @@ A device re-check still showed 5 s+ waits for the top three stops, although EMT 
 - The budget numbers are unchanged; only what is asked of it changed. A jitter of a few metres can swap the last stop of the batch, costing at most one request.
 
 Budget retuned by the owner after the follow-up above: `BUDGET_MAX` 24 per `BUDGET_WINDOW_MS` 6 s (was 12 per 10 s, a ceiling of 2.4 requests/s, now 4/s) and `BUDGET_RETRY_MS` 1.5 s (was 2.5 s). With 4 requests per drop, six drops fit in one window and a deferred stop waits at most about 6 s, usually 1.5 s. These are chosen values, not measured on a device.
+
+Amended 2026-12-24 (#338): the fetch anchor also ends when the bus section mounts again (a tab switch, a sheet reopened), because its rows are gone with it. The request budget is not reset.

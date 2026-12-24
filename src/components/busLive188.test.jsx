@@ -60,6 +60,14 @@ describe('ConnectingBusSection (#188 L3, M6)', () => {
     expect(empty.container.textContent).toContain('Nothing further due');
   });
 
+  it('a stop that failed before shows the waiting dots again while its retry runs (ADR-0013)', async () => {
+    await fetchStopArrivals('2261', { fetchFn: downFetch() });
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const { container } = render(<ConnectingBusSection feeders={feeders} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(container.querySelectorAll('[data-testid="feeder-card"] .wave-dots').length).toBeGreaterThan(0);
+  });
+
   it('a Shared Stop with one network failed and the other empty says no info; one failed and one with buses shows the buses', async () => {
     const shared = [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'], metrobusLines: ['161'] }];
     const answer = (mb) => vi.fn(async (url) => {
