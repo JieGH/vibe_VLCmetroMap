@@ -173,3 +173,21 @@ describe('fetchLegArrivals: Renfe', () => {
     expect(await fetchLegArrivals(leg, (ms) => ms)).toEqual([]);
   });
 });
+
+describe('the last Renfe train is cancelled while the user waits (#331)', () => {
+  it('the trip does not board it by the clock', async () => {
+    const { advanceTrip, tripOf, tripView, INITIAL_TRIP } = await import('./tripProgress');
+    const at = [-0.377, 39.4665];
+    const st = { id: '65001', name: 'A', coordinates: at };
+    const leg = { ...ride, from: st, stopIds: ['65001', '65002', '65003'], stopNames: ['A', 'B', 'C'], stopOffsets: [0, 10, 20], departures: [dep(AT + 10, '10001')], listEnds: true };
+    const j = { id: 'r', legs: [leg], leaveMin: AT + 10, arriveMin: AT + 30, totalMin: 30, transfers: 0, walkMetres: 0 };
+    const arrivals = { [arrivalsKey(leg)]: [{ cancelled: true, atMin: AT + 10, number: '10001', line: 'C1', headsign: 'Gandia' }] };
+    let s = INITIAL_TRIP; let live;
+    for (let m = AT; m <= AT + 40; m += 1 / 6) for (let n = 0; n < 4; n += 1) {
+      live = liveJourney(j, { nowMin: m, origin: { coordinates: at }, arrivals, locked: s.held ?? undefined, trip: tripOf(s, j) });
+      s = advanceTrip(s, live, { nowMin: m, wallMs: m * 60000, fix: { position: at, accuracy: 5, fixAtMs: m * 60000 } });
+    }
+    expect(live.legs[0].noDeparture).toBe(true);
+    expect(tripView(s, live).steps.map((x) => x.status)).toEqual(['current', 'next']);
+  });
+});

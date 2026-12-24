@@ -117,6 +117,7 @@ const onRoute = (leg, fixes, wallMs, walking, fromStop) => {
  * - Walk to a boarding stop: done within NEAR_STOP_M of it (any fix); or no good fix and the next departure has passed;
  *   or boarding motion, or being on the route (onRoute, after leaving the stop's 150 m), on that Ride (then straight to Ride). With a good fix elsewhere the clock does not complete it.
  * - Final walk: done within NEAR_STOP_M of the Destination; or no good fix and the arrival time has passed.
+ * - A Leg with no catchable departure (`noDeparture`) is never boarded by the clock, from Walk or Board; boarding motion and being on the route still board it.
  * - Board: done on boarding motion, on being on the route halfway to its second stop or further (walker or standing, whatever the clock says) or when the departure has passed, except a bus whose good fix is still at the stop (and not nearer the get-off stop): that waits, at most 10 min.
  * - Ride: done once the get-off stop was seen (on the last stretch: a good fix within 40 m) and the user leaves it, or stays 45 s, or the arrival
  *   time has passed (a late vehicle moves it, see below), at most 15 min after boarding plus the ride time.
@@ -153,17 +154,20 @@ export const advanceTrip = (state, journey, { nowMin, wallMs, fix = null }) => {
       if (!next) return near(leg.to) || (!good && nowMin >= journey.arriveMin) ? go() : s;
       const idx = boardingMotion(next, s.fixes, fromStop) ?? onRoute(next, s.fixes, wallMs, true, fromStop);
       if (idx != null) return board(s.cur + 2, next, idx);
-      return near(next.from) || (!good && nowMin >= next.departMin) ? go() : s;
+      return near(next.from) || (!good && !next.noDeparture && nowMin >= next.departMin) ? go() : s;
     }
     if (step.kind === 'board') {
       // Hold the departure being waited for, so it does not slide to the next one on every tick. The hold moves with the row the card
       // matched to it (liveJourney's identity step, so a slowly delayed bus is kept) and takes the next departure when the bus is gone.
       const d = plannedDeparture(leg);
+      const motion = () => boardingMotion(leg, s.fixes, fromStop) ?? onRoute(leg, s.fixes, wallMs, false, fromStop);
+      // Nothing to catch (the last one left or is cancelled): only movement along the line boards. A hold taken now would make a gone departure catchable.
+      if (leg.noDeparture) { const m = motion(); return m != null ? board(s.cur + 1, leg, m) : s; }
       const hold = { legIndex: step.legIndex, departMin: d?.atMin ?? leg.departMin, line: leg.departLine, headsign: leg.departHeadsign, ...(d?.seenMs != null && { seenMs: d.seenMs }), siblings: d ? siblingsOf(leg.departures, d) : [] };
       const h = s.held;
       if (h?.legIndex !== step.legIndex) return { ...s, held: hold };
       if (d && (h.departMin !== hold.departMin || h.seenMs !== hold.seenMs || (h.siblings ?? []).join() !== hold.siblings.join())) return { ...s, held: hold };
-      const idx = boardingMotion(leg, s.fixes, fromStop) ?? onRoute(leg, s.fixes, wallMs, false, fromStop);
+      const idx = motion();
       // A late bus: the user still at its stop has not boarded. The place is a fresh real reading (up to NEAR_BOARD_M accuracy, good or not: a phone
       // between buildings) or else the last good fix, which holds at most HOLD_MIN after its own time whatever the hand-overs of the departure.
       // Metro keeps the clock: platforms have poor fixes. With neither, the clock decides.

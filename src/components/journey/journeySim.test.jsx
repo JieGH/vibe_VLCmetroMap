@@ -6,7 +6,7 @@ import JourneyUI from './JourneyWithPill';
 import { createLiveFixChannel } from '../../services/liveTracking';
 import { planJourney, getNetwork } from '../../services/journeyPlanner';
 import { SCENARIOS, placeByName, pickJourney, trackFor, liveFor } from '../../dev/gpsSim/scenarios';
-import { stopLookup } from '../../dev/gpsSim/track';
+import { stopLookup, moveBy } from '../../dev/gpsSim/track';
 import { formatClock, firstRide } from '../../services/journeyPlanner/journeyShape';
 
 const sim = vi.hoisted(() => ({ live: null, calls: [] }));
@@ -282,6 +282,56 @@ describe('journey emulation: planned Journeys followed by an emulated user', () 
     expect(spy.mock.calls.length, 'a fresh plan is not stale: no re-plan loop').toBeLessThanOrEqual(2);
     const leave = /Leave within\s*(\d+) min/.exec(screen.getAllByTestId('journey-row')[0].textContent);
     expect(Number(leave[1])).toBeLessThanOrEqual(15); // the new plan has a departure to catch again
+  });
+});
+
+// #331: the last departure has left before the user is at the stop.
+describe('the last Metro has left', () => {
+  const lerp = (a, b, f) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, f)));
+  const A = placeByName({ kind: 'station', name: 'Ayora' }).coordinates;
+  const from = moveBy(A, 0, 300);
+  // The last 5 leaves Ayora at 23:17 (1397), the only departure of the leg.
+  const go = async (posAt) => {
+    const o = { kind: 'user', name: 'Me', coordinates: from };
+    const dest = placeByName({ kind: 'station', name: 'Colón' });
+    const at = '2026-12-28T23:05';
+    const plan = await planJourney(o, dest, new Date(at));
+    const journey = plan.journeys.find((j) => firstRide(j)?.mode === 'metro');
+    expect(firstRide(journey).departures.map((d) => d.atMin)).toEqual([1397]);
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(at));
+    const channel = createLiveFixChannel();
+    channel.publish({ coordinates: from, accuracy: 5, updatedAt: Date.now() });
+    render(<JourneyUI origin={o} destination={dest} onBack={() => {}} fixChannel={channel} />);
+    for (let i = 0; i < 50 && !screen.queryAllByTestId('journey-row').length; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    fireEvent.click(screen.getAllByTestId('journey-row')[plan.journeys.indexOf(journey)]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    let s = 0;
+    const to = async (min) => {
+      while (plan.plannedAtMin + s / 60 < min - 1e-6) {
+        s += 5;
+        await act(async () => { await vi.advanceTimersByTimeAsync(5000); const p = posAt(plan.plannedAtMin + s / 60); if (p) channel.publish({ coordinates: p, accuracy: 5, updatedAt: Date.now() }); });
+      }
+    };
+    return { to, status: () => screen.queryAllByTestId('trip-step').map((x) => x.dataset.status), text: () => screen.getByTestId('journey-ui').textContent };
+  };
+  const late = (m) => lerp(from, A, (m - 1396) / 4); // reaches Ayora at 1400, 3 min after the train left
+  it('the user reaches Ayora after it left: the trip waits at Board, says so, never Ride', async () => {
+    const t = await go(late);
+    await t.to(1401);
+    expect(t.status()[2]).toBe('next');
+    expect(t.text()).toContain('End of service');
+  });
+  it('and never says Arrived while the user stands at Ayora', async () => {
+    const t = await go(late);
+    await t.to(1425);
+    expect(t.text()).not.toMatch(/Arrived/);
+  });
+  it('underground without GPS on the real last train: boarded at the stop before it left, the clock still gives Ride', async () => {
+    const t = await go((m) => (m < 1395.5 ? lerp(from, A, (m - 1380) / 15.5) : null));
+    await t.to(1399);
+    expect(t.status()[2]).toBe('current');
+    expect(t.text()).not.toContain('End of service');
   });
 });
 

@@ -67,6 +67,18 @@ describe('advanceTrip: the clock, when there is no good fix', () => {
   });
 });
 
+describe('advanceTrip: a Leg with no catchable departure (#331)', () => {
+  const last = { ...bus, legs: bus.legs.map((l, i) => (i === 1 ? { ...l, noDeparture: true } : l)) };
+  it('the clock boards it neither from the Walk nor from the Board', () => {
+    expect(advanceTrip(INITIAL_TRIP, last, when(12 * 60)).cur).toBe(0);
+    expect(play(stand(0, 12 * 60, XY[0]), { journey: last }).s.cur).toBe(1);
+  });
+  it('a user who rides the line is still on the Ride, from the Board and from the Walk', () => {
+    expect(play(every(0, 160, rides(60)), { journey: last }).s.cur).toBe(RIDE);
+    expect(play(every(0, 160, (t) => (t < 60 ? north(XY[0], 60) : atM(8 * (t - 60)))), { journey: last }).s.cur).toBe(RIDE);
+  });
+});
+
 describe('advanceTrip: the walk to the boarding stop', () => {
   it('is done within 40 m of the stop, not 70 m away', () => {
     expect(play([[100, north(XY[0], NEAR_STOP_M - 5)]]).s.cur).toBe(1);

@@ -60,6 +60,8 @@
  * @property {string} departHeadsign Headsign of the planned departure.
  * @property {number} arriveMin
  * @property {Departure[]} departures Next departures at the boarding stop, earliest first, the planned one included.
+ * @property {boolean} [listEnds] The planner's list ran to the end of the service day (it was not cut at its length), so nothing follows its last row.
+ * @property {boolean} [noDeparture] Live layer: no departure of the list can still be caught (it left, or is cancelled); the clock never boards this Leg (#331).
  */
 
 /** @typedef {WalkLeg|RideLeg} Leg */

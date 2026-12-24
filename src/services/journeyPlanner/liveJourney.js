@@ -204,6 +204,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     let picked = false; // the departure is the user's own choice
     let missedBefore; // departures before this are missed
     let departure; // the departure object the Leg plans on
+    let noDeparture = false; // none to catch: the trip never boards this Leg by the clock
     if (current && trip.kind === 'ride') { // being ridden: on the effective departure, whatever the list says
       departure = nearestWithinLock(departures, trip.departMin ?? leg.departMin);
       departMin = trip.departMin ?? leg.departMin;
@@ -216,6 +217,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       picked = chosen?.departMin != null && Math.abs(departMin - chosen.departMin) <= LOCK_MATCH_MIN; // the lock holds the user's choice
     } else {
       const catchable = departures.find((d) => d.atMin >= clock && !d.cancelled && !(heldGone && d.atMin <= locked.departMin)); // a gone bus hands over to the next departure
+      noDeparture = !catchable;
       if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
       const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock && !d.cancelled), chosen.departMin) : null;
       picked = pick != null;
@@ -231,6 +233,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       departLine: departure?.line ?? leg.departLine,
       departHeadsign: departure?.headsign ?? leg.departHeadsign,
       arriveMin: departMin + (leg.arriveMin - leg.departMin),
+      ...(noDeparture && { noDeparture }),
       departures: departures.map((d) => ({ ...d, missed: d.atMin < missedBefore })),
     };
     // missedMin: the promised time, only when its departure really left; a slipped or chosen-later train is not missed.

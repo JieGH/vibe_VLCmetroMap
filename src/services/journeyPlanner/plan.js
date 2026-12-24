@@ -223,6 +223,7 @@ const rideLeg = (net, day, label) => {
     stopIds: slice.map((s) => net.stops[s].id), stopNames: names,
     departMin, departLine: pattern.line, departHeadsign: pattern.headsign, arriveMin: trips[label.trip] + offsets[label.alightPos],
     stopOffsets: offsets.slice(label.boardPos, label.alightPos + 1).map((o) => o - offsets[label.boardPos]),
+    listEnds: kept.length < NEXT_DEPARTURES, // the list runs to the end of the service day, so a Leg past its last row has no service left
     departures: [...kept, ...[...cancelled.values()].filter((d) => d.atMin <= until)].sort((x, y) => x.atMin - y.atMin),
   };
 };
