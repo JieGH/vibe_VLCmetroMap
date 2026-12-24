@@ -105,7 +105,8 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
       const results = await Promise.all(due.map((leg) => fetchLegArrivals(leg, toMin).then((list) => [arrivalsKey(leg), list], () => null)));
       if (!alive.current) return; // closed meanwhile; a re-run for other targets keeps the answer, the stop is keyed
       const got = results.filter(Boolean);
-      if (got.length) setLive((prev) => ({ day, rows: { ...(prev.day === day ? prev.rows : NO_ROWS), ...Object.fromEntries(got) } }));
+      // A late answer for the day before must not replace the new day's rows.
+      if (got.length) setLive((prev) => (prev.day > day ? prev : { day, rows: { ...(prev.day === day ? prev.rows : NO_ROWS), ...Object.fromEntries(got) } }));
     };
     run();
     const id = setInterval(run, REFRESH_MS);

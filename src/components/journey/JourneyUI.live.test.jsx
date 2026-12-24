@@ -92,6 +92,20 @@ describe('live rows belong to their Service Day (#332)', () => {
     expect(departures.some((d) => d.live)).toBe(false);
     expect(arrivalStore.getStationArrivals).toHaveBeenCalledTimes(1); // a noServiceNow plan has no live targets
   });
+  it('an answer for the old day that lands after the new day\'s answer does not remove the new rows', async () => {
+    const wallMs = Date.now();
+    const row = (min) => [{ line: '5', destination: 'X', targetTimestamp: wallMs + min * 60000 }];
+    let landOld;
+    arrivalStore.getStationArrivals.mockReturnValueOnce(new Promise((r) => { landOld = () => r(row(5)); })).mockResolvedValueOnce(row(6));
+    const oldDay = { ...PLAN, journeys: [PLAN.journeys[0]] };
+    const { result, rerender } = renderHook(({ plan }) => useLiveJourney({ plan, plannedAtWallMs: wallMs, origin: ORIGIN, fixChannel: null, selectedId: null, tripId: null }), { initialProps: { plan: oldDay } });
+    const isLive = () => result.current.journeys[0].legs[1].departures.some((d) => d.live);
+    rerender({ plan: { ...oldDay, serviceDate: '2026-11-29' } });
+    await waitFor(() => expect(isLive()).toBe(true));
+    await act(async () => { landOld(); });
+    expect(isLive()).toBe(true);
+    expect(arrivalStore.getStationArrivals).toHaveBeenCalledTimes(2); // one fetch for the new day
+  });
 });
 
 describe('every location fix updates the first walk', () => {
