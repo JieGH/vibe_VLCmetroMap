@@ -228,4 +228,9 @@ describe('a train the feed has not heard of is not live (#339)', () => {
     feed('4054L24270C1', now.getTime() - 14 * 60000, new Date(2026, 11, 21, 22, 36).getTime());
     expect(await row(now)).toMatchObject({ live: false });
   });
+  it.each([[179, true], [181, false]])('a fix %i s old: live is %s (3 min, ADR-0020)', async (ageSec, live) => {
+    const now = new Date(2026, 11, 21, 22, 50); vi.setSystemTime(now);
+    feed('4054L24270C1', now.getTime() - ageSec * 1000, new Date(2026, 11, 21, 22, 52).getTime());
+    expect(await row(now)).toMatchObject({ live });
+  });
 });

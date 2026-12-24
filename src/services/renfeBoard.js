@@ -40,7 +40,9 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const nextKey = keyOf(nextDate);
   const on = (k, add) => onDay(timetable, k, String(stationId)).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
-  const withDelay = withTimetableDelay(trains.filter((t) => !t.ts || now.getTime() - t.ts <= STALE_MS), timetable); // an old fix is no live train (ADR-0020); a missing ts (0 or NaN, never a real epoch) counts as fresh
+  // A train with an old fix is no live train (ADR-0020); a missing ts (0 or NaN, never a real time) counts as fresh.
+  const heard = trains.filter((t) => !t.ts || now.getTime() - t.ts <= STALE_MS);
+  const withDelay = withTimetableDelay(heard, timetable);
   const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   // No GTFS-RT delay: the salidas row's real time (#254). salidas is this station's departures, assumed to drop a train once it
   // leaves, so the train counts as not yet past here.
