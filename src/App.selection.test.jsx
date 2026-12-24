@@ -18,7 +18,7 @@ vi.mock('./components/StationPanel', () => ({
   default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; },
 }));
 // The board loads lazily, so without this the real one may or may not arrive during a test (it needs more of StationPanel than the mock above has).
-vi.mock('./components/RenfeStationBoard', () => ({ default: (p) => { h.renfe = p; return <div data-testid="renfe-sheet"><button onClick={p.onClose}>x-renfe</button></div>; } }));
+vi.mock('./components/RenfeStationBoard', () => ({ default: function Board(p) { h.renfe = p; const [mount] = React.useState(() => { h.mounts = (h.mounts ?? 0) + 1; return h.mounts; }); return <div data-testid="renfe-sheet" data-mount={mount}><button onClick={p.onClose}>x-renfe</button></div>; } }));
 vi.mock('./data/metrobusLineView', () => ({ getMetrobusLineView: () => new Promise((r) => { h.line = r; }) }));
 vi.mock('./components/BusStopBoard', () => ({
   default: (p) => { h.board = p; return <div data-testid="stop-sheet"><button onClick={p.onClose}>x-stop</button></div>; },
@@ -33,7 +33,7 @@ vi.mock('./components/Sidebar', () => ({
   ),
 }));
 vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button data-testid="dashboard" onClick={p.onExit}>exit-dashboard</button> }));
-vi.mock('./components/SearchBar', () => ({ default: () => null }));
+vi.mock('./components/SearchBar', () => ({ default: (p) => { h.search = p; return null; } }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
@@ -424,10 +424,10 @@ describe('a trip in a Renfe board, and a late MetroBus line (#333)', () => {
   });
   it('a MetroBus line that loads late does not end a trip started meanwhile', async () => {
     await renderApp();
-    await act0(() => h.map.onSelectBusStop(STOP));
-    await act0(() => h.board.onSelectLine('161', 'metrobus'));
     await act0(() => h.map.onSelectStation(STATION));
-    await startTrip();
+    fireEvent.click(screen.getByTitle(/search/i));
+    await act0(() => h.search.onSelectBusLine({ id: '161', network: 'metrobus' }));
+    await startTrip(); // starting a trip is not a pick
     await act0(() => h.line({ id: '161', network: 'metrobus', routes: [], stops: [] }));
     expect(sheets().station).toBe(true);
   });
@@ -437,5 +437,24 @@ describe('a trip in a Renfe board, and a late MetroBus line (#333)', () => {
     await act0(() => h.board.onSelectLine('1'));
     await act0(() => h.map.onSelectStation(STATION));
     expect(sheets()).toEqual({ station: true, stop: false, line: false });
+  });
+  it('a pin over the line inspector keeps the inspector', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('1'));
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
+    expect(sheets().line).toBe(true);
+  });
+  it('End your trip? ends the trip when the pick is the station it runs in', async () => {
+    await renderApp();
+    const nord = () => screen.getByRole('button', { name: /nord/i });
+    fireEvent.click(nord());
+    await act0(async () => {});
+    const mount = () => screen.getByTestId('renfe-sheet').dataset.mount;
+    const before = mount();
+    await act0(() => h.renfe.onJourneyOverlayChange({ onTrip: true, view: 'trip' }));
+    fireEvent.click(nord());
+    fireEvent.click(screen.getByText(/end/i, { selector: 'button' }));
+    expect(mount()).not.toBe(before); // a new board: the trip lives in the old one
   });
 });

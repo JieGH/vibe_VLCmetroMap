@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { lazyPart } from './components/lazyPart';
 import LoadFailed from './components/LoadFailed';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
@@ -295,19 +296,19 @@ function App() {
     setSelectedRenfeStation(renfe);
   };
 
-  // Only the latest MetroBus line request may open; any other pick bumps the token.
+  // Only the latest MetroBus line request may open; any other pick bumps the token, and a trip started meanwhile stays.
   const lineTokenRef = useRef(0);
   const openMetrobusLine = (lineRef) => {
     const token = ++lineTokenRef.current;
     getMetrobusLineView(lineRef)
-      .then((view) => { if (view && token === lineTokenRef.current) handleSelectBusLine(view); })
+      .then((view) => { if (view && token === lineTokenRef.current && !onTripRef.current) handleSelectBusLine(view); })
       .catch((err) => console.warn('MetroBus line failed to load', err));
   };
 
   // A MetroBus line from search opens through its line view (#199); null clears like an EMT line.
   const handleSearchBusLine = (busLine) => {
     if (busLine?.network === 'metrobus') openMetrobusLine(busLine.id);
-    else { lineTokenRef.current++; handleSelectBusLine(busLine); }
+    else handleSelectBusLine(busLine);
   };
 
   // The split-view hub a stop/station was opened from; closing that view
@@ -419,7 +420,7 @@ function App() {
     } else {
       setSelectedBusStop(null);
       setSelectedRenfeStation(null);
-      if (!isHubStation(station)) setActiveBusLine(null); // a pin or the GPS hub keeps the line card, as before
+      if (!isHubStation(station)) setActiveBusLine(null); // a pin or the GPS hub is no station: its sheet and the line card go together
     }
     // A map tap (Map Ping) enters centre mode without needing a GPS fix (no blue dot to keep); the centre pin's
     // own republish (options.centrePin) leaves it as it is.
@@ -1287,7 +1288,6 @@ function App() {
               openMetrobusLine(lineId);
               return;
             }
-            lineTokenRef.current++;
             const found = getRealBusLines().find(l => l.id.toLowerCase() === String(lineId).toLowerCase());
             if (found) handleSelectBusLine(found);
           }}
@@ -1316,7 +1316,12 @@ function App() {
       {pickAsk && (
         <EndTripDialog
           onKeep={() => setPickAsk(null)}
-          onEnd={() => { const { run } = pickAsk; setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); setSelectedRenfeStation(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); run(); }}
+          onEnd={() => {
+            const { run } = pickAsk;
+            // Flushed, so the sheet is gone before the pick runs: picking the station the trip runs in must not keep the old sheet and its trip.
+            flushSync(() => { setPickAsk(null); setSelectedStation(null); setSelectedBusStop(null); setSelectedRenfeStation(null); if (userLocationRef.current?.isMapClick || isHubStation(selectedStationRef.current)) clearPin(); });
+            run();
+          }}
         />
       )}
       {backCloseAsk && (
