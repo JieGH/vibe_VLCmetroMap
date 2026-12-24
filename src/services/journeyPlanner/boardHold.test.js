@@ -454,3 +454,97 @@ describe('Preview: the card keeps its bus by the identity step while the user ca
     expect(ids.size).toBe(1);
   });
 });
+
+// #331 round two: when the last departure is truly gone, and who still boards it.
+describe('the last departure and the Board step (#331)', () => {
+  const last = (mode, at, over = {}) => ({ ...legOf(mode, [AT + at]), listEnds: true, ...over });
+  const world = (leg, o = {}) => makeWorld({ ...journeyOf(leg), legs: [{ ...walkLeg, platformMin: o.platformMin ?? 0, minutes: o.walkMin ?? 0, exactMin: o.walkMin ?? 0 }, leg] }, { state: o.state });
+  const farAway = (m) => ({ p: away(m), at: T0 });
+
+  it('A: the last train is still due while the user is on the way: no note, and the clock does not board it', () => {
+    const w = world(last('metro', 17), { state: INITIAL_TRIP, walkMin: 4, platformMin: 2 });
+    w.tick(14 * 60, { fix: farAway(300) });
+    expect(w.leg.noDeparture).toBe(true);
+    expect(w.leg.serviceEnded).toBeUndefined();
+    w.tick(17.2 * 60, { fix: farAway(300) });
+    expect(w.leg.serviceEnded).toBe(true);
+  });
+  it('A: a last bus with no live row keeps the stop board grace before the note', () => {
+    const w = world(last('bus', 7), { state: INITIAL_TRIP, walkMin: 8 });
+    w.tick(8 * 60, { fix: farAway(400) });
+    expect(w.leg.noDeparture).toBe(true);
+    expect(w.leg.serviceEnded).toBeUndefined();
+    w.tick(17.5 * 60, { fix: farAway(400) });
+    expect(w.leg.serviceEnded).toBe(true);
+  });
+  it('B: arriving at the stop 0.8 min before the last train, with no GPS, boards it by the clock', () => {
+    const w = world(last('metro', 17), { state: { ...INITIAL_TRIP, cur: 1, since: AT + 16.2 }, platformMin: 2 });
+    w.tick(16.2 * 60);
+    expect(w.leg.noDeparture).toBeUndefined();
+    w.tick(17.1 * 60);
+    expect(w.s.cur).toBe(2);
+  });
+  it('C: a last bus the user waited for (5 min late) leaves the feed: it boards by the clock when GPS is lost', () => {
+    const w = world(last('bus', 7), { state: { ...INITIAL_TRIP, cur: 1, since: AT } });
+    w.tick(0, { rows: [row(AT + 12, 0)], fix: atStop(0) });
+    w.tick(13 * 60, { rows: [row(AT + 45, 780, { line: '17' })], fix: atStop(780) }); // the newer answer lists only another line
+    expect(w.leg.noDeparture).toBeUndefined();
+    w.tick(18 * 60, { fix: atStop(780) });
+    expect(w.s.cur).toBe(1); // still within the 10 min after its live minute (12)
+    w.tick(24 * 60, { fix: atStop(780) }); // GPS lost: the clock decides, 10 min after the live minute it was held on
+    expect(w.s.cur).toBe(2);
+  });
+  it('F: a missed last Transfer waits at Board 2 with the note', () => {
+    const a = legOf('metro', [AT + 5]);
+    const b = { ...last('metro', 21), from: a.to };
+    const j = { ...journeyOf(a), legs: [walkLeg, a, b] };
+    const w = makeWorld(j, { state: { ...INITIAL_TRIP, cur: 3, since: AT + 23 } });
+    for (let k = 0; k < 12; k += 1) w.tick((23 + k * 3) * 60);
+    expect(w.s.cur).toBe(3);
+    expect(w.live.legs[2].serviceEnded).toBe(true);
+  });
+  it('F: a list that is cut (listEnds false) has no note', () => {
+    const w = world(last('metro', 7, { listEnds: false }), { state: { ...INITIAL_TRIP, cur: 1, since: AT + 9 } });
+    w.tick(10 * 60);
+    expect(w.leg.noDeparture).toBe(true);
+    expect(w.leg.serviceEnded).toBeUndefined();
+  });
+});
+
+// #331 round three: the Walk step and the hold judge the last departure the same way as the Board.
+describe('the last departure on the Walk step and after a hold (#331)', () => {
+  const metro = (at) => ({ ...legOf('metro', [AT + at]), listEnds: true });
+  const walkWorld = (leg) => makeWorld({ ...journeyOf(leg), legs: [{ ...walkLeg, platformMin: 2, minutes: 4, exactMin: 4 }, leg] }, { state: INITIAL_TRIP });
+  const lostAt = (w, atMin, m, to) => {
+    w.tick((atMin - AT) * 60, { fix: { p: away(m), at: T0 + (atMin - AT) * 60000 } });
+    for (let t = atMin + 0.5; t <= to; t += 0.5) w.tick((t - AT) * 60);
+  };
+  it('P1: the fix is lost 80 m from the entrance a little before the last train: the clock boards it', () => {
+    const w = walkWorld(metro(17));
+    lostAt(w, AT + 14.5, 80, AT + 17.2);
+    expect(w.leg.noDeparture).toBeUndefined();
+    expect(w.s.cur).toBe(2);
+  });
+  it('P1: the fix is lost where the user arrives after the last train left: it never boards', () => {
+    const w = walkWorld(metro(17));
+    lostAt(w, AT + 16.5, 80, AT + 25);
+    expect(w.leg.noDeparture).toBe(true);
+    expect(w.s.cur).toBeLessThan(2);
+  });
+  it('P2: a last bus held 12 min late and then gone: good GPS at the stop keeps the wait counting from its live minute', () => {
+    const w = makeWorld(journeyOf({ ...legOf('bus', [AT + 20]), listEnds: true }), { state: { ...INITIAL_TRIP, cur: 1, since: AT + 10 } });
+    const atStop = (t) => ({ p: STOP, at: T0 + t * 1000 });
+    for (let t = 10; t <= 32; t += 0.5) w.tick(t * 60, { rows: [row(AT + 32, t * 60)], fix: atStop(t * 60) });
+    w.tick(32.6 * 60, { rows: [row(AT + 70, 32.6 * 60, { line: '17' })], fix: atStop(32.6 * 60) }); // its row left; a newer answer lists only another line
+    w.tick(32.9 * 60, { fix: atStop(32.9 * 60) });
+    expect(w.s.cur).toBe(1);
+    w.tick(42.5 * 60, { fix: atStop(42.5 * 60) });
+    expect(w.s.cur).toBe(2);
+  });
+  it('S2: a timetable-only bus still inside its grace keeps the note off, though a later live bus has passed', () => {
+    const leg = { ...legOf('bus', [AT + 7]), lines: ['16', '17'], listEnds: true };
+    const live = liveJourney(journeyOf(leg), { nowMin: AT + 9.5, origin: { coordinates: STOP }, arrivals: { [arrivalsKey(leg)]: [row(AT + 9, 0, { line: '17' })] }, trip: { legIndex: 1, kind: 'board', since: AT + 9.4 } }).legs[1];
+    expect(live.noDeparture).toBe(true);
+    expect(live.serviceEnded).toBeUndefined();
+  });
+});

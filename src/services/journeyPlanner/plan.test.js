@@ -266,6 +266,11 @@ describe('overlapping calendars', () => {
     expect(times(netWith([plain], { S: { 0: s }, S2: { 0: s } }))).toEqual([540, 550, 560, 570]);
   });
 
+  it('listEnds: exactly four departures left in the day end the list, a fifth one cuts it (#331)', () => {
+    expect(legOf(netWith([plain], { S: { 0: [540, 10, 10, 10] } })).listEnds).toBe(true);
+    expect(legOf(netWith([plain], { S: { 0: [540, 10, 10, 10, 10] } })).listEnds).toBe(false);
+  });
+
   it('lists it once when the second calendar starts the trip at another first stop (L6, L60)', () => {
     const [a, b] = [{ h: 'Y', s: '99 100 101', o: '0 10 25' }, { h: 'Y', s: '98 100 101', o: '0 10 25' }];
     expect(times(netWith([a, b], { S: { 0: [530, 30] }, S2: { 1: [530, 30] } }))).toEqual([540, 570]);

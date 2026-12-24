@@ -8,6 +8,7 @@ import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture } from './journeyShape';
 import { sameTerminus } from './terminusName';
 import { isBusLeg, isRenfe, isStationMode } from './legMode';
+import { SERVICE_END_GRACE_MIN } from '../stationTimetable';
 
 /** Key of a Ride Leg's boarding stop in the `arrivals` map. */
 export const arrivalsKey = (leg) => `${leg.mode}:${leg.from.id}`;
@@ -122,6 +123,12 @@ const lostNearStop = (journey, trip, { nowMin, origin }) => {
     && !(origin?.coordinates && getDistance(origin.coordinates, stop) - (origin.accuracy ?? 0) > NEAR_BOARD_M);
 };
 
+// Service is over for a Leg: every departure of its list is cancelled or has passed (a bus with no live row keeps the stop board's grace, SERVICE_END_GRACE_MIN).
+const ended = (departures, leg, nowMin) => departures.every((d) => {
+  const grace = isBusLeg(leg) && !d.live ? SERVICE_END_GRACE_MIN : 0;
+  return d.cancelled || d.atMin + grace <= nowMin;
+});
+
 /**
  * Re-time a Journey for where the user is and what is live.
  * - The first walk is recomputed from `origin` at `paceMps` (on a trip to a train, from its last good fix once that fix was lost at the stop, #330).
@@ -147,12 +154,11 @@ const lostNearStop = (journey, trip, { nowMin, origin }) => {
  *   re-timed from `fix`, the last good fix (its place and service-day minute), and without one runs on its planned minutes from `since`;
  *   Leg 0 is re-timed the same way only when it walks to a Metro or Renfe stop and its fix was lost near it (lostNearStop, #330: stale, within NEAR_BOARD_M, the app not just awake from a sleep (`tick`, `woke`), the latest fix not clearly outside NEAR_BOARD_M); at a Board the user is already at the stop since `since` (`locked` for that Leg holds its departure); the Leg being ridden runs on the effective
  *   departure `departMin` and keeps the "missed" note it boarded with (`missed`, by Leg), and the Legs after it follow. Without `trip` the first walk and the first Ride Leg are the live ones.
- * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has no catchable departure left: re-plan from the current fix.
+ * @returns {import('./journeyShape').Journey} `stale: true` when a Leg has `noDeparture`: re-plan from the current fix.
  */
 export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_MPS, arrivals = {}, locked, chosen, originAgeMin = 0, plannedAtMin, trip, previewHold } = {}) => {
   let clock = nowMin; // when the user is ready for the next Leg
   let firstRide = true;
-  let stale = false; // some Ride Leg has no catchable departure left in its list (the plan is older than its departures)
   const legs = journey.legs.map((leg, i) => {
     const current = trip && i === trip.legIndex;
     if (trip && i < trip.legIndex) { // already done: as planned
@@ -216,14 +222,20 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       missedBefore = departMin;
       picked = chosen?.departMin != null && Math.abs(departMin - chosen.departMin) <= LOCK_MATCH_MIN; // the lock holds the user's choice
     } else {
-      const catchable = departures.find((d) => d.atMin >= clock && !d.cancelled && !(heldGone && d.atMin <= locked.departMin)); // a gone bus hands over to the next departure
-      noDeparture = !catchable;
-      if (!catchable) stale = true; // shown on the last listed departure, flagged missed, until the caller re-plans
+      const handedOver = (d) => heldGone && d.atMin <= locked.departMin; // the gone bus and anything before it
+      const catchable = departures.find((d) => d.atMin >= clock && !d.cancelled && !handedOver(d)); // a gone bus hands over to the next departure
+      // On the Walk before it and at a Board only the arrival at the stop counts: a departure still due then prevents noDeparture, platform or transfer time or not.
+      // A departure held while it was catchable and then gone (not cancelled) keeps the clock, so a user who boarded it without GPS is not stuck.
+      const keepsHold = heldGone && !heldRow?.cancelled;
+      const walking = trip?.legIndex === i - 1 && before.type === 'walk';
+      const due = current && trip.kind === 'board' ? trip.since ?? nowMin : walking ? clock - (before.platformMin ?? 0) : clock;
+      noDeparture = !departures.some((d) => d.atMin >= due && !d.cancelled && !handedOver(d)) && !keepsHold;
       const pick = firstRide && chosen?.departMin != null ? nearestWithinLock(matching(departures, chosen, leg.mode).filter((d) => d.atMin >= clock && !d.cancelled), chosen.departMin) : null;
       picked = pick != null;
       const kept = !trip && firstRide && previewHold && isBusLeg(leg) ? followRow(matching(departures, previewHold, leg.mode), previewHold.departMin, previewHold.siblings) : null;
       departure = pick ?? (kept && kept.atMin >= clock ? kept : null) ?? catchable ?? departures.findLast((d) => !d.cancelled) ?? departures.at(-1); // the kept bus only while it is catchable on foot
       departMin = departure?.atMin ?? Math.max(leg.departMin, clock);
+      if (keepsHold && !catchable) { departure = undefined; departMin = locked.departMin; } // the gone bus keeps its own minute: the wait counts from it
       missedBefore = catchable ? catchable.atMin : clock; // none catchable: every listed one is missed
     }
     firstRide = false;
@@ -234,6 +246,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
       departHeadsign: departure?.headsign ?? leg.departHeadsign,
       arriveMin: departMin + (leg.arriveMin - leg.departMin),
       ...(noDeparture && { noDeparture }),
+      ...(noDeparture && leg.listEnds && ended(departures, leg, nowMin) && { serviceEnded: true }),
       departures: departures.map((d) => ({ ...d, missed: d.atMin < missedBefore })),
     };
     // missedMin: the promised time, only when its departure really left; a slipped or chosen-later train is not missed.
@@ -249,7 +262,7 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
   const walkMetres = legs.reduce((sum, l) => sum + (l.type === 'walk' ? l.metres : 0), 0);
   const arriveMin = clock;
   const leaveMin = ride ? ride.departMin - (legs[0].type === 'walk' ? legs[0].minutes : 0) : journey.leaveMin;
-  return { ...journey, legs, leaveMin, arriveMin, totalMin: Math.round(arriveMin - nowMin), walkMetres, ...(stale && { stale }) };
+  return { ...journey, legs, leaveMin, arriveMin, totalMin: Math.round(arriveMin - nowMin), walkMetres, ...(legs.some((l) => l.noDeparture) && { stale: true }) };
 };
 
 // Lowest score first: live times can overtake the plan's order. Stable, so a tie keeps the plan's order.

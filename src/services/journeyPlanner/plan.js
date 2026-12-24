@@ -202,7 +202,7 @@ const rideLeg = (net, day, label) => {
     if (first >= o.trips.length) continue;
     lines.add(line);
     const own = new Set();
-    for (let j = first; j < o.trips.length && own.size < NEXT_DEPARTURES; j += 1) {
+    for (let j = first; j < o.trips.length && own.size <= NEXT_DEPARTURES; j += 1) {
       const [start, service] = [o.trips[j], o.services[j]];
       let v = vehicles.find((x) => x.d.line === line && x.d.headsign === headsign && x.start === start && !x.services.includes(service));
       if (!v) vehicles.push(v = { start, services: [] });
@@ -212,8 +212,10 @@ const rideLeg = (net, day, label) => {
       own.add(v);
     }
   }
-  const kept = vehicles.map((v) => v.d).sort((x, y) => x.atMin - y.atMin).slice(0, NEXT_DEPARTURES);
-  const until = kept.length < NEXT_DEPARTURES ? Infinity : kept.at(-1).atMin;
+  const all = vehicles.map((v) => v.d).sort((x, y) => x.atMin - y.atMin); // one more than listed (the loop above): it tells a cut list from the end of the day
+  const kept = all.slice(0, NEXT_DEPARTURES);
+  const listEnds = all.length <= NEXT_DEPARTURES;
+  const until = listEnds ? Infinity : kept.at(-1).atMin;
   const names = slice.map((s) => net.stops[s].name);
   return {
     type: 'ride', mode: pattern.mode,
@@ -223,7 +225,7 @@ const rideLeg = (net, day, label) => {
     stopIds: slice.map((s) => net.stops[s].id), stopNames: names,
     departMin, departLine: pattern.line, departHeadsign: pattern.headsign, arriveMin: trips[label.trip] + offsets[label.alightPos],
     stopOffsets: offsets.slice(label.boardPos, label.alightPos + 1).map((o) => o - offsets[label.boardPos]),
-    listEnds: kept.length < NEXT_DEPARTURES, // the list runs to the end of the service day, so a Leg past its last row has no service left
+    listEnds, // the list runs to the end of the service day, so a Leg past its last row has no service left
     departures: [...kept, ...[...cancelled.values()].filter((d) => d.atMin <= until)].sort((x, y) => x.atMin - y.atMin),
   };
 };

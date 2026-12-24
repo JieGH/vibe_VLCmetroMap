@@ -180,7 +180,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                   {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
                   {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
-                  {leg.noDeparture && leg.listEnds && <div style={quiet}>{t('stationPanel.serviceEnded')}</div>}
+                  {leg.serviceEnded && <div style={quiet}>{t('stationPanel.serviceEnded')}</div>}
                   {tail}
                 </StepCard>
               </div>

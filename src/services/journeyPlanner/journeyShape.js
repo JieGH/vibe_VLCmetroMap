@@ -61,7 +61,8 @@
  * @property {number} arriveMin
  * @property {Departure[]} departures Next departures at the boarding stop, earliest first, the planned one included.
  * @property {boolean} [listEnds] The planner's list ran to the end of the service day (it was not cut at its length), so nothing follows its last row.
- * @property {boolean} [noDeparture] Live layer: no departure of the list can still be caught (it left, or is cancelled); the clock never boards this Leg (#331).
+ * @property {boolean} [noDeparture] Live layer: no departure of the list can still be caught (it leaves before the user reaches the stop, or is cancelled), unless it was held while catchable and then gone from the feed; the clock never boards this Leg (#331). The Journey's `stale` follows it.
+ * @property {boolean} [serviceEnded] Live layer: `noDeparture`, the list ran to the end of the day (`listEnds`) and every departure has passed or is cancelled: the Board card says End of service.
  */
 
 /** @typedef {WalkLeg|RideLeg} Leg */
