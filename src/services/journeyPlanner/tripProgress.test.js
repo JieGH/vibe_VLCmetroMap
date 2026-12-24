@@ -149,7 +149,7 @@ describe('advanceTrip: on-route boarding, halfway to the second stop of the Ride
     expect(play([[0, XY[2]], [10, XY[2]], [20, XY[2]]], { state: board }).s.cur).toBe(RIDE);
     const s = play([[0, XY[2]], [10, XY[2]], [20, XY[2]]], { state: board }).s;
     expect(s.cur).toBe(RIDE);
-    const stale = { ...board, fixes: [0, 10, 20].map((t) => ({ p: XY[2], at: T0 + t * 1000, min: AT })) };
+    const stale = { ...board, tick: AT + 40 / 60, fixes: [0, 10, 20].map((t) => ({ p: XY[2], at: T0 + t * 1000, min: AT })) }; // a state that has ticked (#330)
     expect(advanceTrip(stale, bus, when(46))).toBe(stale); // the latest is 26 s old
     expect(advanceTrip(stale, bus, when(45)).cur).toBe(RIDE);
   });

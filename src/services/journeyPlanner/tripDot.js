@@ -4,6 +4,10 @@ import { getDistance } from '../../utils/geoUtils';
 export const NEAR_BOARD_M = 150; // a Metro station is large
 export const GOOD_ACCURACY_M = 65;
 export const STALE_FIX_MS = 25000;
+export const SLEEP_MIN = 1; // a tick this long after the one before: the app was asleep
+
+/** When the app last woke from a sleep (a tick more than SLEEP_MIN after the one before), at `nowMin`; null when it never did. */
+export const wokeAt = (trip, nowMin) => (trip.tick != null && nowMin - trip.tick > SLEEP_MIN ? nowMin : trip.woke ?? null);
 // Renfe projects onto its shapes.json track when journeyOverlay has fitted one; the chords below are its fallback (C1 stays within 250 m of them, C6 does not).
 const OFF_LINE_M = { metro: 150, bus: 250, metrobus: 250, renfe: 250 }; // bus chords between stops can sit off the curves; so can Renfe's, its stations are km apart
 

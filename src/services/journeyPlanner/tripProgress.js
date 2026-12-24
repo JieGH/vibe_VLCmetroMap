@@ -4,7 +4,7 @@ import { getDistance } from '../../utils/geoUtils';
 import { NEAR_STOP_M } from './walkPace';
 import { LOCK_MATCH_MIN, siblingsOf } from './liveJourney';
 import { plannedDeparture } from './journeyShape';
-import { NEAR_BOARD_M, STALE_FIX_MS, offsetAt, timetableIndex, lineIndex, projections, isGoodFix } from './tripDot';
+import { NEAR_BOARD_M, STALE_FIX_MS, offsetAt, timetableIndex, lineIndex, projections, isGoodFix, wokeAt } from './tripDot';
 import { legStopXY } from './journeyOverlay';
 import { isBusLeg } from './legMode';
 
@@ -14,12 +14,13 @@ const MOTION = { minGapMs: 20000, gainM: 150, mps: 3, straight: 0.6, supportM: 1
 const SEEN_M = 60; // further than this from the get-off stop, once seen, can be leaving it
 const STAY_MS = 45000; // staying at the get-off stop this long is alighting
 const LATE_MIN = 15; // a Ride lasts at most this long past boarding plus its ride time, whatever the fixes say
+const TICK_KEEP_MIN = 0.25; // the tick is stored only when this old: ticks that change nothing return the same state
 const HOLD_MIN = 10; // a bus is waited for at most this long past its departure; after a Ride, motion must start at the stop for this long (a phone that slept)
 const MATCH_STOPS = 2; // a fix matches the line within this many stops of the previous one
 const DEP_STEP_MIN = 0.5; // a new effective departure replaces the current one only when it differs by more than this
 const ROUTE = { fixes: 3, spanMs: 8000, corridorM: 60, gainM: 150, fromIdx: 0.5 }; // on-route boarding: last 3 fixes over 8 s, within 60 m of the line, from halfway between its first two stops
 
-// cur: current step; fixes: good fixes since the last Ride ended, oldest first ({p, at: wall ms, min: service-day minute}); far: furthest index reached on the Ride; dep: effective departure of the Ride; since: when the step began; held: the departure waited for at the Board step; seen: when the get-off stop was first seen; missed: the "Missed" notes of boarded Legs.
+// cur: current step; fixes: good fixes since the last Ride ended, oldest first ({p, at: wall ms, min: service-day minute}); far: furthest index reached on the Ride; dep: effective departure of the Ride; since: when the step began; held: the departure waited for at the Board step; seen: when the get-off stop was first seen; missed: the "Missed" notes of boarded Legs; tick: the minute of a recent tick (kept to TICK_KEEP_MIN, so a quiet tick returns the same state); woke: the minute the app last woke from a sleep (#330).
 export const INITIAL_TRIP = { cur: 0, fixes: [], far: -1, dep: null, seen: null, since: null, held: null, missed: {} };
 
 /** The steps: a Walk Leg is one step; a Ride Leg is Board then Ride. */
@@ -28,7 +29,7 @@ export const stepsOf = (journey) => journey.legs.flatMap((leg, legIndex) => (leg
 /** What liveJourney needs of the trip state: the current step, the effective departure of the leg being ridden and the last good fix (since the last Ride ended). */
 export const tripOf = (state, journey) => {
   const step = stepsOf(journey)[state.cur];
-  return { legIndex: step?.legIndex ?? journey.legs.length, kind: step?.kind, departMin: state.dep, since: state.since, missed: state.missed, fix: state.fixes.at(-1) };
+  return { legIndex: step?.legIndex ?? journey.legs.length, kind: step?.kind, departMin: state.dep, since: state.since, missed: state.missed, fix: state.fixes.at(-1), tick: state.tick, woke: state.woke };
 };
 
 /** The steps with their status, from the state. */
@@ -130,6 +131,7 @@ export const advanceTrip = (state, journey, { nowMin, wallMs, fix = null }) => {
   const pos = fix?.position ?? null;
   const good = Boolean(pos && isGoodFix(fix, wallMs));
   let s = state;
+  if (s.tick == null || nowMin - s.tick >= TICK_KEEP_MIN || nowMin < s.tick) s = { ...s, woke: wokeAt(s, nowMin), tick: nowMin };
   if (good && s.fixes.at(-1)?.at !== fix.fixAtMs) s = { ...s, fixes: [...s.fixes, { p: pos, at: fix.fixAtMs, min: nowMin }].filter((f) => fix.fixAtMs - f.at <= FIX_KEEP_MS) };
   const near = (place, m = NEAR_STOP_M) => Boolean(pos && place.coordinates) && getDistance(pos, place.coordinates) <= m;
   // Onto the Ride step `to`: its effective departure from where the run of fixes has the user on the line, else the planned one.

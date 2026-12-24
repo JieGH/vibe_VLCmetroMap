@@ -112,7 +112,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
     return () => clearInterval(id);
   }, [targets, plan, plannedAtWallMs]);
 
-  const originNow = useMemo(() => (here ? { ...origin, coordinates: here } : undefined), [origin, here]);
+  const originNow = useMemo(() => (here ? { ...origin, coordinates: here, accuracy: position ? fixAccuracy : null } : undefined), [origin, here, position, fixAccuracy]);
   const tripState = trip?.tripId === tripId ? trip.s : INITIAL_TRIP;
   const locked = tripState.held ?? undefined; // the departure waited for at the Board step
   const journeys = useMemo(

@@ -95,7 +95,8 @@ const start = async ({ seconds = 0, posAt, origin = ORIGIN, dest = UPV, pick = (
   };
   const step = () => (/journey\.arrived|Arrived/.test(screen.getByTestId('journey-trip-header').textContent) ? 'arrived'
     : seen.overlay.step ? `${seen.overlay.step.kind}${seen.overlay.step.legIndex}` : 'none');
-  return { to, step, steps, seen, ride, journey, arrive: () => Math.round(seen.overlay.journey.arriveMin), text: (i) => screen.getAllByTestId('trip-step')[i].textContent };
+  const skip = (d) => { min += d; vi.setSystemTime(Date.now() + d * 60000); }; // the phone sleeps: no tick, no fix
+  return { skip, to, step, steps, seen, ride, journey, arrive: () => Math.round(seen.overlay.journey.arriveMin), text: (i) => screen.getAllByTestId('trip-step')[i].textContent };
 };
 
 /** Walk to the stop, wait, ride the 71 stop by stop from `leaves` for `rideMin`, then walk to UPV. */
@@ -322,4 +323,50 @@ describe('Metro entrance: the last fix is within 150 m of the stop, then none (#
     await t.to(t.ride.departMin + 8);
     expect(t.step()).toBe('walk0');
   });
+});
+
+describe('Leg 0 lost at the stop: a phone that slept, weak fixes, a bus stop (#330)', () => {
+  const AYORA = placeByName({ kind: 'station', name: 'Ayora' }).coordinates;
+  const TORRENT = placeByName({ kind: 'station', name: 'Torrent' });
+  const V = 1.25 * 60; // m/min
+  const walkM = (door) => (min) => moveBy(AYORA, 0, Math.max(door, 300 - V * Math.max(0, min - 603)));
+  const metro = { origin: moveBy(AYORA, 0, 300), dest: TORRENT, pick: (j) => firstRide(j)?.mode === 'metro' && j.transfers === 0, ride: { mode: 'metro' } };
+  const bFrom = moveBy(STOP.coordinates, 0, 300);
+  const walkB = (door) => (min) => moveBy(STOP.coordinates, 0, Math.max(door, 300 - V * Math.max(0, min - 602)));
+  /** Locked at 80 m from the stop at 10:06, opened at 10:26; `after` gives the fixes from 10:26 on, the first one 18 s late (null: none). */
+  const slept = async (after, cfg = { ...metro, door: walkM(80) }) => {
+    const t = await start({ ...cfg, posAt: (min, ride) => (min < 606 ? cfg.door(min) : min < 626.3 ? null : after?.(min, ride) ?? null) });
+    await t.to(606);
+    t.skip(20);
+    return t;
+  };
+  it('opened at the stop, the first tick before the first fix: the trip waits for the fix, then boards', async () => {
+    const t = await slept(() => AYORA);
+    await t.to(626.2);
+    expect(t.step()).toBe('walk0');
+    await t.to(627);
+    expect(t.step()).toBe('board1');
+  }, 60000);
+  it('opened 700 m away: the trip stays on Walk', async () => {
+    const t = await slept(() => moveBy(AYORA, 0, 700));
+    await t.to(627);
+    expect(t.step()).toBe('walk0');
+  }, 60000);
+  it('opened underground, no fix at all: after the grace time the clock ends the Walk', async () => {
+    const t = await slept();
+    await t.to(626.2);
+    expect(t.step()).toBe('walk0');
+    await t.to(627.5);
+    expect(t.step()).not.toBe('walk0');
+  }, 60000);
+  it('fresh fixes of 80 m accuracy that walk far away: the Walk is not ended by the clock', async () => {
+    const t = await start({ ...metro, posAt: (min) => (min < 610 ? walkM(100)(min) : { p: moveBy(AYORA, 0, 100 + V * (min - 610)), accuracy: 80 }) });
+    await t.to(t.ride.departMin + 8);
+    expect(t.step()).toBe('walk0');
+  }, 60000);
+  it('a bus stop: locked 80 m from it and opened 700 m away, the trip stays on Walk as before #330', async () => {
+    const t = await slept(() => moveBy(STOP.coordinates, 0, 700), { origin: bFrom, ride: { lines: ['71'] }, door: walkB(80) });
+    await t.to(627);
+    expect(t.step()).toBe('walk0');
+  }, 60000);
 });
