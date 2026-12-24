@@ -1,5 +1,5 @@
 // True when Telegram accepted the call, false when it refused or was not reachable or not configured, undefined when
-// skipped in tests. Only the daily report reads it; the other callers ignore it.
+// skipped in tests. The daily report and the feedback form act on it; telemetry ignores it.
 export async function callTelegram(env, method, params) {
   if (
     (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.VITEST)) ||
