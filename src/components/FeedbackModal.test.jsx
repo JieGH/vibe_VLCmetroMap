@@ -24,6 +24,11 @@ describe('FeedbackModal component', () => {
     expect(html).toContain('https://github.com/JieGH/vib_metroValencia/issues/new');
   });
 
+  it('stops typing at 1000 characters, the length the server keeps (#342)', () => {
+    const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
+    expect(html).toMatch(/<textarea[^>]*maxLength="1000"/);
+  });
+
   it('renders accessible close and email inputs', () => {
     const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
 

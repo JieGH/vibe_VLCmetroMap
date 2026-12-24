@@ -1,5 +1,6 @@
 // Netlify & Cloudflare Workers serverless function for receiving direct in-app user feedback.
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
+import { callTelegram } from '../../server/usage/telegram.js';
 import { logEvent } from '../../server/usage/usageLog.js';
 
 export function escapeHtml(str) {
@@ -98,37 +99,6 @@ export function formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, t
   return lines.join('\n');
 }
 
-async function forwardToTelegram(env, { cleanMsg, email, clientInfo, metadata, timestamp }) {
-  // Never fire real external notifications during tests
-  if (
-    (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.VITEST)) ||
-    env?.NODE_ENV === 'test'
-  ) {
-    return;
-  }
-
-  const token = env?.TELEGRAM_BOT_TOKEN || (typeof process !== 'undefined' && process.env?.TELEGRAM_BOT_TOKEN);
-  const chatId = env?.TELEGRAM_CHAT_ID || (typeof process !== 'undefined' && process.env?.TELEGRAM_CHAT_ID) || '5007040501';
-
-  if (!token || !chatId) return;
-
-  try {
-    const text = formatTelegramMessage({ cleanMsg, email, clientInfo, metadata, timestamp });
-
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-      }),
-    });
-  } catch (err) {
-    console.error('[Telegram notification failed]', err?.message || err);
-  }
-}
-
 export default async (req, env, ctx) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'method not allowed' }), {
@@ -155,26 +125,25 @@ export default async (req, env, ctx) => {
         headers: { 'Content-Type': 'application/json', 'Retry-After': '600' },
       });
     }
-    // No filter guards Telegram here, but the log leaves out bots and the owner. The browser fields are in the metadata.
-    const md = data.metadata && typeof data.metadata === 'object' ? data.metadata : {};
-    if (!isBot(md.userAgent || req.headers?.get?.('user-agent')) && !isDevRequest(clientInfo, md)) {
-      await logEvent({ env, ctx, clientInfo, data: { ...data, type: 'feedback', metadata: md } });
-    }
     const timestamp = new Date().toISOString();
     // Cloudflare keeps Worker logs, so no IP address, email or text goes in.
     console.log(`[FEEDBACK RECEIVED] ${timestamp}`);
 
-    // Forward to Telegram if chat ID is configured
-    try {
-      await forwardToTelegram(env, {
-        cleanMsg,
-        email: data.email,
-        clientInfo,
-        metadata: data.metadata,
-        timestamp,
+    // Telegram first and the log after it: the email goes to Telegram only, so a refusal must reach the sender
+    // (502, the form keeps the text) and a retry then writes one row, not two. No token (local) still succeeds.
+    const text = formatTelegramMessage({ cleanMsg, email: data.email, clientInfo, metadata: data.metadata, timestamp });
+    const sent = await callTelegram(env, 'sendMessage', { text, parse_mode: 'HTML' });
+    const hasToken = env?.TELEGRAM_BOT_TOKEN || (typeof process !== 'undefined' && process.env?.TELEGRAM_BOT_TOKEN);
+    if (sent === false && hasToken) {
+      return new Response(JSON.stringify({ error: 'could not deliver' }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
       });
-    } catch {
-      // Non-blocking
+    }
+    // No filter guards Telegram here, but the log leaves out bots and the owner. The browser fields are in the metadata.
+    const md = data.metadata && typeof data.metadata === 'object' ? data.metadata : {};
+    if (!isBot(md.userAgent || req.headers?.get?.('user-agent')) && !isDevRequest(clientInfo, md)) {
+      await logEvent({ env, ctx, clientInfo, data: { ...data, type: 'feedback', metadata: md } });
     }
 
     return new Response(JSON.stringify({

@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import feedback, { extractClientInfo, formatTelegramMessage } from '../functions/feedback.js';
+import { memoryD1 } from '../../server/usage/memoryD1.js';
 
 describe('netlify feedback function', () => {
   it('returns 200 with success: true and clientIp for a valid message', async () => {
@@ -110,5 +111,61 @@ describe('netlify feedback function', () => {
       expect(text).toContain('• <b>Version:</b> <code>v2026.10.25 (62e1e3c)</code>');
       expect(text).toContain('• <b>Contact:</b> <code>user@example.com</code>');
     });
+  });
+});
+
+// Live mode: callTelegram does nothing under test, so these tests switch it on with a fake token and a stubbed fetch.
+describe('when Telegram does not take the message (#342)', () => {
+  const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+  const post = (body, ip) => new Request('https://xarxa.net/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA, 'cf-connecting-ip': ip }, body: JSON.stringify(body) });
+  const live = () => { vi.stubEnv('NODE_ENV', 'production'); vi.stubEnv('VITEST', ''); vi.spyOn(console, 'log').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {}); };
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('answers 502 and writes no row (so a retry cannot double it) when Telegram refuses with 429', async () => {
+    live();
+    vi.stubGlobal('fetch', async () => new Response('{"ok":false}', { status: 429 }));
+    const db = memoryD1();
+    const res = await feedback(post({ message: 'Call me', email: 'p@example.org', metadata: { userAgent: UA } }, '198.51.100.1'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: db });
+    expect(res.status).toBe(502);
+    expect(db.rows()).toEqual([]);
+  });
+
+  it('answers 502 when Telegram cannot be reached', async () => {
+    live();
+    vi.stubGlobal('fetch', async () => { throw new Error('down'); });
+    const broken = { prepare: () => { throw new Error('d1 down'); } };
+    const res = await feedback(post({ message: 'Lost', metadata: { userAgent: UA } }, '198.51.100.2'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: broken });
+    expect(res.ok).toBe(false);
+  });
+
+  it('gives up on a Telegram that never answers and answers 502', async () => {
+    live();
+    // AbortSignal.timeout runs on a native clock that fake timers do not move, so hand over a signal that has already fired.
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    let signal;
+    vi.stubGlobal('fetch', (u, init) => { signal = init.signal; return init.signal.aborted ? Promise.reject(new Error('timeout')) : new Promise(() => {}); });
+    const res = await feedback(post({ message: 'hang', metadata: { userAgent: UA } }, '198.51.100.3'), { TELEGRAM_BOT_TOKEN: 'fake' });
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(res.status).toBe(502);
+  });
+
+  it('logs the row once Telegram took the message', async () => {
+    live();
+    vi.stubGlobal('fetch', async () => new Response('{"ok":true}'));
+    const db = memoryD1();
+    const res = await feedback(post({ message: 'Thanks', metadata: { userAgent: UA } }, '198.51.100.4'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: db });
+    expect(res.status).toBe(200);
+    expect(db.rows()).toHaveLength(1);
+  });
+
+  it('without a bot token it still answers success and logs the row, as before', async () => {
+    live();
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', '');
+    vi.stubGlobal('fetch', async () => { throw new Error('must not be called'); });
+    const db = memoryD1();
+    const res = await feedback(post({ message: 'Local', metadata: { userAgent: UA } }, '198.51.100.5'), { USAGE_DB: db });
+    expect(res.status).toBe(200);
+    expect(db.rows()).toHaveLength(1);
   });
 });

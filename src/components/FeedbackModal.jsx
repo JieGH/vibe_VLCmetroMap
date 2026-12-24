@@ -260,6 +260,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                   <textarea
                     id="feedback-textarea"
                     rows={3}
+                    maxLength={1000} // the server keeps 1000 UTF-16 units, the unit maxLength counts
                     className="feedback-textarea"
                     placeholder={t('feedback.placeholder')}
                     value={message}

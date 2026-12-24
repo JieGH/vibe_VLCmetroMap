@@ -3,6 +3,7 @@
 import { escapeHtml, escapeClip, extractClientInfo } from './feedback.js';
 import { isBot, isDevRequest, isEventRateLimited } from '../../server/usage/clientFilters.js';
 import { PUBLIC_KINDS, PRIVATE_PLACE, round3, siteOf } from '../../src/utils/publicPlace.js';
+import { callTelegram } from '../../server/usage/telegram.js';
 import { logEvent, redact, cleanError, cleanSource, TROUBLE_APIS, TROUBLE_KINDS } from '../../server/usage/usageLog.js';
 
 // In-memory rate limiting / IP deduplication so user's Telegram isn't spammed
@@ -244,37 +245,8 @@ export function formatRouteTelegramMessage({ clientInfo, data, timestamp }) {
   return lines.join('\n');
 }
 
+export { callTelegram }; // the daily report and its tests import it from here
 const forwardTelegram = (env, messageHtml) => callTelegram(env, 'sendMessage', { text: messageHtml, parse_mode: 'HTML' });
-
-// True when Telegram accepted the call, false when it refused or was not reachable or not configured, undefined when
-// skipped in tests. Only the daily report reads it; the other callers ignore it.
-export async function callTelegram(env, method, params) {
-  if (
-    (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.VITEST)) ||
-    env?.NODE_ENV === 'test'
-  ) {
-    return;
-  }
-
-  const token = env?.TELEGRAM_BOT_TOKEN || (typeof process !== 'undefined' && process.env?.TELEGRAM_BOT_TOKEN);
-  const chatId = env?.TELEGRAM_CHAT_ID || (typeof process !== 'undefined' && process.env?.TELEGRAM_CHAT_ID) || '5007040501';
-
-  if (!token || !chatId) return false;
-
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, ...params }),
-      signal: AbortSignal.timeout(10_000), // a call that never answers must not hold up the caller
-    });
-    if (!res.ok) console.error('[Telegram notification refused]', res.status);
-    return res.ok;
-  } catch (err) {
-    console.error('[Telegram notification failed]', err?.message || err);
-    return false;
-  }
-}
 
 export default async (req, env, ctx) => {
   if (req.method !== 'POST') {
