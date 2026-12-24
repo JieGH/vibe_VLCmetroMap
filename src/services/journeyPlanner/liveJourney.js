@@ -2,6 +2,7 @@
 // Pure: the caller supplies the clock, the position and the arrivals. Never mutates its input.
 import { WALKING_SPEED_MPS } from '../../utils/walking';
 import { walkTo, NEAR_STOP_M } from './walkPace';
+import { NEAR_BOARD_M, STALE_FIX_MS } from './tripDot';
 import { getDistance } from '../../utils/geoUtils';
 import { journeyScore, sameStopMin } from './journeyScore';
 import { plannedDeparture } from './journeyShape';
@@ -145,13 +146,16 @@ export const liveJourney = (journey, { nowMin, origin, paceMps = WALKING_SPEED_M
     if (leg.type === 'walk') {
       let w = leg;
       // After Leg 0 a current walk runs from its last good fix, at the time of that fix; with none, as planned from when the step began. The clock can then end it.
-      const last = i > 0 && current ? trip.fix : null;
+      // Leg 0 does the same once its last good fix is stale and was within NEAR_BOARD_M of the stop (a Metro entrance loses GPS), or the clock could never end it.
+      const lostAtStop = i === 0 && current && trip.fix && nowMin - trip.fix.min > STALE_FIX_MS / 60000 && leg.to.coordinates && getDistance(trip.fix.p, leg.to.coordinates) <= NEAR_BOARD_M;
+      const last = (i > 0 && current) || lostAtStop ? trip.fix : null;
       if (i > 0 && current) clock = last ? last.min : trip.since ?? nowMin;
-      const here = leg.to.coordinates && (i === 0 ? origin?.coordinates : last?.p); // a stop can have no coordinates
+      else if (lostAtStop) clock = last.min;
+      const here = leg.to.coordinates && (i === 0 && !lostAtStop ? origin?.coordinates : last?.p); // a stop can have no coordinates
       if (here) {
         w = { ...leg, ...walkTo(here, leg.to.coordinates, paceMps, leg.platformMin, leg) };
         // An old fix: the user kept walking since.
-        if (i === 0 && originAgeMin > 0) {
+        if (i === 0 && originAgeMin > 0 && !lostAtStop) {
           const plat = leg.platformMin ?? 0;
           w = { ...w, minutes: plat + Math.max(0, w.minutes - plat - originAgeMin), exactMin: plat + Math.max(0, w.exactMin - plat - originAgeMin) };
         }

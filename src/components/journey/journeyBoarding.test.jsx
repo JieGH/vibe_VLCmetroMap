@@ -297,3 +297,29 @@ describe('a walk after a Ride with no good fix runs on the clock (#186)', () => 
     expect(t.step()).toBe('arrived');
   });
 });
+
+describe('Metro entrance: the last fix is within 150 m of the stop, then none (#330)', () => {
+  const AYORA = placeByName({ kind: 'station', name: 'Ayora' }).coordinates;
+  const TORRENT = placeByName({ kind: 'station', name: 'Torrent' });
+  const from = moveBy(AYORA, 0, 300);
+  const metro = { origin: from, dest: TORRENT, pick: (j) => firstRide(j)?.mode === 'metro' && j.transfers === 0, ride: { mode: 'metro' } };
+  const walkEnd = 603 + 220 / 1.25 / 60;
+  /** Walks to `door` m from the stop by walkEnd, then no fix; `after` (min, ride) gives fixes from then on, if any. */
+  const go = (doorM, after = () => null) => start({ ...metro, posAt: (min, ride) => (min < walkEnd ? lerp(from, moveBy(AYORA, 0, doorM), (min - 603) / (walkEnd - 603)) : after(min, ride)) });
+  it('80 m from the stop and the departure has passed: the Walk is done, not "Missed"', async () => {
+    const t = await go(80);
+    await t.to(t.ride.departMin + 8);
+    expect(t.steps[t.steps.length - 1]).not.toBe('walk0');
+    expect(t.text(1)).not.toMatch(/Missed/);
+  });
+  it('and at the get-off station the trip does not send the user back to the first station', async () => {
+    const t = await go(80, (min, ride) => (min > ride.arriveMin + 1 ? moveBy(TORRENT.coordinates, 90, (min - ride.arriveMin) * 20) : null));
+    await t.to(t.journey.arriveMin + 5);
+    expect(t.steps.slice(t.steps.findIndex((s) => s !== 'walk0'))).not.toContain('walk0');
+  });
+  it('last fix far from the stop (well over 150 m), then none: the walk does not end by the clock', async () => {
+    const t = await go(400);
+    await t.to(t.ride.departMin + 8);
+    expect(t.step()).toBe('walk0');
+  });
+});
