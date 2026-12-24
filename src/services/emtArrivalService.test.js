@@ -553,6 +553,27 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       await fetchStopArrivals('2261', { fetchFn: ok, forceRefresh: true });
       expect(getEmtLastFailure('2261')).toBeNull();
     });
+
+    it('a body that dies after a good status is a failure and keeps the previous rows (#337)', async () => {
+      vi.useFakeTimers();
+      try {
+        const xml = '<estimacion><bus><linea>6</linea><destino>T</destino><minutos>9 min.</minutos></bus></estimacion>';
+        await fetchStopArrivals('2261', { fetchFn: async () => ({ ok: true, status: 200, text: async () => xml }) });
+        await vi.advanceTimersByTimeAsync(20000);
+        const cut = { ok: true, status: 200, text: async () => { throw new TypeError('network error'); } };
+        const rows = await fetchStopArrivals('2261', { fetchFn: async () => cut });
+        expect(rows.map((r) => r.line)).toEqual(['6']);
+        expect(getEmtLastFailure('2261')).toBe('unreachable');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a complete, empty answer still means no buses (#337)', async () => {
+      const rows = await fetchStopArrivals('2261', { fetchFn: async () => ({ ok: true, status: 200, text: async () => '<estimacion parada="2261"></estimacion>' }) });
+      expect(rows).toEqual([]);
+      expect(getEmtLastFailure('2261')).toBeNull();
+    });
   });
 });
 

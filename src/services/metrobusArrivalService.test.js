@@ -205,3 +205,33 @@ describe('metrobusServiceEnded (#202)', () => {
   it('is false for no departures', () => expect(metrobusServiceEnded([], at(3, 51))).toBe(false));
   it('counts hour keys past 24 as still ahead at 00:30', () => expect(metrobusServiceEnded([d('23:30'), d('25:10')], at(0, 30))).toBe(false));
 });
+
+describe('a cut or empty body is a failure, not an answer (#337)', () => {
+  const cut = { ok: true, status: 200, headers: { get: () => null }, text: async () => { throw new TypeError('network error'); } };
+  it('estimations: a body that dies keeps the previous rows and sets the failure', async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      await fetchMetrobusArrivals('760', { fetchFn: async () => ok(estimation), lines: LINES, now: NOW });
+      await vi.advanceTimersByTimeAsync(METROBUS_CACHE_TTL_MS + 1000);
+      const rows = await fetchMetrobusArrivals('760', { fetchFn: async () => cut, lines: LINES });
+      expect(rows.length).toBeGreaterThan(0);
+      expect(getMetrobusLastFailure('760', 'est')).toBe('unreachable');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('timetable: a cut or empty body is not cached for the Service Day', async () => {
+    expect(await fetchMetrobusTimetable('760', { fetchFn: async () => cut, now: NOW })).toEqual([]);
+    expect(getMetrobusLastFailure('760', 'times')).toBe('unreachable');
+    expect(await fetchMetrobusTimetable('760', { fetchFn: async () => ok(''), now: NOW })).toEqual([]);
+    expect(getMetrobusLastFailure('760', 'times')).toBe('unreachable');
+    const good = await fetchMetrobusTimetable('760', { fetchFn: async () => ok(times), now: NOW });
+    expect(good.length).toBeGreaterThan(0);
+  });
+  it('[] and {} are valid answers', async () => {
+    expect(await fetchMetrobusArrivals('760', { fetchFn: async () => ok('[]'), forceRefresh: true })).toEqual([]);
+    expect(getMetrobusLastFailure('760', 'est')).toBeNull();
+    expect(await fetchMetrobusTimetable('761', { fetchFn: async () => ok('{}'), now: NOW })).toEqual([]);
+    expect(getMetrobusLastFailure('761', 'times')).toBeNull();
+  });
+});

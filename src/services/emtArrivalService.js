@@ -289,7 +289,8 @@ export async function fetchStopArrivals(stopCode, options = {}) {
         headers,
       });
 
-      const xmlText = await response.text?.().catch(() => '') ?? '';
+      // A good status with a body that dies midway is a failure (outer catch), not "no buses"; an error status reads leniently for the classifier.
+      const xmlText = (response.ok ? await response.text?.() : await response.text?.().catch(() => '')) ?? '';
 
       if (!response.ok) {
         noteFailure(classifyFetchFailure({ status: response.status, body: xmlText, headers: response.headers }), code);

@@ -118,13 +118,15 @@ async function request(code, failKey, path, { timeoutMs = METROBUS_TIMEOUT_MS, f
       headers['User-Agent'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
     }
     const response = await fetchFn(`${METROBUS_BASE_URL}${path}`, { signal: controller.signal, headers });
-    const body = (await response.text?.().catch(() => '')) ?? '';
+    // A good status with a body that dies midway is a failure (catch below); an error status reads leniently for the classifier.
+    const body = (response.ok ? await response.text?.() : await response.text?.().catch(() => '')) ?? '';
     const verdict = classifyFetchFailure({ status: response.status, body, headers: response.headers });
     if (!response.ok || verdict) return fail(verdict ?? { kind: 'server-error', status: response.status });
+    if (body.trim() === '') return fail({ kind: 'unreachable', status: response.status }); // a valid answer is at least [] or {}
     metrobusRefusal.recordSuccess();
     lastFailure.delete(failKey);
     recordApiSuccess('metrobus');
-    return JSON.parse(body || 'null');
+    return JSON.parse(body);
   } catch (error) {
     return fail(classifyFetchFailure({ error }));
   } finally {
