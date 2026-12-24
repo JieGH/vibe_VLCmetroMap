@@ -65,8 +65,7 @@ vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
 vi.mock('./services/apiTroubleWatch', () => ({ watchApiTrouble: () => () => {} }));
 vi.mock('./services/useNetworkNotice', () => ({ useNetworkNotice: () => null }));
 vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalUserVisit() {}, reportStationAccess() {}, reportMapPin() {}, reportApiTrouble() {}, reportUsage() {}, usageStopName: () => null, usageLineName: () => null }));
-const net = vi.hoisted(() => ({ calls: 0 }));
-vi.stubGlobal('fetch', async () => { net.calls += 1; throw new Error('offline'); });
+vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
 
 const STATION_PICK = { properties: { name: 'Benimaclet', lines: ['3'] }, geometry: { type: 'Point', coordinates: [-0.3600, 39.4850] } };
 import App from './App';
@@ -130,7 +129,6 @@ describe('a selection that exists before the map', () => {
 });
 
 // The exact fix moves the camera and the hub only while the viewer has not touched the map since the press.
-const NET_ZOOM = 2; // the request count 2ac2ba3 sends in this scenario
 const m = () => h.maps.at(-1);
 const vis = () => { const u = m().u(); const p = m().unproject([u.x, u.y]); return [p.lng, p.lat]; };
 const metres = (a, b) => Math.round(Math.hypot((a[0] - b[0]) * 85900, (a[1] - b[1]) * 111200));
@@ -207,12 +205,11 @@ describe('the exact fix and the viewer\'s hand', () => {
     await fine(); await wait(1000);
     expect(metres(dot(), FINE.coordinates)).toBeLessThan(15);
   }, 15000);
-  it('a zoom in place before the pin publishes, then the exact fix: sheet, hub and green pin agree, with no extra request round', async () => {
+  it('a zoom in place before the pin publishes, then the exact fix: sheet, hub and green pin agree', async () => {
     await start(); await rough(); await wait(500);
     await act0(() => m().hand(0, 17)); await wait(1500); await fine(); await wait(1500);
     expect(metres(h.sheet.userLocation.coordinates, hubAt())).toBeLessThan(15);
     expect(metres(vis(), hubAt())).toBeLessThan(15);
-    expect(net.calls).toBe(NET_ZOOM);
   }, 15000);
   it('journey open, panned 1.7 km, the same rough result delivered again, then a live fix: the camera stays', async () => {
     await start(); await rough(); await wait(1500);

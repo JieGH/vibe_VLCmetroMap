@@ -1898,7 +1898,7 @@ const MapView = ({
     if (refined) {
       if (centreGesture.getState().touched || !movedEnough(visibleCentreLngLat(map), userLocation.coordinates)) return;
     } else {
-      centreGesture.setTouched(false); // a new press or launch fix starts untouched
+      centreGesture.setTouched(false); // a new press or launch fix, or a map tap, starts untouched
     }
 
     focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
@@ -2110,12 +2110,11 @@ const MapView = ({
       onHandStart: () => { pressPlacedRef.current = false; centreGesture.setMoving(true); },
       onHandMove: midDrag,
     });
-    const starts = GESTURE_START_EVENTS;
-    starts.forEach((name) => map.on(name, gate.onUserStart));
+    GESTURE_START_EVENTS.forEach((name) => map.on(name, gate.onUserStart));
     map.on('move', gate.onMove);
     map.on('moveend', gate.onMoveEnd);
     return () => {
-      starts.forEach((name) => map.off(name, gate.onUserStart));
+      GESTURE_START_EVENTS.forEach((name) => map.off(name, gate.onUserStart));
       map.off('move', gate.onMove);
       map.off('moveend', gate.onMoveEnd);
       midDrag.cancel();
