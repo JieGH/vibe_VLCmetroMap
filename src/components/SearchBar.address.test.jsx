@@ -26,7 +26,7 @@ const type = (value) => fireEvent.change(screen.getByRole('combobox'), { target:
 describe('SearchBar addresses', () => {
   it('lists address results after 3 characters and picking one drops a labelled Map Ping', async () => {
     const onSelectStation = vi.fn();
-    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} selectedStation={null} />);
     type('zzzq colon');
     const row = await screen.findByText('Carrer de Colón, 1, València');
     expect(row.closest('[role=option]')).not.toBeNull();
@@ -40,7 +40,7 @@ describe('SearchBar addresses', () => {
   });
 
   it('shows the loading wave while addresses are on their way, and drops it once they arrive', async () => {
-    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} selectedStation={null} />);
     type('zzzq colon');
     expect(screen.getByRole('status', { name: 'Searching addresses…' })).toBeTruthy();
     await screen.findByText('Carrer de Colón, 1, València');
@@ -49,7 +49,7 @@ describe('SearchBar addresses', () => {
 
   it('shows nothing extra when the geocoder fails', async () => {
     searchAddresses.mockRejectedValueOnce(new Error('offline'));
-    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
+    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} selectedStation={null} />);
     type('zzzq calle');
     await waitFor(() => expect(searchAddresses).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull()); // the failure ends the wave
@@ -77,52 +77,64 @@ describe('address ping', () => {
   });
 });
 
-describe('SearchBar address-first fit', () => {
+describe('SearchBar address rows', () => {
   const places = [1, 2, 3, 4].map(n => ({ kind: 'pin', name: `Carrer Reina ${n}, València`, coordinates: [-0.37, 39.47] }));
   const setHeight = (h) => Object.defineProperty(window, 'innerHeight', { value: h, configurable: true });
-  const open = () => {
-    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
-    type('reina');
+  const open = (q = 'reina') => {
+    render(<SearchBar onSelectStation={() => {}} onSelectLine={() => {}} selectedStation={null} />);
+    type(q);
   };
   const labels = () => screen.getAllByRole('option').map(o => o.textContent);
   afterEach(() => setHeight(768));
 
-  it('with a small dropdown only addresses render, in order', async () => {
+  it('with a small dropdown nothing is cut: the list scrolls inside the height that is left', async () => {
     searchAddresses.mockResolvedValueOnce(places);
     setHeight(150);
     open();
     await screen.findByText('Carrer Reina 1, València');
-    expect(labels().every(l => l.startsWith('Carrer Reina'))).toBe(true);
-    expect(screen.getByRole('listbox').style.maxHeight).toBe('113px');
+    expect(labels().filter(l => l.startsWith('Carrer Reina'))).toHaveLength(4);
+    expect(screen.getByRole('listbox').style.maxHeight).toMatch(/^\d+px$/);
   });
 
-  it('with room, addresses come first and the other groups follow', async () => {
+  it('addresses come after the stations, and the other groups follow', async () => {
     searchAddresses.mockResolvedValueOnce(places);
     setHeight(2000);
-    open();
+    open('colon');
     await screen.findByText('Carrer Reina 1, València');
     const l = labels();
-    expect(l.slice(0, 4).every(x => x.startsWith('Carrer Reina'))).toBe(true);
-    expect(l.length).toBeGreaterThan(4);
+    expect(l[0]).toMatch(/Colón/);
+    expect(l.findIndex(x => x.startsWith('Carrer Reina'))).toBeGreaterThan(0);
   });
 
-  it('keyboard Enter picks the first displayed row, an address', async () => {
+  it('keyboard Enter picks the first shown row when nothing is highlighted', async () => {
     searchAddresses.mockResolvedValueOnce(places);
     setHeight(2000);
     const onSelectStation = vi.fn();
-    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} activeLineFilter={[]} selectedStation={null} />);
-    type('reina');
+    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} selectedStation={null} />);
+    type('zzzq reina');
+    await screen.findByText('Carrer Reina 1, València');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(onSelectStation.mock.calls[0][0].properties.label).toBe('Carrer Reina 1, València');
+  });
+
+  it('keyboard arrows move the highlight to the next row', async () => {
+    searchAddresses.mockResolvedValueOnce(places);
+    setHeight(2000);
+    const onSelectStation = vi.fn();
+    render(<SearchBar onSelectStation={onSelectStation} onSelectLine={() => {}} selectedStation={null} />);
+    type('zzzq reina');
     await screen.findByText('Carrer Reina 1, València');
     const input = screen.getByRole('combobox');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onSelectStation.mock.calls[0][0].properties.label).toBe('Carrer Reina 1, València');
+    expect(onSelectStation.mock.calls[0][0].properties.label).toBe('Carrer Reina 2, València');
   });
 
   it('while addresses load, and when the lookup returns nothing, the other results show', async () => {
     searchAddresses.mockResolvedValueOnce([]);
     setHeight(150);
-    open();
+    open('colon');
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
     await waitFor(() => expect(searchAddresses).toHaveBeenCalled());
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);

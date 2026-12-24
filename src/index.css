@@ -740,8 +740,9 @@ textarea {
 }
 
 .search-close-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin: -4px -4px -4px 0; /* 44px to hit, without growing the 52px bar */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -752,6 +753,32 @@ textarea {
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
+}
+
+/* Clear: a 22px dot inside a 36x44 hit area, which spills into the bar's padding so the row keeps its height. */
+.search-bar-clear {
+  width: 36px;
+  height: 44px;
+  margin: -11px -7px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.search-bar-clear:hover { background: transparent; } /* the dot is the button to see, not its hit area */
+.search-bar-clear-dot {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-hover);
 }
 
 .search-close-btn:hover {
@@ -1966,9 +1993,9 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 /* ── Search suggestions: popular stations | popular places and streets, compact ───────────── */
 .search-suggest {
   position: absolute;
-  top: calc(100% + 25px); /* 8px under the round bar, whose padding is outside this box; equal to DROPDOWN_GAP in SearchBar.jsx */
-  left: 0;
-  right: 0;
+  top: calc(100% + 9px); /* anchored to .search-bar-container: 8px under its outer edge, 1px more for its border; DROPDOWN_GAP in SearchBar.jsx */
+  left: -1px; /* the bar's outer edges, past its 1px border */
+  right: -1px;
   z-index: 200;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);

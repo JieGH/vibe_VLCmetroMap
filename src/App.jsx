@@ -1197,10 +1197,10 @@ function App() {
               autoFocus
               onSelectStation={guarded('ui', handleSelectStation)}
               onSelectLine={handleSelectLine}
-              activeLineFilter={activeLineFilter}
               selectedStation={selectedStation}
               onSelectBusLine={guarded('ui', handleSearchBusLine)}
               onSelectBusStop={guarded('ui', handleSelectBusStop)}
+              onSelectRenfeStation={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation(st); })}
               onClose={() => setIsSearchOpen(false)}
             />
             <button

@@ -4,6 +4,7 @@ import {
   cleanSearchText,
   fuzzyScore,
   searchFuzzy,
+  expandTransitAliases,
 } from './fuzzySearch';
 
 describe('normalizeAccents', () => {
@@ -134,5 +135,32 @@ describe('searchFuzzy', () => {
   it('returns empty array on empty or whitespace queries', () => {
     expect(searchFuzzy(sampleStations, '', (s) => s.name)).toEqual([]);
     expect(searchFuzzy(sampleStations, '   ', (s) => s.name)).toEqual([]);
+  });
+});
+
+describe('fuzzy search: typos and Spanish or English names', () => {
+  it('the dropped-letter match is only for a text at most 2 characters longer than the query', () => {
+    expect(fuzzyScore('Benimaclet', 'benmaclet')).toBeGreaterThan(0);
+    expect(fuzzyScore('Carrer de Colón, 1, València', 'cln')).toBeNull();
+    expect(fuzzyScore('Línia 95 Universitat de València - Campus', 'unvrsa')).toBeNull();
+  });
+
+  it('a Spanish or English word finds its Valencian twin, while typing too', () => {
+    expect(fuzzyScore('Pl. Espanya', 'plaza espana')).toBeGreaterThan(0);
+    expect(fuzzyScore('Pl. Espanya', 'plaza')).toBeGreaterThan(0);
+    expect(fuzzyScore('Aeroport', 'aeropu')).toBeGreaterThan(0);
+    expect(fuzzyScore('Aeroport', 'airport')).toBeGreaterThan(0);
+    expect(fuzzyScore('Carrer de Colón', 'calle')).toBeGreaterThan(0);
+    expect(fuzzyScore('Ajuntament de València', 'ayuntamiento')).toBeGreaterThan(0);
+    expect(fuzzyScore('Platja de la Malva-rosa', 'malvarrosa')).toBeGreaterThan(0);
+    expect(fuzzyScore('Mercat Central', 'mercado')).toBeGreaterThan(0);
+    for (const [name, typed] of [['Sagunt', 'sagunto'], ['Castelló de la Plana', 'castellon'], ['Alzira', 'alcira'], ['Xàtiva', 'jativa'], ['Vila-Real', 'villarreal']]) {
+      expect(fuzzyScore(name, typed), typed).toBeGreaterThan(0);
+    }
+  });
+
+  it('works on the normalised text, so an accented letter does not break the word', () => {
+    expect(expandTransitAliases('Estació del Nord')).toBe('estacio estacion del nord norte');
+    expect(fuzzyScore('Estació del Nord', 'estacion norte')).toBeGreaterThan(0);
   });
 });

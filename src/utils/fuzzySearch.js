@@ -22,19 +22,26 @@ export const normalizeAccents = (str) => {
     .toLowerCase();
 };
 
+// Each word of a name is followed by its Spanish or English twin, so a query in either language finds it while typing.
+const ALIASES = {
+  pl: 'placa pl plaza', placa: 'placa plaza', av: 'avinguda av avenida', avinguda: 'avinguda avenida',
+  dr: 'doctor dr', carrer: 'carrer calle', platja: 'platja playa', aeroport: 'aeroport aeropuerto airport',
+  espanya: 'espanya espana', estacio: 'estacio estacion', nord: 'nord norte', universitat: 'universitat universidad',
+  ajuntament: 'ajuntament ayuntamiento', mercat: 'mercat mercado', 'malva rosa': 'malva rosa malvarrosa',
+  sagunt: 'sagunt sagunto', castello: 'castello castellon', alzira: 'alzira alcira', xativa: 'xativa jativa', 'vila real': 'vila real villarreal',
+};
+const ALIAS_RE = new RegExp(`\\b(${Object.keys(ALIASES).join('|')})\\b\\.?`, 'g');
+
 /**
- * Expands common Valencian transit abbreviations for search matching.
- * E.g. 'Pl. Espanya' -> 'placa pl Espanya'
+ * Expands common Valencian transit abbreviations and adds the Spanish or English twin of a word, on cleaned, accent-free text
+ * (\b breaks at accented letters). E.g. 'Pl. Espanya' -> 'placa pl plaza espanya espana'
  *
  * @param {string} str
  * @returns {string}
  */
 export const expandTransitAliases = (str) => {
   if (!str) return '';
-  return str
-    .replace(/\bpl\b\.?/gi, 'placa pl')
-    .replace(/\bav\b\.?/gi, 'avinguda av')
-    .replace(/\bdr\b\.?/gi, 'doctor dr');
+  return cleanSearchText(str).replace(ALIAS_RE, (_, w) => ALIASES[w]);
 };
 
 /**
@@ -115,8 +122,9 @@ export const fuzzyScore = (target, query) => {
     return 400;
   }
 
-  // Subsequence match for queries >= 3 characters (characters appear in order)
-  if (compactQuery.length >= 3) {
+  // Subsequence match for queries >= 3 characters (characters appear in order), only for a typo with dropped letters:
+  // in a long text it would match nearly anything.
+  if (compactQuery.length >= 3 && compactTarget.length <= compactQuery.length + 2) {
     let tIdx = 0;
     let qIdx = 0;
     while (tIdx < compactTarget.length && qIdx < compactQuery.length) {
