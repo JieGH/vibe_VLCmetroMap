@@ -398,6 +398,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemSwipeTitle: "Un gesto cierra el panel",
+    itemSwipeDesc: "Desliza hacia abajo una vez desde la parte superior del panel de una estación, una parada, el aeropuerto o el estado y se cierra, también si está ampliado. El estado del servicio se abre ahora en su propio panel, como el del aeropuerto, y un botón rápido sustituye al panel que está en pantalla.",
     itemControlsTitle: "Botones y menús más claros",
     itemControlsDesc: "Todos los botones, pestañas y campos de búsqueda comparten ahora una misma forma redonda, y los paneles son opacos, así que el mapa ya no se transparenta. El botón amarillo Nav se lee bien en modo claro y el menú es una lista sencilla. Los colores y los tablones de salidas siguen igual.",
     itemFixes327Title: "Horarios nuevos para las fiestas y muchas correcciones",

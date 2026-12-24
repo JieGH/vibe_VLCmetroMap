@@ -402,6 +402,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemSwipeTitle: "One swipe closes a sheet",
+    itemSwipeDesc: "Swipe down once on the top of a station, stop, airport or status sheet and it closes, also when it is expanded. Status now opens as a sheet of its own, like the airport board, and a quick button replaces the sheet on screen.",
     itemControlsTitle: "A clearer look for buttons and menus",
     itemControlsDesc: "All buttons, tabs and search fields now share one round shape, and panels are solid, so the map no longer shines through. The yellow Nav button is easy to read in light mode, and the menu is a simple list. Colours and departure boards stay as they were.",
     itemFixes327Title: "New timetables for the holidays, and many fixes",

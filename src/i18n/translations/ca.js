@@ -398,6 +398,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemSwipeTitle: "Un gest tanca el panell",
+    itemSwipeDesc: "Llisca cap avall una vegada des de la part superior del panell d'una estació, una parada, l'aeroport o l'estat i es tanca, també si està ampliat. L'estat del servei s'obri ara en el seu propi panell, com el de l'aeroport, i un botó ràpid substituïx el panell que hi ha en pantalla.",
     itemControlsTitle: "Botons i menús més clars",
     itemControlsDesc: "Tots els botons, pestanyes i camps de cerca compartixen ara una mateixa forma redona, i els panells són opacs, així que el mapa ja no es transparenta. El botó groc Nav es llig bé en mode clar i el menú és una llista senzilla. Els colors i els taulers d'eixides continuen igual.",
     itemFixes327Title: "Horaris nous per a les festes i moltes correccions",
