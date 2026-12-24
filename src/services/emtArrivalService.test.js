@@ -569,6 +569,11 @@ describe('EMT Arrival Service (ADR-0011 / Issue #87)', () => {
       }
     });
 
+    it('a body with nothing in it is a failure: EMT always sends at least the empty XML (#337)', async () => {
+      await fetchStopArrivals('2261', { fetchFn: async () => ({ ok: true, status: 200, text: async () => '' }) });
+      expect(getEmtLastFailure('2261')).toBe('unreachable');
+    });
+
     it('a complete, empty answer still means no buses (#337)', async () => {
       const rows = await fetchStopArrivals('2261', { fetchFn: async () => ({ ok: true, status: 200, text: async () => '<estimacion parada="2261"></estimacion>' }) });
       expect(rows).toEqual([]);

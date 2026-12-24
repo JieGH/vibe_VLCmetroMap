@@ -297,6 +297,11 @@ export async function fetchStopArrivals(stopCode, options = {}) {
         return getFallbackArrivals(code);
       }
 
+      if (!xmlText.trim()) { // a cut answer: EMT sends XML even when nothing is due
+        noteFailure({ kind: 'unreachable', status: response.status }, code);
+        return getFallbackArrivals(code);
+      }
+
       // The decoy EMT serves when it dislikes the caller counts as a refusal;
       // so does an HTML page where XML was due.
       if (/Temporalment no disponible/i.test(xmlText)) {
