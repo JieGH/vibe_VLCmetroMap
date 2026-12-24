@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { fetchRenfeTrains, clearRenfeCache } from './renfeLiveService';
 import { renfeBoardRows, isCancelledAdifRow } from './renfeBoard';
 import calendar from '../data/renfe/calendar.json';
 import LC1 from '../data/renfe/LC1.json';
+import LC6 from '../data/renfe/LC6.json';
 
 // One line, one pattern 65001 -> 65002 -> 65003, trains 10001 (10:00 at 65001) and 10002 (11:00).
 const timetable = {
@@ -184,5 +186,46 @@ describe('isCancelledAdifRow (#287)', () => {
   it('counts a train after midnight as the previous Service Day', () => {
     const lateNow = at('2026-12-22T23:30:00+01:00');
     expect(isCancelledAdifRow(row({ scheduledMs: at('2026-12-23T00:35:00+01:00') }), cancelled, lateNow)).toBe(true);
+  });
+});
+
+describe('a punctual train with a 2 minute stop (#339)', () => {
+  // Real GTFS row: 4061L30702C6 on 2026-12-28 arrives at Castelló 65300 at 15:15 and departs at 15:17.
+  const t = { tripId: '4061L30702C6', line: 'C6', nextStop: 'renfe:65300', delaySec: null, ts: 0,
+    nextArrival: { stopId: 'renfe:65300', at: new Date(2026, 11, 28, 15, 15, 0).getTime() } };
+  const board = (stationId, now, trains = [t]) => renfeBoardRows({ timetable: { calendar, lines: [LC6] }, stationId, now, trains, salidas: [] }).filter((r) => r.numbers.includes('30702'));
+  it('shows its timetable departure at Castelló, not its arrival', () => {
+    const [r] = board('65300', new Date(2026, 11, 28, 15, 10));
+    expect(r).toMatchObject({ scheduledMin: 15 * 60 + 17, live: true });
+    expect(r.min).toBe(r.scheduledMin);
+  });
+  it('is not early at a later stop', () => {
+    const next = LC6.patterns.map((p) => p.s.split(' ')).find((s) => s.includes('65300') && s.indexOf('65300') < s.length - 2 && board(s[s.indexOf('65300') + 1], new Date(2026, 11, 28, 15, 10)).length);
+    const [r] = board(next[next.indexOf('65300') + 1], new Date(2026, 11, 28, 15, 10));
+    expect(r.live).toBe(true);
+    expect(r.min).toBe(r.scheduledMin);
+  });
+  it('is still listed at 15:17 while it stands there', () => {
+    expect(board('65300', new Date(2026, 11, 28, 15, 17))).toHaveLength(1);
+  });
+});
+
+describe('a train the feed has not heard of is not live (#339)', () => {
+  const json = (b) => new Response(JSON.stringify(b), { status: 200 });
+  beforeEach(() => { clearRenfeCache(); vi.useFakeTimers({ toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const feed = (tripId, fixAt, arrivesAt) => vi.stubGlobal('fetch', vi.fn(async (u) => (String(u).includes('vehicle')
+    ? json({ header: { timestamp: String(fixAt / 1000) }, entity: [{ vehicle: { trip: { tripId }, position: { latitude: 39.1, longitude: -0.3 }, timestamp: String(fixAt / 1000), stopId: '69107', vehicle: { label: 'C1-24270' } } }] })
+    : json({ header: { timestamp: String(fixAt / 1000) }, entity: [{ tripUpdate: { trip: { tripId, scheduleRelationship: 'SCHEDULED' }, stopTimeUpdate: [{ stopId: '69107', arrival: { time: String(arrivesAt / 1000) } }] } }] }))));
+  const row = async (now) => { const trains = await fetchRenfeTrains(); return renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '69103', now, trains, salidas: [] }).find((r) => r.scheduledMin === 22 * 60 + 59); };
+  it('a feed frozen since yesterday does not make today\'s train live with yesterday\'s delay', async () => {
+    const now = new Date(2026, 11, 22, 22, 30); vi.setSystemTime(now);
+    feed('4054L24270C1', new Date(2026, 11, 21, 22, 30).getTime(), new Date(2026, 11, 21, 22, 41, 47).getTime()); // real train and prediction of 21 December
+    expect(await row(now)).toMatchObject({ live: false, delayMin: 0 });
+  });
+  it('a train whose last fix is 14 minutes old is scheduled, as the map and the train panel already treat it', async () => {
+    const now = new Date(2026, 11, 21, 22, 50); vi.setSystemTime(now);
+    feed('4054L24270C1', now.getTime() - 14 * 60000, new Date(2026, 11, 21, 22, 36).getTime());
+    expect(await row(now)).toMatchObject({ live: false });
   });
 });

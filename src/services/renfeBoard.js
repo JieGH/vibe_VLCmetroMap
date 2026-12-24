@@ -2,6 +2,7 @@
 // re-timed by the live delay (GTFS-RT, else the `salidas` real time), with the platform from `salidas` where it answers, else from the live train's label. Pure: the caller fetches and passes in.
 import { departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay, keyOf, dateOfKey } from '../utils/dayKey';
+import { STALE_MS } from '../utils/renfeTrains';
 import { trainNumber, renfeRawId, isRegionalNumber } from '../utils/renfeTrainNumber';
 
 export const BOARD_ROWS = 14;
@@ -20,7 +21,8 @@ export const withTimetableDelay = (trains, timetable) => trains.map((t) => {
   const at = new Date(t.nextArrival.at);
   const day = serviceDayOf(at);
   const sched = onDay(timetable, day.key, renfeRawId(t.nextArrival.stopId)).find((d) => d.number?.split('|').includes(trainNumber(t.tripId)));
-  return { ...t, delaySec: sched ? day.minutes * 60 + at.getSeconds() - sched.min * 60 : null };
+  // Never negative: a train arriving early at a stop it leaves on time (the platform wait) is not ahead of its timetable.
+  return { ...t, delaySec: sched ? Math.max(0, day.minutes * 60 + at.getSeconds() - sched.min * 60) : null };
 });
 
 /**
@@ -38,7 +40,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const nextKey = keyOf(nextDate);
   const on = (k, add) => onDay(timetable, k, String(stationId)).map((d) => ({ ...d, min: d.min + add, tomorrow: add > 0 }));
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
-  const withDelay = withTimetableDelay(trains, timetable);
+  const withDelay = withTimetableDelay(trains.filter((t) => !t.ts || now.getTime() - t.ts <= STALE_MS), timetable); // an old fix is no live train (ADR-0020); a missing ts (0 or NaN, never a real epoch) counts as fresh
   const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   // No GTFS-RT delay: the salidas row's real time (#254). salidas is this station's departures, assumed to drop a train once it
   // leaves, so the train counts as not yet past here.
