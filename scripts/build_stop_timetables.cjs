@@ -5,7 +5,7 @@
 //   L<line>.json   { line, patterns: [{ h, s, o }], starts: { service: { patternIdx: [minutes] } } }
 // Lines are grouped by route_short_name (several route_ids share one). Services are
 // renumbered "0", "1", ... to keep `dates` small. The calendar is calendar.txt weekday
-// flags between start_date and end_date, then calendar_dates.txt (1 = add, 2 = remove).
+// flags between start_date and end_date, then calendar_dates.txt (1 = add, 2 = remove), then the line 24 repair in main().
 //
 // Headsigns are renamed to the destination EMT's live SAE feed shows (e.g. "P. Ajuntament"),
 // from scripts/emt-live-destinations.json ({ line: { gtfsHeadsign: liveName } }), sampled from
@@ -91,10 +91,15 @@ const main = () => {
   const lineOfRoute = Object.fromEntries(read('routes.txt').map(r => [r.route_id, r.route_short_name]));
   const trips = Object.fromEntries(read('trips.txt').map(t => [t.trip_id, t]));
 
-  // The feed of 2026-12-23 lost line 24's Friday and Sunday/holiday services; give those dates its Saturday one. Delete once a feed has line 24 on every date.
+  // The feed of 2026-12-23 lost line 24 on Fridays, Sundays, holidays and 15 to 17 December. As in the feed of 2026-12-10, Fridays run the Saturday
+  // service and the other dates FES24: Saturday's stops at the start times of Monday to Thursday. Delete once a feed has line 24 on every date (#329).
   const SAB24 = '24_1068_603_0_2359_T001_Sab';
+  const LAB24 = '24_1050_601_0_2359_T001_Lab';
+  const FES24 = 'line 24, Sundays and holidays';
   const has24 = new Set(Object.values(trips).filter((t) => lineOfRoute[t.route_id] === '24').map((t) => t.service_id));
-  if (has24.has(SAB24)) for (const k of Object.keys(dates)) if (!dates[k].some((sid) => has24.has(sid))) dates[k].push(SAB24);
+  if (has24.has(SAB24) && has24.has(LAB24)) for (const k of Object.keys(dates)) {
+    if (!dates[k].some((sid) => has24.has(sid))) dates[k].push(dateOfKey(k).getDay() === 5 && k !== '20270101' ? SAB24 : FES24);
+  }
   const serviceIds = new Map(); // GTFS service_id -> short id
   const shortId = (sid) => { if (!serviceIds.has(sid)) serviceIds.set(sid, String(serviceIds.size)); return serviceIds.get(sid); };
   for (const k of Object.keys(dates)) dates[k] = dates[k].map(shortId);
@@ -123,6 +128,13 @@ const main = () => {
     if (!line.index.has(key)) { line.index.set(key, line.patterns.length); line.patterns.push(pattern); }
     const idx = line.index.get(key);
     (((line.starts[serviceIds.get(trip.service_id)] ||= {})[idx]) ||= []).push(start);
+  }
+
+  if (serviceIds.has(FES24)) {
+    const { patterns, starts } = lines['24'];
+    const lab = Object.entries(starts[serviceIds.get(LAB24)]);
+    starts[serviceIds.get(FES24)] = Object.fromEntries(Object.keys(starts[serviceIds.get(SAB24)])
+      .map((idx) => [idx, lab.filter(([i]) => patterns[i].h === patterns[idx].h).flatMap(([, list]) => list)]));
   }
 
   // src/data/emt-headsign-aliases.json is keyed by these headsigns: a generated feed that renames one must not silently drop its aliases (audit F0).

@@ -83,7 +83,7 @@ describe('generated EMT data uses live SAE destination names', () => {
 });
 
 describe('line 24 in the bundled feed of 2026-12-23 (#329)', () => {
-  // The export lost line 24's Friday and Sunday/holiday services; the builder gives those dates the feed's own Saturday service.
+  // The export lost line 24's Friday and Sunday/holiday services; the builder restores them as they were in the feed of 2026-12-10.
   const l24 = JSON.parse(fs.readFileSync('src/data/stop-timetables/L24.json', 'utf8'));
   const trips = (key) => servicesOnDay(calendar, key).reduce((n, sid) => n + Object.values(l24.starts[sid] ?? {}).reduce((a, v) => a + v.length, 0), 0);
 
@@ -91,5 +91,9 @@ describe('line 24 in the bundled feed of 2026-12-23 (#329)', () => {
   it.each(['20270129', '20270131'])('runs on %s, a Friday or Sunday after feedEnd, through the weekday pattern', (key) => {
     expect(key > calendar.feedEnd).toBe(true);
     expect(trips(key)).toBeGreaterThan(0);
+  });
+  // 26:30 and 24:44 in the raw feed of 2026-12-10: Friday nights have a later last bus than Sundays and holidays.
+  it.each([['20261225', 1590], ['20261227', 1484], ['20270101', 1484], ['20270106', 1484], ['20270108', 1590]])('last bus at stop 2173 on %s', (key, min) => {
+    expect(departuresFor([l24], calendar, '2173', key).at(-1).min).toBe(min);
   });
 });
