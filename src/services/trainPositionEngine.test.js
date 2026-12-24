@@ -796,21 +796,25 @@ describe('a headsign the Line 4 track cannot reach (#336)', () => {
       .toEqual({ heading: west, side: -west });
   });
 
-  it('resolves the direction of every Line 4 timetable pattern to its next stop', async () => {
-    const { default: timetable } = await import('../data/station-timetables/L4.json');
+  it.each(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])('Line %s: at every stop of every timetable pattern the headsign gives the direction of the next stop', async (line) => {
+    const { default: timetable } = await import(`../data/station-timetables/L${line}.json`);
     const { default: calendar } = await import('../data/station-timetables/calendar.json');
     const chains = [true, false].map(fw => new Map(
-      trainPositionEngine.getLineStations('4', fw).map(s => [String(s.stopId), s.trackDist]),
+      trainPositionEngine.getLineStations(line, fw).map(s => [String(s.stopId), s.trackDist]),
     ));
+    let checked = 0;
     const wrong = [];
     for (const { h, s } of timetable.patterns) {
       const stops = s.split(' ');
-      const m = chains.find(c => c.has(stops[0]));
-      const next = stops.find((x, i) => i > 0 && m?.has(x) && m.get(x) !== m.get(stops[0]));
-      if (!next) continue;
-      const got = trainPositionEngine.locateArrival('4', calendar.stops[stops[0]], h)?.isForward;
-      if (got !== m.get(next) > m.get(stops[0])) wrong.push(`${h} from ${calendar.stops[stops[0]]}`);
+      stops.forEach((stop, i) => {
+        const chain = chains.find(c => c.has(stop) && c.has(stops[i + 1]));
+        if (!chain) return; // the next stop is off the track, or this is the last one
+        checked += 1;
+        const got = trainPositionEngine.locateArrival(line, calendar.stops[stop], h)?.isForward;
+        if (got !== chain.get(stops[i + 1]) > chain.get(stop)) wrong.push(`${h} at ${calendar.stops[stop]}`);
+      });
     }
+    expect(checked).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
   });
 });

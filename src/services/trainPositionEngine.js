@@ -462,8 +462,8 @@ class TrainPositionEngine {
    * Which way along the track is this train travelling?
    *
    * The headsign is a real station name, so locating it on the line gives the
-   * answer directly; the terminus checks are only there for the handful of
-   * headsigns that name a station on a branch this polyline does not cover.
+   * answer directly. An Off-Track Station answers by where it projects (#336);
+   * the terminus checks are for the headsigns that match neither.
    *
    * On a Line with a one-way section the target may sit on only one of the two
    * Station Chains: pass its outbound Station as `target` and its return one as

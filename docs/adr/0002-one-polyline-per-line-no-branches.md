@@ -26,6 +26,8 @@ The tolerance exists because real platforms sit beside the alignment rather than
 
 Fourteen Stations are currently held out. An Arrival naming one of them finds no Station on that Line, so the Vehicle is skipped rather than drawn somewhere wrong.
 
+Amended 2026-12-24 (#336): an Off-Track Station named as headsign (Terramelar on Line 4, Machado on Line 5) gives the direction by the point where it projects onto the Line. It never places a Vehicle. This holds while no train passes that point on its way to the branch; a test checks it for every stop of the bundled timetable.
+
 **We show a gap instead of a lie.** A train that vanishes is visibly missing and invites a bug report; a train confidently drawn 2 km off the rails looks authoritative and does not.
 
 Line 8's chain reduces to its four real shuttle Stations — Neptú, Grau - La Marina, Francesc Cubells, Marítim — which is the geometry we actually have.
