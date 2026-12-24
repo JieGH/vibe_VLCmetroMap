@@ -39,16 +39,10 @@ const MenuRow = ({ onClick, title, icon, label }) => (
   <button
     type="button"
     onClick={onClick}
-    className="pressable"
+    className="menu-row pressable"
     title={title}
-    style={{
-      display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '44px',
-      padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border-color)',
-      background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600,
-      cursor: 'pointer',
-    }}
   >
-    {icon}
+    <span className="menu-row-icon">{icon}</span>
     {label}
   </button>
 );
@@ -172,15 +166,9 @@ const Sidebar = ({
             onPointerDown={(e) => e.stopPropagation()}
             className="sidebar-close-btn"
             aria-label={isOpen ? t('sidebar.collapseSidebar') : t('sidebar.expandSidebar')}
-            style={{ 
-              padding: '6px', 
-              borderRadius: '8px', 
-              background: 'var(--bg-hover)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}
             title={isOpen ? t('sidebar.collapseSidebar') : t('sidebar.expandSidebar')}
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={18} />
           </button>
         </div>
 
@@ -285,37 +273,13 @@ const Sidebar = ({
             <button
               type="button"
               onClick={handleOpenDownload}
-              className="sidebar-android-btn"
+              className="menu-row sidebar-android-btn pressable"
               aria-label={t('sidebar.androidAppAria')}
               title={t('sidebar.androidApp')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                width: '100%',
-                padding: '10px 12px',
-                borderRadius: '10px',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-hover)',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  background: 'rgba(61, 220, 132, 0.12)',
-                  flexShrink: 0,
-                }}
-              >
+              <span className="menu-row-icon" style={{ height: '32px', borderRadius: '8px', background: 'rgba(61, 220, 132, 0.12)' }}>
                 <AndroidIcon size={20} />
-              </div>
+              </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, lineHeight: 1.3 }}>
                   {t('sidebar.androidApp')}
@@ -334,7 +298,7 @@ const Sidebar = ({
           )}
 
           {/* Footer controls & info */}
-          <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+          <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '4px 8px', fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '4px' }}>
               <span>{t('sidebar.systemLabel')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -351,7 +315,7 @@ const Sidebar = ({
                       alignItems: 'center',
                       gap: '4px',
                       padding: '2px 8px',
-                      borderRadius: '999px',
+                      borderRadius: 'var(--radius-control)',
                       background: 'rgba(0, 122, 255, 0.12)',
                       color: 'var(--accent-blue, #007AFF)',
                       border: '1px solid rgba(0, 122, 255, 0.25)',
@@ -373,25 +337,9 @@ const Sidebar = ({
               <button
                 type="button"
                 onClick={update.status === 'update' ? update.openCard : update.checkNow}
-                className="sidebar-update-btn pressable"
-                style={{
-                  marginTop: '8px',
-                  width: '100%',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-hover)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
+                className="menu-row sidebar-update-btn pressable"
               >
-                <RefreshCw size={14} aria-hidden="true" />
+                <span className="menu-row-icon"><RefreshCw size={16} aria-hidden="true" /></span>
                 <span aria-live="polite">
                   {{
                     checking: t('appUpdate.checking'),
@@ -408,26 +356,9 @@ const Sidebar = ({
               type="button"
               onClick={onOpenAbout}
               aria-label={t('sidebar.aboutLegalAria')}
-              style={{
-                marginTop: '10px',
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-hover)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                transition: 'all 0.2s ease',
-              }}
-              className="about-legal-btn sidebar-about-btn pressable"
+              className="menu-row about-legal-btn sidebar-about-btn pressable"
             >
-              <Info size={14} />
+              <span className="menu-row-icon"><Info size={16} /></span>
               <span>{t('sidebar.aboutLegalButton')}</span>
             </button>
 
@@ -435,26 +366,9 @@ const Sidebar = ({
               type="button"
               onClick={onOpenFeedback}
               aria-label={t('sidebar.contactAuthor')}
-              className="sidebar-contact-btn pressable"
-              style={{
-                marginTop: '8px',
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-hover)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                transition: 'all 0.2s ease',
-              }}
+              className="menu-row sidebar-contact-btn pressable"
             >
-              <MessageSquare size={14} color="var(--accent-blue, #007AFF)" />
+              <span className="menu-row-icon"><MessageSquare size={16} color="var(--accent-blue, #007AFF)" /></span>
               <span>{t('sidebar.contactAuthor')}</span>
             </button>
 

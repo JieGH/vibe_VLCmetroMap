@@ -16,7 +16,7 @@ const topBar = app.slice(
 );
 
 describe('top navigation bar (#93)', () => {
-  it('holds the hamburger toggle, one square search button and the quick buttons, no Feedbacks button; the status button is the last of the quick buttons', () => {
+  it('holds the hamburger toggle, one round search button and the quick buttons, no Feedbacks button; the status button is the last of the quick buttons', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
     expect(topBar).toContain('ss-search');
     expect(topBar).toContain('<QuickAccess');

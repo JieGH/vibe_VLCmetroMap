@@ -9,7 +9,6 @@ import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 
 const AIRPORT_CODE = 'VLC';
-const ROUND = { width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' };
 
 export default function FlightSheet({ onClose, children }) {
   const { t } = useTranslation();
@@ -41,7 +40,7 @@ export default function FlightSheet({ onClose, children }) {
       aria-label={t('flights.name')}
       data-landscape={landscape ? 'true' : 'false'}
       style={{
-        position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 16,
+        position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)',
         ...(landscape
           ? {
               top: 'calc(84px + env(safe-area-inset-top, 0px))', right: 16,
@@ -75,7 +74,7 @@ export default function FlightSheet({ onClose, children }) {
           <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, wordBreak: 'break-word' }}>{t('flights.title')}</h2>
           <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '.78rem', color: 'var(--text-secondary)' }}>{AIRPORT_CODE}</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
@@ -83,9 +82,8 @@ export default function FlightSheet({ onClose, children }) {
             className="station-panel-expand pressable"
             aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
             title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-            style={{ ...ROUND, background: isExpanded ? 'var(--accent-ui)' : 'var(--bg-hover)', color: isExpanded ? 'var(--bg-panel-solid)' : 'var(--text-primary)' }}
           >
-            {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
           <button
             type="button"
@@ -93,9 +91,8 @@ export default function FlightSheet({ onClose, children }) {
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close pressable"
             aria-label={t('flights.close')}
-            style={{ ...ROUND, background: 'var(--bg-hover)', color: 'var(--text-primary)' }}
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
       </header>

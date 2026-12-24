@@ -45,7 +45,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
     <aside
       className="glass-panel station-panel renfe-train-panel"
       aria-label={t('renfe.train.aria', { line: p.label })}
-      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 16, padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
+      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 'var(--radius)', padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, ...(faded && { color: 'var(--text-secondary)' }) }}>
@@ -62,9 +62,8 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
           {faded && <span>{t('renfe.train.old')}</span>}
         </div>}
       </div>
-      <button type="button" onClick={onClose} className="station-panel-close pressable" aria-label={t('stationPanel.closeAria')}
-        style={{ width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none', background: 'var(--bg-hover)', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-        <X size={16} />
+      <button type="button" onClick={onClose} className="station-panel-close pressable" aria-label={t('stationPanel.closeAria')}>
+        <X size={18} />
       </button>
     </aside>
   );

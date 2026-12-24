@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe('GetMeHereButton looks', () => {
   it.each([
-    ['navigate', 'Nav', 'rgb(250, 204, 21)'],
+    ['navigate', 'Nav', 'rgb(22, 24, 29)'],
     ['go', 'Go', 'rgb(255, 255, 255)'],
     ['onTrip', 'On trip', 'rgb(255, 255, 255)'],
   ])('%s reads %s', (mode, label, color) => {
@@ -18,7 +18,7 @@ describe('GetMeHereButton looks', () => {
     expect(b.textContent.trim()).toBe(label);
     expect(b.getAttribute('aria-label')).toBe(mode === 'navigate' ? 'Navigate' : null);
     expect(b.style.color).toBe(color);
-    if (mode !== 'navigate') expect(b.style.background).toBe('rgb(46, 125, 50)');
+    expect(b.style.background).toBe(mode === 'navigate' ? 'rgb(250, 204, 21)' : 'rgb(46, 125, 50)');
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalledTimes(1);
   });

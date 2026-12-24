@@ -98,7 +98,7 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
     role="tablist"
     aria-label={t(label)}
     style={{
-      display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 999,
+      display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 'var(--radius-control)',
       background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
     }}
   >
@@ -111,7 +111,7 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
         aria-selected={view === id}
         onClick={(e) => { e.stopPropagation(); onChange(id); }}
         style={{
-          flex: 1, padding: PILL_BUTTON_PADDING, borderRadius: 999, border: 'none', cursor: 'pointer',
+          flex: 1, minHeight: 40, padding: PILL_BUTTON_PADDING, borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
           fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
           background: view === id ? 'var(--accent-ui)' : 'transparent',
           color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
@@ -126,7 +126,7 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
 // One banner for both live failures, replacing the plain fetch-error line on the Now tab.
 export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
   <div role="status" style={{
-    margin: '8px 0', padding: '8px 10px', borderRadius: 8,
+    margin: '8px 0', padding: '8px 10px', borderRadius: 12,
     background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
   }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
@@ -135,7 +135,7 @@ export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'station
         type="button"
         onClick={onOpen}
         style={{
-          flexShrink: 0, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
+          flexShrink: 0, padding: '4px 12px', borderRadius: 'var(--radius-control)', cursor: 'pointer', fontFamily: 'inherit',
           fontSize: '.76rem', fontWeight: 700, color: 'inherit', background: 'transparent',
           border: '1px solid rgba(255,152,0,.4)', whiteSpace: 'nowrap',
         }}
@@ -399,7 +399,7 @@ const StationPanel = ({
         title={t('stationPanel.tabAllTitle')}
         style={{
           padding: '6px 12px',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-control)',
           border: '1px solid var(--border-color)',
           background: activeTab === 'split' ? 'var(--accent-ui)' : 'transparent',
           color: activeTab === 'split' ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
@@ -428,7 +428,7 @@ const StationPanel = ({
         title={t('stationPanel.tabMetroTitle')}
         style={{
           padding: '6px 12px',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-control)',
           border: '1px solid var(--border-color)',
           background: activeTab === 'metro' ? 'var(--accent-ui)' : 'transparent',
           color: 'var(--text-primary)',
@@ -474,7 +474,7 @@ const StationPanel = ({
         title={t('stationPanel.tabBusTitle')}
         style={{
           padding: '6px 12px',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-control)',
           border: '1px solid var(--border-color)',
           background: activeTab === 'bus' ? 'var(--accent-ui)' : 'transparent',
           color: 'var(--text-primary)',
@@ -516,7 +516,7 @@ const StationPanel = ({
           onClick={() => setActiveTab('metrobus')}
           title={t('stationPanel.tabMetrobusTitle')}
           style={{
-            padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)',
+            padding: '6px 12px', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)',
             background: activeTab === 'metrobus' ? 'var(--accent-ui)' : 'transparent', color: 'var(--text-primary)',
             fontWeight: 600, fontSize: '.84rem', cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex',
             alignItems: 'center', gap: 6, boxShadow: 'none', transition: 'background-color 0.15s ease, color 0.15s ease',
@@ -537,7 +537,7 @@ const StationPanel = ({
           onClick={() => setActiveTab('train')}
           title={t('stationPanel.tabTrainTitle')}
           style={{
-            padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)',
+            padding: '6px 12px', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)',
             background: activeTab === 'train' ? 'var(--accent-ui)' : 'transparent', color: 'var(--text-primary)',
             fontWeight: 600, fontSize: '.84rem', cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex',
             alignItems: 'center', gap: 6, boxShadow: 'none', transition: 'background-color 0.15s ease, color 0.15s ease',
@@ -565,7 +565,7 @@ const StationPanel = ({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        borderRadius: 16,
+        borderRadius: 'var(--radius)',
         ...(landscape
           // top clears the search bar's own row (its container sits at
           // top:30, height 52px) — starting level with it let the panel's
@@ -704,7 +704,7 @@ const StationPanel = ({
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
@@ -715,35 +715,16 @@ const StationPanel = ({
             className="station-panel-expand pressable"
             aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
             title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-            style={{
-              width: 32,
-              height: 32,
-              minWidth: 32,
-              borderRadius: '50%',
-              border: 'none',
-              background: isExpanded ? 'var(--accent-ui)' : 'var(--bg-hover)',
-              color: isExpanded ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
           >
-            {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
 
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}
             className="station-panel-close pressable"
             aria-label={t('stationPanel.closeAria')}
-            style={{
-              width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none',
-              background: 'var(--bg-hover)', color: 'var(--text-primary)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-            }}
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
       </header>
@@ -755,7 +736,7 @@ const StationPanel = ({
           className="pressable"
           style={{
             display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, minHeight: 44, margin: '0 10px 6px', padding: '0 12px',
-            borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
+            borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
             fontFamily: 'inherit', fontSize: '.86rem', fontWeight: 700, cursor: 'pointer',
           }}
         >
@@ -771,7 +752,7 @@ const StationPanel = ({
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {focus.fetchError && (
             <div role="status" style={{
-              margin: '6px 10px', padding: '6px 10px', borderRadius: 8,
+              margin: '6px 10px', padding: '6px 10px', borderRadius: 12,
               background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
             }}>
               {fetchErrorText}

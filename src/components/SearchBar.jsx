@@ -27,10 +27,10 @@ const PLACE_CAP = 4;
 
 // Dropdown fit: it reaches the viewport bottom minus this margin (and the safe-area inset); the gap is its offset below the field.
 const BOTTOM_MARGIN = 12;
-const DROPDOWN_GAP = 10;
+const DROPDOWN_GAP = 25;
 // shortcut: row heights are estimated constants (one-line row, two-line row, group heading, divider, list padding);
 // a real font scale that differs only leaves a little slack or a small inner scroll. Upgrade to measuring if rows stop being uniform.
-const ROW_ONE = 38;
+const ROW_ONE = 44;
 const ROW_TWO = 54;
 const GROUP_HEAD = 30;
 const GROUP_SEP = 9;
@@ -71,6 +71,7 @@ export const ResultOption = ({ idx, highlighted, onPick, onHover, children }) =>
       display: 'flex',
       alignItems: 'center',
       gap: '10px',
+      minHeight: 44,
       padding: '8px 14px',
       cursor: 'pointer',
       background: highlighted ? 'var(--bg-hover)' : 'transparent',
@@ -352,7 +353,7 @@ const SearchBar = ({
       {stationLeads && (
         <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
       )}
-      <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+      <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
         {t('searchBar.places')}
       </div>
       {shownPlaces.map((row, i) => {
@@ -499,7 +500,7 @@ const SearchBar = ({
           id="search-bar-listbox"
           style={{
             position: 'absolute',
-            top: 'calc(100% + 10px)',
+            top: `calc(100% + ${DROPDOWN_GAP}px)`,
             left: 0,
             right: 0,
             maxHeight: avail === null ? '320px' : `${avail}px`,
@@ -524,7 +525,7 @@ const SearchBar = ({
               {placesFirst && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
-              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 {t('searchBar.addresses')}
               </div>
               {shownAddresses.map((place, i) => {
@@ -552,7 +553,7 @@ const SearchBar = ({
               {lead && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
-              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 {t('searchBar.lines')}
               </div>
               {filteredLines.map((line) => {
@@ -588,7 +589,7 @@ const SearchBar = ({
               {(filteredLines.length > 0 || lead) && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#ff6369', fontWeight: 800 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 14px 4px', fontSize: '0.68rem', color: '#ff6369', fontWeight: 600 }}>
                 <span style={{ fontSize: '0.54rem', fontWeight: 900, background: '#D62828', color: '#fff', padding: '1px 3px', borderRadius: 2 }}>EMT</span>
                 <span>{t('bus.valenciaLines')}</span>
               </div>
@@ -624,7 +625,7 @@ const SearchBar = ({
               {(filteredLines.length > 0 || lead) && (
                 <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
               )}
-              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-secondary)' }}>
+              <div style={{ padding: '2px 14px 4px', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 {t('searchBar.stations')}
               </div>
               {filteredStations.map((st) => {
@@ -660,7 +661,7 @@ const SearchBar = ({
           {filteredBusStops.length > 0 && (
             <div style={{ padding: '4px 0' }}>
               <div style={{ height: '1px', background: 'var(--border-color)', margin: '2px 14px 6px' }} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 14px 4px', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#ff6369', fontWeight: 800 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 14px 4px', fontSize: '0.68rem', color: '#ff6369', fontWeight: 600 }}>
                 <span style={{ fontSize: '0.54rem', fontWeight: 900, background: '#D62828', color: '#fff', padding: '1px 3px', borderRadius: 2 }}>EMT</span>
                 <span>{t('bus.busStops')}</span>
               </div>

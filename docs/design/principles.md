@@ -42,3 +42,16 @@ How colour works in this app, and what to check before adding or changing a scre
 - Rows use `src/components/BoardRow.jsx`. The caller decides the facts and the role; the row decides the look.
 - `src/statusColours.test.js` checks the contrast. A new role or value must pass it in both themes.
 - Before adding a role, check whether an existing one already has that meaning. A new role, or a new meaning for a colour, is a design decision: ask the owner and record it in an ADR.
+
+## Controls and surfaces
+
+Shape follows the same idea as colour: one shape for each kind of thing, so a touch target is recognised before it is read.
+
+- **Controls are fully round.** Buttons, tabs, segmented groups, chips, search inputs and toggles use `--radius-control` (999px). An icon-only button is a circle.
+- **Surfaces are 16px.** Panels, sheets, dialogs, cards, notices, dropdown lists and multi-line buttons use `--radius`. A card inside a surface may stay at 10 to 12px.
+- **One filled button per header.** In a sheet header only Nav is filled (solid yellow, dark text). Minimise and close have no fill and show the icon in `--text-primary`; hover uses `--bg-hover`. All three are 36px high and the pair takes no more width than before (136px with Nav, 70px without), so titles and tab strips keep their room; an `::after` gives each a 44px high hit area without covering its neighbour.
+- **Menu entries are rows.** One class, `.menu-row`: at least 48px high, icon (in one 32px column) and text on the left, a 1px `--border-color` hairline between them, no border and no fill. A section rule never doubles a hairline.
+- **Surfaces are opaque.** Use `--bg-panel-solid` and no backdrop blur. Keep `--shadow-panel` and the 1px border so a panel stands out from the map.
+- **Small titles** in the menu and in the search suggestions are sentence case, with no letter-spacing, weight 600.
+- **Colours do not change with the shape.** A selected tab or option stays filled with `--accent-ui`, except that the Service Status tabs mark the selected one with `--bg-hover-active` and an accent border, as before. The locate button stays blue, and the Status Colours and board rows are untouched.
+- **Where it lives:** `--radius` and `--radius-control` are next to each other in `src/index.css`. Write `var(--radius-control)` in CSS and in inline styles; do not write 999 or a pixel radius for a control.

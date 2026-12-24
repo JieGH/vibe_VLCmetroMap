@@ -66,7 +66,7 @@ import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import FlightSheet from './components/FlightSheet';
 // The first paint never loads these; a failure shows a small card above the map.
-const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 16, background: 'var(--bg-panel)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
+const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
 const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), PartFailed);
 const RenfeTrainPanel = lazyPart(() => import('./components/RenfeTrainPanel'), PartFailed);
 // Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load

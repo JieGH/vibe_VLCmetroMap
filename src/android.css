@@ -64,7 +64,6 @@ html.android {
 
   /* The shared variables every existing component already reads. */
   --bg-base: var(--md-surface);
-  --bg-panel: var(--md-surface-container-low);
   --bg-panel-solid: var(--md-surface-container-low);
   --bg-hover: var(--md-state-hover);
   --bg-hover-active: var(--md-state-pressed);

@@ -93,7 +93,7 @@ describe('SearchBar address-first fit', () => {
     open();
     await screen.findByText('Carrer Reina 1, València');
     expect(labels().every(l => l.startsWith('Carrer Reina'))).toBe(true);
-    expect(screen.getByRole('listbox').style.maxHeight).toBe('128px');
+    expect(screen.getByRole('listbox').style.maxHeight).toBe('113px');
   });
 
   it('with room, addresses come first and the other groups follow', async () => {

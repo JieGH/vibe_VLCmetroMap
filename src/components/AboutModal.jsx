@@ -43,8 +43,6 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
         inset: 0,
         zIndex: 100,
         backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -65,7 +63,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          borderRadius: '18px',
+          borderRadius: 'var(--radius)',
           backgroundColor: 'var(--bg-panel-solid)',
           boxShadow: '0 20px 48px rgba(0, 0, 0, 0.55)',
           border: '1px solid var(--border-color)',
@@ -317,7 +315,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               onClick={toggleReports}
               className="pressable"
               style={{
-                marginTop: '12px', width: '100%', minHeight: '44px', padding: '8px 10px', borderRadius: '10px',
+                marginTop: '12px', width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--radius-control)',
                 border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
                 fontWeight: 700, fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
@@ -361,7 +359,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
             style={{
               width: '100%',
               minHeight: '44px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-control)',
               border: 'none',
               background: 'var(--bg-hover-active)',
               color: 'var(--text-primary)',

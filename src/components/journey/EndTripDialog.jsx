@@ -17,7 +17,7 @@ export default function EndTripDialog({ onKeep, onEnd }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onKeep]);
-  const button = { flex: 1, minHeight: 40, borderRadius: 12, border: 'none', cursor: 'pointer', fontSize: '.9rem', fontWeight: 700 };
+  const button = { flex: 1, minHeight: 40, borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer', fontSize: '.9rem', fontWeight: 700 };
   return createPortal(
     <div
       data-testid="end-trip-backdrop"
@@ -36,7 +36,7 @@ export default function EndTripDialog({ onKeep, onEnd }) {
         className="glass-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 'min(340px, 100%)', maxHeight: '100%', overflowY: 'auto', borderRadius: 16, padding: 20,
+          width: 'min(340px, 100%)', maxHeight: '100%', overflowY: 'auto', borderRadius: 'var(--radius)', padding: 20,
           background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)', display: 'flex', flexDirection: 'column', gap: 16,
         }}

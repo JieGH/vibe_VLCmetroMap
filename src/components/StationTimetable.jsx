@@ -52,7 +52,7 @@ export const MetroLineBadge = ({ line, size = BADGE_PX }) => (
 );
 
 const buttonStyle = (selected) => ({
-  padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', cursor: 'pointer',
+  padding: '6px 12px', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)', cursor: 'pointer',
   whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.8rem', fontFamily: 'inherit',
   background: selected ? 'var(--accent-ui)' : 'transparent',
   color: selected ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
@@ -217,7 +217,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       <div role="dialog" aria-label={t('stationPanel.ttPickAria')} style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%', overflowY: 'auto', padding: 12,
         display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg-panel-solid)',
-        borderTop: '1px solid var(--border-color)', borderRadius: '16px 16px 0 0', animation: 'tt-sheet-up .2s ease-out',
+        borderTop: '1px solid var(--border-color)', borderRadius: 'var(--radius) var(--radius) 0 0', animation: 'tt-sheet-up .2s ease-out',
       }}>
         <style>{'@keyframes tt-sheet-up{0%{transform:translateY(100%)}100%{transform:none}}'}</style>
         <div style={scrollRow}>
@@ -225,7 +225,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
             <button
               key={d.key} type="button" className="pressable" aria-pressed={i === draft.dayIndex}
               onClick={() => setDraft((p) => ({ ...p, dayIndex: i }))}
-              style={{ ...ctrl(i === draft.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2 }}
+              style={{ ...ctrl(i === draft.dayIndex), display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 54, lineHeight: 1.2, borderRadius: 'var(--radius)' }}
             >
               <span style={{ fontSize: '.68rem', opacity: 0.8 }}>{i === 0 ? t('stationPanel.ttToday') : d.date.toLocaleDateString(language, { weekday: 'short' })}</span>
               <span style={{ fontSize: '1rem', fontWeight: 800 }}>{d.date.getDate()}</span>

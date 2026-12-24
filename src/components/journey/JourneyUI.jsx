@@ -67,7 +67,7 @@ const linesOf = (id) => id.split('|').filter((leg) => leg !== 'w').map((leg) => 
 
 function Row({ journey, nowMin, onClick }) {
   return (
-    <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
+    <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, borderRadius: 'var(--radius)', width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Chain legs={journey.legs} />
         <Mins value={journey.totalMin} live={firstRide(journey) ? isLive(journey) : null} />

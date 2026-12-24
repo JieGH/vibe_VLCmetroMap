@@ -112,8 +112,8 @@ const AppDownloadButton = ({ className = '', style }) => {
       >
         <AndroidIcon size={18} />
       </button>
-      {/* In a portal: the top bar's glass panel has a backdrop-filter, which would make this fixed overlay
-          position itself against the bar instead of the screen. */}
+      {/* In a portal: the button may sit in a parent that has a transform or its own stacking order (the menu and the top
+          bar do), and a fixed overlay inside it would be placed and layered against that parent, not the screen. */}
       {open && createPortal(<AppDownloadSheet ios={ios} onClose={() => setOpen(false)} />, document.body)}
     </>
   );

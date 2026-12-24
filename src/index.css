@@ -32,7 +32,6 @@
   --bg-base: #121212;
   --bg-canvas: #121212;
   /* Restrained slate surfaces keep the route map and arrival data prominent. */
-  --bg-panel: rgba(38, 43, 53, 0.98);
   --bg-panel-solid: #262b35;
   --bg-hover: rgba(255, 255, 255, 0.10);
   --bg-hover-active: rgba(255, 255, 255, 0.18);
@@ -70,7 +69,8 @@
   --font-scale: 1;
 
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.28);
-  --radius: 14px;
+  --radius: 16px; /* surfaces: panels, cards, notices, dialogs, lists */
+  --radius-control: 999px; /* controls: buttons, tabs, segmented groups, chips, search inputs, toggles */
 }
 
 [data-font-size='small'] {
@@ -101,7 +101,6 @@ html {
   --bg-base: #f0f2f5;
   --bg-canvas: #f0f2f5;
   /* A quiet cool white separates cards from the pale map. */
-  --bg-panel: rgba(246, 248, 251, 0.98);
   --bg-panel-solid: #f6f8fb;
   --bg-hover: rgba(15, 23, 42, 0.07);
   --bg-hover-active: rgba(15, 23, 42, 0.14);
@@ -458,9 +457,7 @@ textarea {
 
 /* Shared floating surfaces */
 .glass-panel {
-  background: var(--bg-panel);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--bg-panel-solid);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-panel);
   border-radius: var(--radius);
@@ -471,12 +468,12 @@ textarea {
 /* Wide desktop windows (same threshold as the desktop screen preset): a roomier menu. */
 @media (min-width: 1600px) {
   :root { --sidebar-width: 420px; }
-  .sidebar-header { margin-bottom: 1.75rem; }
-  .sidebar-body { gap: 1.25rem; }
 }
 
 .sidebar-header { margin-bottom: 24px; }
-.sidebar-body { gap: 16px; }
+.sidebar-body { gap: 0; }
+.sidebar-body > * { flex-shrink: 0; } /* a row keeps its height; the menu scrolls */
+.sidebar-settings-row { margin: 6px 0 8px; } /* room for the 44px hit area above the groups */
 
 .sidebar {
   position: absolute;
@@ -582,21 +579,21 @@ textarea {
 }
 .top-bar-container > * { pointer-events: auto; }
 
-/* The search button: the bar's own 52px glass square with the magnifier. */
+/* The search button: the bar's own 52px glass circle with the magnifier. */
 .search-field.ss-search { width: 52px; min-width: 52px; max-width: 52px; flex: 0 0 52px; height: 52px; align-self: auto; justify-content: center; }
 .search-field.ss-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* Quick buttons: the airport, the two big Renfe stations and the service status, an icon over a short name. */
 .quick-access {
-  display: flex; align-items: stretch; height: 52px; box-sizing: border-box; padding: 0 4px; gap: 2px; min-width: 0;
-  border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-panel); box-shadow: var(--shadow-panel);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: stretch; height: 52px; box-sizing: border-box; padding: 0 6px; gap: 0; min-width: 0;
+  border-radius: var(--radius-control); border: 1px solid var(--border-color); background: var(--bg-panel-solid); box-shadow: var(--shadow-panel);
 }
 .quick-btn {
   flex: 1 1 auto; min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 4px;
-  border: 0; border-radius: 10px; background: transparent; color: var(--text-primary); cursor: pointer;
+  position: relative; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer;
 }
 .quick-btn:hover { background: var(--bg-hover); }
+.quick-btn + .quick-btn::before { content: ''; position: absolute; left: 0; top: 16px; width: 1px; height: 20px; background: color-mix(in srgb, var(--border-color), var(--text-primary) 20%); }
 .quick-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; font-weight: 700; line-height: 1.1; }
 
 @media (min-width: 769px) {
@@ -622,16 +619,14 @@ textarea {
 
 .sidebar-toggle-btn,
 .search-field {
-  /* 52px square matching the design system standard */
+  /* 52px circle matching the design system standard */
   width: 52px;
   height: 52px;
   min-width: 52px;
   min-height: 52px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-color);
-  background: var(--bg-panel);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--bg-panel-solid);
   box-shadow: var(--shadow-panel);
   display: flex;
   align-items: center;
@@ -643,9 +638,11 @@ textarea {
   transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
 }
 
+/* The hover tint is see-through, so on a surface over the map it lies on the panel colour. */
 .sidebar-toggle-btn:hover,
-.search-field:hover {
-  background: var(--bg-hover);
+.search-field:hover,
+.locate-notice.glass-panel:hover {
+  background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-panel-solid);
 }
 
 .sidebar-toggle-btn:active,
@@ -725,8 +722,6 @@ textarea {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   cursor: pointer;
 }
 
@@ -737,11 +732,9 @@ textarea {
   flex: 0 0 auto;
   width: 100%;
   max-width: 580px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-color);
-  background: var(--bg-panel);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: var(--bg-panel-solid);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
   animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -955,7 +948,7 @@ button:active {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-color);
   background: var(--bg-panel-solid);
   color: var(--text-primary);
@@ -1072,13 +1065,10 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 /* A deep, calm blue with a soft top light, white GPS icon: it reads on the dark and the light map alike and
    matches the blue of the viewer's own dot. Greyed out when location is off for good. */
 .locate-button.glass-panel {
-  /* Slightly see-through, so the map shows faintly behind it. */
   background: #2563b8;
   border: 1px solid rgba(255, 255, 255, 0.32);
   color: #ffffff;
   box-shadow: var(--shadow-panel);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .locate-button.glass-panel:hover {
@@ -1090,7 +1080,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 }
 
 .locate-button.glass-panel[data-state="unavailable"] {
-  background: var(--bg-panel);
+  background: var(--bg-panel-solid);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   box-shadow: var(--shadow-panel);
@@ -1176,7 +1166,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   z-index: 15;
   max-width: min(420px, calc(100vw - 48px));
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   font-size: 0.78rem;
   font-weight: 600;
   text-align: center;
@@ -1204,7 +1194,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   z-index: 41;
   width: min(220px, calc(100vw - 40px));
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: none;
   cursor: pointer;
   text-align: left;
@@ -1229,7 +1219,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg-hover);
   color: var(--text-primary);
   display: flex;
@@ -1246,8 +1236,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   inset: 0;
   z-index: 100;
   background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1261,7 +1249,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   flex-direction: column;
   overflow: hidden;
   background: var(--bg-panel-solid);
-  border-radius: 18px;
+  border-radius: var(--radius);
 }
 
 .app-banner-header {
@@ -1296,7 +1284,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   align-items: center;
   justify-content: center;
   min-height: 46px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: #3DDC84;
   color: #1a1a1a;
   font-weight: 800;
@@ -1310,7 +1298,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   margin: 0 18px 16px;
   min-height: 44px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--bg-hover-active);
   color: var(--text-primary);
   font-weight: 700;
@@ -1322,10 +1310,15 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-blue, #007AFF); flex-shrink: 0; }
 .sidebar-toggle-btn .update-dot { position: absolute; top: 6px; right: 6px; }
 
-.sidebar-android-btn:hover {
-  background: var(--bg-hover-active, var(--bg-hover)) !important;
-  border-color: rgba(61, 220, 132, 0.4) !important;
+/* Every entry of the menu: one row, 48px, hairline above, no fill; all icons sit in one 32px column so the texts line up. */
+.menu-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 8px 4px;
+  border: 0; border-top: 1px solid var(--border-color); border-radius: 0; background: transparent; color: var(--text-primary);
+  font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer;
 }
+.menu-row:hover { background: var(--bg-hover); }
+.menu-row:focus-visible { outline-offset: -2px; }
+.menu-row-icon { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 
 /* Feedback Modal */
 .feedback-modal-backdrop {
@@ -1333,8 +1326,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   inset: 0;
   z-index: 100;
   background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1350,7 +1341,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   overflow: hidden;
   background: var(--bg-panel-solid);
   border: 1px solid var(--border-color);
-  border-radius: 18px;
+  border-radius: var(--radius);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
   overscroll-behavior: contain;
 }
@@ -1482,7 +1473,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   gap: 8px;
   min-height: 48px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--text-primary);
   box-shadow: none;
   color: var(--bg-panel-solid);
@@ -1561,7 +1552,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   min-height: 38px;
   background: transparent;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text-secondary);
   font-size: 0.82rem;
   font-weight: 600;
@@ -1599,8 +1590,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   align-items: center;
   gap: 6px;
   background: var(--bg-hover);
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-color);
   font-size: 0.78rem;
 }
@@ -1615,9 +1606,9 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--bg-panel-solid);
   color: var(--text-primary);
   font-size: 0.72rem;
@@ -1660,7 +1651,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   min-height: 38px;
   padding: 0 16px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg-hover);
   color: var(--text-primary);
   font-weight: 600;
@@ -1682,7 +1673,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     /* Seven tenths of the screen: room for every setting, the live counts and the author's signature. */
     height: 70vh;
     height: 70dvh;
-    border-radius: 16px;
+    border-radius: var(--radius);
     transform: translateY(0);
   }
 
@@ -1717,7 +1708,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     transition: none;
   }
 
-  /* Same height as the search bar beside it (the bar row stretches both), square, so the two line up exactly. */
+  /* Same height as the search bar beside it (the bar row stretches both), a 52px circle, so the two line up exactly. */
   .sidebar-toggle-btn {
     width: 52px;
     height: auto;
@@ -1755,7 +1746,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   .feedback-modal-content {
     width: 100%;
     max-width: 100%;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     max-height: min(88dvh, var(--visual-viewport-height, 88dvh));
     border-bottom: none;
     animation: stationPanelSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1975,7 +1966,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 /* ── Search suggestions: popular stations | popular places and streets, compact ───────────── */
 .search-suggest {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 25px); /* 8px under the round bar, whose padding is outside this box; equal to DROPDOWN_GAP in SearchBar.jsx */
   left: 0;
   right: 0;
   z-index: 200;
@@ -1992,21 +1983,19 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .search-suggest-title {
   padding: 4px 10px 6px;
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 .search-suggest-station {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 2px 10px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius); /* a name can wrap to two lines */
   background: transparent;
   color: var(--text-primary);
   font-size: 0.86rem;
@@ -2061,42 +2050,37 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 /* ── Sidebar compact rows: text size stepper and theme icons ───────────── */
 .sidebar-compact-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sidebar-row-title {
-  margin: 0;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-}
 .segmented-control,
 .size-stepper, .theme-icon-group, .lang-icon-group {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   background: var(--bg-hover);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .size-stepper-btn, .theme-icon-btn, .lang-icon-btn {
-  height: 36px;
+  position: relative;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
+.size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after { content: ''; position: absolute; inset: -5px 0; } /* 44px hit area */
 .size-stepper-btn:hover:not(:disabled), .theme-icon-btn:hover, .lang-icon-btn:hover { color: var(--text-primary); background: var(--bg-hover-active, var(--bg-hover)); }
 .size-stepper-btn:disabled { opacity: 0.35; cursor: default; }
 .theme-icon-btn.active, .lang-icon-btn.active { background: var(--accent-ui); color: var(--bg-panel-solid); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .size-stepper-value { min-width: 24px; text-align: center; font-size: 0.88rem; font-weight: 800; color: var(--text-primary); }
 .lang-icon-btn {
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.2px;
   padding: 0 3px;
 }
@@ -2227,6 +2211,15 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   .planning-train-run { animation: none; }
 }
 
+/* Header actions: Nav, minimise and close, 36px high, no wider in all than the 136px they had at 32px (70px without Nav). The ::after makes each 44px high without covering its neighbour. */
+.station-panel-expand, .station-panel-close, .sidebar-close-btn {
+  position: relative; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.station-panel-close { margin-right: -2px; } /* keeps the pair at 70px without Nav, the width it had at 32px + 6px gap + 32px */
+.get-me-here { position: relative; }
+.station-panel-expand::after, .station-panel-close::after, .sidebar-close-btn::after, .get-me-here::after { content: ''; position: absolute; inset: -4px 0; }
+
 /* The whole non-interactive header is a drag surface; overflowing chip strips
    retain horizontal panning, and arrival lists below retain vertical scrolling. */
 .station-panel-header {
@@ -2265,6 +2258,11 @@ a:focus-visible,
     transition: none;
   }
 }
+
+/* The buttons of the location dialog (LocationRationale): round, 44px; the second is the one filled button. */
+.md-button { min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-primary); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.md-button-filled, .md-button-filled:hover { background: var(--accent-ui); color: var(--bg-panel-solid); }
+.md-snackbar-action { min-height: 36px; padding: 0 12px; border-radius: var(--radius-control); background: var(--bg-hover); font: inherit; font-weight: 700; }
 
 /* Journey Overlay (#178): while a Journey shows, only the Journey is on the map. The class is set on the map
    container by journeyMapLayers.js; Line layers are hidden through the style. */

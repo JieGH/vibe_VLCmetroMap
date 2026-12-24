@@ -31,12 +31,12 @@ export const BusLineInspector = ({
         maxWidth: 520,
         margin: '0 auto',
         zIndex: 40,
-        borderRadius: 16,
+        borderRadius: 'var(--radius)',
         padding: '12px 16px',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
-        background: 'var(--bg-panel, rgba(26, 32, 44, 0.95))',
+        background: 'var(--bg-panel-solid, rgba(26, 32, 44, 0.95))',
         border: '1px solid var(--border-color, rgba(255, 255, 255, 0.18))',
         boxShadow: '0 12px 36px rgba(0,0,0,0.5)',
         color: 'var(--text-primary, #ffffff)',
@@ -91,20 +91,9 @@ export const BusLineInspector = ({
           type="button"
           onClick={onClose}
           aria-label={t('bus.dismissRibbon')}
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: '50%',
-            border: 'none',
-            background: 'var(--bg-hover, rgba(255,255,255,0.1))',
-            color: 'inherit',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
+          className="station-panel-close pressable"
         >
-          <X size={16} />
+          <X size={18} />
         </button>
       </div>
 
@@ -178,8 +167,8 @@ export const BusLineInspector = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 4,
-                  padding: '4px 8px',
-                  borderRadius: 6,
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radius-control)',
                   border: '1px solid var(--border-color)',
                   background: 'var(--bg-hover, rgba(255,255,255,0.06))',
                   color: 'inherit',

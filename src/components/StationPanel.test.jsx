@@ -37,7 +37,7 @@ describe('StationPanel component', () => {
     expect(html).toContain('left:12px');
     expect(html).toContain('right:12px');
     expect(html).toContain('bottom:calc(12px + env(safe-area-inset-bottom, 0px))');
-    expect(html).toContain('border-radius:16px');
+    expect(html).toContain('border-radius:var(--radius)');
 
     // Station name rendered
     expect(html).toContain('Xàtiva');

@@ -19,7 +19,7 @@
 .ss-backdrop { position: fixed; inset: 0; z-index: 39; background: transparent; }
 .ss-panel {
   position: fixed; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; color: var(--text-primary);
-  border: 1px solid var(--border-color); background: var(--bg-panel); box-shadow: var(--shadow-panel); border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--border-color); background: var(--bg-panel-solid); box-shadow: var(--shadow-panel); border-radius: var(--radius); overflow: hidden;
   top: var(--ss-top); left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
   max-height: calc(100dvh - var(--ss-top) - 12px - env(safe-area-inset-bottom, 0px));
 }
@@ -33,10 +33,10 @@
   .ss-panel-head { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-solid); padding-top: 0; padding-bottom: 0; }
   .ss-panel-body { overflow: visible; flex: none; }
 }
-.ss-icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); border-radius: 10px; cursor: pointer; }
+.ss-icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); border-radius: var(--radius-control); cursor: pointer; }
 
 .ss-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
-.ss-tab { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border-color); border-radius: 10px; background: transparent; color: var(--text-primary); cursor: pointer; padding: 0 4px; }
+.ss-tab { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer; padding: 0 4px; }
 .ss-tab[aria-selected='true'] { background: var(--bg-hover-active); border-color: var(--accent-ui); }
 .ss-h { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; font-size: 1.05rem; flex-wrap: wrap; }
 .ss-h-level { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .85rem; font-weight: 600; color: var(--text-secondary); }
@@ -57,7 +57,7 @@
 .ss-text-btn { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .ss-langtag { display: inline-block; padding: 0 5px; border: 1px solid var(--text-muted); border-radius: 4px; font-size: .65rem; font-weight: 800; color: var(--text-secondary); vertical-align: middle; }
 .ss-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; box-sizing: border-box; color: var(--accent-ui); font-weight: 700; text-decoration: underline; width: fit-content; }
-.ss-fold-btn { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 1px dashed var(--border-color); border-radius: 10px; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 700; cursor: pointer; padding: 0 10px; text-align: left; box-sizing: border-box; }
+.ss-fold-btn { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 1px dashed var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-secondary); font: inherit; font-weight: 700; cursor: pointer; padding: 0 10px; text-align: left; box-sizing: border-box; }
 .ss-fold-btn > span { flex: 1; }
 .ss-chev { flex-shrink: 0; margin-left: auto; }
 .ss-text-btn .ss-chev { margin-top: 2px; }

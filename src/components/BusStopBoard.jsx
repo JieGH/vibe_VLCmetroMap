@@ -310,7 +310,7 @@ export const BusStopBoard = ({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        borderRadius: 16,
+        borderRadius: 'var(--radius)',
         ...(landscape
           ? {
               top: 'calc(84px + env(safe-area-inset-top, 0px))',
@@ -452,7 +452,7 @@ export const BusStopBoard = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"
@@ -464,22 +464,8 @@ export const BusStopBoard = ({
             className="station-panel-expand pressable"
             aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
             title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-            style={{
-              width: 32,
-              height: 32,
-              minWidth: 32,
-              borderRadius: '50%',
-              border: 'none',
-              background: isExpanded ? 'var(--accent-ui)' : 'var(--bg-hover)',
-              color: isExpanded ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
           >
-            {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
 
           <button
@@ -487,13 +473,8 @@ export const BusStopBoard = ({
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close pressable"
             aria-label={t('stationPanel.closeAria')}
-            style={{
-              width: 32, height: 32, minWidth: 32, borderRadius: '50%', border: 'none',
-              background: 'var(--bg-hover)', color: 'var(--text-primary)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-            }}
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
       </header>

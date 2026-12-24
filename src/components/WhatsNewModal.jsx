@@ -119,8 +119,8 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
         style={{
           width: 'min(480px, 100%)',
           maxHeight: 'calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
-          borderRadius: '16px',
-          background: 'var(--bg-glass, rgba(30, 30, 30, 0.85))',
+          borderRadius: 'var(--radius)',
+          background: 'var(--bg-panel-solid)',
           border: '1px solid var(--border-color)',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
           display: 'flex',
@@ -259,7 +259,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
               style={{
                 width: '100%',
                 padding: '9px 12px',
-                borderRadius: '10px',
+                borderRadius: 'var(--radius)',
                 border: '1px solid var(--border-color)',
                 background: 'rgba(0, 122, 255, 0.08)',
                 color: 'var(--accent-blue, #007AFF)',
@@ -285,7 +285,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
             style={{
               width: '100%',
               padding: '11px 16px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-control)',
               border: 'none',
               background: 'var(--accent-blue, #007AFF)',
               color: '#ffffff',
