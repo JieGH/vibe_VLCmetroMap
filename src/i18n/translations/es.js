@@ -398,6 +398,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemFixes327Title: "Horarios nuevos para las fiestas y muchas correcciones",
+    itemFixes327Desc: "Los horarios de Metro y EMT están al día, también en Navidad, Año Nuevo y el 6 de enero. Un viaje ahora te avisa cuando ya ha salido la última salida, el mapa va a tu posición exacta en cuanto se conoce y las tarjetas de autobús conservan sus horas cuando mueves el mapa. En Android ya funciona la ubicación aproximada.",
     itemLoadRetryTitle: "La app sigue funcionando si el mapa no carga",
     itemLoadRetryDesc: "Si el mapa o un panel de trenes no se puede cargar en la web, solo esa parte muestra un aviso. Toca Inténtalo de nuevo para cargarla, y lo que tenías abierto sigue abierto.",
     itemPrivacyTitle: "Menos datos, y un interruptor para no enviar informes",

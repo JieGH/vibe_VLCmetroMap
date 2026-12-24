@@ -398,6 +398,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemFixes327Title: "Horaris nous per a les festes i moltes correccions",
+    itemFixes327Desc: "Els horaris de Metro i EMT estan al dia, també per Nadal, Cap d'Any i el 6 de gener. Un viatge ara t'avisa quan ja ha eixit l'última eixida, el mapa va a la teua posició exacta tan prompte com es coneix i les targetes d'autobús conserven les seues hores quan mous el mapa. En Android ja funciona la ubicació aproximada.",
     itemLoadRetryTitle: "L'app continua funcionant si el mapa no es carrega",
     itemLoadRetryDesc: "Si el mapa o un panell de trens no es pot carregar en el web, només eixa part mostra un avís. Toca Torna-ho a provar per a carregar-la, i el que tenies obert continua obert.",
     itemPrivacyTitle: "Menys dades, i un interruptor per a no enviar informes",

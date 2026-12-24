@@ -402,6 +402,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemFixes327Title: "New timetables for the holidays, and many fixes",
+    itemFixes327Desc: "Metro and EMT timetables are up to date, also for Christmas, New Year and 6 January. A trip now tells you when the last departure has gone, the map moves to your exact position as soon as it is known, and bus cards keep their times when you move the map. On Android, Approximate location now works.",
     itemLoadRetryTitle: "The app stays usable when the map cannot load",
     itemLoadRetryDesc: "If the map or a train board cannot load on the website, only that part shows a message. Tap Try again to load it, and what you had open stays open.",
     itemPrivacyTitle: "Less data, and a switch to turn reports off",
