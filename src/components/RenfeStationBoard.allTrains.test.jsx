@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, cleanup, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import nord from '../services/fixtures/adif/nord.json';
+import sorolla from '../services/fixtures/adif/sorolla.json';
 import { setAdifSocketFactory, resetAdifBoardService } from '../services/adifBoardService';
 import { resetAllTrainsSwitch } from '../utils/allTrainsSwitch';
 import RenfeStationBoard from './RenfeStationBoard';
@@ -479,5 +480,16 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
   it('cuts nothing with an ellipsis: destinations, labels and notes wrap whole', () => {
     open([train('90001', '10:30', { platform: '5', observation: 'Por carretera' })]);
     expect([...rowOf('90001').querySelectorAll('*')].filter((el) => el.style.textOverflow)).toHaveLength(0);
+  });
+
+  it('Sorolla, board a night old and every reconnect failing: unavailable, never "End of service" (#340)', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+    show(sorollaStation);
+    act(() => { sockets[0].onopen(); sockets[0].receive({}); sockets[0].board(sorolla); });
+    expect(screen.getByTestId('adif-table')).toBeTruthy();
+    vi.setSystemTime(new Date('2026-12-23T08:00:00+01:00'));
+    for (let i = 0; i < 4; i++) { act(() => sockets.at(-1).onclose?.()); advance(31000); }
+    expect(screen.queryByText('End of service')).toBeNull();
+    expect(screen.getByTestId('adif-unavailable')).toBeTruthy();
   });
 });

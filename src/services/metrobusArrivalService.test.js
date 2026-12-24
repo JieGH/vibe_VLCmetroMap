@@ -202,6 +202,10 @@ describe('metrobusServiceEnded (#202)', () => {
   const at = (h, m) => new Date(2026, 5, 15, h, m);
   it('is true after the last departure', () => expect(metrobusServiceEnded([d('22:10'), d('23:30')], at(23, 45))).toBe(true));
   it('is false while a departure is still ahead', () => expect(metrobusServiceEnded([d('22:10'), d('23:30')], at(23, 0))).toBe(false));
+  it('is false 1 minute after the last departure and true after 11 (grace for a late last bus, #340)', () => {
+    expect(metrobusServiceEnded([d('22:30')], at(22, 31))).toBe(false);
+    expect(metrobusServiceEnded([d('22:30')], at(22, 41))).toBe(true);
+  });
   it('is false for no departures', () => expect(metrobusServiceEnded([], at(3, 51))).toBe(false));
   it('counts hour keys past 24 as still ahead at 00:30', () => expect(metrobusServiceEnded([d('23:30'), d('25:10')], at(0, 30))).toBe(false));
 });

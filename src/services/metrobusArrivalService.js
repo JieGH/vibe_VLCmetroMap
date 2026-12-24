@@ -4,7 +4,7 @@
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 import { projectEmtArrivals } from './emtArrivalService';
-import { FILL_WINDOW_MIN, departuresFor, serviceDayOf } from './stationTimetable';
+import { FILL_WINDOW_MIN, SERVICE_END_GRACE_MIN, departuresFor, serviceDayOf } from './stationTimetable';
 import { servicesOnDay } from '../utils/dayKey';
 import liveNames from '../data/metrobus-live-destinations.json';
 
@@ -193,10 +193,10 @@ export function metrobusTimetableFill(departures, arrivals, lines = [], now = ne
   return departures.filter((d) => d.min >= minutes && d.min <= minutes + FILL_WINDOW_MIN && !live.has(matchMetrobusLine(d.line, lines)));
 }
 
-// True once every scheduled departure is past; empty could be a night-only stop or a failed load, so it is not "ended".
+// True once every scheduled departure is past by the grace of a late last bus; empty could be a night-only stop or a failed load, so it is not "ended".
 export function metrobusServiceEnded(departures, now = new Date()) {
   const { minutes } = serviceDayOf(now);
-  return departures.length > 0 && !departures.some((d) => d.min >= minutes);
+  return departures.length > 0 && !departures.some((d) => d.min >= minutes - SERVICE_END_GRACE_MIN);
 }
 
 /**
