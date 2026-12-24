@@ -404,6 +404,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemFindStationTitle: "Search finds your station",
+    itemFindStationDesc: "Type a station and it comes first, also with its Spanish name, such as \"plaza España\" or \"aeropuerto\". Renfe stations are in the search too, the list no longer cuts results, and Enter opens the first one.",
     itemSwipeTitle: "One swipe closes a sheet",
     itemSwipeDesc: "Swipe down once on the top of a station, stop, airport or status sheet and it closes, also when it is expanded. Status now opens as a sheet of its own, like the airport board, and a quick button replaces the sheet on screen.",
     itemControlsTitle: "A clearer look for buttons and menus",

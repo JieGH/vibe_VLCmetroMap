@@ -400,6 +400,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemFindStationTitle: "El cercador troba la teua estació",
+    itemFindStationDesc: "Escriu una estació i ix la primera, també amb el nom en castellà, com «plaza España» o «aeropuerto». Les estacions de Renfe també estan en el cercador, la llista ja no talla resultats i Intro obri el primer.",
     itemSwipeTitle: "Un gest tanca el panell",
     itemSwipeDesc: "Llisca cap avall una vegada des de la part superior del panell d'una estació, una parada, l'aeroport o l'estat i es tanca, també si està ampliat. L'estat del servei s'obri ara en el seu propi panell, com el de l'aeroport, i un botó ràpid substituïx el panell que hi ha en pantalla.",
     itemControlsTitle: "Botons i menús més clars",

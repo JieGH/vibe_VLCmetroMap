@@ -400,6 +400,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemFindStationTitle: "El buscador encuentra tu estación",
+    itemFindStationDesc: "Escribe una estación y sale la primera, también con su nombre en castellano, como «plaza España» o «aeropuerto». Las estaciones de Renfe también están en el buscador, la lista ya no corta resultados y Intro abre el primero.",
     itemSwipeTitle: "Un gesto cierra el panel",
     itemSwipeDesc: "Desliza hacia abajo una vez desde la parte superior del panel de una estación, una parada, el aeropuerto o el estado y se cierra, también si está ampliado. El estado del servicio se abre ahora en su propio panel, como el del aeropuerto, y un botón rápido sustituye al panel que está en pantalla.",
     itemControlsTitle: "Botones y menús más claros",

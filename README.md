@@ -41,6 +41,7 @@
 
 **Get there**
 
+- **Search that puts your station first:** the search button finds metro stations, Renfe stations, places, street addresses, lines and bus stops, in that order; for a line or stop number, lines and stops come first. Spanish names work as well as Valencian ones, such as "plaza España" for Pl. Espanya.
 - **"Where are you going?"** searches stations, bus stops (by name or number), street addresses and landmarks, and suggests popular ones before you type. MetroBus stops and Renfe stations, and places near them, work as destinations; a Renfe station board has Get me here.
 - **Compare journeys** by Metro, EMT bus, MetroBus, Renfe Cercanías and on foot, including towns that Metro and EMT do not reach. You change between EMT and MetroBus at Shared Stops, with no walk. They are ranked by arrival, changes, waiting and walking. A journey is never planned on a train known to be cancelled (Cercanías). The fastest and the best direct ride stay in the list, and walking is always offered. When no ride is close, the planner looks up to 5 km for a stop and offers walks of up to 120 minutes marked "Long walk"; if it still finds nothing, it says why.
 - **See the route on the map:** Metro on the real track, buses along the street (MetroBus in yellow, re-timed by its live times), Renfe trains on their track in the line colour (re-timed by the live delay, with the platform; when Renfe stops sending the delay, it is worked out from the predicted arrival), walks on streets and footpaths, with entry, exit and transfer signs.
