@@ -18,7 +18,7 @@ With the pin glued to the map centre, every pan changes the walk set. Refetching
 - **Settle gate.** A gesture start marks the pin `moving`; the debounce (250 ms after the last move) clears it. The bus section fetches only while not `moving`.
 - **Fetch anchor.** The first fetch sets an anchor (pin and time). Later positions refetch only stops that were never requested from the anchor, until the pin is more than `REFETCH_MOVE_M` (100 m) from it or the anchor is older than `ANCHOR_MAX_AGE_MS` (60 s). Cached stops cost nothing; stops already in flight are joined for free.
 - **Prefetch buffer.** Stops within the bus walk radius plus `PREFETCH_BUFFER_M` (60 m), at most `PREFETCH_MAX_EXTRA` (4) beyond the visible batch, are fetched together, so a small pan is served from the 20 s cache.
-- **Hard budget.** At most `BUDGET_MAX` (24) network requests per `BUDGET_WINDOW_MS` (6 s). Nearest stops win; skipped stops are not recorded on the anchor and are retried after `BUDGET_RETRY_MS` (1.5 s). Stale responses are dropped by the existing latest-wins guard.
+- **Hard budget.** At most `BUDGET_MAX` (24) network requests per `BUDGET_WINDOW_MS` (6 s). Nearest stops win; skipped stops are not recorded on the anchor and are retried after `BUDGET_RETRY_MS` (1.5 s). The latest-wins guard only stops a round from sending more requests; an answer that lands after the pin moved is still applied to its stop (#338).
 - **No layout change.** Stops without data keep the existing placeholder rows; rows reused from the cache fill immediately. The policy is active only while the centre pin is (`centreGesture.active`); other hubs fetch as before.
 
 ## Consequences
@@ -37,7 +37,7 @@ With the pin glued to the map centre, every pan changes the walk set. Refetching
 
 A recording showed the bus column on placeholders for seconds after a pin drop while tapping one stop was instant. The batch applied its results only once every stop had answered, so one slow stop held every card, and 8 to 12 simultaneous requests queued behind the browser's per-host connection limit.
 
-- **Per-stop apply.** Each stop fills its own card the moment it answers. The latest-wins guard still drops answers for a position the pin has left.
+- **Per-stop apply.** Each stop fills its own card the moment it answers. An answer is right for its stop wherever the pin is now, so it is applied after a move (#338). When the stop list changes, a stop that stays in it keeps its entry (a walk changes the list without a new request). A stop that left and returns keeps its entry while it has rows not yet due or its answer is younger than `ANCHOR_MAX_AGE_MS` (the anchor blocks a new request in that time, so dots would pulse with none running). A cached answer is stamped at least one cache lifetime old, never younger. An older entry is dropped, so a returning stop pulses its placeholder rows during its fetch.
 - **Nearest first, capped concurrency.** Requests start in nearest-first order with at most `FEEDER_FETCH_CONCURRENCY` (4) in flight. The prefetch buffer comes last in that order, so it only gets what the budget leaves after the visible stops.
 - **Waiting is visible.** A stop in the fetch batch with no answer yet pulses its placeholder rows (opacity only, no layout change, off under reduced motion). A stop that answered with nothing keeps the existing no-data marker.
 - The budget (`BUDGET_MAX` per `BUDGET_WINDOW_MS`) and anchor rules are unchanged. Re-check the numbers on a device against the same drag pattern before touching them.

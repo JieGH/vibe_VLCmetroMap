@@ -86,7 +86,7 @@ describe('#136 centre pin fetches', () => {
     expect(pickWalkSet([edge], pin, opts(new Set(['b:E']))).items).toHaveLength(1);
   });
 
-  it('drops a response for a pin position that is no longer current', async () => {
+  it('only the newest ticket is current', async () => {
     const guard = createLatestGuard();
     const applied = [];
     let release;

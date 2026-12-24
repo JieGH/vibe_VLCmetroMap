@@ -11,13 +11,14 @@ import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import { FEEDER_FETCH_BATCH, visibleFeederCodes, fetchFeederArrivals, createLatestGuard } from '../services/feederArrivalFetch';
 import {
+  EMT_CACHE_TTL_MS,
   getEmtCachedArrivals,
   getEmtLastFailure,
   isEmtInFlight,
   normalizeStopCode,
   projectEmtArrivals,
 } from '../services/emtArrivalService';
-import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS } from '../utils/centrePinBuffer';
+import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS, ANCHOR_MAX_AGE_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
 import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
@@ -108,10 +109,27 @@ export const ConnectingBusSection = ({
     return () => clearInterval(id);
   }, []);
 
-  // The stop list changed: cached rows go over the rows already held. The map is keyed by stop code, and rows expire by the clock (#338).
+  // When each stop's answer landed, so an empty answer is carried over only while young.
+  const answeredAt = useRef({});
+  const cachedMap = (list) => {
+    const map = buildCachedArrivalsMap(list);
+    // A cached answer is at most one TTL old: never stamp it younger than that, nor over a stamp already held.
+    Object.keys(map).forEach((code) => { answeredAt.current[code] ??= Date.now() - EMT_CACHE_TTL_MS; });
+    return map;
+  };
+
+  // The stop list changed: cached rows go over the entries already held. A stop that stays keeps its entry, because a list
+  // change alone starts no request. One that left and returns keeps rows not yet due, or an answer younger than the fetch
+  // anchor (it blocks a new request, so the dots would pulse with none running); an older one would show "nothing" (#338).
   if (activeCodesKey !== stopCodesKey) {
     setActiveCodesKey(stopCodesKey);
-    setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(feeders) }));
+    const seeded = cachedMap(feeders);
+    const stayed = new Set(activeCodesKey.split(','));
+    setLiveArrivalsMap((prev) => ({
+      ...Object.fromEntries(Object.entries(prev).filter(([code, rows]) => stayed.has(code) || projectEmtArrivals(rows, now).length > 0
+        || now - (answeredAt.current[code] ?? 0) < ANCHOR_MAX_AGE_MS)),
+      ...seeded,
+    }));
   }
 
   // #109: only the nearest batch of stops fetches; a sentinel after the last card
@@ -197,7 +215,7 @@ export const ConnectingBusSection = ({
       });
       codes = plan.fetch;
       // Rows whose data is already cached show it now (no skeleton flicker for reused stops).
-      setLiveArrivalsMap((prev) => ({ ...prev, ...buildCachedArrivalsMap(feedersRef.current) }));
+      setLiveArrivalsMap((prev) => ({ ...prev, ...cachedMap(feedersRef.current) }));
       if (plan.skipped.length) retry = setTimeout(() => setRetryTick((n) => n + 1), BUDGET_RETRY_MS);
     }
     setAsked(codes);
@@ -209,6 +227,7 @@ export const ConnectingBusSection = ({
       shouldContinue: () => guard.isCurrent(ticket),
       onArrivals: (code, arrivals) => {
         if (!mounted.current) return;
+        answeredAt.current[code] = Date.now();
         setLiveArrivalsMap((prev) => ({ ...prev, [code]: arrivals }));
       },
     });

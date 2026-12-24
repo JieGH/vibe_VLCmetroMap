@@ -52,8 +52,8 @@ export async function fetchFeederArrivals(codes, options = {}) {
 
 /**
  * Latest-wins guard for the hub's background bus fetch (#136): each pin position takes a ticket,
- * and a response is applied only while its ticket is still the newest, so a slow answer for a
- * position the pin has left never overwrites the current one.
+ * and a round sends more requests only while its ticket is still the newest. An answer that lands after
+ * the pin moved is still applied to its stop (#338).
  */
 export function createLatestGuard() {
   let latest = 0;
