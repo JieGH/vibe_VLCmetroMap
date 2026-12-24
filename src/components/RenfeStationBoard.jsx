@@ -80,7 +80,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   guardRef.current = journeySheet.guard;
   const cardRef = useRef(null);
   const { handleProps, cardStyle: dragStyle, isDragging, isDismissing, triggerDismiss } = useDragToDismiss({
-    cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true), onCollapse: () => setIsExpanded(false),
+    cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true),
     isExpanded, ...journeySheet.dragProps, enabled: Boolean(station), landscape, threshold: 70,
   });
 

@@ -44,7 +44,7 @@ export function useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverla
     // Drag moves one step (min, medium, large). A swipe-dismiss only asks, only on a trip, and only from minimized.
     dragProps: active
       ? { isExpanded: size === 'large', canCollapse: size !== 'min', onExpand: up, onCollapse: down, allowDismiss: onTripActive, confirmDismiss: () => setPending({ run: () => onClose?.() }) }
-      : null,
+      : onTripActive ? { confirmDismiss: () => setPending({ run: () => onClose?.() }) } : null, // landscape: one swipe still asks before it ends a trip
     // Tap: minimized goes back up to medium; large and medium step down one size.
     handleClick: active ? () => (min ? up() : down()) : undefined,
   };

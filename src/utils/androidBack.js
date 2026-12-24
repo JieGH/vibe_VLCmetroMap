@@ -12,9 +12,9 @@ export const BACK_PRIORITY = [
   ['welcomeVisible', 'dismiss-welcome'], // web only, where there is no Back button
   ['dashboardMode', 'exit-dashboard'],
   ['searchFocused', 'close-search'],
-  ['statusPanelOpen', 'close-status-panel'], // above the menu and the sheets (z-index 60), under the search and the dialogs
+  ['statusPanelOpen', 'close-status-panel'], // a sheet like the Flight Board, above the menu, under the search and the dialogs
   ['sidebarOpen', 'close-sidebar'],
-  // The Flight Board is a sheet like the others, drawn over them: the menu, search, status panel and dialogs are above it. It peels its own
+  // The Flight Board is a sheet like the others, drawn over them: the menu, search, status sheet and dialogs are above it. It peels its own
   // inner layers (open flight, then search) before this closes it, so one Back never skips one.
   ['flightBoardOpen', 'close-flight-board'],
   ['busStopOpen', 'close-bus-stop'],

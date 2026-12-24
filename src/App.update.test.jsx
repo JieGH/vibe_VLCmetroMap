@@ -134,33 +134,43 @@ describe('on Android', () => {
     await closeSidebar();
     expect(card()).toBeTruthy();
   });
-  it('Back closes the service status panel first, then the sidebar, and only then leaves the app', async () => {
+  it('Back closes the service status sheet first, then the sidebar, and only then leaves the app', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) })); // no update card: it is above the panel
     await renderApp();
     if (screen.getByTestId('sidebar').dataset.open !== 'true') fireEvent.click(screen.getByText('toggle-sidebar'));
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
-    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
     await back();
-    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
     await back();
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     expect(CapApp.exitApp).not.toHaveBeenCalled();
   });
-  it('the search button gives way in one tap: it closes the service status panel and opens the search', async () => {
+  it('waits while the service status sheet is open and shows once it is closed', async () => {
+    h.statusOn = true;
+    await renderApp({ ready: false });
+    await closeSidebar();
+    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
+    await act0(() => h.map.onReady());
+    expect(card()).toBeNull();
+    await back();
+    expect(card()).toBeTruthy();
+  });
+  it('the search button gives way in one tap: it closes the service status sheet and opens the search', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
     await closeSidebar();
     fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
-    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
     fireEvent.click(document.querySelector('.ss-search'));
-    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
     expect(document.querySelector('.ss-search').getAttribute('aria-expanded')).toBe('true');
   });
-  it('a station sheet that opens under the panel (a locate fix, a bus stop) stays; Back closes the panel and then the sheet', async () => {
+  it('a station sheet that opens under the status sheet (a locate fix, a bus stop) stays; Back closes the status sheet and then the station sheet', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
@@ -168,9 +178,9 @@ describe('on Android', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
     await act0(() => h.auto.onFix({ status: 'located', coordinates: [-0.37, 39.47], accuracy: 10, nearestStation: null, distanceMetres: null, fetchedAt: 1, updatedAt: 1 }, 1));
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
-    expect(screen.getByRole('dialog', { name: 'Service status' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
     await back();
-    expect(screen.queryByRole('dialog', { name: 'Service status' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
     await back();
     expect(screen.queryByTestId('station-sheet')).toBeNull();

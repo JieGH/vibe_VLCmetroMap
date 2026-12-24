@@ -1,7 +1,7 @@
-// The service status button in the top bar's quick buttons (it shows the worst of the four networks), and the panel it opens (#293, ADR-0026).
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+// The service status button in the top bar's quick buttons (it shows the worst of the four networks), and the sheet it opens (#293, ADR-0026).
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, X, Accessibility } from 'lucide-react';
+import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, Accessibility } from 'lucide-react';
 import { useTranslation, languageCode } from '../i18n';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
 import { BusBadge } from './BusBadge';
@@ -10,6 +10,7 @@ import { lineColor } from '../utils/lineColor';
 import { readableText } from '../utils/readableText';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { useServiceStatus } from '../services/useServiceStatus';
+import BoardSheet from './BoardSheet';
 import { reportUsage } from '../utils/telemetry';
 import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
@@ -120,42 +121,9 @@ const ariaFor = (t, network, st) => {
   return st.count ? t('serviceStatus.ariaLevelCount', { ...args, count: countText(t, st.count) }) : t('serviceStatus.ariaLevel', args);
 };
 
-const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose, inBar }) => {
-  const closeBtn = useRef(null);
-  const panelRef = useRef(null);
+const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose }) => {
   const [folded, setFolded] = useState(false);
-  const [pos, setPos] = useState({ top: 90, left: 12 });
-  useEffect(() => { closeBtn.current?.focus(); }, []);
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key !== 'Tab') return;
-      // The panel says aria-modal, so Tab goes round inside it instead of into the page behind.
-      const items = [...panelRef.current.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), a[href]')];
-      const [first, last] = [items[0], items.at(-1)];
-      if (!panelRef.current.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  useLayoutEffect(() => {
-    const bar = inBar.current?.closest('.top-bar-container') ?? inBar.current; // the bar is measured: on desktop it slides for 300 ms when the menu opens or closes, and fires transitionend
-    const measure = () => {
-      const r = bar?.getBoundingClientRect();
-      if (r) setPos({ top: Math.round(r.bottom + 8), left: Math.round(r.left) });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    window.addEventListener('orientationchange', measure);
-    bar?.addEventListener('transitionend', measure);
-    return () => {
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('orientationchange', measure);
-      bar?.removeEventListener('transitionend', measure);
-    };
-  }, [inBar]);
+  useEffect(() => { document.getElementById(`ss-tab-${network}`)?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on open: keyboard and screen reader users land in the sheet
   const onTabKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
@@ -168,13 +136,8 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
   const checkedAt = entries[network]?.checkedAt;
   const name = t(`serviceStatus.net.${network}`);
   return createPortal(
-    <>
-      <div className="ss-backdrop" onClick={onClose} />
-      <div ref={panelRef} className="ss-panel glass-panel" role="dialog" aria-modal="true" aria-label={t('serviceStatus.title')} style={{ '--ss-top': `${pos.top}px`, '--ss-left': `${pos.left}px` }}>
-        <div className="ss-panel-head">
-          <strong>{t('serviceStatus.title')}</strong>
-          <button ref={closeBtn} type="button" className="ss-icon-btn" onClick={onClose} aria-label={t('serviceStatus.close')}><X size={20} aria-hidden="true" /></button>
-        </div>
+    <BoardSheet className="status-sheet" label={t('serviceStatus.title')} title={t('serviceStatus.title')} closeLabel={t('serviceStatus.close')} onClose={onClose}>
+      <div className="ss-panel">
         <div className="ss-panel-body">
           <div className="ss-tabs" role="tablist" aria-label={t('serviceStatus.networks')} onKeyDown={onTabKey}>
             {NETWORKS.map((n) => (
@@ -216,34 +179,33 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
           <span>{t('serviceStatus.operatorTexts')}</span>
         </div>
       </div>
-    </>,
-    document.body,
+    </BoardSheet>,
+    document.querySelector('.app-container') ?? document.body, // inside the app, so it shares the other sheets' positioning and hide rule
   );
 };
 
 const WORST_FIRST = ['disrupted', 'new', 'active', 'nodata', 'normal']; // No data must never look like normal
 
-// `open` is the network whose panel is open, kept by the app so that Android Back can close it.
+// `open` is the network whose sheet is open, kept by the app so that Android Back can close it.
 export default function ServiceStatusBar({ open, setOpen }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const opener = useRef(null);
-  const buttonRef = useRef(null);
   const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   const close = useCallback(() => {
     setOpen(null);
     opener.current?.focus();
-  }, []);
+  }, [setOpen]);
   const worst = NETWORKS.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
   return (
     <>
-      <button ref={buttonRef} type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-haspopup="dialog" aria-expanded={Boolean(open)}
+      <button type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-expanded={Boolean(open)}
         aria-label={`${t('serviceStatus.title')}: ${NETWORKS.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
         onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
         <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
       </button>
-      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} inBar={buttonRef} />}
+      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} />}
     </>
   );
 }

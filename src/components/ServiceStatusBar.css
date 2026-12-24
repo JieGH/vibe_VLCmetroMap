@@ -1,4 +1,4 @@
-/* The status panel (#293); its button is a .quick-btn. Level colours are lighter on the dark theme and darker on the light one. */
+/* The status sheet (#293); its button is a .quick-btn. Level colours are lighter on the dark theme and darker on the light one. */
 :root {
   --ss-normal: #4cc46a; --ss-new: #f0a73a; --ss-active: #6db3ee; --ss-disrupted: #ff6369; --ss-nodata: #9ba3b1;
 }
@@ -13,27 +13,17 @@
 .ss-level-disrupted { background: var(--ss-disrupted); }
 .ss-level-nodata { background: transparent; border: 1.5px dashed var(--ss-nodata); color: var(--ss-nodata); }
 
-.ss-tab:hover, .ss-fold-btn:hover, .ss-icon-btn:hover { background: var(--bg-hover); }
+.ss-tab:hover, .ss-fold-btn:hover { background: var(--bg-hover); }
 
-/* Under the top bar (40), so search and the other marks still take one tap; above the sheets. */
-.ss-backdrop { position: fixed; inset: 0; z-index: 39; background: transparent; }
-.ss-panel {
-  position: fixed; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; color: var(--text-primary);
-  border: 1px solid var(--border-color); background: var(--bg-panel-solid); box-shadow: var(--shadow-panel); border-radius: var(--radius); overflow: hidden;
-  top: var(--ss-top); left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
-  max-height: calc(100dvh - var(--ss-top) - 12px - env(safe-area-inset-bottom, 0px));
-}
-@media (min-width: 769px) { .ss-panel { left: var(--ss-left); right: auto; width: 440px; max-width: calc(100vw - var(--ss-left) - 20px - env(safe-area-inset-right, 0px)); } }
-.ss-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+/* The sheet is a BoardSheet; this is its content: the body scrolls with the foot fixed below it. */
+.ss-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--text-primary); }
 .ss-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; flex: 1; min-height: 0; }
 .ss-panel-foot { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px 8px; font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); flex-shrink: 0; }
-/* A phone turned sideways has about 300px of height: the panel scrolls as one piece (head stays), so the notices get all the room. */
+/* A phone turned sideways has about 300px of height: the content scrolls as one piece, so the notices get all the room. */
 @media (max-height: 500px) {
   .ss-panel { overflow-y: auto; overscroll-behavior: contain; }
-  .ss-panel-head { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-solid); padding-top: 0; padding-bottom: 0; }
   .ss-panel-body { overflow: visible; flex: none; }
 }
-.ss-icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); border-radius: var(--radius-control); cursor: pointer; }
 
 .ss-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
 .ss-tab { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer; padding: 0 4px; }
@@ -66,5 +56,5 @@
 .ss-nodata { border: 1px dashed var(--ss-nodata); border-radius: 10px; padding: 8px 10px; }
 @media (prefers-reduced-motion: no-preference) { .ss-chev { transition: transform .15s ease; } }
 
-.ss-tab:focus-visible, .ss-fold-btn:focus-visible, .ss-icon-btn:focus-visible,
+.ss-tab:focus-visible, .ss-fold-btn:focus-visible,
 .ss-text-btn:focus-visible, .ss-link:focus-visible, .search-field.ss-search:focus-visible, .quick-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

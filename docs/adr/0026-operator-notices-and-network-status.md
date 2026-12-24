@@ -13,8 +13,8 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 ## Decisions
 
 ### Top bar
-1. **Menu, small search button, status button.** The Feedbacks button goes; "Contact Author" in the menu opens the same form. On 2026-12-23 the owner moved the strip under the menu button, as a low row of four marks, and quick buttons (airport, Nord, Sorolla) took its place beside the search button. The same day the owner folded the four marks into one button at the end of the quick buttons. It shows the worst state (disrupted, new changes, active notices, no data, normal); a tap opens the panel on that network.
-2. **Four networks:** Metrovalencia (metro and tram together), EMT, MetroBus, Renfe, as the four tabs of the panel. The button opens it on the worst network (ties go in this order).
+1. **Menu, small search button, status button.** The Feedbacks button goes; "Contact Author" in the menu opens the same form. On 2026-12-23 the owner moved the strip under the menu button, as a low row of four marks, and quick buttons (airport, Nord, Sorolla) took its place beside the search button. The same day the owner folded the four marks into one button at the end of the quick buttons. It shows the worst state (disrupted, new changes, active notices, no data, normal); a tap opens the status sheet on that network.
+2. **Four networks:** Metrovalencia (metro and tram together), EMT, MetroBus, Renfe, as the four tabs of the sheet. The button opens it on the worst network (ties go in this order).
 
 ### Network Status
 3. **Five levels, each with its own shape**, never colour alone: *Disrupted*, *New changes*, *Active notices* (calm), *Normal*, *No data*.
@@ -43,8 +43,8 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 
 ### Finish (#298)
 16. **The Feedbacks button is gone** with its component, styles and texts. "Contact Author" in the menu opens the form.
-17. **Android Back** closes the panel. It is above the menu and the sheets (the panel is at z-index 60) and under the search and the dialogs. The app keeps which network is open.
-18. **Safe areas:** the bar and the panel keep clear of the notch on the left and right in landscape and of the bottom inset. On a phone shorter than 500 px the panel scrolls as one piece, so the notices get the room. The Android lift of the bar also applies to landscape phones wider than 768 px.
+17. **A sheet, not a modal** (changed 2026-12-24 at the owner's request): status is a sheet like the station boards, the same `BoardSheet` as the Flight Board, with the drag handle and the expand and close buttons. It is not modal (no backdrop, no focus trap); one swipe down closes it. It opens in place of the sheet on screen, except a running Journey, which stays mounted under it, and it is never open together with the Flight Board. Picking a station or pressing the locate button closes it. **Android Back** closes it before the menu and the sheets, under the search and the dialogs. The app keeps which network is open. On open the focus goes to the selected network tab, and back to the button on close.
+18. **Safe areas:** the bar and the sheet keep clear of the notch on the left and right in landscape and of the bottom inset. On a phone shorter than 500 px the content of the sheet scrolls as one piece, so the notices get the room. The Android lift of the bar also applies to landscape phones wider than 768 px.
 19. **Contrast:** text at least 4.5:1 and icons at least 3:1 in both themes at the largest Font size. Line chips take white or black text, whichever reads better (Renfe C1 and Metro line 2 did not reach 4.5:1 with the official white).
 20. **Privacy and credits** name FGV, Metrovalencia, EMT València, Met Go and Renfe, and say that the app asks our server, which reads the operators.
 21. **`npm run check:status`** reads the live sources with the app's own readers, per language where the source has several, and exits 1 when one is broken.

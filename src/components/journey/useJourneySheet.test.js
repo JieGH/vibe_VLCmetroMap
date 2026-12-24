@@ -78,6 +78,19 @@ describe('useJourneySheet', () => {
     expect(land.result.current.sheet.handleClick).toBeUndefined();
   });
 
+  it('landscape on a trip: a swipe only asks End your trip?, it never collapses or ends the trip by itself', () => {
+    const onClose = vi.fn();
+    const { result } = setup(true, { onClose });
+    act(() => result.current.sheet.onOverlay({ view: 'detail', onTrip: true }));
+    const { confirmDismiss, ...rest } = result.current.sheet.dragProps;
+    expect(rest).toEqual({});
+    act(() => confirmDismiss());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(result.current.sheet.endDialog).toBeTruthy();
+    act(() => result.current.sheet.endDialog.onEnd());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('guard runs at once with no trip; on a trip it asks, Keep going does nothing, End trip runs it', () => {
     const { result } = setup();
     const action = vi.fn();

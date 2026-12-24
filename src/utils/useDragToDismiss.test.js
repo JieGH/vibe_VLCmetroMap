@@ -152,14 +152,21 @@ describe('useDragToDismiss helpers', () => {
       expect(style.transition).toBe('none');
     });
 
-    it('never returns translateY when isExpanded is true to prevent layout shaking', () => {
+    it('an expanded card follows the finger down with translateY, and springs back by transform at rest', () => {
       const styleDragging = getDragCardStyle(40, true, { isExpanded: true });
-      expect(styleDragging.transform).toBeUndefined();
+      expect(styleDragging.transform).toBe('translateY(40px)');
       expect(styleDragging.transition).toBe('none');
 
       const styleResting = getDragCardStyle(0, false, { isExpanded: true });
       expect(styleResting.transform).toBeUndefined();
       expect(styleResting.transition).toContain('max-height');
+      expect(styleResting.transition).toContain('transform 0.36s');
+    });
+
+    it('an expanded card that is reducing (a journey) still shrinks by height, not by transform', () => {
+      const style = getDragCardStyle(40, true, { isExpanded: true, isReducing: true, dragHeight: 500 });
+      expect(style.height).toBe('500px');
+      expect(style.transform).toBeUndefined();
     });
 
     it('returns accelerating downward transform when isDismissing in portrait', () => {
@@ -397,6 +404,23 @@ describe('useDragToDismiss gesture lifecycle', () => {
 
     expect(onCollapse).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('dismisses with one swipe past the threshold when isExpanded and there is no onCollapse', () => {
+    vi.useFakeTimers();
+    try {
+      const onDismiss = vi.fn();
+      const hook = mountHook({ onDismiss, isExpanded: true, threshold: 70 });
+
+      hook.handleProps.onPointerDown({ clientY: 200, target: {}, currentTarget: {} });
+      hook.handleProps.onPointerMove({ clientY: 280 });
+      hook.handleProps.onPointerUp({ clientY: 280, currentTarget: {} });
+
+      vi.advanceTimersByTime(300);
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not drag up or trigger onExpand when already isExpanded', () => {

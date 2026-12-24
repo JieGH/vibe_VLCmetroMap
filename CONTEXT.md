@@ -240,7 +240,7 @@ A message an operator publishes about its own service: an incident, a change (wo
 _Avoid_: Alert, avís, Service Note (that is a text about one train)
 
 **Network Status**:
-The state of one network, shown in the panel of the Status quick button in the top bar (the button itself shows the worst of the four), worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are four networks: Metrovalencia (metro and tram together), EMT, MetroBus and Renfe. No data means the operator could not be read; it never means Normal.
+The state of one network, shown in the sheet of the Status quick button in the top bar (the button itself shows the worst of the four), worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are four networks: Metrovalencia (metro and tram together), EMT, MetroBus and Renfe. No data means the operator could not be read; it never means Normal.
 _Avoid_: Service level, traffic light, Network Sync
 
 ### Usage

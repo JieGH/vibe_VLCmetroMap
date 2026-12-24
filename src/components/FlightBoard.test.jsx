@@ -2,9 +2,9 @@
 import React from 'react';
 import { render, screen, fireEvent, act, within, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANGUAGE_STORAGE_KEY, useTranslation } from '../i18n';
 import FlightBoard from './FlightBoard';
-import FlightSheet from './FlightSheet';
+import BoardSheet from './BoardSheet';
 import { ViewPill } from './StationPanel';
 import { ArrivalsHead } from './ArrivalsTableParts';
 import { countdownHeat } from '../utils/countdownHeat';
@@ -31,8 +31,9 @@ const answer = (departures, arrivals = board([])) => ({ departures, arrivals });
 
 let respond;
 let onClose;
+const Sheet = ({ theme }) => { const { t } = useTranslation(); return <BoardSheet onClose={onClose} className="flight-board" label={t('flights.name')} title={t('flights.title')} meta="VLC" closeLabel={t('flights.close')}><FlightBoard theme={theme} /></BoardSheet>; };
 const mount = async (theme = 'dark') => {
-  render(<I18nProvider><button>opener</button><FlightSheet onClose={onClose}><FlightBoard theme={theme} /></FlightSheet></I18nProvider>);
+  render(<I18nProvider><button>opener</button><Sheet theme={theme} /></I18nProvider>);
   await act(async () => {});
 };
 // One list is on screen at a time: the scroll area of the list the pill shows.

@@ -1,5 +1,5 @@
-// The sheet of the Flight Board (#303, ADR-0027): the look and the gestures of the Renfe Station board, without a journey. It is in the main bundle,
-// so the sheet is on screen while the board's chunk loads or when it cannot load, and it can always be closed.
+// The shared sheet of the Flight Board (#303, ADR-0027) and the service status (ADR-0026): the look and the gestures of the Renfe Station board, without a journey.
+// It is in the main bundle, so the sheet is on screen while a board's chunk loads or when it cannot load, and it can always be closed.
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -8,15 +8,13 @@ import { useIsLandscape } from '../utils/useIsLandscape';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 
-const AIRPORT_CODE = 'VLC';
-
-export default function FlightSheet({ onClose, children }) {
+export default function BoardSheet({ onClose, className, label, title, meta, closeLabel, children }) {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
   const [isExpanded, setIsExpanded] = useState(true);
   const cardRef = useRef(null);
   const { handleProps, cardStyle: dragStyle, isDragging, isDismissing, triggerDismiss } = useDragToDismiss({
-    cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true), onCollapse: () => setIsExpanded(false), isExpanded, landscape, threshold: 70,
+    cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true), isExpanded, landscape, threshold: 70,
   });
 
   useEffect(() => {
@@ -33,11 +31,11 @@ export default function FlightSheet({ onClose, children }) {
   return (
     <aside
       ref={cardRef}
-      className="glass-panel station-panel flight-board"
+      className={`glass-panel station-panel ${className}`}
       data-dismissing={isDismissing ? 'true' : 'false'}
       data-dragging={isDragging ? 'true' : 'false'}
       {...handleProps}
-      aria-label={t('flights.name')}
+      aria-label={label}
       data-landscape={landscape ? 'true' : 'false'}
       style={{
         position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)',
@@ -71,8 +69,8 @@ export default function FlightSheet({ onClose, children }) {
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-          <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, wordBreak: 'break-word' }}>{t('flights.title')}</h2>
-          <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '.78rem', color: 'var(--text-secondary)' }}>{AIRPORT_CODE}</div>
+          <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, wordBreak: 'break-word' }}>{title}</h2>
+          {meta && <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '.78rem', color: 'var(--text-secondary)' }}>{meta}</div>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           <button
@@ -90,7 +88,7 @@ export default function FlightSheet({ onClose, children }) {
             onClick={triggerDismiss}
             onPointerDown={(e) => e.stopPropagation()}
             className="station-panel-close pressable"
-            aria-label={t('flights.close')}
+            aria-label={closeLabel}
           >
             <X size={18} />
           </button>

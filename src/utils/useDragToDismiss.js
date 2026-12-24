@@ -170,11 +170,12 @@ export const getDragCardStyle = (dragOffset, isDragging, options = {}) => {
   }
 
   if (isExpanded) {
+    // An expanded sheet with no onCollapse follows the finger down so one swipe can dismiss it; a short drag springs back.
     return {
-      transform: undefined,
+      transform: dragOffset > 0 ? `translateY(${dragOffset}px)` : undefined,
       transition: isDragging
         ? 'none'
-        : 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
+        : 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), transform 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
     };
   }
 
@@ -198,7 +199,7 @@ export const getDragCardStyle = (dragOffset, isDragging, options = {}) => {
  * @param {Object} options
  * @param {() => void} [options.onDismiss] - Callback invoked when dragged down past threshold
  * @param {() => void} [options.onExpand] - Callback invoked when dragged up past threshold
- * @param {() => void} [options.onCollapse] - Callback invoked when dragged down past threshold while expanded
+ * @param {() => void} [options.onCollapse] - Callback invoked when dragged down past threshold while expanded (a journey sheet steps down by it); without it a swipe down dismisses, expanded or not
  * @param {boolean} [options.isExpanded=false] - Whether card is currently expanded
  * @param {boolean} [options.canCollapse=isExpanded] - Whether a downward drag calls onCollapse (a middle snap can collapse without being expanded)
  * @param {() => void} [options.confirmDismiss] - Called instead of dismissing when a swipe-dismiss needs asking first

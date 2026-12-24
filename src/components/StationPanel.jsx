@@ -214,7 +214,6 @@ const StationPanel = ({
     cardRef,
     onDismiss: onClose,
     onExpand: () => setIsExpanded(true),
-    onCollapse: () => setIsExpanded(false),
     isExpanded,
     ...journeySheet.dragProps,
     enabled: Boolean(station),

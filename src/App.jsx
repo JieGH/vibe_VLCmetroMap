@@ -64,7 +64,7 @@ import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
 import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
-import FlightSheet from './components/FlightSheet';
+import BoardSheet from './components/BoardSheet';
 // The first paint never loads these; a failure shows a small card above the map.
 const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
 const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), PartFailed);
@@ -117,6 +117,7 @@ function App() {
   const [flightsOpen, setFlightsOpen] = useState(readFlights);
   const flightsOff = useFlightBoardOff();
   const [activeBusLine, setActiveBusLine] = useState(null);
+  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(null);
@@ -207,6 +208,7 @@ function App() {
   };
   const registerPick = () => {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
+    setStatusNetwork(null); // and under the status sheet
     autoLocatorRef.current?.interrupt();
     pickSeqRef.current += 1;
     lineTokenRef.current += 1; // a MetroBus line still loading must not replace what was picked since
@@ -593,6 +595,7 @@ function App() {
     // A press while a fix is in flight is ignored rather than queued.
     if (locateState === 'locating') return;
     if (backStateRef.current.flightBoardOpen) closeFlights(); // only this press: the launch-time locate and its refinements leave the board open
+    setStatusNetwork(null); // the same for the status sheet
 
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
@@ -885,11 +888,10 @@ function App() {
   // does not count: the app opens with it.
   const update = useAppUpdate({
     enabled: android,
-    idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk
+    idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
       && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
   });
-  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status panel is open
   const backStateRef = useRef({});
   backStateRef.current = {
     endTripOpen: Boolean(backCloseAsk),
@@ -943,7 +945,7 @@ function App() {
     return undefined;
   }, [flightsOpen]);
   const openFlights = (e) => {
-    setStatusNetwork(null); // its panel (z-index 60) would cover the board
+    setStatusNetwork(null); // the board and the status sheet are never open together
     if (window.innerWidth < LANDSCAPE_BREAKPOINT_PX) setIsSidebarOpen(false); // there the menu would cover the sheet
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
@@ -956,6 +958,31 @@ function App() {
     setFlightsOpen(true);
   };
   const onOpenFlights = flightBoardOn() && !flightsOff ? openFlights : undefined;
+  // A quick button replaces the sheet on screen, so one swipe leaves only the map; a running Journey stays mounted under the new sheet.
+  const replaceSheets = () => {
+    if (journeyOpen || onTrip) return;
+    registerPick();
+    setReturnCtx(null);
+    setSelectedStation(null);
+    setSelectedBusStop(null);
+    setSelectedRenfeStation(null);
+    setSelectedRenfeTrain(null);
+    setActiveBusLine(null);
+    if (userLocationRef.current?.isMapClick) clearPin();
+  };
+  const openQuickFlights = onOpenFlights && ((e) => {
+    if (!backStateRef.current.flightBoardOpen) replaceSheets();
+    onOpenFlights(e);
+  });
+  const openStatus = (n) => {
+    if (n && !statusNetwork) {
+      replaceSheets();
+      if (backStateRef.current.flightBoardOpen) closeFlights();
+      flightOpenerRef.current = null; // the board's focus effect must not take the focus from the status sheet
+      if (window.innerWidth < LANDSCAPE_BREAKPOINT_PX) setIsSidebarOpen(false); // there the menu would cover the sheet
+    }
+    setStatusNetwork(n);
+  };
   // A link or bookmark with ?mode=flights on a device where the board is turned off: the parameter has no meaning, so it leaves the address (the others stay).
   useEffect(() => {
     if (flightBoardOn()) return;
@@ -1153,8 +1180,8 @@ function App() {
         >
           <Search size={22} aria-hidden="true" />
         </button>
-        <QuickAccess onOpenFlights={onOpenFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation({ ...st, expanded: true }); })}>
-          {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={setStatusNetwork} />}
+        <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation({ ...st, expanded: true }); })}>
+          {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={openStatus} />}
         </QuickAccess>
       </div>
 
@@ -1387,9 +1414,9 @@ function App() {
       )}
 
       {flightsOpen && (
-        <FlightSheet onClose={closeFlights}>
+        <BoardSheet onClose={closeFlights} className="flight-board" label={t('flights.name')} title={t('flights.title')} meta="VLC" closeLabel={t('flights.close')}>
           <Suspense fallback={<FlightNotice textKey="flights.loading" />}><FlightBoard theme={theme} /></Suspense>
-        </FlightSheet>
+        </BoardSheet>
       )}
 
       {/* About, Legal & Licenses Modal */}
