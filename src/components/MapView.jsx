@@ -1545,7 +1545,7 @@ const MapView = ({
       }
       if (focusMarkerRef.current === marker) focusMarkerRef.current = null;
     };
-  }, [selectedStation, selectedBusStop]);
+  }, [selectedStation, selectedBusStop, readyMap]);
 
   // ── Bus Stop in focus ───────────────────────────────────────────────────────
   // Clicking an EMT bus stop anchors a compact marker (EMT badge + shortened name + lines)
@@ -1779,7 +1779,7 @@ const MapView = ({
       clearInterval(fadeTimer);
       marker.remove();
     };
-  }, [userLocation, centrePinActive]);
+  }, [userLocation, centrePinActive, readyMap]);
 
   // While the centre pin has replaced the GPS dot's location, keep the blue dot where the fix was (it moves
   // with the map). Static: live tracking is stopped by then, and the dot is the same markup as the live one.
@@ -1788,7 +1788,7 @@ const MapView = ({
     if (!map || !gpsFix?.coordinates) return undefined;
     const marker = new Marker({ element: createUserDot(), anchor: 'center' }).setLngLat(gpsFix.coordinates).addTo(map);
     return () => marker.remove();
-  }, [gpsFix]);
+  }, [gpsFix, readyMap]);
 
   // The airport button on the map (the Flight Board); not drawn when the board is off.
   const hasFlights = Boolean(onOpenFlights);
@@ -1875,12 +1875,16 @@ const MapView = ({
     // Only animate the camera once per locate request (keyed by fetchedAt timestamp).
     // Subsequent accuracy refinements for the same fix update the marker dot and
     // accuracy ring in place without disrupting the user's view or overriding a station click.
-    if (lastFramedFetchedAtRef.current === userLocation.fetchedAt) {
+    // The exact fix after a rough one (isRefinement) is the exception: the camera follows it (#334).
+    const refined = Boolean(userLocation.isRefinement) && !userLocation.isMapClick;
+    if (!refined && lastFramedFetchedAtRef.current === userLocation.fetchedAt) {
       return;
     }
     lastFramedFetchedAtRef.current = userLocation.fetchedAt;
     // The centre pin sits at the map centre already; framing it would only fight the viewer's pan (#136).
     if (isCentrePinRefresh(userLocation)) return;
+    // Never under the viewer's hand, and not for a shift too small to see.
+    if (refined && (centreGesture.getState().moving || !movedEnough(visibleCentreLngLat(map), userLocation.coordinates))) return;
 
     focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
       minZoom: STATION_FOCUS_ZOOM,
@@ -2050,13 +2054,16 @@ const MapView = ({
   // Nothing is drawn here: the ping marker is reused.
   const centreSyncRef = useRef(null);
   const centrePinElRef = useRef(null);
+  const pressPlacedRef = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
     if (!centrePinActive || !map) return undefined;
     const publishCentre = (centre) => {
+      const placed = pressPlacedRef.current; // the press-time pin, not a hand: App keeps the locate's claim on the hub
+      pressPlacedRef.current = false;
       const nearest = drawnStationsRef.current?.length ? nearestFeature(drawnStationsRef.current, centre) : null;
       const { station, userLocation: pingLocation } = buildCentrePing(centre, Date.now(), nearest?.feature || null);
-      selectStRef.current(station, { userLocation: { ...pingLocation, centrePin: true }, centrePin: true });
+      selectStRef.current(station, { userLocation: { ...pingLocation, centrePin: true }, centrePin: true, placed });
     };
     const getLast = () => userLocationRef.current?.coordinates;
     centreGesture.setActive(true);
@@ -2077,7 +2084,7 @@ const MapView = ({
     // Only hand gestures move the pin; the app's own camera eases (locate, selection focus) do not.
     // A hand gesture that interrupts an ease can show up as any of these starts, so all of them count.
     const gate = createUserGestureGate(sync.schedule, {
-      onHandStart: () => centreGesture.setMoving(true),
+      onHandStart: () => { pressPlacedRef.current = false; centreGesture.setMoving(true); },
       onHandMove: midDrag,
     });
     const starts = ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'];
@@ -2093,7 +2100,7 @@ const MapView = ({
       sync.cancel();
       centreSyncRef.current = null;
     };
-  }, [centrePinActive]);
+  }, [centrePinActive, readyMap]);
 
   // The centre pin itself: a screen-fixed element at the visible-map centre (above the sheet), so it stays
   // put under the finger while the map and the blue dot slide. Same look as the ping marker; it never
@@ -2120,7 +2127,7 @@ const MapView = ({
       if (centrePinElRef.current === el) centrePinElRef.current = null;
       el.remove();
     };
-  }, [centrePinActive]);
+  }, [centrePinActive, readyMap]);
 
   // A locate press (a fresh, non-ping fix) drops the pin at the visible centre once the camera has settled
   // on the fix, so the green dot exists immediately without a pan. Declared after the framing effect, so
@@ -2145,7 +2152,10 @@ const MapView = ({
         void inner.offsetWidth;
         inner.classList.add('is-dropping');
       }
-      if (pressFixKey != null) centreSyncRef.current?.schedule({ force: true });
+      if (pressFixKey != null) {
+        pressPlacedRef.current = true;
+        centreSyncRef.current?.schedule({ force: true });
+      }
     };
     if (inner) {
       inner.classList.remove('is-dropping');
@@ -2163,7 +2173,7 @@ const MapView = ({
       map.off('moveend', play);
       inner?.classList.remove('is-awaiting');
     };
-  }, [centrePinActive, pressFixKey, tapDropKey]);
+  }, [centrePinActive, pressFixKey, tapDropKey, readyMap]);
 
   return (
     <div

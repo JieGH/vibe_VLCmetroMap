@@ -409,7 +409,11 @@ function App() {
   // Station click — opens the multimodal hub card with walking metrics
   const handleSelectStation = (station, options = {}, ctx = null) => {
     // The centre pin republishing itself is not a pick.
+    // The press-time pin (options.placed) is the app placing the hub it already shows: not a pick, and it keeps
+    // the locate's claim, so the exact fix that follows still refines it. Over anything else it counts as a drag.
+    const placedOnOwnHub = options.placed && ownHubRef.current && selectedStationRef.current === ownHubRef.current;
     if (!options.centrePin) registerPick();
+    else if (placedOnOwnHub) ownHubRef.current = station;
     else pickSeqRef.current += 1; // A drag is the viewer's hand: a locate in flight must not replace the pin
     setReturnCtx(ctx);
     setSelectedStation(station);
@@ -713,6 +717,7 @@ function App() {
           updatedAt: fix.updatedAt,
           nearestStation: inRange ? nearest.station : null,
           distance: inRange ? nearest.distance : null,
+          isRefinement: false, // a walking update is not the exact fix: it never moves the camera
         };
         userLocationRef.current = next;
         setUserLocation(next);
