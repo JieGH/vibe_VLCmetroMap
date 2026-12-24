@@ -40,6 +40,7 @@ import {
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
 import { loadMetrobusTimetable } from '../services/stationTimetableData';
+import { visibleInterval } from '../utils/visibleInterval';
 
 const emptyMb = (id) => ({ id, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
@@ -128,8 +129,7 @@ export const BusStopBoard = ({
   const [mb, setMb] = useState(() => emptyMb(null));
   // Ticks like StationPanel's clock, so Leave now and the 2 h fill window stay current between fetches.
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
 
   // Adjust state during render when cleanCode changes (React recommended pattern)
@@ -164,13 +164,12 @@ export const BusStopBoard = ({
     loadArrivals();
 
     // Auto-refresh predictions every 20 seconds while board is open
-    const intervalId = setInterval(() => {
-      loadArrivals(true);
-    }, EMT_CACHE_TTL_MS);
+    // Coming back asks through the 20 s cache, so a quick hide and show costs nothing.
+    const stopInterval = visibleInterval(() => loadArrivals(true), EMT_CACHE_TTL_MS, () => loadArrivals());
 
     return () => {
       isMounted = false;
-      clearInterval(intervalId);
+      stopInterval();
     };
   }, [cleanCode, stop, hasEmt]);
 
@@ -190,8 +189,8 @@ export const BusStopBoard = ({
       });
     };
     load();
-    const intervalId = setInterval(() => load(true), METROBUS_CACHE_TTL_MS); // only while the board is open
-    return () => { isMounted = false; clearInterval(intervalId); };
+    const stopInterval = visibleInterval(() => load(true), METROBUS_CACHE_TTL_MS, () => load()); // only while the board is open and visible
+    return () => { isMounted = false; stopInterval(); };
   }, [cleanCode, hasMetrobus, mbLines]);
 
   // Bundled timetable (#204): shows at once; the API's answer for today replaces it, and a failed call leaves it.

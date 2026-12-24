@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { arrivalStore, STATION_ID_MAP } from './arrivalStore';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { arrivalStore, STATION_ID_MAP, MAJOR_STATIONS } from './arrivalStore';
 
 // Ayora, Amistat and Aragó looked endpoint-less because their API ids (22, 23,
 // 24) sit far below the 112-121 range the rest of the eastern L5/L7 stations
@@ -51,5 +51,25 @@ describe('the eastern L5/L7 stations once thought to have no live endpoint', () 
     } finally {
       global.window = originalWindow;
     }
+  });
+});
+
+describe('a 429 pause (#341)', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); arrivalStore.memory.clear(); arrivalStore.inFlightRequests.clear(); arrivalStore.rateLimitedUntil = 0; arrivalStore.resetApiRefusal(); });
+  it('sends no request for a station with no memory during the pause, and one after it', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) });
+    arrivalStore.memory.clear(); arrivalStore.inFlightRequests.clear(); arrivalStore.rateLimitedUntil = 0; arrivalStore.resetApiRefusal();
+    const f = vi.fn(async () => ({ ok: false, status: 429, headers: new Headers(), text: async () => '{}' }));
+    vi.stubGlobal('fetch', f);
+    await arrivalStore.getStationArrivals({ apiId: MAJOR_STATIONS[0].id, name: MAJOR_STATIONS[0].name });
+    const before = f.mock.calls.length;
+    const answer = await arrivalStore.getStationArrivals({ apiId: MAJOR_STATIONS[1].id, name: MAJOR_STATIONS[1].name });
+    expect(f.mock.calls.length - before).toBe(0);
+    expect(answer).toHaveLength(0);
+    expect(answer.fetchError).toBe('arrivals.errors.rateLimited');
+    vi.setSystemTime(Date.now() + 21000);
+    arrivalStore.resetApiRefusal();
+    await arrivalStore.getStationArrivals({ apiId: MAJOR_STATIONS[1].id, name: MAJOR_STATIONS[1].name });
+    expect(f.mock.calls.length - before).toBe(1);
   });
 });

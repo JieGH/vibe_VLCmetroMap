@@ -485,6 +485,7 @@ class ArrivalStore {
           fetchError: ARRIVAL_ERRORS.rateLimited,
         });
       }
+      return Object.assign([], { fetchError: ARRIVAL_ERRORS.rateLimited, isFromCache: false, fetchedAt: now });
     }
 
     // 6. Refused-network backoff: while FGV refuses this network, one probe per

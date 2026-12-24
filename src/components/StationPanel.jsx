@@ -40,6 +40,7 @@ import { isHubStation } from '../utils/returnContext';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
+import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
@@ -222,8 +223,7 @@ const StationPanel = ({
   });
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
 
   const userCoords = userLocation?.coordinates;
@@ -321,8 +321,8 @@ const StationPanel = ({
       }
     };
     fetchArrivals();
-    const id = setInterval(fetchArrivals, CACHE_TTL_MS + 1000);
-    return () => { active = false; clearInterval(id); };
+    const stop = visibleInterval(fetchArrivals, CACHE_TTL_MS + 1000);
+    return () => { active = false; stop(); };
   }, [station, nearbyMetro]);
 
   useEffect(() => {

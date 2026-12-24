@@ -61,13 +61,13 @@ describe('top navigation bar (#93)', () => {
 describe('BusStopBoard live refresh wiring (#88)', () => {
   it('polls on the cache TTL (20 s) with a forced refresh', () => {
     expect(EMT_CACHE_TTL_MS).toBe(20000);
-    expect(board).toMatch(/setInterval\(\(\) => \{\s*loadArrivals\(true\);\s*\}, EMT_CACHE_TTL_MS\)/);
+    expect(board).toMatch(/visibleInterval\(\(\) => loadArrivals\(true\), EMT_CACHE_TTL_MS/); // skips while hidden (#341)
     expect(board).toContain('fetchStopArrivals(cleanCode, { forceRefresh: force })');
   });
 
   it('fetches on mount and clears the interval and ignores late results on close', () => {
     expect(board).toMatch(/loadArrivals\(\);\s*\n\s*\/\/ Auto-refresh/);
-    expect(board).toMatch(/isMounted = false;\s*clearInterval\(intervalId\)/);
+    expect(board).toMatch(/isMounted = false;\s*stopInterval\(\)/);
     expect(board).toContain('if (isMounted)');
   });
 

@@ -5,14 +5,14 @@ import { renfeBoardRows } from '../services/renfeBoard';
 import { fetchRenfeTrains, fetchRenfeSalidas, cancelledTrainNumbers, RENFE_CACHE_TTL_MS } from '../services/renfeLiveService';
 import { loadRenfeTimetable } from '../services/stationTimetableData';
 import { secondsOfDay } from './renfeBoardTime';
+import { visibleInterval } from './visibleInterval';
 
 // rows is null until the timetable has loaded.
 export const useRenfeBoard = (stationId, lines) => {
   const lineKey = (lines ?? []).join(',');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 10000);
-    return () => clearInterval(id);
+    return visibleInterval(() => setNow(Date.now()), 10000);
   }, []);
   const [timetable, setTimetable] = useState(null);
   useEffect(() => {
@@ -28,8 +28,8 @@ export const useRenfeBoard = (stationId, lines) => {
       fetchRenfeSalidas(stationId).then((salidas) => alive && setLive((p) => ({ ...p, salidas })));
     };
     load();
-    const id = setInterval(load, RENFE_CACHE_TTL_MS);
-    return () => { alive = false; clearInterval(id); };
+    const stop = visibleInterval(load, RENFE_CACHE_TTL_MS);
+    return () => { alive = false; stop(); };
   }, [stationId]);
   const rows = useMemo(
     () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled }) : null),

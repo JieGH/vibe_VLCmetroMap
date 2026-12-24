@@ -15,6 +15,7 @@ import { getStationFocus } from '../services/stationFocus';
 import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { useTranslation } from '../i18n';
+import { visibleInterval } from '../utils/visibleInterval';
 
 const ROTATE_MS = 12000;
 
@@ -53,9 +54,9 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
     let cancelled = false;
     const sweep = (run) => run().then(() => syncBoardStations(arrivalStore, BOARD_STATIONS, () => cancelled));
     sweep(() => arrivalStore.bootNetwork());
-    const sync = setInterval(() => sweep(() => arrivalStore.syncNetwork()), NETWORK_SYNC_INTERVAL_MS);
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { cancelled = true; clearInterval(sync); clearInterval(tick); };
+    const stopSync = visibleInterval(() => sweep(() => arrivalStore.syncNetwork()), NETWORK_SYNC_INTERVAL_MS);
+    const stopTick = visibleInterval(() => setNow(Date.now()), 1000);
+    return () => { cancelled = true; stopSync(); stopTick(); };
   }, []);
 
   useEffect(() => {
