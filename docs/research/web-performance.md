@@ -45,7 +45,7 @@ The three in bold are the ones to watch if only three are kept.
 
 ## 2. Method
 
-`docs/research/web-performance/bench.mjs` serves the real `dist/` over HTTP/2 with the same cache headers as Cloudflare and gzip (the live site sends zstd, with similar totals), changes one setting per variant and drives Chromium. Variants are interleaved, so drift affects them alike. Tables show medians; the result files beside the script hold every row, and the `.runs.jsonl` files every single run of the later sets.
+`scripts/bench.mjs` serves the real `dist/` over HTTP/2 with the cache headers read from `dist/_headers` and gzip (the live site sends zstd, with similar totals) and drives Chromium. The study changed one setting per variant, interleaved so drift affected them alike; since #355 the bench measures only what ships, so a setting is tested by changing the build. Tables show medians; the result files in `docs/research/web-performance/` hold every row, and the `.runs.jsonl` files every single run of the later sets.
 
 | Condition | Round trip | Download | CPU |
 |---|---|---|---|
@@ -204,9 +204,10 @@ Found while checking these:
 ## Reproduce
 
 ```
-npm run build
-node docs/research/web-performance/bench.mjs load    --reps 3 --nets slow4g
-node docs/research/web-performance/bench.mjs tasks   --reps 5
-node docs/research/web-performance/bench.mjs render  --reps 3 --cpu 12
-node docs/research/web-performance/bench.mjs session --cycles 60
+CI=true npm run build
+npm run bench -- load    --reps 3 --nets slow4g
+npm run bench -- tasks   --reps 5
+npm run bench -- render  --reps 3 --cpu 12
+npm run bench -- session --cycles 60
+npm run bench -- record   # a fresh recording of the operators, when the old one no longer covers the app
 ```

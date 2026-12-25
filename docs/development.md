@@ -31,8 +31,11 @@ Behind that route (`server/prevision.js`), the server hides FGV's ~6% hang tail 
 npm run build                 # once, and after every change
 npm run serve                 # prints: Serving dist/ on http://192.168.x.x:8080
 npm run serve -- --port 9000  # or PORT=9000 npm run serve
-npm run measure               # benchmark cold-load sync, proxy latency and frame cost
+npm run measure               # operator latency through the proxy or straight to FGV (proxy, fgv)
+npm run bench -- load         # page timings under fixed network and CPU: load, tasks, render, session (needs a build)
 ```
+
+`npm run build` also fails when the gzip size of the first visit (entry, preloads, stylesheet, map chunk, map worker) is more than 3 % over `firstVisitGzip.baselineBytes` in `scripts/speed_limits.json`. Raise the baseline only on purpose, and say why in the commit.
 
 Open the printed address on a phone on the same Wi-Fi. The server listens on every network interface (`0.0.0.0`) with no authentication, so run it only on a network you trust. The machine needs to reach `www.fgv.es`, which answers connections from Spain.
 

@@ -1,29 +1,36 @@
-// Lab bench for docs/research/web-performance.md: serves dist/ over HTTP/2 like Cloudflare does, changes ONE setting per
-// variant, and times the app under fixed network and CPU conditions. Operator APIs are read once from the live site and
-// then replayed from a file, so a run puts no load on FGV; telemetry is never forwarded, so it adds no Usage Log rows.
+// Bench for the speed work of roadmap #369. It serves dist/ over HTTP/2 the way Cloudflare does (cache headers read from
+// dist/_headers, single-page fallback, gzip) and times the app under fixed network and CPU conditions. Operator APIs are
+// recorded once from the live site into .cache/bench/api.json and replayed from then on, so a run puts no load on an
+// operator; the page's clock is set to the recording time so departed flights stay on the board. Telemetry and feedback are
+// answered here and never forwarded, so a run adds no Usage Log rows.
 //
-//   npm run build && node docs/research/web-performance/bench.mjs load   [--reps 5] [--only a,b] [--nets slow4g,...] [--out f.json]
-//   node docs/research/web-performance/bench.mjs render [--reps 3] [--cpu 12] [--out f.json]
-//   node docs/research/web-performance/bench.mjs tasks  [--reps 5] [--nets good4g] [--cpu 12]   the main things people do
-//   node docs/research/web-performance/bench.mjs session [--cycles 40]                          memory after long use
+//   CI=true npm run build && npm run bench -- load    [--reps 5] [--nets slow4g,...] [--out f.json]   first and repeat visit
+//   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
+//   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
+//   npm run bench -- session [--cycles 40]                                                              memory after long use
+//   npm run bench -- record                                                                             a fresh recording of the operators
 // Common: --view phone|desktop, --api-ms 400 (how long an operator takes to answer; FGV's median through our proxy).
 //
-// Needs Playwright in the npx cache (run `npx playwright --version` once), as scripts/measure_latency.cjs does.
+// Needs Playwright in the npx cache (run `npx playwright --version` once).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http2 from 'node:http2';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { parseHeaders, cacheControlFor, shiftDate } from './benchCore.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const root = path.resolve(import.meta.dirname, '../../..');
+const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
-const tmp = path.join(os.tmpdir(), 'xarxa-perf-bench');
-fs.mkdirSync(tmp, { recursive: true });
+const tmp = path.join(os.tmpdir(), 'xarxa-perf-bench'); // certificate and screenshots
+const cacheDir = path.join(root, '.cache/bench'); // git-ignored; the recording lives here
+fs.mkdirSync(tmp, { recursive: true }); fs.mkdirSync(cacheDir, { recursive: true });
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const mode = process.argv[2];
+if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record'); process.exit(1); }
+const recording = process.argv.includes('--record'); // an unknown path goes to the live site once and is kept
 const reps = Number(arg('reps', mode === 'render' ? 3 : 5));
 
 // ── conditions ──
@@ -34,51 +41,44 @@ const NETS = {
   weak: { rtt: 400, mbps: 0.4, cpu: 4 }, // weak signal, e.g. on a platform
 };
 
-// ── variants: each changes one thing on the server ──
-const LONG = 'public, max-age=31536000, immutable';
-const mapChunk = fs.readdirSync(path.join(dist, 'assets')).filter((f) => /^MapView-.*\.js$/.test(f)).sort((a, b) => fs.statSync(path.join(dist, 'assets', b)).size - fs.statSync(path.join(dist, 'assets', a)).size)[0];
-const LOAD_VARIANTS = {
-  baseline: {},
-  longCache: { cache: (p) => /^\/(basemap|vendor|fonts)\//.test(p) && LONG },
-  preloadMap: { html: (h) => h.replace('</head>', `<link rel="modulepreload" crossorigin href="/assets/${mapChunk}"></head>`) },
-  noBasemapPreload: { html: (h) => h.replace(/<link rel="preload" href="\/basemap[^>]*>/g, '') },
-  parts256: { partKiB: 256 },
-  parts128: { partKiB: 128 },
-  parts64: { partKiB: 64 },
-};
-LOAD_VARIANTS.lateSmall = { ...LOAD_VARIANTS.noBasemapPreload, partKiB: 64 };
-LOAD_VARIANTS.lateSmallMap = { partKiB: 64, html: (h) => LOAD_VARIANTS.preloadMap.html(LOAD_VARIANTS.noBasemapPreload.html(h)) };
-LOAD_VARIANTS.planned = { ...LOAD_VARIANTS.lateSmallMap, ...LOAD_VARIANTS.longCache }; // what ticket #357 would ship
-LOAD_VARIANTS.combined = { ...LOAD_VARIANTS.longCache, ...LOAD_VARIANTS.preloadMap, partKiB: 64 };
-
 // ── server ──
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.geojson': 'application/geo+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-const fixtureFile = path.join(tmp, 'api.json');
-const fixtures = fs.existsSync(fixtureFile) ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8')) : {};
-const archive = fs.readFileSync(path.join(dist, 'basemap/valencia.pmtiles'));
-let variant = {};
+// One recording has one time: the clock of every page is the time of the first answer in the file, so the arrivals,
+// the flights and the page agree. After that first recording nothing goes to an operator: an unknown path fails and is listed.
+const fixtureFile = path.resolve(arg('fixtures', path.join(cacheDir, 'api.json')));
+if (mode === 'record') { // a fresh recording: one short pass of every mode, so a later run of any of them finds all its answers
+  fs.rmSync(fixtureFile, { force: true });
+  for (const a of [['load', '--nets', 'wifi', '--reps', '1'], ['tasks', '--reps', '1'], ['render', '--reps', '1', '--only', 'baseline,browsing'], ['session', '--cycles', '20']]) {
+    execFileSync(process.execPath, [import.meta.filename, ...a, '--record', '--fixtures', fixtureFile], { stdio: 'inherit' });
+  }
+  process.exit(0);
+}
+const tape = fs.existsSync(fixtureFile) ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8')) : { recordedAt: null, answers: {} };
+if (!recording && !tape.recordedAt) { console.error(`No recording in ${fixtureFile}: run \`npm run bench -- record\` first.`); process.exit(1); }
+const sent = { operators: 0, telemetry: 0, missing: new Set() };
+const rules = parseHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
 const gz = new Map();
 
 async function api(p, method) {
-  if (method !== 'GET' || /telemetry|feedback/.test(p)) return { status: 200, type: 'application/json', body: Buffer.from('{}') };
-  if (!fixtures[p]) {
+  if (method !== 'GET' || /telemetry|feedback/.test(p)) { sent.telemetry++; return { status: 200, type: 'application/json', body: Buffer.from('{}') }; }
+  let a = tape.answers[p];
+  if (!a && recording) {
+    sent.operators++;
+    tape.recordedAt ??= new Date().toISOString();
     const r = await fetch(`https://xarxa.net${p}`);
-    fixtures[p] = { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()).toString('base64') };
-    fs.writeFileSync(fixtureFile, JSON.stringify(fixtures));
+    a = tape.answers[p] = { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()).toString('base64') };
+    fs.writeFileSync(fixtureFile, JSON.stringify(tape));
   }
+  if (!a) { sent.missing.add(p); return { status: 504, type: 'application/json', body: Buffer.from('{}') }; }
   await new Promise((ok) => setTimeout(ok, Number(arg('api-ms', 400)))); // the operator's own answer time
-  return { ...fixtures[p], body: Buffer.from(fixtures[p].body, 'base64') };
+  return { ...a, body: Buffer.from(a.body, 'base64') };
 }
 
+// A path with no file gets index.html with status 200, as the hosting's single-page fallback does (wrangler.jsonc).
 function file(p) {
-  const kib = variant.partKiB;
-  if (kib && p === '/basemap/valencia.pmtiles.json') return Buffer.from(JSON.stringify({ size: archive.length, chunkSize: kib * 1024, parts: Math.ceil(archive.length / (kib * 1024)) }));
-  const m = kib && /^\/basemap\/valencia\.pmtiles\.p(\d+)$/.exec(p);
-  if (m) return archive.subarray(m[1] * kib * 1024, (Number(m[1]) + 1) * kib * 1024);
   const f = path.join(dist, p === '/' ? 'index.html' : p);
-  if (!f.startsWith(dist) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return null;
-  const body = fs.readFileSync(f);
-  return p === '/' && variant.html ? Buffer.from(variant.html(body.toString())) : body;
+  const real = f.startsWith(dist) && fs.existsSync(f) && fs.statSync(f).isFile() ? f : path.join(dist, 'index.html');
+  return { body: fs.readFileSync(real), ext: path.extname(real) };
 }
 
 const key = path.join(tmp, 'key.pem'); const cert = path.join(tmp, 'cert.pem');
@@ -92,11 +92,9 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
       res.writeHead(a.status, { 'content-type': a.type || 'application/json', 'cache-control': 'no-store' });
       return res.end(a.body);
     }
-    const body = file(p);
-    if (!body) { res.writeHead(404); return res.end(); }
+    const { body, ext } = file(p);
     const etag = `"${crypto.createHash('md5').update(body).digest('hex')}"`;
-    const cache = variant.cache?.(p) || (p === '/' ? 'no-cache' : p.startsWith('/assets/') ? LONG : 'public, max-age=0, must-revalidate');
-    const headers = { 'cache-control': cache, etag, 'content-type': types[path.extname(p === '/' ? '.html' : p)] || (p === '/' ? 'text/html' : 'application/octet-stream') };
+    const headers = { 'cache-control': cacheControlFor(rules, p), etag, 'content-type': types[ext] || 'application/octet-stream' };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
     if (/text|json|javascript|svg/.test(headers['content-type'])) {
       if (!gz.has(etag)) gz.set(etag, zlib.gzipSync(body));
@@ -166,6 +164,7 @@ async function open(net, opt = {}, context = null) {
   context ??= await newContext();
   const page = await context.newPage();
   await page.addInitScript(probe, opt);
+  if (!recording) await page.addInitScript(shiftDate, new Date(tape.recordedAt).getTime() - Date.now()); // every page starts at the recording time
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   const wire = { bytes: 0, requests: 0, quietSince: Date.now() };
@@ -210,12 +209,10 @@ async function tapStation(page) {
 
 const rows = [];
 if (mode === 'load') {
-  const names = (arg('only', Object.keys(LOAD_VARIANTS).join(','))).split(',');
   const nets = arg('nets', Object.keys(NETS).join(',')).split(',');
   const got = {};
-  for (let r = 0; r < reps; r++) for (const net of nets) for (const name of names) { // interleaved, so drift hits all variants alike
-    variant = LOAD_VARIANTS[name];
-    await guarded(`${net} ${name}`, async () => {
+  for (let r = 0; r < reps; r++) for (const net of nets) {
+    await guarded(`load ${net}`, async () => {
     const context = await newContext(); const pair = [];
     for (const visit of ['cold', 'warm']) { // warm: a new tab with the HTTP cache of the first visit, but no Arrival Memory
       const { page, wire } = await open(net, {}, context);
@@ -226,15 +223,15 @@ if (mode === 'load') {
       Object.assign(m, await tapStation(page));
       m.kB = (w.bytes - before.bytes) / 1000; m.requests = w.requests - before.requests;
       await page.close();
-      pair.push([`${net}|${visit}|${name}`, m]);
+      pair.push([`${net}|${visit}`, m]);
     }
     await context.close();
     for (const [k, m] of pair) { (got[k] ??= []).push(m); raw({ k, ...m }); }
     });
   }
   for (const [k, runs] of Object.entries(got)) {
-    const [net, visit, name] = k.split('|');
-    rows.push({ net, visit, variant: name, n: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((m) => [m, median(runs.map((x) => x[m]))])), mapSettledRange: `${q(runs.map((x) => x.mapSettled), 0)}-${q(runs.map((x) => x.mapSettled), 1)}`, tapRange: `${q(runs.map((x) => x.tapToArrivals), 0)}-${q(runs.map((x) => x.tapToArrivals), 1)}` });
+    const [net, visit] = k.split('|');
+    rows.push({ net, visit, n: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((m) => [m, median(runs.map((x) => x[m]))])), mapSettledRange: `${q(runs.map((x) => x.mapSettled), 0)}-${q(runs.map((x) => x.mapSettled), 1)}`, tapRange: `${q(runs.map((x) => x.tapToArrivals), 0)}-${q(runs.map((x) => x.tapToArrivals), 1)}` });
   }
 } else if (mode === 'render') {
   const RENDER = { baseline: {}, dpr2: { dpr: 2 }, 'dpr1.5': { dpr: 1.5 }, fps30: { fpsCap: 30 }, fps10: { fpsCap: 10 },
@@ -332,7 +329,9 @@ if (mode === 'load') {
     await sleep(600);
     if (i % 10 === 0) await sample(i);
   }
-} else console.error('usage: bench.mjs load|render|tasks|session');
+}
 console.table(rows);
+console.log(`sent to operators: ${sent.operators}, telemetry and feedback swallowed here: ${sent.telemetry}${recording ? '' : `, clock: ${tape.recordedAt}`}`);
+if (sent.missing.size) console.error(`NOT IN THE RECORDING (answered 504; run \`npm run bench -- record\`):\n${[...sent.missing].join('\n')}`);
 if (arg('out')) fs.writeFileSync(path.resolve(arg('out')), JSON.stringify({ at: new Date().toISOString(), machine: `${os.cpus()[0].model}, ${process.platform}`, reps, view: arg('view', 'phone'), cpu: arg('cpu', 'per net'), apiMs: Number(arg('api-ms', 400)), nets: NETS, rows }, null, 1));
-await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(0);
+await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(sent.missing.size ? 2 : 0);
