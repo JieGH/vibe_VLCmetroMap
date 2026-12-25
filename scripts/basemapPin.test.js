@@ -201,3 +201,63 @@ describe('a failed or wrong download', () => {
     expect(out).toMatch(/npm run fetch:basemap/);
   });
 });
+
+// The apps get dist/ copied whole; the trim script drops what they never read (#359).
+describe('trim_app_basemap', () => {
+  const trim = (dir) => new Promise((resolve) => {
+    execFile(process.execPath, [path.join(__dirname, 'trim_app_basemap.cjs')], { env: { ...process.env, CAPACITOR_WEB_DIR: path.dirname(dir) } }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, out: stdout + stderr }));
+  });
+  // A web folder as split() leaves it: archive, current parts, previous parts, manifest, and a font that must stay.
+  const inWebDir = () => { const dir = path.join(tmp(), 'basemap'); fs.mkdirSync(dir); return dir; };
+  const webFolder = () => {
+    const dir = inWebDir(); const archive = noise(10_000, 7);
+    fs.writeFileSync(path.join(dir, 'valencia.pmtiles'), archive);
+    split(false, { dir, chunkSize: 1024, cacheDir: tmp(), pin: { previous: { sha256: hashOf(archive), bytes: archive.length, layout: 'legacy', chunkSize: 4096 } } });
+    fs.mkdirSync(path.join(dir, 'fonts'));
+    fs.writeFileSync(path.join(dir, 'fonts/a.pbf'), 'x');
+    return dir;
+  };
+  const left = (dir) => fs.readdirSync(dir, { recursive: true }).sort();
+
+  it('removes the archive and the previous parts and keeps the manifest, the current parts and the fonts', async () => {
+    const dir = webFolder();
+    expect((await trim(dir)).code).toBe(0);
+    const files = left(dir);
+    expect(files).not.toContain('valencia.pmtiles');
+    expect(files.filter((f) => /^valencia\.pmtiles\.p\d+$/.test(f))).toEqual([]);
+    expect(files.filter((f) => f.startsWith('parts/')).length).toBe(10);
+    expect(files).toContain('valencia.pmtiles.json');
+    expect(files).toContain('fonts/a.pbf');
+  });
+  it('removes a part in parts/ that the manifest does not name', async () => {
+    const dir = webFolder();
+    fs.writeFileSync(path.join(dir, 'parts/valencia.old-64k.p0'), 'old');
+    await trim(dir);
+    expect(left(dir)).not.toContain('parts/valencia.old-64k.p0');
+  });
+  it('can run twice', async () => {
+    const dir = webFolder();
+    await trim(dir);
+    const once = left(dir);
+    expect((await trim(dir)).code).toBe(0);
+    expect(left(dir)).toEqual(once);
+  });
+  it('does nothing without a manifest', async () => {
+    const dir = inWebDir();
+    fs.writeFileSync(path.join(dir, 'valencia.pmtiles'), 'x');
+    expect((await trim(dir)).code).toBe(0);
+    expect(left(dir)).toEqual(['valencia.pmtiles']);
+  });
+  it('stops and deletes nothing when a current part is missing or has the wrong size', async () => {
+    const dir = webFolder();
+    const before = left(dir);
+    const part = fs.readdirSync(path.join(dir, 'parts'))[3];
+    fs.writeFileSync(path.join(dir, 'parts', part), 'short');
+    const wrong = await trim(dir);
+    expect(wrong.code).not.toBe(0);
+    expect(wrong.out).toMatch(/parts/);
+    fs.unlinkSync(path.join(dir, 'parts', part));
+    expect((await trim(dir)).code).not.toBe(0);
+    expect(left(dir)).toEqual(before.filter((f) => f !== `parts/${part}`));
+  });
+});

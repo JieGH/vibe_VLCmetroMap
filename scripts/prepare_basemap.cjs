@@ -23,7 +23,7 @@ if (fs.existsSync(archive)) {
     console.log('[prepare_basemap] Basemap chunks are already up to date.');
   } else {
     console.log('[prepare_basemap] Splitting valencia.pmtiles into web-friendly chunks...');
-    // Keep archive for iOS bundle, create chunks for web deploy
+    // Keep the archive in public/ (the parts are cut from it); the apps drop it and the old parts in trim_app_basemap.cjs
     split(false);
   }
 }

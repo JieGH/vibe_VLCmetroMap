@@ -18,6 +18,7 @@
     "prebuild": "node scripts/sync_maplibre_worker.cjs && node scripts/prepare_basemap.cjs",
     "build": "vite build",
     "postbuild": "node scripts/check_bundle_size.mjs && ([ \"$CI\" = true ] || (npx cap sync ios && npx cap sync android))",
+    "capacitor:copy:before": "node scripts/trim_app_basemap.cjs",
     "bench": "node scripts/bench.mjs",
     "prepare": "sh scripts/install_pre_push.sh",
     "test": "vitest run",

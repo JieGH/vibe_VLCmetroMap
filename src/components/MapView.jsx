@@ -108,7 +108,8 @@ const BASEMAP_ARCHIVE = `${BASEMAP_DIR}/valencia.pmtiles`;
 const pmtilesProtocol = new Protocol();
 // Android's local web server answers a range request with the rest of the
 // whole archive rather than the slice asked for, which corrupts every tile
-// read. See boundedRangeSource.js.
+// read. See boundedRangeSource.js. Since #359 the apps carry parts and a
+// manifest, not the archive, so this source serves only a build that still has it.
 if (Capacitor.getPlatform() === 'android') {
   pmtilesProtocol.add(new PMTiles(createBoundedRangeSource(BASEMAP_ARCHIVE)));
 }

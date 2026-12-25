@@ -35,6 +35,12 @@ const partName = {
   versioned: (hash, chunk, i) => `parts/valencia.${version(hash, chunk)}.p${i}`,
 };
 
+// The files of one set, with the size each must have.
+const filesFor = (bytes, chunk, name) => {
+  const parts = Math.ceil(bytes / chunk);
+  return Array.from({ length: parts }, (_, i) => ({ name: name(i), size: i === parts - 1 ? bytes - chunk * (parts - 1) : chunk }));
+};
+
 // Every set of parts the folder must hold: the current one first, then the previous one.
 function sets(hash, bytes, o) {
   const prev = o.pin.previous;
@@ -42,12 +48,8 @@ function sets(hash, bytes, o) {
     { layout: 'versioned', hash, bytes, chunk: o.chunkSize },
     ...(prev ? [{ layout: prev.layout, hash: prev.sha256, bytes: prev.bytes, chunk: prev.chunkSize }] : []),
   ].map((s) => {
-    const parts = Math.ceil(s.bytes / s.chunk);
-    const files = Array.from({ length: parts }, (_, i) => ({
-      name: partName[s.layout](s.hash, s.chunk, i),
-      size: i === parts - 1 ? s.bytes - s.chunk * (parts - 1) : s.chunk,
-    }));
-    return { ...s, parts, files };
+    const files = filesFor(s.bytes, s.chunk, (i) => partName[s.layout](s.hash, s.chunk, i));
+    return { ...s, parts: files.length, files };
   });
 }
 
@@ -62,7 +64,10 @@ const manifestFor = (all, bytes) => ({
 
 // Part files of either name style that the plan does not name.
 function stale(dir, all) {
-  const wanted = new Set(all.flatMap((s) => s.files.map((f) => path.join(dir, f.name))));
+  return unwanted(dir, new Set(all.flatMap((s) => s.files.map((f) => path.join(dir, f.name)))));
+}
+
+function unwanted(dir, wanted) {
   return [[dir, /^valencia\.pmtiles\.p\d+$/], [path.join(dir, 'parts'), /^valencia\..+\.p\d+$/]]
     .flatMap(([d, re]) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => re.test(f)).map((f) => path.join(d, f)) : []))
     .filter((f) => !wanted.has(f));
@@ -119,6 +124,6 @@ function split(removeArchive, options = {}) {
   console.log(`  basemap split into ${all[0].parts} parts of ${all[0].chunk / 1024} KiB${all[1] ? ` plus ${all[1].parts} previous parts of ${all[1].chunk / 1024} KiB` : ''}${removeArchive ? ' (archive removed)' : ''}`);
 }
 
-module.exports = { split, isCurrent, cacheFile, sha256, CHUNK_SIZE };
+module.exports = { split, isCurrent, cacheFile, sha256, CHUNK_SIZE, filesFor, unwanted };
 
 if (require.main === module) split(process.argv.includes('--only-parts'));

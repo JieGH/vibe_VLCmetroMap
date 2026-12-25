@@ -34,3 +34,4 @@ The separate native Kotlin app (`android-native/`) was removed from `main` in 1.
 
 The Material 3 skin (`src/android.css`) is also switched off: the Capacitor app draws the same interface as the website and the iOS app, and defaults to the dark theme like them. The website is the reference; the other platforms follow it. The back button, the location rationale and the settings shortcut remain Android-only behaviour. `android.css` is kept in the repository, unused, for anyone who wants the skin back (re-import it from `main.jsx` and add the `android` class to the root).
 
+> Note, 2026-12-25 (#359): the apps no longer carry `valencia.pmtiles`; they read the basemap in 64 KiB parts through its manifest, so the range workaround above is not used on a device. The text above is left as it was written.
