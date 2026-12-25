@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const { workerUrl, SRC_WORKER } = createRequire(import.meta.url)('./maplibreWorker.cjs');
+const { workerUrl, workerVersion, SRC_WORKER } = createRequire(import.meta.url)('./maplibreWorker.cjs');
 
 describe('worker path (#357)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-'));
@@ -17,9 +17,12 @@ describe('worker path (#357)', () => {
     expect(workerUrl(a)).toMatch(/^\/vendor\/maplibre\/[0-9a-f]{10}\/maplibre-gl-worker\.mjs$/);
   });
 
-  it('ships the worker at the hashed path and, for pages opened before the deploy, at the flat path', () => {
-    const src = fs.readFileSync(SRC_WORKER);
-    expect(fs.readFileSync(path.join('public', workerUrl(SRC_WORKER)))).toEqual(src);
-    expect(fs.readFileSync('public/vendor/maplibre/maplibre-gl-worker.mjs')).toEqual(src);
+  it('ships the worker at the hashed path', () => {
+    expect(fs.readFileSync(path.join('public', workerUrl(SRC_WORKER)))).toEqual(fs.readFileSync(SRC_WORKER));
+  });
+
+  // Pages of v1.29 run its map code, so this file keeps those bytes after a maplibre-gl update. Delete the test with the file.
+  it('keeps the v1.29 worker at the flat path', () => {
+    expect(workerVersion('public/vendor/maplibre/maplibre-gl-worker.mjs')).toBe('0bf06492bd');
   });
 });

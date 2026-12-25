@@ -83,7 +83,7 @@ import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from 
 // the one directory Vite copies verbatim, already used for line4's OSM geojson
 // for the same reason — sidesteps both failure modes entirely. The copy sits in a
 // folder named after a hash of its bytes (scripts/maplibreWorker.cjs, filled by
-// scripts/sync_maplibre_worker.cjs on every build), because it is cached for a year.
+// scripts/sync_maplibre_worker.cjs on every build), so new map code never pairs with an old worker.
 setWorkerUrl(__MAPLIBRE_WORKER_URL__);
 
 // The offline basemap: one PMTiles archive of the Valencia region, read
