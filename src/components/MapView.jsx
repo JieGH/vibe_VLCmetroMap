@@ -88,7 +88,7 @@ setWorkerUrl('/vendor/maplibre/maplibre-gl-worker.mjs');
 
 // The offline basemap: one PMTiles archive of the Valencia region, read
 // straight off disk in the native app and by HTTP range request on the web, so
-// a visitor pulls the handful of tiles they look at rather than all 34 MB.
+// a visitor pulls the handful of tiles they look at rather than all 20 MB.
 //
 // Vector rather than raster because the complaint that started this was zoom:
 // every raster provider that needs no API key stops having real tiles around

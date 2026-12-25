@@ -42,7 +42,7 @@ function listFiles(dir, base = '') {
 const etagOf = (parts) => `"${crypto.createHash('sha1').update(parts).digest('base64url').slice(0, 22)}"`;
 
 // Reads dist/ once. Text files are held in memory as identity, brotli and gzip;
-// everything else (the 36 MB PMTiles archive) is streamed from disk.
+// everything else (the 20 MB PMTiles archive) is streamed from disk.
 function loadAssets(root) {
   const assets = new Map();
   for (const { rel, full } of listFiles(root)) {

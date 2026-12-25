@@ -137,7 +137,8 @@ const ensurePmtilesCli = async () => {
 const releaseUrl = (hash) => `https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-${hash.slice(0, 12)}/valencia.pmtiles`;
 
 // The complete new content of basemap_pin.json. Today's archive becomes `previous` in the versioned layout, because
-// pages opened before the deploy hold its parts' names; without it the next change breaks them.
+// pages opened before the deploy hold its parts' names; without it the next change breaks them. Run --new before
+// changing CHUNK_SIZE, because `previous` must carry the part size that is live.
 const pinFor = (built, current) => ({
   note: current.note,
   sha256: built.sha256,
@@ -182,6 +183,8 @@ const main = async () => {
 
   const archive = path.join(outDir, 'valencia.pmtiles');
   if (fs.existsSync(archive) && sha256(archive) === PIN.sha256) {
+    const cached = cacheFile(PIN.sha256); // the speed gate and the next release's `previous` read the cache, and npm ci empties it
+    if (!fs.existsSync(cached)) { fs.mkdirSync(cacheDir, { recursive: true }); fs.copyFileSync(archive, cached); }
     console.log(`  reusing existing ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
   } else {
     fs.copyFileSync(await fetchPinned(PIN, cacheDir), archive);

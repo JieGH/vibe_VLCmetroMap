@@ -3,7 +3,7 @@
 // The Capacitor app serves the basemap archive through Capacitor's local web
 // server, which answers a Range request with `206` and a correct
 // `Content-Range`, starts the body at the right offset, and then never stops:
-// the body runs on to the end of the 36 MB file. PMTiles takes those bytes as
+// the body runs on to the end of the 20 MB file. PMTiles takes those bytes as
 // the slice it asked for, reads a corrupt header, and the map draws no
 // basemap. Reading only `length` bytes and cancelling the rest is right for
 // that server and for any server that behaves.

@@ -178,6 +178,15 @@ describe('a failed or wrong download', () => {
     expect(out).toMatch(/not the pinned archive/);
     expect(fs.existsSync(path.join(root, 'public/basemap/valencia.pmtiles'))).toBe(false);
   });
+  it('fills an empty cache from the archive it reuses, because the speed gate reads the cache (npm ci empties it)', async () => {
+    const bytes = Buffer.from('the pinned archive'); const root = folder('http://127.0.0.1:1/valencia.pmtiles', bytes); const base = path.join(root, 'public/basemap');
+    const put = (f, b) => { fs.mkdirSync(path.dirname(path.join(base, f)), { recursive: true }); fs.writeFileSync(path.join(base, f), b); };
+    put('valencia.pmtiles', bytes); // fonts and sprites are there too, so nothing goes to the network
+    for (const s of ['Regular', 'Medium', 'Italic']) for (const r of ['0-255', '256-511', '8192-8447']) put(`fonts/Noto Sans ${s}/${r}.pbf`, 'x');
+    for (const s of ['white', 'dark', 'white@2x', 'dark@2x']) for (const e of ['json', 'png']) put(`sprites/${s}.${e}`, 'x');
+    expect((await run(root, 'fetch_basemap.cjs', {})).code).toBe(0);
+    expect(fs.readFileSync(path.join(root, 'node_modules/.cache/metrovalencia-basemap', `valencia-${hashOf(bytes).slice(0, 12)}.pmtiles`))).toEqual(bytes);
+  });
   it('stops the build on Workers when the fetch fails', async () => {
     const { code } = await run(folder('http://127.0.0.1:1/valencia.pmtiles'), 'prepare_basemap.cjs', { WORKERS_CI: '1' });
     expect(code).toBe(1);

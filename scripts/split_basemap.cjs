@@ -51,7 +51,7 @@ function sets(hash, bytes, o) {
   });
 }
 
-// `previous` is there so a page opened before the deploy, which holds the old manifest, still finds its parts.
+// No page reads `previous`: it is there so isCurrent() notices when the pin names another previous set.
 const manifestFor = (all, bytes) => ({
   size: bytes,
   chunkSize: all[0].chunk,
