@@ -46,6 +46,7 @@ import { getDistance, nearestFeature, nearestPointOnPath, pathsOffReference } fr
 import { reportMapPin } from '../utils/telemetry';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import returnTrackData from '../data/return_tracks.json';
+import { syncStopMarkers, clearStopMarkers, stopKey } from '../utils/busStopMarkers';
 import { emtStage, EMT_MARKER_MIN_ZOOM, thinStopsForZoom } from '../utils/emtDotMode';
 import { markerSyncPlan } from '../utils/markerSync';
 import { dimmedVehicleOpacity, vehicleShouldPulse, withMapLines, paintLineDim, paintRenfeDim } from '../utils/lineDim';
@@ -676,7 +677,7 @@ const MapView = ({
   const mapRef          = useRef(null);
   useJourneyMapOverlay(mapRef, journeyOverlay, journeyRecenter);
   const stMarkersRef    = useRef([]);
-  const busMarkersRef   = useRef([]);
+  const busMarkersRef   = useRef({ map: null, kept: new Map() }); // bus stop markers kept across moves and reruns (#360)
   const animFrameRef    = useRef(null);
   // native JS Map of vehicle id → { marker, inner }. The inner element is kept
   // alongside its marker because the animation loop restyles it every frame,
@@ -1339,7 +1340,7 @@ const MapView = ({
         stopAnimation();
         clearVehicleMarkers();
         clearStationMarkers();
-        clearBusMarkers();
+        clearStopMarkers(busMarkersRef.current.kept);
         trainCount.remove();
         trainCountRef.current = null;
         map.remove();
@@ -1915,17 +1916,6 @@ const MapView = ({
     }
   }, [userLocation]);
 
-  const clearBusMarkers = () => {
-    busMarkersRef.current.forEach((m) => {
-      try {
-        m.remove();
-      } catch (err) {
-        // ignore if already removed
-      }
-    });
-    busMarkersRef.current = [];
-  };
-
   // ── EMT Bus Integration Prototype Effect ──────────────────────────────────────
   // Handles bus ribbons, satellite feeder nodes, live bus vehicles, and mode layers
   useEffect(() => {
@@ -1938,7 +1928,7 @@ const MapView = ({
       const styled = (fn, ...args) => (plan.layers ? fn(...args) : undefined);
       if (plan.retryOnIdle) map.once('idle', syncBus);
       styled(ensureBusLayers, map, theme);
-      clearBusMarkers();
+      if (busMarkersRef.current.map !== map) { clearStopMarkers(busMarkersRef.current.kept); busMarkersRef.current.map = map; }
 
       // Multimodal Hub Feeder with Persistent EMT Bus Stops
       styled(setBusRoutesData, map, busLineRoutes || []);
@@ -1948,6 +1938,7 @@ const MapView = ({
       const currentZoom = map.getZoom();
 
       // Gated to EMT_MARKER_MIN_ZOOM (below the opening zoom, so the dots show on open) and viewport-culled (+30% buffer) to ensure 60fps performance with 1,155 stops
+      let wanted = [];
       if (currentZoom >= EMT_MARKER_MIN_ZOOM) {
         const bounds = map.getBounds();
         const lngSpan = bounds.getEast() - bounds.getWest();
@@ -1980,15 +1971,23 @@ const MapView = ({
           ? String(selectedBusStopRef.current.stopCode || selectedBusStopRef.current.code || '')
           : null;
 
-        visibleStops.forEach((stop) => {
+        wanted = visibleStops.map((stop) => {
           const stopCode = String(stop.stopCode || stop.code || '');
-          const isSelected = Boolean(selectedCode && stopCode === selectedCode && sameStop(stop, selectedBusStopRef.current));
-          const marker = createFeederStopMarker(map, stop, () => {
-            if (onSelectBusStopRef.current) onSelectBusStopRef.current(stop);
-          }, isSelected, language);
-          busMarkersRef.current.push(marker);
+          return { stop, selected: Boolean(selectedCode && stopCode === selectedCode && sameStop(stop, selectedBusStopRef.current)) };
         });
       }
+      const kept = busMarkersRef.current.kept;
+      syncStopMarkers(kept, wanted, {
+        lang: language,
+        // The click hands over the stop the kept marker holds now, and the callback through its ref.
+        create: (stop, isSelected) => createFeederStopMarker(map, stop, () => {
+          if (onSelectBusStopRef.current) onSelectBusStopRef.current(kept.get(stopKey(stop))?.stop || stop);
+        }, isSelected, language),
+        place: (marker, before) => {
+          const el = marker.getElement(); const next = before.getElement();
+          if (!(el.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)) next.parentNode?.insertBefore(el, next);
+        },
+      });
 
       // 2. When a station/ping is focused, draw the walk radius circle + dashed feeder walk links
       if (selectedStation) {
@@ -2014,7 +2013,6 @@ const MapView = ({
       map.off('style.load', syncBus);
       map.off('webglcontextrestored', syncBus);
       map.off('idle', syncBus);
-      clearBusMarkers();
     };
     // Everything syncBus draws from: the selection, pin and look, plus readyMap for the first draw on launch.
     // The click handler reads onSelectBusStop through its ref, so a new callback identity must not rebuild.
