@@ -6,6 +6,7 @@ import path from 'node:path'
 import { renfeUpstreamUrl, RENFE_USER_AGENT } from './netlify/functions/renfe-proxy.js'
 import serviceStatus from './netlify/functions/service-status.js'
 import flights from './server/flights/flights.js'
+import { mapViewChunk } from './scripts/mapPreload.mjs'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -45,6 +46,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      name: 'preload-map-chunk',
+      transformIndexHtml(html, ctx) {
+        if (!ctx.bundle) return; // dev server: modules load on demand
+        return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${mapViewChunk(ctx.bundle)}` }, injectTo: 'head' }];
+      },
+    },
     {
       name: 'service-status-api',
       configureServer(server) {
