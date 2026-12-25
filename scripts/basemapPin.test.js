@@ -248,6 +248,13 @@ describe('trim_app_basemap', () => {
     expect((await trim(dir)).code).toBe(0);
     expect(left(dir)).toEqual(['valencia.pmtiles']);
   });
+  it('stops and deletes nothing when the manifest lacks its sizes', async () => {
+    const dir = webFolder();
+    const before = left(dir);
+    fs.writeFileSync(path.join(dir, 'valencia.pmtiles.json'), JSON.stringify({ version: 'v1' }));
+    expect((await trim(dir)).code).not.toBe(0);
+    expect(left(dir)).toEqual(before);
+  });
   it('stops and deletes nothing when a current part is missing or has the wrong size', async () => {
     const dir = webFolder();
     const before = left(dir);
