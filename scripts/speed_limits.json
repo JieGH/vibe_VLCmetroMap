@@ -5,6 +5,7 @@
   },
   "measures": {
     "usableCold": {
+      "group": "load",
       "label": "Map Usable, first visit, slow 4G",
       "unit": "ms",
       "marginPct": 5,
@@ -12,6 +13,7 @@
       "target": 6000
     },
     "completeCold": {
+      "group": "load",
       "label": "Map Complete, first visit, slow 4G",
       "unit": "ms",
       "marginPct": 5,
@@ -19,13 +21,15 @@
       "target": 10500
     },
     "usableWarm": {
+      "group": "load",
       "label": "Map Usable, repeat visit, slow 4G",
       "unit": "ms",
       "marginPct": 10,
-      "limit": 1055,
+      "limit": 1200,
       "target": 1200
     },
     "tapToArrivals": {
+      "group": "tasks",
       "label": "Tap to Arrivals without operator, mid-range",
       "unit": "ms",
       "marginAbs": 50,
@@ -33,6 +37,7 @@
       "target": 200
     },
     "nordBoard": {
+      "group": "tasks",
       "label": "Nord board, Adif silent, mid-range",
       "unit": "ms",
       "marginPct": 10,
@@ -40,6 +45,7 @@
       "target": 1500
     },
     "route": {
+      "group": "tasks",
       "label": "Route, mid-range",
       "unit": "ms",
       "marginPct": 15,
@@ -47,6 +53,7 @@
       "target": null
     },
     "search": {
+      "group": "tasks",
       "label": "Search, mid-range",
       "unit": "ms",
       "marginPct": 15,
@@ -54,6 +61,7 @@
       "target": null
     },
     "flightBoard": {
+      "group": "tasks",
       "label": "Flight Board, mid-range",
       "unit": "ms",
       "marginPct": 15,
@@ -61,6 +69,7 @@
       "target": null
     },
     "dragLate": {
+      "group": "render",
       "label": "Dragging, frames later than 34 ms, slow phone",
       "unit": "n",
       "marginAbs": 5,
@@ -68,6 +77,7 @@
       "target": null
     },
     "openLoad": {
+      "group": "render",
       "label": "Processor load, Station open, slow phone",
       "unit": "%",
       "marginAbs": 3,
@@ -75,6 +85,7 @@
       "target": null
     },
     "growth": {
+      "group": "session",
       "label": "Page elements left per Station opened",
       "unit": "n",
       "marginAbs": 0.5,

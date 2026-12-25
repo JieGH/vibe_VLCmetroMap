@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { measuresFrom, medianOf, judge, decidePush, isDoc } from './speedGateCore.mjs';
+import { measuresFrom, median, measureOf, mergeRetry, judge, decidePush, isDoc } from './speedGateCore.mjs';
 
 const limits = {
   usable: { label: 'Usable', unit: 'ms', marginPct: 5, limit: 1000 },
@@ -47,33 +47,67 @@ describe('measuresFrom', () => {
   });
 });
 
-it('takes the median and ignores missing values', () => {
-  expect(medianOf([3, null, 1, 2])).toBe(2);
-  expect(medianOf([null])).toBeNull();
+it('takes the median, the mean of the two middle values for an even count, and ignores missing values', () => {
+  expect(median([3, null, 1, 2])).toBe(2);
+  expect(median([1, 5])).toBe(3);
+  expect(median([1, 2, 10, 20])).toBe(6);
+  expect(median([null])).toBeNull();
+});
+
+describe('measureOf', () => {
+  it('needs a valid value from a majority of the runs', () => {
+    expect(measureOf([100, 300, null])).toBe(200);
+    expect(measureOf([100, null, null])).toBeNull();
+    expect(measureOf([100, null])).toBeNull();
+    expect(measureOf([100, 200])).toBe(150);
+  });
+});
+
+describe('mergeRetry', () => {
+  it('replaces only the measures that failed the first time', () => {
+    const first = { old: { a: 1, b: 2 }, new: { a: 10, b: 20 } };
+    const retry = { old: { a: 5, b: 6 }, new: { a: 50, b: 60 } };
+    expect(mergeRetry(first, retry, ['b'])).toEqual({ old: { a: 1, b: 6 }, new: { a: 10, b: 60 } });
+    expect(first.old.b).toBe(2);
+  });
+});
+
+it('does not pass when there is no measure', () => {
+  expect(judge({}, {}, {}).pass).toBe(false);
 });
 
 describe('decidePush', () => {
-  const sha = (c) => c.repeat(40); const A = sha('a'); const B = sha('b'); const ZERO = '0'.repeat(40);
-  const files = { 'a>b': ['README.md', 'docs/x.png'], 'b>a': ['src/App.jsx'] };
-  const ctx = (passing) => ({ passing, changed: (x, y) => files[`${x[0]}>${y[0]}`] ?? null });
-  const push = (ref, local, remote) => `${ref} ${local} refs/heads/main ${remote}\n`;
+  const sha = (c) => c.repeat(40); const A = sha('a'); const B = sha('b'); const C = sha('c'); const ZERO = '0'.repeat(40);
+  const files = { 'a>b': ['README.md', 'docs/x.png'], 'b>a': ['src/App.jsx'], 'a>c': ['docs/y.md'], 'c>a': ['docs/y.md'], 'b>c': ['src/c.js'], 'c>b': ['src/c.js'] };
+  const ctx = (passing) => ({ passing, changed: (x, y) => (x === y ? [] : files[`${x[0]}>${y[0]}`] ?? null) });
+  const push = (local, remote) => `refs/heads/main ${local} refs/heads/main ${remote}\n`;
+  const res = (commit, against) => ({ commit, against });
   it('refuses an app change to main without a passing result', () => {
-    expect(decidePush(push('refs/heads/main', B, A), { passing: [], changed: () => ['src/a.js'] }).ok).toBe(false);
+    expect(decidePush(push(B, A), { passing: [], changed: () => ['src/a.js'] }).ok).toBe(false);
   });
-  it('accepts it with a passing result for a commit that only documents followed', () => {
-    expect(decidePush(push('refs/heads/main', B, A), ctx([A])).ok).toBe(true);
+  it('accepts a result for a commit that only documents followed, measured against the live commit', () => {
+    expect(decidePush(push(C, A), { passing: [res(B, A)], changed: (x, y) => (x[0] === 'b' && y[0] === 'c' ? ['docs/z.md'] : ['src/q.js']) }).ok).toBe(true);
+  });
+  it('accepts a result measured against a commit that differs from the live one by documents only', () => {
+    expect(decidePush(push(B, C), { passing: [res(B, A)], changed: (x, y) => (x === y ? [] : x[0] === 'a' && y[0] === 'c' ? ['docs/y.md'] : ['src/q.js']) }).ok).toBe(true);
+  });
+  it('refuses a result measured against some other commit than the live one', () => {
+    expect(decidePush(push(B, A), { passing: [res(B, C)], changed: (x, y) => (x === y ? [] : ['src/q.js']) }).ok).toBe(false);
+  });
+  it('refuses a result against itself', () => {
+    expect(decidePush(push(B, A), { passing: [res(B, B)], changed: (x, y) => (x === y ? [] : ['src/q.js']) }).ok).toBe(false);
   });
   it('refuses when the code changed after the measured commit', () => {
-    expect(decidePush(push('refs/heads/main', A, B), ctx([B])).ok).toBe(false);
+    expect(decidePush(push(A, B), ctx([res(B, B)])).ok).toBe(false);
   });
   it('needs no result when the push itself changes documents only', () => {
-    expect(decidePush(push('refs/heads/main', B, A), ctx([])).ok).toBe(true);
+    expect(decidePush(push(B, A), ctx([])).ok).toBe(true);
   });
   it('lets other branches, deletions and unknown commits be handled', () => {
     expect(decidePush(`refs/heads/x ${B} refs/heads/x ${A}\n`, ctx([])).ok).toBe(true);
     expect(decidePush(`(delete) ${ZERO} refs/heads/main ${A}\n`, ctx([])).ok).toBe(true);
-    expect(decidePush(push('refs/heads/main', B, ZERO), ctx([])).ok).toBe(false); // new main: nothing to diff against
-    expect(decidePush(push('refs/heads/main', B, 'c'.repeat(40)), ctx([])).ok).toBe(false); // remote commit unknown here
+    expect(decidePush(push(B, ZERO), ctx([])).ok).toBe(false); // new main: nothing to diff against
+    expect(decidePush(push(B, 'd'.repeat(40)), ctx([])).ok).toBe(false); // remote commit unknown here
   });
   it('treats .md and docs/ as documents', () => {
     expect(isDoc('docs/a/b.png')).toBe(true); expect(isDoc('CONTEXT.md')).toBe(true); expect(isDoc('src/a.js')).toBe(false);

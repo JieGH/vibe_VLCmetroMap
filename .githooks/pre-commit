@@ -1,0 +1,22 @@
+#!/bin/sh
+# Pre-commit secret scanning hook
+
+# 1. Prevent committing forbidden filenames (.env, keystore files)
+FORBIDDEN_FILES=$(git diff --cached --name-only | grep -E '^(\.env|\.env\..*|.*keystore\.properties|.*\.jks|.*\.keystore)$' | grep -v '\.env\.example')
+if [ -n "$FORBIDDEN_FILES" ]; then
+  echo "❌ Git pre-commit check rejected: Forbidden sensitive file(s) staged for commit:"
+  echo "$FORBIDDEN_FILES"
+  echo "Remove them from staging before committing."
+  exit 1
+fi
+
+# 2. Prevent committing Telegram bot tokens or private keys in staged diffs
+DISALLOWED_PATTERNS="[0-9]{8,10}:AA[A-Za-z0-9_-]{33,35}|BEGIN (RSA|EC|OPENSSH|DSA|PGP)? PRIVATE KEY"
+LEAK=$(git diff --cached -S"TELEGRAM" -p | grep -E "^\+[^+]" | grep -E "$DISALLOWED_PATTERNS")
+if [ -n "$LEAK" ]; then
+  echo "❌ Git pre-commit check rejected: Potential secret or private key pattern detected in staged changes:"
+  echo "$LEAK"
+  exit 1
+fi
+
+exit 0

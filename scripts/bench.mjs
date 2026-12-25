@@ -31,7 +31,7 @@ fs.mkdirSync(tmp, { recursive: true }); fs.mkdirSync(cacheDir, { recursive: true
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const mode = process.argv[2];
 if (mode === 'compare') await import('./benchCompare.mjs'); // runs the others as child processes and exits
-if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record'); process.exit(1); }
+if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record|compare'); process.exit(1); }
 const recording = Boolean(process.env.BENCH_RECORD_TO); // set only by the record mode for its child runs: an unknown path goes to the live site once and is kept
 const reps = Number(arg('reps', mode === 'render' ? 3 : 5));
 

@@ -1,8 +1,24 @@
 // The pure parts of the speed gate (#370): reading the bench's result files into the table's measures, judging
 // them, and deciding whether a push to main may go. scripts/benchCompare.mjs and scripts/pre_push_gate.mjs call these.
 
-const med = (a) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
-export const medianOf = med;
+// The median of the valid values; for an even count the mean of the two middle ones. Null when there is none.
+export function median(a) {
+  const s = a.filter(Number.isFinite).sort((x, y) => x - y); const m = s.length >> 1;
+  return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null;
+}
+
+// One measure from the values of its runs (null for a run that failed). A majority of the runs must have a valid
+// value, else the measure is null and fails: a lone good run among crashed ones decides nothing.
+export function measureOf(values) {
+  return values.filter(Number.isFinite).length * 2 > values.length ? median(values) : null;
+}
+
+// After the retry only the measures that failed the first time take the new values; the others keep their first result.
+export function mergeRetry(first, retry, failed) {
+  const merged = { old: { ...first.old }, new: { ...first.new } };
+  for (const id of failed) for (const side of ['old', 'new']) merged[side][id] = retry[side][id] ?? null;
+  return merged;
+}
 
 // One bench output file (`--out`) of a group to {measure: value | null}. Null is a missing value, never a zero.
 export function measuresFrom(group, out) {
@@ -40,7 +56,7 @@ export function judge(oldV, newV, limits) {
     const fixed = n == null ? false : n <= spec.limit;
     return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed: o == null ? null : o + margin(spec, o), limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed };
   });
-  return { lines, pass: lines.every((l) => l.ok) };
+  return { lines, pass: lines.length > 0 && lines.every((l) => l.ok) }; // no measure at all is not a pass
 }
 
 export function table(result) {
@@ -54,14 +70,16 @@ const ZERO = /^0+$/;
 
 // Git's pre-push gives one line per ref: `<local ref> <local sha> <remote ref> <remote sha>`. Only a push to main
 // is judged. `changed(a, b)` lists the files that differ (null when it cannot tell) and `passing` lists the commits
-// that have a passing result file; both come from the caller so this stays pure.
+// that have a passing result file, as {commit, against}; both come from the caller so this stays pure. A result counts
+// when its commit differs from the pushed one by documents only and it was measured against the commit that is live
+// now (the remote sha of this line) or one that differs from it by documents only. A result against itself measured nothing.
 export function decidePush(stdin, { passing, changed }) {
   const docsOnly = (a, b) => { const c = changed(a, b); return c != null && c.every(isDoc); };
   for (const line of stdin.split('\n').filter(Boolean)) {
     const [, local, remoteRef, remote] = line.trim().split(/\s+/);
     if (remoteRef !== 'refs/heads/main' || ZERO.test(local)) continue; // another branch, or a deletion
     if (!ZERO.test(remote) && docsOnly(remote, local)) continue; // this push changes documents only
-    if (passing.some((m) => docsOnly(m, local))) continue; // measured, then only documents changed (the release commit)
+    if (passing.some((m) => m.against !== m.commit && (m.against === remote || docsOnly(m.against, remote)) && docsOnly(m.commit, local))) continue; // measured, then only documents changed (the release commit)
     return { ok: false, message: `Push to main refused: no passing speed result for ${local.slice(0, 7)}. Run \`npm run bench -- compare\` (a documents-only change after the measured commit is fine).` };
   }
   return { ok: true };
