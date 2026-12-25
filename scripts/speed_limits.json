@@ -41,7 +41,7 @@
       "label": "Nord board, Adif silent, mid-range",
       "unit": "ms",
       "marginPct": 10,
-      "limit": 4780,
+      "limit": 1500,
       "target": 1500
     },
     "route": {
