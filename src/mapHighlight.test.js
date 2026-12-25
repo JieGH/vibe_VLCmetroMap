@@ -121,7 +121,7 @@ describe('EMT marker effect (#190 M2)', () => {
 
   it('does not rebuild when the onSelectBusStop callback changes identity', () => {
     expect(deps).not.toContain('onSelectBusStop');
-    expect(effect).toContain('onSelectBusStopRef.current(');
+    expect(effect).toContain('onSelectBusStopRef.current(kept.get(stopKey(stop))');
   });
 
   it('depends on everything it draws with, and on the map being ready for the first draw', () => {

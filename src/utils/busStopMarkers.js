@@ -26,9 +26,9 @@ export function syncStopMarkers(kept, wanted, { lang, create, place }) {
     if (entry && entry.sig === sig) entry.stop = stop;
     else {
       if (entry) drop(entry);
-      entry = { stop, sig, marker: null };
+      kept.delete(k); // if create throws, no removed marker stays behind
+      entry = { stop, sig, marker: create(stop, selected) };
       kept.set(k, entry);
-      entry.marker = create(stop, selected);
     }
     if (next && place) place(entry.marker, next);
     next = entry.marker;

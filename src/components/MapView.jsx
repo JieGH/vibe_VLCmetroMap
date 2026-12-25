@@ -1960,21 +1960,11 @@ const MapView = ({
         });
 
         // Always ensure selected bus stop is mounted if present
-        const sameStop = (a, b) => String(a.stopCode) === String(b.stopCode) && a.network === b.network;
-        if (selectedBusStopRef.current?.coordinates) {
-          if (!visibleStops.some((s) => sameStop(s, selectedBusStopRef.current))) {
-            visibleStops.push(selectedBusStopRef.current);
-          }
-        }
+        const chosen = selectedBusStopRef.current;
+        const isChosen = (stop) => Boolean(chosen) && stopKey(stop) === stopKey(chosen);
+        if (chosen?.coordinates && !visibleStops.some(isChosen)) visibleStops.push(chosen);
 
-        const selectedCode = selectedBusStopRef.current
-          ? String(selectedBusStopRef.current.stopCode || selectedBusStopRef.current.code || '')
-          : null;
-
-        wanted = visibleStops.map((stop) => {
-          const stopCode = String(stop.stopCode || stop.code || '');
-          return { stop, selected: Boolean(selectedCode && stopCode === selectedCode && sameStop(stop, selectedBusStopRef.current)) };
-        });
+        wanted = visibleStops.map((stop) => ({ stop, selected: isChosen(stop) }));
       }
       const kept = busMarkersRef.current.kept;
       syncStopMarkers(kept, wanted, {

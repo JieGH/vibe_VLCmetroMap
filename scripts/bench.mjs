@@ -279,20 +279,29 @@ if (mode === 'load') {
     const z = await frames(2000); await zoom;
     const zg = z.slice(1).map((x, i) => x - z[i]);
     const heap = (await metrics()).JSHeapUsedSize / 1e6;
-    // The pause after a drag: the main thread right after the finger lifts, when `moveend` runs. Three drags in one direction,
-    // each followed by 1.5 s of frames; after the pinch above, a pinch back first so the bus stops are on the map again.
+    // The pause after a drag: the main thread right after the finger lifts, when `moveend` runs. The pinch above zoomed out
+    // past the bus stops, so zoom in again first. Then drag in one direction, each time followed by 1.5 s of frames.
     await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 2.5, relativeSpeed: 400, gestureSourceType: 'touch' }).catch(() => null);
     await sleep(1500);
-    // Distinct elements: a marker moved inside the DOM counts once, so only real creations show.
-    await page.evaluate(() => { const seen = new Set(document.querySelectorAll('.emt-stop-marker')); const c = (window.__stopEls = { added: 0, seen }); window.__stopObs = new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) [n, ...n.querySelectorAll('.emt-stop-marker')].filter((e) => e.classList.contains('emt-stop-marker') && !seen.has(e)).forEach((e) => { seen.add(e); c.added++; }); }))); window.__stopObs.observe(document.body, { childList: true, subtree: true }); });
-    const afterDrag = [];
-    for (let i = 0; i < 3; i++) {
+    // Counts distinct elements: a marker moved inside the DOM is not a new one.
+    await page.evaluate(() => {
+      const seen = new Set(document.querySelectorAll('.emt-stop-marker'));
+      const count = (window.__stopEls = { added: 0, seen });
+      const note = (el) => { if (!seen.has(el)) { seen.add(el); count.added++; } };
+      window.__stopObs = new MutationObserver((list) => {
+        for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('.emt-stop-marker')) note(n);
+      });
+      window.__stopObs.observe(document.body, { childList: true, subtree: true });
+    });
+    const DRAGS = 3; const afterDrag = [];
+    for (let i = 0; i < DRAGS; i++) {
       await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 260, xDistance: -140, yDistance: -90, speed: 600, gestureSourceType: 'touch' });
       const e = await metrics(); const f = await frames(1500); const g = await metrics();
       afterDrag.push({ gap: Math.max(...f.slice(1).map((x, k) => x - f[k])), busyMs: (g.TaskDuration - e.TaskDuration) * 1000 });
     }
     const els = await page.evaluate(() => { window.__stopObs.disconnect(); const c = window.__stopEls; return { added: c.added, removed: [...c.seen].filter((e) => !e.isConnected).length }; });
-    ((got[name] ??= [])).push({ ...idle, panBusyPct: busy(c, d, 'TaskDuration'), panP50: q(gaps, 0.5), panP95: q(gaps, 0.95), panLate: gaps.filter((g) => g > 34).length, zoomP50: q(zg, 0.5), zoomP95: q(zg, 0.95), zoomLate: zg.filter((g) => g > 34).length, pauseMaxGap: Math.max(...afterDrag.map((x) => x.gap)), pauseBusyMs: afterDrag.reduce((a, x) => a + x.busyMs, 0) / afterDrag.length, stopsAddedPerDrag: els.added / 3, stopsRemovedPerDrag: els.removed / 3, heapMB: heap, cappedFrames: await page.evaluate(() => window.__b.capped ?? null), markers: await page.evaluate(() => document.querySelectorAll('.maplibregl-marker').length) });
+    const pause = { pauseMaxGap: Math.max(...afterDrag.map((x) => x.gap)), pauseBusyMs: afterDrag.reduce((a, x) => a + x.busyMs, 0) / DRAGS, stopsAddedPerDrag: els.added / DRAGS, stopsRemovedPerDrag: els.removed / DRAGS };
+    ((got[name] ??= [])).push({ ...idle, panBusyPct: busy(c, d, 'TaskDuration'), panP50: q(gaps, 0.5), panP95: q(gaps, 0.95), panLate: gaps.filter((g) => g > 34).length, zoomP50: q(zg, 0.5), zoomP95: q(zg, 0.95), zoomLate: zg.filter((g) => g > 34).length, ...pause, heapMB: heap, cappedFrames: await page.evaluate(() => window.__b.capped ?? null), markers: await page.evaluate(() => document.querySelectorAll('.maplibregl-marker').length) });
     raw({ name, ...got[name].at(-1) });
     await context.close();
   }, 90000);
