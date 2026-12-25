@@ -6,6 +6,7 @@
 //
 //   CI=true npm run build && npm run bench -- load    [--reps 5] [--nets slow4g,...] [--out f.json]   first and repeat visit
 //   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
+//                                                  routeWarm [--warm 8000] [--save-data]: the route task after the Station stayed open that many ms (#363)
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
 //   npm run bench -- compare [--against <commit>]                                                      the speed gate: this commit against the live one and the fixed limits (#370)
@@ -122,11 +123,11 @@ const base = `https://localhost:${server.address().port}`;
 
 // ── page probe: runs before the app ──
 function probe(opt) {
-  const P = (window.__b = { fcp: null, lcp: null, stations: null, vehicle: null, splashGone: null, draws: 0, lastDraw: 0, frames: [], long: 0, loaf: [], errors: [] });
+  const P = (window.__b = { fcp: null, lcp: null, stations: null, vehicle: null, splashGone: null, draws: 0, lastDraw: 0, frames: [], long: 0, longMax: 0, loaf: [], errors: [] });
   window.addEventListener('error', (e) => P.errors.push(String(e.message)));
   new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.name === 'first-contentful-paint') P.fcp = e.startTime; })).observe({ type: 'paint', buffered: true });
   new PerformanceObserver((l) => l.getEntries().forEach((e) => { P.lcp = e.startTime; })).observe({ type: 'largest-contentful-paint', buffered: true });
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => { P.long += Math.max(0, e.duration - 50); })).observe({ type: 'longtask', buffered: true });
+  new PerformanceObserver((l) => l.getEntries().forEach((e) => { P.long += Math.max(0, e.duration - 50); P.longMax = Math.max(P.longMax, e.duration); })).observe({ type: 'longtask', buffered: true });
   for (const fn of ['drawElements', 'drawArrays']) {
     const real = WebGL2RenderingContext.prototype[fn];
     WebGL2RenderingContext.prototype[fn] = function (...a) { P.draws++; P.lastDraw = performance.now(); return real.apply(this, a); };
@@ -180,6 +181,7 @@ async function open(net, opt = {}, context = null) {
   context ??= await newContext();
   const page = await context.newPage();
   await page.addInitScript(probe, opt);
+  if (process.argv.includes('--save-data')) await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })); // the browser's data saver setting
   if (!recording) await page.addInitScript(shiftDate, offsetOf(context)); // the first page of a context starts at the recording time and the clock goes on from there
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
@@ -308,7 +310,7 @@ if (mode === 'load') {
   for (const [name, runs] of Object.entries(got)) rows.push({ variant: name, n: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((m) => [m, median(runs.map((x) => x[m]))])) });
 } else if (mode === 'tasks') {
   // Each task starts on a settled map. `first` is the first visible reaction, `done` the answer the person came for.
-  let openSearch;
+  let openSearch, routePrepare;
   const TASKS = {
     metroStation: { act: null },
     // Adif is unreachable in the bench, so this is the board when the operator stays silent (scheduled rows after ADIF_PATIENCE_MS, 1 s).
@@ -316,7 +318,10 @@ if (mode === 'load') {
     flights: { act: (p) => p.click('.quick-btn >> nth=0'), first: '.station-panel', done: ['.station-panel', '[A-Z]{2,3}\\s?\\d{2,4}'] },
     // `search` counts from the first key, and typing itself takes 480 ms.
     search: { prepare: openSearch = async (p) => { if (!await p.locator('[role=combobox]').isVisible().catch(() => false)) await p.locator('button:has(svg.lucide-search)').first().click(); await p.locator('[role=combobox]').focus(); await sleep(700); }, act: (p) => p.keyboard.type('colon', { delay: 120 }), first: '[role=option]', done: ['[role=listbox]', 'Mercat de Col'] },
-    route: { geo: true, prepare: async (p) => { await openSearch(p); await p.keyboard.type('aeroport'); await sleep(900); await p.locator('[role=option]').first().click(); await sleep(2500); }, act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
+    // route: planned at once, 2.5 s after the Station opened (the older numbers). routeWarm (#363): the same, but the Station stays open
+    // `--warm` ms more (default 8000), so data loaded in the background is there; longMs is the longest task while it waited, blockMs the time over 50 ms of all its long tasks.
+    route: { geo: true, prepare: routePrepare = async (p, wait = 0) => { await openSearch(p); await p.keyboard.type('aeroport'); await sleep(900); await p.locator('[role=option]').first().click(); await p.evaluate(() => { window.__b.longMax = 0; window.__b.long = 0; }); await sleep(2500 + wait); return await p.evaluate(() => ({ longMs: window.__b.longMax, blockMs: window.__b.long })); }, act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
+    routeWarm: { geo: true, prepare: (p) => routePrepare(p, Number(arg('warm', 8000))), act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
   };
   const got = {};
   const chosen = arg('only', Object.keys(TASKS).join(',')).split(',');
@@ -326,7 +331,7 @@ if (mode === 'load') {
     const { page, wire } = await open(net, {}, context);
     await page.goto(base, { waitUntil: 'commit' });
     await settle(page, wire);
-    if (task.prepare) await task.prepare(page);
+    const prepared = task.prepare ? await task.prepare(page) : null;
     const before = wire.bytes;
     await page.evaluate(() => { window.__inp = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.interactionId) window.__inp = Math.max(window.__inp, e.duration); })).observe({ type: 'event', durationThreshold: 16 }); });
     let m;
@@ -345,6 +350,7 @@ if (mode === 'load') {
       m = await page.evaluate(() => { const T = window.__task; return { first: T.first && T.first - T.down, done: T.done && T.done - T.down }; });
     }
     await sleep(500);
+    if (name === 'routeWarm') Object.assign(m, prepared);
     m.inp = await page.evaluate(() => window.__inp); m.kB = (wire.bytes - before) / 1000;
     if (process.argv.includes('--shot')) await page.screenshot({ path: path.join(tmp, `task-${name}.png`) });
     (got[`${net}|${name}`] ??= []).push(m); raw({ k: `${net}|${name}`, ...m });

@@ -38,6 +38,8 @@ npm run bench -- compare      # the speed gate: HEAD against origin/main and the
 
 `npm run build` also fails when the gzip size of the first visit (entry, preloads, stylesheet, map chunk, map worker) is more than 3 % over `firstVisitGzip.baselineBytes` in `scripts/speed_limits.json`. Raise the baseline only on purpose, and say why in the commit.
 
+`npm run bench -- tasks --only route,routeWarm` measures the first route twice: `route` plans 2.5 s after the Station opens, `routeWarm` (#363) after `--warm` ms more (default 8000), so data loaded in the background has arrived, and it adds `longMs` and `blockMs` (the longest task and the blocking time while the Station was open). `routeWarm` is not part of the speed gate.
+
 `npm run bench -- compare [--against <commit>] [--only ...]` builds HEAD and the live commit (default `origin/main`) from `git archive` in temporary folders, runs the bench against both, alternating, and prints one table.
 
 - Each line must be within its margin of the last version and under its `limit` in `scripts/speed_limits.json`. `target` is the goal of the roadmap ticket; lower `limit` when a ticket reaches it.
