@@ -4,9 +4,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const basemapDir = path.join(root, 'public', 'basemap');
-const archive = path.join(basemapDir, 'valencia.pmtiles');
-const manifest = path.join(basemapDir, 'valencia.pmtiles.json');
+const archive = path.join(root, 'public', 'basemap', 'valencia.pmtiles');
 
 // 1. In CI / Cloudflare Workers Builds, fetch basemap if missing
 if (process.env.WORKERS_CI) {
@@ -17,15 +15,14 @@ if (process.env.WORKERS_CI) {
   }
 }
 
-// 2. If valencia.pmtiles exists, ensure it is split into chunks for web hosting
+// 2. If valencia.pmtiles exists, make sure the folder holds the parts that match it (content, not dates)
 if (fs.existsSync(archive)) {
-  const needsSplit = !fs.existsSync(manifest) || fs.statSync(archive).mtimeMs > fs.statSync(manifest).mtimeMs;
-  if (needsSplit) {
+  const { split, isCurrent } = require('./split_basemap.cjs');
+  if (isCurrent()) {
+    console.log('[prepare_basemap] Basemap chunks are already up to date.');
+  } else {
     console.log('[prepare_basemap] Splitting valencia.pmtiles into web-friendly chunks...');
-    const { split } = require('./split_basemap.cjs');
     // Keep archive for iOS bundle, create chunks for web deploy
     split(false);
-  } else {
-    console.log('[prepare_basemap] Basemap chunks are already up to date.');
   }
 }

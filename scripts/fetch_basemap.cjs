@@ -9,16 +9,23 @@
 // the whole file.
 //
 // Like the GTFS Feed (ADR-0003), this is refetchable input rather than
-// committed data: 34 MB of binary does not belong in git history. The app falls
+// committed data: 20 MB of binary does not belong in git history. The app falls
 // back to online raster tiles when it is absent, so a fresh clone still shows a
 // map — just one that stops resolving past zoom 16.
 //
-//   npm run fetch:basemap
+// The archive is pinned (scripts/basemap_pin.json): one fixed file with a checksum, downloaded from a GitHub
+// Release of this repository, so two deploys can never carry different map data. A wrong checksum is an error.
+//
+//   npm run fetch:basemap                       the pinned archive
+//   node scripts/fetch_basemap.cjs --new        a new build from Protomaps, with the values for the pin
 
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
+const { cacheFile, sha256 } = require('./split_basemap.cjs');
+
+const PIN = require('./basemap_pin.json');
 
 // The region the app shows (#118) lives in one file, read here and by the camera limits in
 // src/utils/mapRegion.js. The network's own box is lon -0.596..-0.325, lat 39.080..39.623, and the
@@ -26,8 +33,8 @@ const { execFileSync } = require('node:child_process');
 // The basemap covers the Renfe Cercanias view (networkBbox: the drawn track plus 0.05 degrees, #212), which holds the Metro region.
 const BBOX = require('../src/data/map_region.json').networkBbox.join(',');
 
-// BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 13 gives an 8.2 MB archive (down from 36 MB)
-// and MapLibre overzooms vector tiles cleanly past it without needing heavy building-level tile data.
+// --new only. BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 13 gives a 20 MB archive and MapLibre
+// overzooms vector tiles cleanly past it without needing heavy building-level tile data.
 const MAXZOOM = Number(process.env.BASEMAP_MAXZOOM) || 13;
 const MIN_BYTES = 2_000_000;
 
@@ -60,6 +67,21 @@ const download = async (url, destination) => {
       if (attempt >= 3) throw err;
     }
   }
+};
+
+// Downloads the pinned file into the cache and checks it. A file with another checksum is deleted and never used.
+const fetchPinned = async (entry, cacheDir) => {
+  const cached = cacheFile(entry.sha256, cacheDir);
+  if (fs.existsSync(cached) && sha256(cached) === entry.sha256) return cached;
+  const temporary = `${cached}.download`;
+  await download(entry.url, temporary);
+  const size = fs.statSync(temporary).size;
+  if (size !== entry.bytes || sha256(temporary) !== entry.sha256) {
+    fs.unlinkSync(temporary);
+    throw new Error(`${entry.url} is not the pinned archive (${size} bytes, expected ${entry.bytes} with sha256 ${entry.sha256.slice(0, 12)}...)`);
+  }
+  fs.renameSync(temporary, cached);
+  return cached;
 };
 
 // Protomaps publishes a build a day. Today's may not exist yet depending on the
@@ -113,46 +135,46 @@ const ensurePmtilesCli = async () => {
 
 const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
 
-(async () => {
-  fs.mkdirSync(outDir, { recursive: true });
+// A new build from Protomaps, for a deliberate change of the pin. It touches neither public/basemap nor the pin.
+const extractNew = async () => {
   fs.mkdirSync(cacheDir, { recursive: true });
+  const target = path.join(cacheDir, 'valencia-new.pmtiles');
+  const cli = await ensurePmtilesCli();
+  let lastError = null;
+  for (const build of await findRecentBuilds(3)) {
+    try {
+      console.log(`Extracting ${BBOX} from ${build}`);
+      execFileSync(cli, ['extract', build, target, `--bbox=${BBOX}`, ...(MAXZOOM ? [`--maxzoom=${MAXZOOM}`] : [])], { stdio: 'inherit' });
+      if (fs.existsSync(target) && fs.statSync(target).size > MIN_BYTES) {
+        const hash = sha256(target);
+        const final = cacheFile(hash);
+        fs.renameSync(target, final);
+        console.log(`\nUpload ${path.relative(root, final)} as valencia.pmtiles to a GitHub Release tagged basemap-${hash.slice(0, 12)} (--latest=false), then set in scripts/basemap_pin.json:`);
+        console.log(JSON.stringify({ sha256: hash, bytes: fs.statSync(final).size, bbox: BBOX, maxzoom: MAXZOOM, url: `https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-${hash.slice(0, 12)}/valencia.pmtiles` }, null, 2));
+        return;
+      }
+    } catch (err) {
+      lastError = err;
+      try { fs.unlinkSync(target); } catch { /* ignore */ }
+    }
+  }
+  throw lastError || new Error('pmtiles extract failed');
+};
+
+const main = async () => {
+  if (process.argv.includes('--new')) return extractNew();
+  fs.mkdirSync(outDir, { recursive: true });
 
   const archive = path.join(outDir, 'valencia.pmtiles');
-  // The box is part of the cache key, so a wider region re-extracts instead of reusing the old archive.
-  const boxKey = BBOX.replace(/[^0-9.-]+/g, '_');
-  const cachedArchive = path.join(cacheDir, `valencia-z${MAXZOOM}-${boxKey}.pmtiles`);
-  const stamp = path.join(outDir, 'valencia.pmtiles.bbox');
-  const archiveMatches = fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === BBOX;
-
-  if (archiveMatches && fs.existsSync(archive) && fs.statSync(archive).size > MIN_BYTES) {
+  if (fs.existsSync(archive) && sha256(archive) === PIN.sha256) {
     console.log(`  reusing existing ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
-  } else if (fs.existsSync(cachedArchive) && fs.statSync(cachedArchive).size > MIN_BYTES) {
-    fs.copyFileSync(cachedArchive, archive);
-    console.log(`  restored cached ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
   } else {
-    const cli = await ensurePmtilesCli();
-    const builds = await findRecentBuilds(3);
-    let extracted = false;
-    let lastError = null;
-    for (const build of builds) {
-      try {
-        console.log(`Extracting ${BBOX} from ${build}`);
-        execFileSync(cli, ['extract', build, archive, `--bbox=${BBOX}`, ...(MAXZOOM ? [`--maxzoom=${MAXZOOM}`] : [])], { stdio: 'inherit' });
-        if (fs.existsSync(archive) && fs.statSync(archive).size > MIN_BYTES) {
-          fs.copyFileSync(archive, cachedArchive);
-          extracted = true;
-          break;
-        }
-      } catch (err) {
-        lastError = err;
-        try { fs.unlinkSync(archive); } catch { /* ignore */ }
-      }
-    }
-    if (!extracted) throw lastError || new Error('pmtiles extract failed');
-    // No size cap: on Workers the archive ships as 512 KiB parts (split_basemap below), under the 25 MiB per-file limit.
-    console.log(`  ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
+    fs.copyFileSync(await fetchPinned(PIN, cacheDir), archive);
+    console.log(`  ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}, sha256 ${PIN.sha256.slice(0, 12)}`);
   }
-  fs.writeFileSync(stamp, BBOX);
+  // The parts for pages opened before the deploy are cut from the archive they know.
+  if (PIN.previous && PIN.previous.sha256 !== PIN.sha256) await fetchPinned(PIN.previous, cacheDir);
+  fs.writeFileSync(path.join(outDir, 'valencia.pmtiles.bbox'), PIN.bbox);
 
   let glyphBytes = 0;
   for (const fontstack of FONTSTACKS) {
@@ -190,11 +212,17 @@ const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
   // Workers static assets do not honour Range on a cache hit, so ship the archive as plain parts instead.
   if (process.env.WORKERS_CI) require('./split_basemap.cjs').split(true);
   console.log('Done. `npm run build` then `npx cap sync ios` puts it in the app.');
-})().catch((error) => {
-  console.error(`fetch:basemap failed — ${error.message}`);
-  if (process.env.CI) {
-    console.warn('Continuing CI build without offline PMTiles archive (app will fall back to online raster tiles).');
-    process.exit(0);
-  }
-  process.exit(1);
-});
+};
+
+module.exports = { fetchPinned };
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`fetch:basemap failed — ${error.message}`);
+    if (process.env.CI) {
+      console.warn('Continuing CI build without offline PMTiles archive (app will fall back to online raster tiles).');
+      process.exit(0);
+    }
+    process.exit(1);
+  });
+}

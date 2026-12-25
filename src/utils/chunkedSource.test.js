@@ -50,6 +50,21 @@ describe('createChunkedSource', () => {
   });
 });
 
+describe('createChunkedSource part names (#356)', () => {
+  it('reads the versioned parts in basemap/parts/ when the manifest has a version', async () => {
+    const f = fakeFetch();
+    const source = createChunkedSource({ ...manifest, version: 'abc123-64k' }, 'https://x/basemap/valencia.pmtiles', f);
+    expect(await read(source, 12, 3)).toEqual([12, 13, 14]);
+    expect(f).toHaveBeenCalledWith('https://x/basemap/parts/valencia.abc123-64k.p1');
+  });
+  it('reads the old parts beside the archive when the manifest has no version', async () => {
+    const f = fakeFetch();
+    const source = createChunkedSource(manifest, 'https://x/basemap/valencia.pmtiles', f);
+    await read(source, 12, 3);
+    expect(f).toHaveBeenCalledWith('https://x/basemap/valencia.pmtiles.p1');
+  });
+});
+
 describe('loadChunkManifest', () => {
   it('returns the manifest when the host has one', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify(manifest)));

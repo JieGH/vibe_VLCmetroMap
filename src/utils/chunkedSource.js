@@ -9,12 +9,17 @@
 // whole-file GETs, which every static host serves, and each is fetched at most
 // once per page load.
 export function createChunkedSource(manifest, baseUrl, fetchImpl = (...args) => fetch(...args)) {
-  const { size, chunkSize, parts } = manifest;
+  const { size, chunkSize, parts, version } = manifest;
   const cache = new Map();
+  // A manifest with a version names parts in basemap/parts/ that carry the archive hash; one without is the old
+  // layout (valencia.pmtiles.p<N> beside the archive), which an app or page built before #356 still reads.
+  const partUrl = (index) => (version
+    ? baseUrl.replace(/\/([^/]*)\.pmtiles$/, `/parts/$1.${version}.p${index}`)
+    : `${baseUrl}.p${index}`);
 
   const part = (index) => {
     if (!cache.has(index)) {
-      const promise = fetchImpl(`${baseUrl}.p${index}`).then(async (response) => {
+      const promise = fetchImpl(partUrl(index)).then(async (response) => {
         if (!response.ok) throw new Error(`Basemap part ${index} answered HTTP ${response.status}`);
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
         if (contentType.includes('text/html')) throw new Error(`Basemap part ${index} answered with HTML`);
