@@ -2,7 +2,7 @@
 // It builds this commit (HEAD) and the live commit (origin/main by default) from `git archive` in temporary folders,
 // runs the bench modes against both builds one after the other, judges the numbers against the last version and
 // against scripts/speed_limits.json, and writes .cache/bench/gate/<sha>.json (pass or fail) for the pre-push hook.
-// Ctrl-C or SIGTERM stops the running child, removes the temporary folders and exits 130 without a result file.
+// Ctrl-C, SIGTERM or SIGHUP stops the running child, removes the temporary folders and exits 130 without a result file.
 // Test hook: BENCH_GATE_OLD_DIST / BENCH_GATE_NEW_DIST measure a build made elsewhere; such a run writes no result.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -61,7 +61,7 @@ async function stop() {
   }
   process.exit(130); // the exit handler removes the temporary folders; no result file is written
 }
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, stop);
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, stop);
 process.on('exit', cleanup);
 
 // Both sides are built the same way: the files Git has at that commit, plus what Git ignores and the build needs.
@@ -116,7 +116,7 @@ async function runGroup(group, reps) {
 
 let got = { old: {}, new: {} };
 for (const g of groups) { const r = await runGroup(g, GROUPS[g].reps); Object.assign(got.old, r.old); Object.assign(got.new, r.new); }
-let result = judge(got.old, got.new, measured);
+let result = judge(got.old, got.new, measured, oldSha);
 const failed = result.lines.filter((l) => !l.ok).map((l) => l.id);
 if (failed.length) { // only a second fail counts: the groups with a failed measure run again, and only the failed measures take the new values
   const failedGroups = [...new Set(failed.map((id) => measured[id].group))];
@@ -124,7 +124,7 @@ if (failed.length) { // only a second fail counts: the groups with a failed meas
   const second = { old: {}, new: {} };
   for (const g of failedGroups) { const r = await runGroup(g, GROUPS[g].retry); Object.assign(second.old, r.old); Object.assign(second.new, r.new); }
   got = mergeRetry(got, second, failed);
-  result = judge(got.old, got.new, measured);
+  result = judge(got.old, got.new, measured, oldSha);
 }
 console.log(table(result));
 const seconds = Math.round((Date.now() - t0) / 1000);

@@ -49,10 +49,13 @@ export function measuresFrom(group, out) {
 const margin = (spec, x) => (spec.marginAbs ?? (x * spec.marginPct) / 100);
 
 // Two comparisons per measure. A missing value fails both: a gate that cannot read a number must not pass.
-export function judge(oldV, newV, limits) {
+// `accepted` (set by the owner) lets one loss pass the last-version comparison up to accepted.limit, only while the old
+// side is the version it names; the fixed limit still holds. It expires when the live version changes.
+export function judge(oldV, newV, limits, oldSha = '') {
   const lines = Object.entries(limits).map(([id, spec]) => {
     const o = oldV[id] ?? null; const n = newV[id] ?? null;
-    const last = o == null || n == null ? false : n <= o + margin(spec, o);
+    const acc = spec.accepted && spec.accepted.against?.length >= 7 && oldSha.startsWith(spec.accepted.against) ? spec.accepted.limit : -Infinity;
+    const last = o == null || n == null ? false : n <= Math.max(o + margin(spec, o), acc);
     const fixed = n == null ? false : n <= spec.limit;
     return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed: o == null ? null : o + margin(spec, o), limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed };
   });

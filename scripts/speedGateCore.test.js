@@ -7,6 +7,23 @@ const limits = {
 };
 
 describe('judge', () => {
+  const acc = (o = {}) => ({ usable: { ...limits.usable, accepted: { against: 'abc1234', limit: 1100, ...o } } });
+  it('lets an accepted loss pass the last-version comparison while the live version is the one it names', () => {
+    const r = judge({ usable: 900 }, { usable: 1050 }, acc(), 'abc1234def');
+    expect(r.pass).toBe(false); // the fixed limit (1000) still has to hold
+    expect(judge({ usable: 900 }, { usable: 990 }, { usable: { ...limits.usable, marginPct: 1, accepted: { against: 'abc1234', limit: 1000 } } }, 'abc1234def').pass).toBe(true);
+  });
+  it('lets the accepted limit stand in for the margin only, never for the fixed limit', () => {
+    const l = { usable: { ...limits.usable, marginPct: 1, limit: 1200, accepted: { against: 'abc1234', limit: 1100 } } };
+    expect(judge({ usable: 900 }, { usable: 1100 }, l, 'abc1234def').pass).toBe(true);
+    expect(judge({ usable: 900 }, { usable: 1101 }, l, 'abc1234def').pass).toBe(false);
+  });
+  it('expires when the live version changes, and ignores a short sha', () => {
+    const l = { usable: { ...limits.usable, marginPct: 1, limit: 1200, accepted: { against: 'abc1234', limit: 1100 } } };
+    expect(judge({ usable: 900 }, { usable: 1100 }, l, 'fff1234def').pass).toBe(false);
+    expect(judge({ usable: 900 }, { usable: 1100 }, { usable: { ...l.usable, accepted: { against: 'abc12', limit: 1100 } } }, 'abc12def').pass).toBe(false);
+    expect(judge({ usable: 900 }, { usable: 1100 }, l).pass).toBe(false);
+  });
   it('passes a version that is within both the margin of the last one and the fixed limit', () => {
     expect(judge({ usable: 900, tap: 150 }, { usable: 940, tap: 190 }, limits).pass).toBe(true);
   });

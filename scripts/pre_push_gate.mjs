@@ -1,4 +1,4 @@
-// Called by .githooks/pre-push with Git's lines on stdin. Refuses a push to main that has no passing speed result (#370).
+// Called by scripts/pre-push.sh with Git's lines on stdin. Refuses a push to main that has no passing speed result (#370).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

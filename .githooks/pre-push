@@ -1,3 +1,0 @@
-#!/bin/sh
-# Speed gate (#370). Activated by `npm install` (the prepare script). Git passes its lines on stdin.
-exec node "$(git rev-parse --show-toplevel)/scripts/pre_push_gate.mjs"
