@@ -227,7 +227,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         ) : (
           <>
         {adif.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
-        {(rows === null && !adif.failed) || adif.waiting ? (
+        {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
           adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>

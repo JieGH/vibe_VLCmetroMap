@@ -62,17 +62,59 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
 
-  it('shows the loading dots, never the Cercanías rows, while waiting; the unavailable line comes after 4 s without a board', () => {
+  it('shows the loading dots for 1 s, then the scheduled rows; the unavailable line comes only after 4 s without a board (#358)', () => {
     show(nordStation);
     connect();
-    advance(3500);
+    advance(900);
     expect(screen.getByTestId('arrivals-loading')).toBeTruthy();
     expect(screen.queryByText('Gandia')).toBeNull();
+    advance(200);
+    expect(screen.getByText('Gandia')).toBeTruthy();
+    expect(screen.queryByTestId('arrivals-loading')).toBeNull();
+    advance(2800);
+    expect(screen.getByText('Gandia')).toBeTruthy();
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
-    advance(1000);
+    advance(200);
     expect(screen.getByText('Gandia')).toBeTruthy();
     expect(screen.getByTestId('adif-unavailable').textContent).toBe('Long-distance trains unavailable right now');
     expect(screen.queryByTestId('adif-footnote')).toBeNull();
+  });
+
+  it('an Adif board between 1 s and 4 s replaces the scheduled rows without the unavailable line (#358)', () => {
+    show(nordStation);
+    connect();
+    advance(2000);
+    expect(screen.getByText('Gandia')).toBeTruthy();
+    act(() => sockets[0].board(nord));
+    expect(screen.getByTestId('adif-table')).toBeTruthy();
+    expect(screen.queryByText('Gandia')).toBeNull();
+    advance(3000);
+    expect(screen.queryByTestId('adif-unavailable')).toBeNull();
+  });
+
+  it('with no scheduled rows the dots stay until 4 s, never End of service while Adif is pending (#358)', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+    for (const station of [nordStation, sorollaStation]) {
+      cleanup();
+      show(station);
+      connect();
+      advance(3500);
+      expect(screen.getByTestId('arrivals-loading')).toBeTruthy();
+      expect(screen.queryByTestId('no-live-arrivals')).toBeNull();
+      advance(1000);
+      expect(screen.getByTestId('adif-unavailable')).toBeTruthy();
+      expect(screen.queryByTestId('arrivals-loading')).toBeNull();
+    }
+  });
+
+  it('a later stale board does not bring the dots back over scheduled rows (#358)', () => {
+    show(nordStation);
+    connect();
+    advance(1500);
+    act(() => sockets[0].board({ ...nord, trains: [] }));
+    advance(99_000); // the board is now old and the 10 s tick has just marked it lost
+    expect(screen.queryByTestId('arrivals-loading')).toBeNull();
+    expect(screen.getByText('Gandia')).toBeTruthy();
   });
 
   it('gives a C row the live mark from the Renfe rows by technical number, and turns it not-live after 90 s without a board', () => {
