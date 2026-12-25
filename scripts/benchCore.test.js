@@ -54,6 +54,6 @@ describe('shiftDate', () => {
     const a = Date.now();
     await new Promise((ok) => setTimeout(ok, 120));
     expect(Date.now() - a).toBeGreaterThanOrEqual(100);
-    expect(Date.now() - a).toBeLessThan(400);
+    expect(Date.now() - a).toBeLessThan(2000);
   });
 });

@@ -8,7 +8,7 @@
 //   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
-//   npm run bench -- record                                                                             a fresh recording of the operators
+//   npm run bench -- record                                                                             a fresh recording of the operators (the only way to record)
 // Common: --view phone|desktop, --api-ms 400 (how long an operator takes to answer; FGV's median through our proxy).
 //
 // Needs Playwright in the npx cache (run `npx playwright --version` once).
@@ -30,7 +30,7 @@ fs.mkdirSync(tmp, { recursive: true }); fs.mkdirSync(cacheDir, { recursive: true
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const mode = process.argv[2];
 if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record'); process.exit(1); }
-const recording = process.argv.includes('--record'); // an unknown path goes to the live site once and is kept
+const recording = Boolean(process.env.BENCH_RECORD_TO); // set only by the record mode for its child runs: an unknown path goes to the live site once and is kept
 const reps = Number(arg('reps', mode === 'render' ? 3 : 5));
 
 // ── conditions ──
@@ -45,17 +45,24 @@ const NETS = {
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.geojson': 'application/geo+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 // One recording has one time: the clock of every page is the time of the first answer in the file, so the arrivals,
 // the flights and the page agree. After that first recording nothing goes to an operator: an unknown path fails and is listed.
-const fixtureFile = path.resolve(arg('fixtures', path.join(cacheDir, 'api.json')));
-if (mode === 'record') { // a fresh recording: one short pass of every mode, so a later run of any of them finds all its answers
-  fs.rmSync(fixtureFile, { force: true });
-  for (const a of [['load', '--nets', 'wifi', '--reps', '1'], ['tasks', '--reps', '1'], ['render', '--reps', '1', '--only', 'baseline,browsing'], ['session', '--cycles', '20']]) {
-    execFileSync(process.execPath, [import.meta.filename, ...a, '--record', '--fixtures', fixtureFile], { stdio: 'inherit' });
-  }
+const recordedFile = path.join(cacheDir, 'api.json');
+const fixtureFile = process.env.BENCH_RECORD_TO || recordedFile;
+if (mode === 'record') { // a fresh recording: one short pass of every default mode, so a later run of any of them finds all its answers
+  // The passes write a temporary file beside the recording; it replaces the good one only when every pass succeeded.
+  const tmpFile = `${recordedFile}.tmp-${process.pid}`;
+  fs.rmSync(tmpFile, { force: true });
+  const passes = [['load', '--nets', 'wifi', '--reps', '1'], ['tasks', '--reps', '1'], ['render', '--reps', '1', '--only', 'baseline,browsing'], ['session'], ['session', '--cycles', '60']];
+  const desktop = [['load', '--nets', 'wifi', '--reps', '1'], ['tasks', '--reps', '1'], ['render', '--reps', '1', '--only', 'baseline,browsing'], ['session']].map((a) => [...a, '--view', 'desktop']);
+  try {
+    for (const a of [...passes, ...desktop]) execFileSync(process.execPath, [import.meta.filename, ...a], { stdio: 'inherit', env: { ...process.env, BENCH_RECORD_TO: tmpFile } });
+    fs.renameSync(tmpFile, recordedFile);
+  } catch (e) { fs.rmSync(tmpFile, { force: true }); console.error(`Recording failed, ${recordedFile} is unchanged: ${e.message.split('\n')[0]}`); process.exit(1); }
   process.exit(0);
 }
 const tape = fs.existsSync(fixtureFile) ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8')) : { recordedAt: null, answers: {} };
 if (!recording && !tape.recordedAt) { console.error(`No recording in ${fixtureFile}: run \`npm run bench -- record\` first.`); process.exit(1); }
-const sent = { operators: 0, telemetry: 0, missing: new Set() };
+const sent = { operators: 0, telemetry: 0, missing: new Set(), failed: new Set() };
+let gaveUp = 0; // measurements that guarded() dropped after both attempts
 const rules = parseHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
 const gz = new Map();
 
@@ -65,8 +72,11 @@ async function api(p, method) {
   if (!a && recording) {
     sent.operators++;
     tape.recordedAt ??= new Date().toISOString();
-    const r = await fetch(`https://xarxa.net${p}`);
-    a = tape.answers[p] = { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()).toString('base64') };
+    try {
+      const r = await fetch(`https://xarxa.net${p}`);
+      if (!r.ok) throw new Error(`status ${r.status}`);
+      a = tape.answers[p] = { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()).toString('base64') };
+    } catch (e) { sent.failed.add(`${p} (${e.message}) for ${fixtureFile}`); return { status: 502, type: 'application/json', body: Buffer.from('{}') }; }
     fs.writeFileSync(fixtureFile, JSON.stringify(tape));
   }
   if (!a) { sent.missing.add(p); return { status: 504, type: 'application/json', body: Buffer.from('{}') }; }
@@ -157,14 +167,17 @@ async function guarded(label, work, ms = 180000) {
     catch (e) { console.error(`${label}: ${e.message.split('\n')[0]} (attempt ${attempt})`); for (const c of browser.contexts()) if (!before.has(c)) mine.add(c); await Promise.race([Promise.all([...mine].map((c) => c.close().catch(() => {}))), sleep(3000)]); }
     finally { clearTimeout(timer); }
   }
+  gaveUp++;
   return null;
 }
 const raw = (row) => { if (arg('out')) fs.appendFileSync(path.resolve(arg('out')).replace(/\.json$/, '.runs.jsonl'), JSON.stringify(row) + '\n'); };
+const offsets = new WeakMap(); // one offset per browser context, so a second visit continues the clock and the first visit's stored entries stay in the past
+const offsetOf = (context) => { if (!offsets.has(context)) offsets.set(context, new Date(tape.recordedAt).getTime() - Date.now()); return offsets.get(context); };
 async function open(net, opt = {}, context = null) {
   context ??= await newContext();
   const page = await context.newPage();
   await page.addInitScript(probe, opt);
-  if (!recording) await page.addInitScript(shiftDate, new Date(tape.recordedAt).getTime() - Date.now()); // every page starts at the recording time
+  if (!recording) await page.addInitScript(shiftDate, offsetOf(context)); // the first page of a context starts at the recording time and the clock goes on from there
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   const wire = { bytes: 0, requests: 0, quietSince: Date.now() };
@@ -332,6 +345,9 @@ if (mode === 'load') {
 }
 console.table(rows);
 console.log(`sent to operators: ${sent.operators}, telemetry and feedback swallowed here: ${sent.telemetry}${recording ? '' : `, clock: ${tape.recordedAt}`}`);
+if (sent.failed.size) console.error(`THE OPERATORS FAILED, nothing recorded from:\n${[...sent.failed].join('\n')}`);
+if (gaveUp) console.error(`${gaveUp} measurement(s) gave up after two attempts: the numbers above are incomplete.`);
+if (!rows.length) console.error('No measurements.');
 if (sent.missing.size) console.error(`NOT IN THE RECORDING (answered 504; run \`npm run bench -- record\`):\n${[...sent.missing].join('\n')}`);
 if (arg('out')) fs.writeFileSync(path.resolve(arg('out')), JSON.stringify({ at: new Date().toISOString(), machine: `${os.cpus()[0].model}, ${process.platform}`, reps, view: arg('view', 'phone'), cpu: arg('cpu', 'per net'), apiMs: Number(arg('api-ms', 400)), nets: NETS, rows }, null, 1));
-await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(sent.missing.size ? 2 : 0);
+await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(sent.missing.size ? 2 : sent.failed.size || gaveUp || !rows.length ? 1 : 0);

@@ -40,7 +40,7 @@ function parseArgs(argv) {
     const a = rest[i];
     if (a === '--base') opts.base = rest[++i].replace(/\/$/, '');
     else if (a === '--out') opts.out = rest[++i];
-    else if (['--rounds'].includes(a)) opts[a.slice(2)] = Number(rest[++i]);
+    else if (a === '--rounds') opts.rounds = Number(rest[++i]);
     else throw new Error(`Unknown argument ${a}`);
   }
   return opts;

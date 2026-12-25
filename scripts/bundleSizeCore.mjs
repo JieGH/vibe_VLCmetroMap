@@ -7,14 +7,22 @@ import zlib from 'node:zlib';
 
 const STATIC_IMPORT = /(?:from|import)\s*"\.\/([^"]+\.m?js)"/g; // the minified form Vite writes
 
+const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
+
 export function firstVisitFiles(dist) {
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   const found = new Set();
   for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="\/([^"]+)"[^>]*>/g)) {
     if (/<script/.test(m[0]) || /rel="(?:modulepreload|stylesheet)"/.test(m[0])) found.add(m[1]);
   }
-  const map = fs.readdirSync(path.join(dist, 'assets')).find((f) => /^MapView-.*\.js$/.test(f));
-  if (map) found.add(`assets/${map}`);
+  const assets = fs.readdirSync(path.join(dist, 'assets'));
+  const maps = assets.filter((f) => /^MapView-.*\.js$/.test(f));
+  if (maps.length !== 1) throw new Error(`Expected one assets/MapView-*.js chunk, found ${maps.length}: the guard would miss the map.`);
+  for (const f of assets.filter((f) => /^MapView-.*\.(?:js|css)$/.test(f))) found.add(`assets/${f}`); // the chunk downloads its stylesheet too
+  // The worker is found in dist, not from the preloads, and may sit in a version folder.
+  const workers = walk(path.join(dist, 'vendor')).filter((f) => /maplibre-gl-worker[^/]*\.m?js$/.test(f));
+  if (!workers.length) throw new Error('No maplibre-gl-worker script under dist/vendor: the guard would miss the worker.');
+  workers.forEach((f) => found.add(path.relative(dist, f).split(path.sep).join('/')));
   const add = (f) => { // the files a chunk imports sit beside it
     if (!/\.m?js$/.test(f)) return;
     for (const [, dep] of fs.readFileSync(path.join(dist, f), 'utf8').matchAll(STATIC_IMPORT)) {

@@ -21,16 +21,43 @@ beforeAll(() => {
   put('assets/index-C.css', noise(1000));
   put('assets/MapView-D.js', `import{r}from"./runtime-E.js";import"./vendor-B.js";${noise(3000)}`);
   put('assets/runtime-E.js', noise(1000));
+  put('assets/MapView-G.css', noise(500)); // the map chunk fetches its own stylesheet on a first visit
   put('assets/t-1999-F.js', noise(50000)); // lazy data: not part of a first visit
   put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000));
 });
 afterAll(() => fs.rmSync(dist, { recursive: true, force: true }));
 
 describe('firstVisitFiles', () => {
-  it('lists the entry, its preloads, the stylesheet, the map chunk with its static imports and the worker, once each', () => {
+  it('lists the entry, its preloads, the stylesheet, the map chunk with its stylesheet and static imports and the worker, once each', () => {
     expect(firstVisitFiles(dist)).toEqual([
-      'assets/MapView-D.js', 'assets/index-A.js', 'assets/index-C.css', 'assets/runtime-E.js', 'assets/vendor-B.js', 'vendor/maplibre/maplibre-gl-worker.mjs',
+      'assets/MapView-D.js', 'assets/MapView-G.css', 'assets/index-A.js', 'assets/index-C.css', 'assets/runtime-E.js', 'assets/vendor-B.js', 'vendor/maplibre/maplibre-gl-worker.mjs',
     ]);
+  });
+});
+
+describe('firstVisitFiles guards', () => {
+  const keep = (f) => fs.readFileSync(path.join(dist, f));
+  it('throws when the map chunk was renamed', () => {
+    const js = keep('assets/MapView-D.js'); fs.renameSync(path.join(dist, 'assets/MapView-D.js'), path.join(dist, 'assets/Map-D.js'));
+    try { expect(() => firstVisitFiles(dist)).toThrow(/MapView/); } finally { fs.renameSync(path.join(dist, 'assets/Map-D.js'), path.join(dist, 'assets/MapView-D.js')); }
+    expect(keep('assets/MapView-D.js')).toEqual(js);
+  });
+  it('throws on a second map chunk', () => {
+    put('assets/MapView-X.js', noise(10));
+    try { expect(() => firstVisitFiles(dist)).toThrow(/MapView/); } finally { fs.rmSync(path.join(dist, 'assets/MapView-X.js')); }
+  });
+  it('throws without the worker, and finds it in a version folder without a preload', () => {
+    const html = keep('index.html').toString();
+    put('index.html', html.replace(/.*maplibre-gl-worker.*\n/, '')); // no preload for it
+    const w = path.join(dist, 'vendor/maplibre/maplibre-gl-worker.mjs');
+    try {
+      expect(firstVisitFiles(dist)).toContain('vendor/maplibre/maplibre-gl-worker.mjs');
+      fs.mkdirSync(path.join(dist, 'vendor/maplibre/5.1.0'));
+      fs.renameSync(w, path.join(dist, 'vendor/maplibre/5.1.0/maplibre-gl-worker.mjs'));
+      expect(firstVisitFiles(dist)).toContain('vendor/maplibre/5.1.0/maplibre-gl-worker.mjs');
+      fs.rmSync(path.join(dist, 'vendor/maplibre/5.1.0/maplibre-gl-worker.mjs'));
+      expect(() => firstVisitFiles(dist)).toThrow(/worker/);
+    } finally { put('index.html', html); fs.rmSync(path.join(dist, 'vendor/maplibre/5.1.0'), { recursive: true, force: true }); put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000)); }
   });
 });
 
