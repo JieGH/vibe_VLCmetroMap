@@ -1,0 +1,143 @@
+{
+ "at": "2026-12-25T09:38:24.046Z",
+ "machine": "Apple M5, darwin",
+ "reps": 2,
+ "nets": {
+  "wifi": {
+   "rtt": 20,
+   "mbps": 50,
+   "cpu": 1
+  },
+  "good4g": {
+   "rtt": 60,
+   "mbps": 12,
+   "cpu": 4
+  },
+  "slow4g": {
+   "rtt": 150,
+   "mbps": 1.6,
+   "cpu": 4
+  },
+  "weak": {
+   "rtt": 400,
+   "mbps": 0.4,
+   "cpu": 4
+  }
+ },
+ "rows": [
+  {
+   "net": "weak",
+   "visit": "cold",
+   "variant": "baseline",
+   "n": 2,
+   "fcp": 2816,
+   "lcp": 15812,
+   "splashGone": 31139.1,
+   "stations": 31138.7,
+   "mapSettled": 58896.1,
+   "tbt": 108,
+   "errors": 0,
+   "tapToSheet": 193.6,
+   "tapToArrivals": 846.9,
+   "kB": 2821.6,
+   "requests": 34,
+   "mapSettledRange": "58889.2-58896.1",
+   "tapRange": "824.2-846.9"
+  },
+  {
+   "net": "weak",
+   "visit": "warm",
+   "variant": "baseline",
+   "n": 2,
+   "fcp": 604,
+   "lcp": 604,
+   "splashGone": 1274.8,
+   "stations": 1033.5,
+   "mapSettled": 2599.2,
+   "tbt": 83,
+   "errors": 0,
+   "tapToSheet": 197.9,
+   "tapToArrivals": 197.9,
+   "kB": 31.9,
+   "requests": 34,
+   "mapSettledRange": "2532.5-2599.2",
+   "tapRange": "194.5-197.9"
+  },
+  {
+   "net": "weak",
+   "visit": "cold",
+   "variant": "parts64",
+   "n": 2,
+   "fcp": 2816,
+   "lcp": 13948,
+   "splashGone": 22425,
+   "stations": 22424.9,
+   "mapSettled": 38339.5,
+   "tbt": 105,
+   "errors": 0,
+   "tapToSheet": 200.3,
+   "tapToArrivals": 839,
+   "kB": 1772.6,
+   "requests": 39,
+   "mapSettledRange": "38304.6-38339.5",
+   "tapRange": "838.8-839"
+  },
+  {
+   "net": "weak",
+   "visit": "warm",
+   "variant": "parts64",
+   "n": 2,
+   "fcp": 608,
+   "lcp": 608,
+   "splashGone": 1290.8,
+   "stations": 1037.4,
+   "mapSettled": 2626.9,
+   "tbt": 83,
+   "errors": 0,
+   "tapToSheet": 199.8,
+   "tapToArrivals": 199.8,
+   "kB": 32.1,
+   "requests": 39,
+   "mapSettledRange": "2618.4-2626.9",
+   "tapRange": "194.7-199.8"
+  },
+  {
+   "net": "weak",
+   "visit": "cold",
+   "variant": "combined",
+   "n": 2,
+   "fcp": 3008,
+   "lcp": 17100,
+   "splashGone": 21948.1,
+   "stations": 21948.1,
+   "mapSettled": 37833.3,
+   "tbt": 107,
+   "errors": 0,
+   "tapToSheet": 195.2,
+   "tapToArrivals": 876.3,
+   "kB": 1772.6,
+   "requests": 39,
+   "mapSettledRange": "37830-37833.3",
+   "tapRange": "823.5-876.3"
+  },
+  {
+   "net": "weak",
+   "visit": "warm",
+   "variant": "combined",
+   "n": 2,
+   "fcp": 544,
+   "lcp": 592,
+   "splashGone": 1349.4,
+   "stations": 963.4,
+   "mapSettled": 1395.2,
+   "tbt": 87,
+   "errors": 0,
+   "tapToSheet": 194.5,
+   "tapToArrivals": 195,
+   "kB": 31.4,
+   "requests": 39,
+   "mapSettledRange": "1381.7-1395.2",
+   "tapRange": "189-195"
+  }
+ ]
+}

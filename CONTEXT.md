@@ -257,6 +257,20 @@ _Avoid_: User, visitor
 A moment when someone asked the app for something and it had no answer, such as "No journey found" or a search without results (ADR-0029).
 _Avoid_: Error, incident
 
+### Speed
+
+**Map Usable**:
+The moment after opening the app when the splash is gone and the Stations can be seen and tapped. The street map behind them may still be filling in.
+_Avoid_: Loaded, ready, first live Vehicle (Vehicles show only after a selection)
+
+**Map Complete**:
+The moment after opening the app when the street map in view has also finished drawing.
+_Avoid_: Fully loaded, idle
+
+**Tap to Arrivals**:
+The time from tapping a Station to its first live arrival. It includes the operator's own answer time, which the app cannot shorten.
+_Avoid_: Response time, sheet open time
+
 ### Journey Planning
 
 **Journey**:

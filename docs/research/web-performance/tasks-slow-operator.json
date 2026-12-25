@@ -1,0 +1,52 @@
+{
+ "at": "2026-12-25T11:07:20.972Z",
+ "machine": "Apple M5, darwin",
+ "reps": 3,
+ "view": "phone",
+ "cpu": "per net",
+ "apiMs": 1900,
+ "nets": {
+  "wifi": {
+   "rtt": 20,
+   "mbps": 50,
+   "cpu": 1
+  },
+  "good4g": {
+   "rtt": 60,
+   "mbps": 12,
+   "cpu": 4
+  },
+  "slow4g": {
+   "rtt": 150,
+   "mbps": 1.6,
+   "cpu": 4
+  },
+  "weak": {
+   "rtt": 400,
+   "mbps": 0.4,
+   "cpu": 4
+  }
+ },
+ "rows": [
+  {
+   "net": "good4g",
+   "task": "metroStation",
+   "n": 3,
+   "first": 187.4,
+   "done": 1980.3,
+   "inp": 120,
+   "kB": 20.4,
+   "doneRange": "1979.6-1981"
+  },
+  {
+   "net": "good4g",
+   "task": "route",
+   "n": 3,
+   "first": 16,
+   "done": 1041.1,
+   "inp": 16,
+   "kB": 453.2,
+   "doneRange": "1039.5-1058.5"
+  }
+ ]
+}

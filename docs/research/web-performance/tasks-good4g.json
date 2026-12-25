@@ -1,0 +1,82 @@
+{
+ "at": "2026-12-25T10:58:44.019Z",
+ "machine": "Apple M5, darwin",
+ "reps": 5,
+ "view": "phone",
+ "cpu": "per net",
+ "apiMs": 400,
+ "nets": {
+  "wifi": {
+   "rtt": 20,
+   "mbps": 50,
+   "cpu": 1
+  },
+  "good4g": {
+   "rtt": 60,
+   "mbps": 12,
+   "cpu": 4
+  },
+  "slow4g": {
+   "rtt": 150,
+   "mbps": 1.6,
+   "cpu": 4
+  },
+  "weak": {
+   "rtt": 400,
+   "mbps": 0.4,
+   "cpu": 4
+  }
+ },
+ "rows": [
+  {
+   "net": "good4g",
+   "task": "metroStation",
+   "n": 5,
+   "first": 187.6,
+   "done": 588.1,
+   "inp": 128,
+   "kB": 20.4,
+   "doneRange": "585-591.3"
+  },
+  {
+   "net": "good4g",
+   "task": "renfeNord",
+   "n": 5,
+   "first": 322.8,
+   "done": 4335.9,
+   "inp": 48,
+   "kB": 271.5,
+   "doneRange": "4324.8-4340.5"
+  },
+  {
+   "net": "good4g",
+   "task": "flights",
+   "n": 5,
+   "first": 38.4,
+   "done": 853.1,
+   "inp": 40,
+   "kB": 119.1,
+   "doneRange": "846.9-854.7"
+  },
+  {
+   "net": "good4g",
+   "task": "search",
+   "n": 5,
+   "first": 56.4,
+   "done": 544.7,
+   "inp": 64,
+   "kB": 0,
+   "doneRange": "540.9-545.4"
+  },
+  {
+   "net": "good4g",
+   "task": "route",
+   "n": 5,
+   "first": 15.8,
+   "done": 1047.6,
+   "inp": 32,
+   "kB": 453.2,
+   "doneRange": "1034.3-1053"
+  }
+ ]
+}
