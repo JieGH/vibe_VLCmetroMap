@@ -61,7 +61,7 @@ if (mode === 'record') { // a fresh recording: one short pass of every default m
 }
 const tape = fs.existsSync(fixtureFile) ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8')) : { recordedAt: null, answers: {} };
 if (!recording && !tape.recordedAt) { console.error(`No recording in ${fixtureFile}: run \`npm run bench -- record\` first.`); process.exit(1); }
-const sent = { operators: 0, telemetry: 0, missing: new Set(), failed: new Set() };
+const sent = { operators: 0, telemetry: 0, missing: new Set(), failed: new Map() };
 let gaveUp = 0; // measurements that guarded() dropped after both attempts
 const rules = parseHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
 const gz = new Map();
@@ -76,7 +76,8 @@ async function api(p, method) {
       const r = await fetch(`https://xarxa.net${p}`);
       if (!r.ok) throw new Error(`status ${r.status}`);
       a = tape.answers[p] = { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()).toString('base64') };
-    } catch (e) { sent.failed.add(`${p} (${e.message}) for ${fixtureFile}`); return { status: 502, type: 'application/json', body: Buffer.from('{}') }; }
+      sent.failed.delete(p); // a later poll of the same path worked
+    } catch (e) { sent.failed.set(p, e.message); return { status: 502, type: 'application/json', body: Buffer.from('{}') }; }
     fs.writeFileSync(fixtureFile, JSON.stringify(tape));
   }
   if (!a) { sent.missing.add(p); return { status: 504, type: 'application/json', body: Buffer.from('{}') }; }
@@ -227,7 +228,7 @@ if (mode === 'load') {
   for (let r = 0; r < reps; r++) for (const net of nets) {
     await guarded(`load ${net}`, async () => {
     const context = await newContext(); const pair = [];
-    for (const visit of ['cold', 'warm']) { // warm: a new tab with the HTTP cache of the first visit, but no Arrival Memory
+    for (const visit of ['cold', 'warm']) { // warm: a new tab with the HTTP cache of the first visit, and its Arrival Memory
       const { page, wire } = await open(net, {}, context);
       const before = { ...wire };
       await page.goto(base, { waitUntil: 'commit' });
@@ -345,9 +346,11 @@ if (mode === 'load') {
 }
 console.table(rows);
 console.log(`sent to operators: ${sent.operators}, telemetry and feedback swallowed here: ${sent.telemetry}${recording ? '' : `, clock: ${tape.recordedAt}`}`);
-if (sent.failed.size) console.error(`THE OPERATORS FAILED, nothing recorded from:\n${[...sent.failed].join('\n')}`);
+if (sent.failed.size) console.error(`THE OPERATORS FAILED, nothing recorded from:\n${[...sent.failed].map(([p, why]) => `${p} (${why})`).join('\n')}`);
 if (gaveUp) console.error(`${gaveUp} measurement(s) gave up after two attempts: the numbers above are incomplete.`);
 if (!rows.length) console.error('No measurements.');
+const unanswered = recording && rows.some((r) => r.done === null || r.tapToArrivals === null); // such a recording must not replace a good one
+if (unanswered) console.error('A task never found its answer.');
 if (sent.missing.size) console.error(`NOT IN THE RECORDING (answered 504; run \`npm run bench -- record\`):\n${[...sent.missing].join('\n')}`);
 if (arg('out')) fs.writeFileSync(path.resolve(arg('out')), JSON.stringify({ at: new Date().toISOString(), machine: `${os.cpus()[0].model}, ${process.platform}`, reps, view: arg('view', 'phone'), cpu: arg('cpu', 'per net'), apiMs: Number(arg('api-ms', 400)), nets: NETS, rows }, null, 1));
-await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(sent.missing.size ? 2 : sent.failed.size || gaveUp || !rows.length ? 1 : 0);
+await Promise.race([browser.close(), sleep(5000)]); server.close(); server.closeAllConnections?.(); process.exit(sent.missing.size ? 2 : sent.failed.size || gaveUp || unanswered || !rows.length ? 1 : 0);

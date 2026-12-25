@@ -18,6 +18,7 @@ export function firstVisitFiles(dist) {
   const assets = fs.readdirSync(path.join(dist, 'assets'));
   const maps = assets.filter((f) => /^MapView-.*\.js$/.test(f));
   if (maps.length !== 1) throw new Error(`Expected one assets/MapView-*.js chunk, found ${maps.length}: the guard would miss the map.`);
+  if (!assets.some((f) => /^MapView-.*\.css$/.test(f))) throw new Error('No assets/MapView-*.css: the guard would miss the map stylesheet.');
   for (const f of assets.filter((f) => /^MapView-.*\.(?:js|css)$/.test(f))) found.add(`assets/${f}`); // the chunk downloads its stylesheet too
   // The worker is found in dist, not from the preloads, and may sit in a version folder.
   const workers = walk(path.join(dist, 'vendor')).filter((f) => /maplibre-gl-worker[^/]*\.m?js$/.test(f));

@@ -42,6 +42,10 @@ describe('firstVisitFiles guards', () => {
     try { expect(() => firstVisitFiles(dist)).toThrow(/MapView/); } finally { fs.renameSync(path.join(dist, 'assets/Map-D.js'), path.join(dist, 'assets/MapView-D.js')); }
     expect(keep('assets/MapView-D.js')).toEqual(js);
   });
+  it('throws without the map stylesheet', () => {
+    const css = keep('assets/MapView-G.css'); fs.rmSync(path.join(dist, 'assets/MapView-G.css'));
+    try { expect(() => firstVisitFiles(dist)).toThrow(/stylesheet/); } finally { put('assets/MapView-G.css', css); }
+  });
   it('throws on a second map chunk', () => {
     put('assets/MapView-X.js', noise(10));
     try { expect(() => firstVisitFiles(dist)).toThrow(/MapView/); } finally { fs.rmSync(path.join(dist, 'assets/MapView-X.js')); }
