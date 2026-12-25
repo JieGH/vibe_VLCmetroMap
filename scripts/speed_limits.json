@@ -9,7 +9,7 @@
       "label": "Map Usable, first visit, slow 4G",
       "unit": "ms",
       "marginPct": 5,
-      "limit": 8460,
+      "limit": 6000,
       "target": 6000
     },
     "completeCold": {
@@ -17,7 +17,7 @@
       "label": "Map Complete, first visit, slow 4G",
       "unit": "ms",
       "marginPct": 5,
-      "limit": 16020,
+      "limit": 10500,
       "target": 10500
     },
     "usableWarm": {
