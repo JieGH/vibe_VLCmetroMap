@@ -8,6 +8,7 @@
 //   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
+//   npm run bench -- compare [--against <commit>]                                                      the speed gate: this commit against the live one and the fixed limits (#370)
 //   npm run bench -- record                                                                             a fresh recording of the operators (the only way to record)
 // Common: --view phone|desktop, --api-ms 400 (how long an operator takes to answer; FGV's median through our proxy).
 //
@@ -23,12 +24,13 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(import.meta.dirname, '..');
-const dist = path.join(root, 'dist');
+const dist = process.env.BENCH_DIST || path.join(root, 'dist'); // BENCH_DIST: the compare mode measures a build made elsewhere
 const tmp = path.join(os.tmpdir(), 'xarxa-perf-bench'); // certificate and screenshots
 const cacheDir = path.join(root, '.cache/bench'); // git-ignored; the recording lives here
 fs.mkdirSync(tmp, { recursive: true }); fs.mkdirSync(cacheDir, { recursive: true });
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const mode = process.argv[2];
+if (mode === 'compare') await import('./benchCompare.mjs'); // runs the others as child processes and exits
 if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record'); process.exit(1); }
 const recording = Boolean(process.env.BENCH_RECORD_TO); // set only by the record mode for its child runs: an unknown path goes to the live site once and is kept
 const reps = Number(arg('reps', mode === 'render' ? 3 : 5));

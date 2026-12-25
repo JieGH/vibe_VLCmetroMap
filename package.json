@@ -17,6 +17,7 @@
     "build": "vite build",
     "postbuild": "node scripts/check_bundle_size.mjs && ([ \"$CI\" = true ] || (npx cap sync ios && npx cap sync android))",
     "bench": "node scripts/bench.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
     "test": "vitest run",
     "test:integrity": "node scripts/sync_maplibre_worker.cjs && vitest run src/utils/mapIntegrity.test.js",
     "notify:deploy": "node scripts/notify_telegram.cjs deploy",

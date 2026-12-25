@@ -1,3 +1,16 @@
 {
-  "firstVisitGzip": { "baselineBytes": 895031, "marginPct": 3 }
+  "firstVisitGzip": { "baselineBytes": 895031, "marginPct": 3 },
+  "measures": {
+    "usableCold": { "label": "Map Usable, first visit, slow 4G", "unit": "ms", "marginPct": 5, "limit": 99999, "target": 6000 },
+    "completeCold": { "label": "Map Complete, first visit, slow 4G", "unit": "ms", "marginPct": 5, "limit": 99999, "target": 10500 },
+    "usableWarm": { "label": "Map Usable, repeat visit, slow 4G", "unit": "ms", "marginPct": 10, "limit": 99999, "target": 1200 },
+    "tapToArrivals": { "label": "Tap to Arrivals without operator, mid-range", "unit": "ms", "marginAbs": 50, "limit": 99999, "target": 200 },
+    "nordBoard": { "label": "Nord board, Adif silent, mid-range", "unit": "ms", "marginPct": 10, "limit": 99999, "target": 1500 },
+    "route": { "label": "Route, mid-range", "unit": "ms", "marginPct": 15, "limit": 99999, "target": null },
+    "search": { "label": "Search, mid-range", "unit": "ms", "marginPct": 15, "limit": 99999, "target": null },
+    "flightBoard": { "label": "Flight Board, mid-range", "unit": "ms", "marginPct": 15, "limit": 99999, "target": null },
+    "dragLate": { "label": "Dragging, frames later than 34 ms, slow phone", "unit": "n", "marginAbs": 5, "limit": 99999, "target": null },
+    "openLoad": { "label": "Processor load, Station open, slow phone", "unit": "%", "marginAbs": 3, "limit": 99999, "target": null },
+    "growth": { "label": "Page elements left per Station opened", "unit": "n", "marginAbs": 0.5, "limit": 99999, "target": 0 }
+  }
 }
