@@ -19,15 +19,20 @@ export function createChunkedSource(manifest, baseUrl, fetchImpl = (...args) => 
 
   const part = (index) => {
     if (!cache.has(index)) {
-      const promise = fetchImpl(partUrl(index)).then(async (response) => {
+      const get = (init) => (init ? fetchImpl(partUrl(index), init) : fetchImpl(partUrl(index))).then(async (response) => {
         if (!response.ok) throw new Error(`Basemap part ${index} answered HTTP ${response.status}`);
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
-        if (contentType.includes('text/html')) throw new Error(`Basemap part ${index} answered with HTML`);
+        const stale = (message) => Object.assign(new Error(message), { stale: true });
+        if (contentType.includes('text/html')) throw stale(`Basemap part ${index} answered with HTML`);
         const bytes = new Uint8Array(await response.arrayBuffer());
         const expected = index === parts - 1 ? size - chunkSize * (parts - 1) : chunkSize;
-        if (bytes.length !== expected) throw new Error(`Basemap part ${index} is ${bytes.length} bytes, expected ${expected}`);
+        if (bytes.length !== expected) throw stale(`Basemap part ${index} is ${bytes.length} bytes, expected ${expected}`);
         return bytes;
       });
+      // Parts are cached for a year (public/_headers), and the host answers a missing one with the app's page and
+      // status 200, which the browser would keep under the part's name. Such an answer is asked for again past the
+      // cache, which replaces the stored copy; so a part missing during a deploy is healed on the next read.
+      const promise = get().catch((error) => { if (error.stale) return get({ cache: 'reload' }); throw error; });
       // A failed part must be retried next time, not remembered.
       promise.catch(() => cache.delete(index));
       cache.set(index, promise);

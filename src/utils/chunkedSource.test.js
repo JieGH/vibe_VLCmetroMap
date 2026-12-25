@@ -45,6 +45,21 @@ describe('createChunkedSource', () => {
     const source = createChunkedSource(manifest, 'https://x/a.pmtiles', f);
     await expect(source.getBytes(0, 2)).rejects.toThrow(/answered with HTML/);
   });
+  it('asks again past the browser cache when a part came back as HTML or the wrong size (#357)', async () => {
+    // Parts are cached for a year, so an answer stored while the part was still missing must be replaced, not kept.
+    const f = vi.fn(async (url, init) => (init?.cache === 'reload' ? fakeFetch()(url) : new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } })));
+    const source = createChunkedSource(manifest, 'https://x/a.pmtiles', f);
+    expect(await read(source, 0, 2)).toEqual([0, 1]);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(f.mock.calls[1][1]).toEqual({ cache: 'reload' });
+    const short = vi.fn(async (url, init) => (init ? fakeFetch()(url) : new Response(new Uint8Array(3))));
+    expect(await read(createChunkedSource(manifest, 'https://x/a.pmtiles', short), 0, 2)).toEqual([0, 1]);
+  });
+  it('does not ask again for an HTTP error', async () => {
+    const f = vi.fn(async () => new Response('', { status: 500 }));
+    await expect(createChunkedSource(manifest, 'https://x/a.pmtiles', f).getBytes(0, 2)).rejects.toThrow(/HTTP 500/);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it('keys the source by the archive URL, which is what the pmtiles:// style URL names', () => {
     expect(createChunkedSource(manifest, 'https://x/a.pmtiles').getKey()).toBe('https://x/a.pmtiles');
   });
