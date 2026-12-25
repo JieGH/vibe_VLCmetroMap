@@ -62,7 +62,7 @@ let dists;
 try {
   const same = oldSha === newSha;
   const newDist = process.env.BENCH_GATE_NEW_DIST || build(newSha, 'new');
-  dists = { new: newDist, old: process.env.BENCH_GATE_OLD_DIST || (same ? newDist : build(oldSha, 'old')) };
+  dists = { new: newDist, old: process.env.BENCH_GATE_OLD_DIST || (same && !process.env.BENCH_GATE_NEW_DIST ? newDist : build(oldSha, 'old')) };
 } catch (e) { die(`Build failed: ${e.message.split('\n')[0]}`); }
 console.log(`Built in ${minutes(t0)}`);
 
