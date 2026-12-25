@@ -136,6 +136,9 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
       advance(100);
       expect(screen.queryByText('Gandia')).toBeNull();
     }
+    act(() => sockets.at(-1).board({ ...nord, trains: nord.trains.map((x) => ({ ...x, departure_time: '2026-12-23T09:00:00+01:00' })) }));
+    expect(screen.getByTestId('adif-table')).toBeTruthy();
+    expect(screen.queryByText('Gandia')).toBeNull();
   });
 
   it('gives a C row the live mark from the Renfe rows by technical number, and turns it not-live after 90 s without a board', () => {
