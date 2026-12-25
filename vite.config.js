@@ -49,11 +49,11 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'preload-map-code',
+      name: 'preload-map-chunk',
+      // No preload for the map worker: measured, it delays the first visit by 0.1 s to 0.8 s (#357).
       transformIndexHtml(html, ctx) {
-        const worker = { tag: 'link', attrs: { rel: 'modulepreload', href: workerUrl() }, injectTo: 'head' };
-        if (!ctx.bundle) return [worker]; // dev server: modules load on demand
-        return [worker, { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${mapViewChunk(ctx.bundle)}` }, injectTo: 'head' }];
+        if (!ctx.bundle) return; // dev server: modules load on demand
+        return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${mapViewChunk(ctx.bundle)}` }, injectTo: 'head' }];
       },
     },
     {
