@@ -4,8 +4,8 @@
 //
 // The app is a Metrovalencia map and nothing else, so the basemap it needs is
 // one region rather than a planet — small enough to ship with the app and read
-// from disk with no network at all. On the web the same archive is read by HTTP
-// range request, so a visitor downloads the few tiles they look at rather than
+// from disk with no network at all. On the web the same archive is read in parts
+// (or by HTTP range request without a manifest), so a visitor downloads the few tiles they look at rather than
 // the whole file.
 //
 // Like the GTFS Feed (ADR-0003), this is refetchable input rather than
@@ -184,7 +184,7 @@ const main = async () => {
   const archive = path.join(outDir, 'valencia.pmtiles');
   if (fs.existsSync(archive) && sha256(archive) === PIN.sha256) {
     const cached = cacheFile(PIN.sha256); // the speed gate and the next release's `previous` read the cache, and npm ci empties it
-    if (!fs.existsSync(cached)) { fs.mkdirSync(cacheDir, { recursive: true }); fs.copyFileSync(archive, cached); }
+    if (!fs.existsSync(cached) || sha256(cached) !== PIN.sha256) { fs.mkdirSync(cacheDir, { recursive: true }); fs.copyFileSync(archive, cached); }
     console.log(`  reusing existing ${path.relative(root, archive)} — ${mb(fs.statSync(archive).size)}`);
   } else {
     fs.copyFileSync(await fetchPinned(PIN, cacheDir), archive);
