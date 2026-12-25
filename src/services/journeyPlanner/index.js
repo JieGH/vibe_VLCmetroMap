@@ -1,9 +1,9 @@
 // The one public entry point of the journey planner (#171). Planning is on the device and makes no network requests (ADR-0014).
-// Timetables load lazily on the first plan; the network index is built once and kept in memory.
+// Timetables load lazily, on the first plan or earlier in the background (warmNetwork, #363); the network index is built once and kept in memory.
 import { loadStationTimetable, loadStopTimetable, loadMetrobusTimetable, loadRenfeTimetable } from '../stationTimetableData';
 import { buildNetwork } from './buildNetwork';
 import { plan, ACCESS_MAX_METRES } from './plan';
-import { routeWalk, walkLengths, pathLength } from './walkRoute';
+import { routeWalk, walkLengths, warmWalk, pathLength } from './walkRoute';
 import { getDistance } from '../../utils/geoUtils';
 import { renfeRouteOn } from '../../utils/renfeRouteSwitch';
 import { renfeRawId } from '../../utils/renfeTrainNumber';
@@ -20,6 +20,25 @@ const RENFE_LINES = lineIds(import.meta.glob('../../data/renfe/LC*.json'));
 
 let network = null;
 const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
+
+// #363: a Station sheet that shows its arrivals asks for this, so a later plan finds the data loaded: the network once per page load, and the
+// walk tiles around `centres` (the Station, the user), for at most WARM_MAX_CENTRES places in all. A failure is dropped: getNetwork forgets it,
+// the tile load is retried by the plan, and the plan loads the rest itself. Not on data saver. requestIdleCallback is missing in Safari and iOS, so a timer stands in.
+const WARM_MAX_CENTRES = 4;
+let warmedNetwork = false;
+const warmedCentres = new Set();
+const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 5000 }) : setTimeout(fn, 1000));
+export const warmNetwork = (centres = []) => {
+  if (globalThis.navigator?.connection?.saveData) return;
+  const fresh = [];
+  for (const c of centres) { // a key of about 100 m, so GPS jitter is not a new place
+    const key = c.map((v) => v.toFixed(3)).join(',');
+    if (warmedCentres.size < WARM_MAX_CENTRES && !warmedCentres.has(key)) { warmedCentres.add(key); fresh.push(c); }
+  }
+  if (warmedNetwork && !fresh.length) return;
+  warmedNetwork = true;
+  whenIdle(() => { getNetwork().catch(() => {}); fresh.forEach((c) => warmWalk(c, ACCESS_PATH_MAX_METRES).catch(() => {})); });
+};
 
 const toPlaces = (stops) => Object.fromEntries(stops.map((s) => [s.stopCode, { name: s.stopName, coordinates: s.coordinates }]));
 

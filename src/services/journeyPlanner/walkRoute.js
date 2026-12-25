@@ -21,7 +21,7 @@ const tileCache = new Map();
 const loadTile = (ix, iy) => {
   const load = loaders[`../../data/walk-graph/t${ix}_${iy}.json`];
   if (!load) return Promise.resolve([]);
-  if (!tileCache.has(`${ix}_${iy}`)) tileCache.set(`${ix}_${iy}`, load().then((m) => decodeTile(m.default)));
+  if (!tileCache.has(`${ix}_${iy}`)) tileCache.set(`${ix}_${iy}`, load().then((m) => decodeTile(m.default), (err) => { tileCache.delete(`${ix}_${iy}`); throw err; })); // a failed tile is tried again by the next plan
   return tileCache.get(`${ix}_${iy}`);
 };
 
@@ -327,3 +327,6 @@ export const lengthsOnEdges = (edges, center, points, maxPath) => {
 
 /** lengthsOnEdges over the tiles around `center`. */
 export const walkLengths = async (center, points, maxPath) => lengthsOnEdges(await loadEdges([center], maxPath), center, points, maxPath);
+
+/** Load the tiles a plan from or to `center` reads (the same range walkLengths asks for), so the plan finds them. */
+export const warmWalk = (center, maxPath) => loadEdges([center], maxPath);

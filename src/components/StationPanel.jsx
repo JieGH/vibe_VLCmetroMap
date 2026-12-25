@@ -20,6 +20,7 @@ import { getStationBusFeeders, getAllBusStops, feederFromStop } from '../data/em
 import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { isMetrobus } from '../services/journeyPlanner/legMode';
+import { warmNetwork } from '../services/journeyPlanner';
 import { feedersForNetwork } from '../utils/feedersForNetwork';
 import { lazyPart } from './lazyPart';
 import LoadFailed from './LoadFailed';
@@ -344,6 +345,13 @@ const StationPanel = ({
   }, [station, triggerDismiss]);
 
   const focus = getStationFocus(station?.properties, now);
+  const arrivalsShown = focus.arrivals.length > 0;
+  const liveFix = userLocation?.status === 'located' && !userLocation.isMapClick ? userLocation.coordinates : null; // the Origin a plan would use
+  const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1]; const fixLng = liveFix?.[0]; const fixLat = liveFix?.[1];
+  // #363: after the arrivals, so Tap to Arrivals is not slowed; the planner data and the walk tiles at both ends of a later plan.
+  useEffect(() => {
+    if (arrivalsShown && warmLng !== undefined) warmNetwork([[warmLng, warmLat], ...(fixLng === undefined ? [] : [[fixLng, fixLat]])]);
+  }, [arrivalsShown, warmLng, warmLat, fixLng, fixLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
   if (!station) return null;
