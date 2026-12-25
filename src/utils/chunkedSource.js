@@ -1,7 +1,7 @@
 // A PMTiles source for hosts that cannot answer HTTP Range requests.
 //
 // Cloudflare Workers static assets ignore `Range` on a cache hit and send the
-// whole 16 MB archive with a 200, which PMTiles rejects ("Server returned no
+// whole 20 MB archive with a 200, which PMTiles rejects ("Server returned no
 // content-length header or content-length exceeding request"), so the basemap
 // draws nothing. The build therefore also cuts the archive into fixed-size
 // parts (scripts/split_basemap.cjs) plus a manifest, and this source reads the

@@ -10,8 +10,9 @@
 //
 // Like the GTFS Feed (ADR-0003), this is refetchable input rather than
 // committed data: 20 MB of binary does not belong in git history. The app falls
-// back to online raster tiles when it is absent, so a fresh clone still shows a
-// map — just one that stops resolving past zoom 16.
+// back to online raster tiles when it is absent, so a local clone that never ran
+// this still shows a map — just one that stops resolving past zoom 16. A deploy
+// never does that: a failed download here fails the build, so the old deploy stays live.
 //
 // The archive is pinned (scripts/basemap_pin.json): one fixed file with a checksum, downloaded from a GitHub
 // Release of this repository, so two deploys can never carry different map data. A wrong checksum is an error.
@@ -23,7 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
-const { cacheFile, sha256 } = require('./split_basemap.cjs');
+const { cacheFile, sha256, CHUNK_SIZE } = require('./split_basemap.cjs');
 
 const PIN = require('./basemap_pin.json');
 
@@ -133,6 +134,20 @@ const ensurePmtilesCli = async () => {
   return cached;
 };
 
+const releaseUrl = (hash) => `https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-${hash.slice(0, 12)}/valencia.pmtiles`;
+
+// The complete new content of basemap_pin.json. Today's archive becomes `previous` in the versioned layout, because
+// pages opened before the deploy hold its parts' names; without it the next change breaks them.
+const pinFor = (built, current) => ({
+  note: current.note,
+  sha256: built.sha256,
+  bytes: built.bytes,
+  bbox: built.bbox,
+  maxzoom: built.maxzoom,
+  url: releaseUrl(built.sha256),
+  previous: { sha256: current.sha256, bytes: current.bytes, url: current.url, layout: 'versioned', chunkSize: CHUNK_SIZE },
+});
+
 const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
 
 // A new build from Protomaps, for a deliberate change of the pin. It touches neither public/basemap nor the pin.
@@ -149,8 +164,8 @@ const extractNew = async () => {
         const hash = sha256(target);
         const final = cacheFile(hash);
         fs.renameSync(target, final);
-        console.log(`\nUpload ${path.relative(root, final)} as valencia.pmtiles to a GitHub Release tagged basemap-${hash.slice(0, 12)} (--latest=false), then set in scripts/basemap_pin.json:`);
-        console.log(JSON.stringify({ sha256: hash, bytes: fs.statSync(final).size, bbox: BBOX, maxzoom: MAXZOOM, url: `https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-${hash.slice(0, 12)}/valencia.pmtiles` }, null, 2));
+        console.log(`\nUpload ${path.relative(root, final)} as valencia.pmtiles to a GitHub Release tagged basemap-${hash.slice(0, 12)} (--latest=false), then make this the whole of scripts/basemap_pin.json:`);
+        console.log(JSON.stringify(pinFor({ sha256: hash, bytes: fs.statSync(final).size, bbox: BBOX, maxzoom: MAXZOOM }, PIN), null, 2));
         return;
       }
     } catch (err) {
@@ -174,7 +189,6 @@ const main = async () => {
   }
   // The parts for pages opened before the deploy are cut from the archive they know.
   if (PIN.previous && PIN.previous.sha256 !== PIN.sha256) await fetchPinned(PIN.previous, cacheDir);
-  fs.writeFileSync(path.join(outDir, 'valencia.pmtiles.bbox'), PIN.bbox);
 
   let glyphBytes = 0;
   for (const fontstack of FONTSTACKS) {
@@ -214,15 +228,11 @@ const main = async () => {
   console.log('Done. `npm run build` then `npx cap sync ios` puts it in the app.');
 };
 
-module.exports = { fetchPinned };
+module.exports = { fetchPinned, pinFor };
 
 if (require.main === module) {
   main().catch((error) => {
     console.error(`fetch:basemap failed — ${error.message}`);
-    if (process.env.CI) {
-      console.warn('Continuing CI build without offline PMTiles archive (app will fall back to online raster tiles).');
-      process.exit(0);
-    }
     process.exit(1);
   });
 }

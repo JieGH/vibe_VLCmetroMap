@@ -1,8 +1,8 @@
 [build]
   # fetch:basemap pulls the offline PMTiles basemap archive (gitignored,
-  # ~34 MB, refetched rather than committed — see scripts/fetch_basemap.cjs
-  # and .gitignore). Without it the app still works, falling back to online
-  # raster tiles capped at zoom 16, but the offline archive is what's intended.
+  # ~20 MB, refetched rather than committed — see scripts/fetch_basemap.cjs
+  # and .gitignore). A failed or wrong download fails the build, so the old
+  # deploy stays live; only a local clone without it falls back to raster tiles.
   command = "npm run fetch:basemap && npm run build"
   publish = "dist"
 

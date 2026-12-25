@@ -51,6 +51,7 @@ function sets(hash, bytes, o) {
   });
 }
 
+// `previous` is there so a page opened before the deploy, which holds the old manifest, still finds its parts.
 const manifestFor = (all, bytes) => ({
   size: bytes,
   chunkSize: all[0].chunk,
@@ -109,6 +110,8 @@ function split(removeArchive, options = {}) {
   const sources = all.map((s, i) => (i === 0 || s.hash === all[0].hash ? archive : cacheFile(s.hash, o.cacheDir)));
   sources.forEach((s) => { if (!fs.existsSync(s)) throw new Error(`${s} is missing; run \`npm run fetch:basemap\``); });
 
+  // No manifest while parts are missing: a split that stops half way must not leave one that names parts that are not there.
+  fs.rmSync(path.join(o.dir, 'valencia.pmtiles.json'), { force: true });
   stale(o.dir, all).forEach((f) => fs.unlinkSync(f));
   all.forEach((s, i) => cut(sources[i], o.dir, s));
   fs.writeFileSync(path.join(o.dir, 'valencia.pmtiles.json'), JSON.stringify(manifestFor(all, bytes)));
@@ -116,6 +119,6 @@ function split(removeArchive, options = {}) {
   console.log(`  basemap split into ${all[0].parts} parts of ${all[0].chunk / 1024} KiB${all[1] ? ` plus ${all[1].parts} previous parts of ${all[1].chunk / 1024} KiB` : ''}${removeArchive ? ' (archive removed)' : ''}`);
 }
 
-module.exports = { split, isCurrent, cacheFile, sha256 };
+module.exports = { split, isCurrent, cacheFile, sha256, CHUNK_SIZE };
 
 if (require.main === module) split(process.argv.includes('--only-parts'));

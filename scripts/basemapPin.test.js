@@ -7,8 +7,9 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { fetchPinned } = require('./fetch_basemap.cjs');
-const { split, isCurrent, cacheFile } = require('./split_basemap.cjs');
+const { execFile } = require('node:child_process');
+const { fetchPinned, pinFor } = require('./fetch_basemap.cjs');
+const { split, isCurrent, cacheFile, CHUNK_SIZE } = require('./split_basemap.cjs');
 const pin = require('./basemap_pin.json');
 const region = require('../src/data/map_region.json');
 
@@ -109,5 +110,85 @@ describe('split and isCurrent', () => {
     split(true, options);
     expect(fs.existsSync(path.join(dir, 'valencia.pmtiles'))).toBe(false);
     expect(fs.existsSync(path.join(dir, 'valencia.pmtiles.json'))).toBe(true);
+  });
+});
+
+describe('the next archive change', () => {
+  it('prints the whole new pin, with today\'s pin as the versioned previous one', () => {
+    const built = { sha256: 'ab'.repeat(32), bytes: 123, bbox: '1,2,3,4', maxzoom: 13 };
+    const next = pinFor(built, pin);
+    expect(next).toEqual({
+      note: pin.note,
+      ...built,
+      url: 'https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-abababababab/valencia.pmtiles',
+      previous: { sha256: pin.sha256, bytes: pin.bytes, url: pin.url, layout: 'versioned', chunkSize: CHUNK_SIZE },
+    });
+  });
+});
+
+describe('split with a versioned previous archive of another release', () => {
+  it('keeps the parts of the release before, cut from its own archive', () => {
+    const dir = tmp(); const cacheDir = tmp();
+    const current = noise(10_000, 7); const before = noise(6000, 11);
+    fs.writeFileSync(path.join(dir, 'valencia.pmtiles'), current);
+    fs.writeFileSync(cacheFile(hashOf(before), cacheDir), before);
+    const options = { dir, cacheDir, chunkSize: 1024, pin: { previous: { sha256: hashOf(before), bytes: before.length, layout: 'versioned', chunkSize: 2048 } } };
+    split(false, options);
+    const old = `parts/valencia.${hashOf(before).slice(0, 12)}-2k.p`;
+    const joined = Buffer.concat([0, 1, 2].map((i) => fs.readFileSync(path.join(dir, `${old}${i}`))));
+    expect(joined.equals(before)).toBe(true);
+    expect(fs.existsSync(path.join(dir, `parts/valencia.${hashOf(current).slice(0, 12)}-1k.p9`))).toBe(true);
+    expect(isCurrent(options)).toBe(true);
+  });
+  it('leaves no manifest when the cutting stops half way', () => {
+    const dir = tmp(); const cacheDir = tmp();
+    const current = noise(10_000, 7); const before = noise(6000, 11);
+    fs.writeFileSync(path.join(dir, 'valencia.pmtiles'), current);
+    fs.writeFileSync(cacheFile(hashOf(before), cacheDir), before);
+    const previous = { sha256: hashOf(before), bytes: before.length, layout: 'versioned', chunkSize: 2048 };
+    split(false, { dir, cacheDir, chunkSize: 1024, pin: { previous } });
+    expect(fs.existsSync(path.join(dir, 'valencia.pmtiles.json'))).toBe(true);
+    expect(() => split(false, { dir, cacheDir, chunkSize: 512, pin: { previous: { ...previous, bytes: 5000 } } })).toThrow(/is not 5000 bytes/);
+    expect(fs.existsSync(path.join(dir, 'valencia.pmtiles.json'))).toBe(false);
+  });
+});
+
+// The real scripts as child processes in a copy of the folder layout, with a pin of our own.
+describe('a failed or wrong download', () => {
+  const run = (root, script, env) => new Promise((resolve) => {
+    const clean = { ...process.env }; delete clean.CI; delete clean.WORKERS_CI;
+    execFile(process.execPath, [path.join(root, 'scripts', script)], { env: { ...clean, ...env }, cwd: root }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, out: stdout + stderr }));
+  });
+  const folder = (url, bytes = Buffer.from('the pinned archive')) => {
+    const root = tmp();
+    fs.mkdirSync(path.join(root, 'scripts')); fs.mkdirSync(path.join(root, 'src/data'), { recursive: true });
+    for (const f of ['fetch_basemap.cjs', 'prepare_basemap.cjs', 'split_basemap.cjs']) fs.copyFileSync(path.join(__dirname, f), path.join(root, 'scripts', f));
+    fs.copyFileSync(path.join(__dirname, '../src/data/map_region.json'), path.join(root, 'src/data/map_region.json'));
+    fs.writeFileSync(path.join(root, 'scripts/basemap_pin.json'), JSON.stringify({ sha256: hashOf(bytes), bytes: bytes.length, bbox: '', maxzoom: 13, url }));
+    return root;
+  };
+  it('stops fetch:basemap with exit 1 in CI when the address is unreachable', async () => {
+    const { code } = await run(folder('http://127.0.0.1:1/valencia.pmtiles'), 'fetch_basemap.cjs', { CI: 'true' });
+    expect(code).toBe(1);
+  });
+  it('stops fetch:basemap with exit 1 in CI when the file is not the pinned one', async () => {
+    const root = folder(await serve(Buffer.from('some other file')));
+    const { code, out } = await run(root, 'fetch_basemap.cjs', { CI: 'true' });
+    expect(code).toBe(1);
+    expect(out).toMatch(/not the pinned archive/);
+    expect(fs.existsSync(path.join(root, 'public/basemap/valencia.pmtiles'))).toBe(false);
+  });
+  it('stops the build on Workers when the fetch fails', async () => {
+    const { code } = await run(folder('http://127.0.0.1:1/valencia.pmtiles'), 'prepare_basemap.cjs', { WORKERS_CI: '1' });
+    expect(code).toBe(1);
+  });
+  it('stops the build when the local archive is not the pinned one, and builds without any archive', async () => {
+    const root = folder('http://127.0.0.1:1/valencia.pmtiles');
+    expect((await run(root, 'prepare_basemap.cjs', {})).code).toBe(0);
+    fs.mkdirSync(path.join(root, 'public/basemap'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'public/basemap/valencia.pmtiles'), 'an older archive');
+    const { code, out } = await run(root, 'prepare_basemap.cjs', {});
+    expect(code).toBe(1);
+    expect(out).toMatch(/npm run fetch:basemap/);
   });
 });

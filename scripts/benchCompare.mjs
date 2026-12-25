@@ -5,12 +5,14 @@
 // Ctrl-C, SIGTERM or SIGHUP stops the running child, removes the temporary folders and exits 130 without a result file.
 // Test hook: BENCH_GATE_OLD_DIST / BENCH_GATE_NEW_DIST measure a build made elsewhere; such a run writes no result.
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { GROUPS } from './benchGroups.mjs';
 import { measuresFrom, measureOf, mergeRetry, judge, table, isDoc } from './speedGateCore.mjs';
 
+const { cacheFile } = createRequire(import.meta.url)('./split_basemap.cjs');
 const root = path.resolve(import.meta.dirname, '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
@@ -74,11 +76,24 @@ async function build(sha, name) {
   const ok = async (cmd, args, opts) => { if (await run(cmd, args, opts) !== 0) throw new Error(`${cmd} ${args.slice(0, 2).join(' ')} failed`); };
   await ok('sh', ['-c', `git archive ${sha} | tar -x -C "${dir}"`], { cwd: root, stdio: 'inherit' });
   fs.mkdirSync(path.join(dir, 'public/basemap'), { recursive: true });
-  for (const f of ['valencia.pmtiles', 'valencia.pmtiles.bbox', 'fonts', 'sprites']) if (fs.existsSync(path.join(basemap, f))) fs.cpSync(path.join(basemap, f), path.join(dir, 'public/basemap', f), { recursive: true });
+  for (const f of ['valencia.pmtiles', 'fonts', 'sprites']) fs.cpSync(path.join(basemap, f), path.join(dir, 'public/basemap', f), { recursive: true });
+  // A version with a pin checks the archive against it and cuts its previous parts from the cache, so it gets the
+  // archives its own pin names (they can differ from the ones in public/basemap).
+  const pinFile = path.join(dir, 'scripts/basemap_pin.json');
+  const pin = fs.existsSync(pinFile) ? JSON.parse(fs.readFileSync(pinFile, 'utf8')) : null;
+  const pinned = pin ? [pin.sha256, pin.previous?.sha256].filter(Boolean) : [];
+  const lacking = pinned.filter((h) => !fs.existsSync(cacheFile(h)));
+  if (lacking.length) die(`${sha.slice(0, 7)} pins archive ${lacking[0].slice(0, 12)} which node_modules/.cache/metrovalencia-basemap does not hold. Run \`npm run fetch:basemap\` on that commit first.`);
+  if (pin) fs.copyFileSync(cacheFile(pin.sha256), path.join(dir, 'public/basemap/valencia.pmtiles'));
   const sameLock = git('show', `${sha}:package-lock.json`) === fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8').trim();
   const env = { ...process.env, CI: 'true', COMMIT_REF: sha }; // no .git here, so the build is told its commit
   if (sameLock) fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
   else await ok('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir, env, stdio: 'inherit' });
+  const dirCache = path.join(dir, 'node_modules/.cache/metrovalencia-basemap');
+  if (!sameLock) { // npm ci made a new node_modules with an empty cache
+    fs.mkdirSync(dirCache, { recursive: true });
+    for (const h of pinned) fs.copyFileSync(cacheFile(h), cacheFile(h, dirCache));
+  }
   await ok('npm', ['run', 'build'], { cwd: dir, env, stdio: ['ignore', 'ignore', 'inherit'] });
   return path.join(dir, 'dist');
 }
