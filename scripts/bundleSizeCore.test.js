@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { firstVisitFiles, checkBundleSize } from './bundleSizeCore.mjs';
 
 let dist;
+const W = '/vendor/maplibre/abc1234567/maplibre-gl-worker.mjs';
 const put = (f, text) => { fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true }); fs.writeFileSync(path.join(dist, f), text); };
 const noise = (n) => crypto.randomBytes(n).toString('base64'); // does not compress
 
@@ -13,24 +14,24 @@ beforeAll(() => {
   dist = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-size-'));
   put('index.html', `<script type="module" crossorigin src="/assets/index-A.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-B.js">
-    <link rel="modulepreload" href="/vendor/maplibre/maplibre-gl-worker.mjs" />
     <link rel="preload" href="/basemap/valencia.pmtiles.json" as="fetch">
     <link rel="stylesheet" crossorigin href="/assets/index-C.css">`);
   put('assets/index-A.js', `import{a}from"./vendor-B.js";${noise(3000)}`);
   put('assets/vendor-B.js', noise(3000));
   put('assets/index-C.css', noise(1000));
-  put('assets/MapView-D.js', `import{r}from"./runtime-E.js";import"./vendor-B.js";${noise(3000)}`);
+  put('assets/MapView-D.js', `import{r}from"./runtime-E.js";import"./vendor-B.js";const w="${W}";${noise(3000)}`);
   put('assets/runtime-E.js', noise(1000));
   put('assets/MapView-G.css', noise(500)); // the map chunk fetches its own stylesheet on a first visit
   put('assets/t-1999-F.js', noise(50000)); // lazy data: not part of a first visit
-  put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000));
+  put(W.slice(1), noise(2000));
+  put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000)); // the flat copy for old pages: never loaded by this build
 });
 afterAll(() => fs.rmSync(dist, { recursive: true, force: true }));
 
 describe('firstVisitFiles', () => {
   it('lists the entry, its preloads, the stylesheet, the map chunk with its stylesheet and static imports and the worker, once each', () => {
     expect(firstVisitFiles(dist)).toEqual([
-      'assets/MapView-D.js', 'assets/MapView-G.css', 'assets/index-A.js', 'assets/index-C.css', 'assets/runtime-E.js', 'assets/vendor-B.js', 'vendor/maplibre/maplibre-gl-worker.mjs',
+      'assets/MapView-D.js', 'assets/MapView-G.css', 'assets/index-A.js', 'assets/index-C.css', 'assets/runtime-E.js', 'assets/vendor-B.js', 'vendor/maplibre/abc1234567/maplibre-gl-worker.mjs',
     ]);
   });
 });
@@ -50,18 +51,15 @@ describe('firstVisitFiles guards', () => {
     put('assets/MapView-X.js', noise(10));
     try { expect(() => firstVisitFiles(dist)).toThrow(/MapView/); } finally { fs.rmSync(path.join(dist, 'assets/MapView-X.js')); }
   });
-  it('throws without the worker, and finds it in a version folder without a preload', () => {
-    const html = keep('index.html').toString();
-    put('index.html', html.replace(/.*maplibre-gl-worker.*\n/, '')); // no preload for it
-    const w = path.join(dist, 'vendor/maplibre/maplibre-gl-worker.mjs');
+  it('throws when the map chunk names no worker or the file is missing', () => {
+    const js = keep('assets/MapView-D.js').toString();
+    const w = path.join(dist, W.slice(1)); const bytes = keep(W.slice(1));
     try {
-      expect(firstVisitFiles(dist)).toContain('vendor/maplibre/maplibre-gl-worker.mjs');
-      fs.mkdirSync(path.join(dist, 'vendor/maplibre/5.1.0'));
-      fs.renameSync(w, path.join(dist, 'vendor/maplibre/5.1.0/maplibre-gl-worker.mjs'));
-      expect(firstVisitFiles(dist)).toContain('vendor/maplibre/5.1.0/maplibre-gl-worker.mjs');
-      fs.rmSync(path.join(dist, 'vendor/maplibre/5.1.0/maplibre-gl-worker.mjs'));
+      put('assets/MapView-D.js', js.replace(W, '/x.mjs'));
       expect(() => firstVisitFiles(dist)).toThrow(/worker/);
-    } finally { put('index.html', html); fs.rmSync(path.join(dist, 'vendor/maplibre/5.1.0'), { recursive: true, force: true }); put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000)); }
+      put('assets/MapView-D.js', js); fs.rmSync(w);
+      expect(() => firstVisitFiles(dist)).toThrow(/worker/);
+    } finally { put('assets/MapView-D.js', js); fs.writeFileSync(w, bytes); }
   });
 });
 
@@ -79,7 +77,7 @@ describe('checkBundleSize', () => {
   });
   it('fails on an artificially large bundle', () => {
     const { total } = checkBundleSize(dist, { baselineBytes: 1, marginPct: 3 });
-    put('assets/MapView-D.js', `import{r}from"./runtime-E.js";${noise(60000)}`);
+    put('assets/MapView-D.js', `import{r}from"./runtime-E.js";const w="${W}";${noise(60000)}`);
     expect(checkBundleSize(dist, { baselineBytes: total, marginPct: 3 }).ok).toBe(false);
   });
 });

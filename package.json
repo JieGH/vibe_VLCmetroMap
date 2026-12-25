@@ -11,7 +11,9 @@
   },
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync_maplibre_worker.cjs",
     "dev": "vite",
+    "predev:phone": "node scripts/sync_maplibre_worker.cjs",
     "dev:phone": "vite --host",
     "prebuild": "node scripts/sync_maplibre_worker.cjs && node scripts/prepare_basemap.cjs",
     "build": "vite build",

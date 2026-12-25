@@ -31,7 +31,7 @@ export function createChunkedSource(manifest, baseUrl, fetchImpl = (...args) => 
       });
       // Parts are cached for a year (public/_headers), and the host answers a missing one with the app's page and
       // status 200, which the browser would keep under the part's name. Such an answer is asked for again past the
-      // cache, which replaces the stored copy; so a part missing during a deploy is healed on the next read.
+      // cache, which replaces the stored copy. The same read recovers when the part exists by then; otherwise the next read does.
       const promise = get().catch((error) => { if (error.stale) return get({ cache: 'reload' }); throw error; });
       // A failed part must be retried next time, not remembered.
       promise.catch(() => cache.delete(index));

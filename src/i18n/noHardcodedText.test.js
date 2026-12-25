@@ -42,7 +42,7 @@ const findProblems = (code) => {
     if (/&&|\|\||\?\?|['"`$]|\w\(/.test(text)) continue; // code, not prose
     if (/^(if|for|while)\s*\(|^[,)]|\) : | : curve|^[A-Z_]+\)$/.test(text)) continue; // code between tags
     if (/^(else|catch|finally|from|import|return|default)\b/.test(text)) continue;
-    if (/^\/[\w./-]*$/.test(text)) continue; // a piece of a URL path inside a template literal
+    if (/^\/[\w.-]+\/$/.test(text)) continue; // a piece of a URL path inside a template literal
     if (hasWords(text)) problems.push(`text: "${text}"`);
   }
   // literal-valued props

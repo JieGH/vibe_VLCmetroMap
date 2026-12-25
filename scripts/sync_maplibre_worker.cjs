@@ -2,7 +2,10 @@
 /**
  * Copies MapLibre GL's worker bundle from node_modules into public/vendor/maplibre/<hash>/, where <hash> comes from the
  * worker's bytes (scripts/maplibreWorker.cjs). This guarantees the worker protocol never desynchronizes from the
- * installed package version, and that a changed worker gets a new path. Older version folders are removed.
+ * installed package version, and that a changed worker gets a new path. It deletes nothing: a page opened before a
+ * deploy restarts its workers from the URL it already has (MapLibre does this when the browser killed them in the
+ * background), so the flat public/vendor/maplibre/maplibre-gl-worker.mjs and older hash folders must stay for one release
+ * (docs/development.md). A person removes them.
  */
 const fs = require('fs');
 const path = require('path');
@@ -18,11 +21,6 @@ function sync() {
   const destDir = path.join(VENDOR_DIR, version);
   const dest = path.join(destDir, 'maplibre-gl-worker.mjs');
   fs.mkdirSync(destDir, { recursive: true });
-
-  // Pages opened before a deploy find the old worker gone; the old map code they run is gone with it (hashed chunks).
-  for (const entry of fs.readdirSync(VENDOR_DIR)) {
-    if (entry !== version) fs.rmSync(path.join(VENDOR_DIR, entry), { recursive: true, force: true });
-  }
 
   if (!fs.existsSync(dest) || !fs.readFileSync(dest).equals(fs.readFileSync(SRC_WORKER))) {
     fs.copyFileSync(SRC_WORKER, dest);

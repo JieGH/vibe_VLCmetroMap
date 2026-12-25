@@ -17,14 +17,9 @@ describe('worker path (#357)', () => {
     expect(workerUrl(a)).toMatch(/^\/vendor\/maplibre\/[0-9a-f]{10}\/maplibre-gl-worker\.mjs$/);
   });
 
-  it('names the file that ships in public/ for the installed maplibre-gl', () => {
-    expect(fs.existsSync(path.join('public', workerUrl(SRC_WORKER)))).toBe(true);
-  });
-
-  it('is the only copy: no worker beside it for an older folder or the old flat path', () => {
-    const found = [];
-    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : found.push(path.join(d, e.name))));
-    walk('public/vendor/maplibre');
-    expect(found).toEqual([path.join('public', workerUrl(SRC_WORKER))]);
+  it('ships the worker at the hashed path and, for pages opened before the deploy, at the flat path', () => {
+    const src = fs.readFileSync(SRC_WORKER);
+    expect(fs.readFileSync(path.join('public', workerUrl(SRC_WORKER)))).toEqual(src);
+    expect(fs.readFileSync('public/vendor/maplibre/maplibre-gl-worker.mjs')).toEqual(src);
   });
 });
