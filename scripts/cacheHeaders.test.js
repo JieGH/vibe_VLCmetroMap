@@ -10,6 +10,7 @@ const YEAR = 'public, max-age=31536000, immutable';
 describe('cache headers (#357)', () => {
   it.each([
     ['/basemap/parts/valencia.abc-64k.p7', YEAR],
+    ['/vendor/maplibre/0bf06492bd/maplibre-gl-worker.mjs', YEAR],
     ['/fonts/Overpass-subset.woff2', 'public, max-age=604800'],
     ['/basemap/valencia.pmtiles.json', 'public, max-age=0, must-revalidate'],
     ['/basemap/valencia.pmtiles.p3', 'public, max-age=0, must-revalidate'],
@@ -18,7 +19,7 @@ describe('cache headers (#357)', () => {
   });
 
   it('netlify.toml has the same rule for each path pattern', () => {
-    for (const [pattern, value] of [['/basemap/parts/*', YEAR], ['/fonts/*', 'public, max-age=604800']]) {
+    for (const [pattern, value] of [['/basemap/parts/*', YEAR], ['/vendor/maplibre/*', YEAR], ['/fonts/*', 'public, max-age=604800']]) {
       expect(netlify).toContain(`for = "${pattern}"\n  [headers.values]\n    Cache-Control = "${value}"`);
     }
   });

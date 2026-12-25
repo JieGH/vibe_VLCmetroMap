@@ -10,6 +10,9 @@
 # A missing part is answered with the app's page and this header; chunkedSource.js asks again past the cache (#357).
 /basemap/parts/*
   Cache-Control: public, max-age=31536000, immutable
+# The worker sits in a folder named after a hash of its bytes (scripts/maplibreWorker.cjs).
+/vendor/maplibre/*
+  Cache-Control: public, max-age=31536000, immutable
 # The font keeps its name when its bytes change, so only a week.
 /fonts/*
   Cache-Control: public, max-age=604800

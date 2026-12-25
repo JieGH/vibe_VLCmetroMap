@@ -6,9 +6,12 @@ import packageJson from '../../package.json';
 import metroData from '../data/metro_lines.json';
 import paradasData from '../data/paradas_api.json';
 import gtfsData from '../data/gtfs_expanded.json';
+import { createRequire } from 'module';
 import { probeOfflineBasemap } from './basemapProbe';
 import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
 import renfeStations from '../data/renfe/stations.json';
+
+const { workerUrl } = createRequire(import.meta.url)('../../scripts/maplibreWorker.cjs');
 
 function hashFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
@@ -19,10 +22,10 @@ function hashFile(filePath) {
 describe('MapLibre GL & Basemap Integrity', () => {
   const rootDir = path.resolve(__dirname, '../..');
   const srcWorker = path.join(rootDir, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs');
-  const publicWorker = path.join(rootDir, 'public/vendor/maplibre/maplibre-gl-worker.mjs');
+  const publicWorker = path.join(rootDir, 'public', workerUrl(srcWorker));
 
   it('ensures public MapLibre worker matches installed maplibre-gl node_modules version exactly', () => {
-    expect(fs.existsSync(publicWorker), 'public/vendor/maplibre/maplibre-gl-worker.mjs must exist').toBe(true);
+    expect(fs.existsSync(publicWorker), 'the public worker must exist').toBe(true);
 
     const publicSize = fs.statSync(publicWorker).size;
     expect(publicSize, 'public worker must not be empty').toBeGreaterThan(100000);
@@ -32,7 +35,7 @@ describe('MapLibre GL & Basemap Integrity', () => {
       const publicHash = hashFile(publicWorker);
       expect(
         publicHash,
-        `MapLibre worker protocol mismatch! public/vendor/maplibre/maplibre-gl-worker.mjs (${publicHash}) must match node_modules/maplibre-gl (${srcHash}). Run 'node scripts/sync_maplibre_worker.cjs'.`
+        `MapLibre worker protocol mismatch! ${publicWorker} (${publicHash}) must match node_modules/maplibre-gl (${srcHash}). Run 'node scripts/sync_maplibre_worker.cjs'.`
       ).toBe(srcHash);
     }
   });

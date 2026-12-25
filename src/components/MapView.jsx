@@ -81,10 +81,10 @@ import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from 
 // a mismatch that fails silent, with no console error and no worker activity,
 // rather than throwing. Pointing at an unbundled, unmodified copy in public/ —
 // the one directory Vite copies verbatim, already used for line4's OSM geojson
-// for the same reason — sidesteps both failure modes entirely. Re-copy
-// public/vendor/maplibre/*.mjs from node_modules/maplibre-gl/dist/ if the
-// maplibre-gl version ever changes.
-setWorkerUrl('/vendor/maplibre/maplibre-gl-worker.mjs');
+// for the same reason — sidesteps both failure modes entirely. The copy sits in a
+// folder named after a hash of its bytes (scripts/maplibreWorker.cjs, filled by
+// scripts/sync_maplibre_worker.cjs on every build), because it is cached for a year.
+setWorkerUrl(__MAPLIBRE_WORKER_URL__);
 
 // The offline basemap: one PMTiles archive of the Valencia region, read
 // straight off disk in the native app and by HTTP range request on the web, so
