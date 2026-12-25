@@ -55,7 +55,7 @@ function cleanup() {
   fs.rmSync(work, { recursive: true, force: true });
 }
 process.on('exit', cleanup);
-process.on('SIGINT', () => process.exit(130));
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 
 const t0 = Date.now();
 let dists;
