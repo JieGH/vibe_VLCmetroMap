@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { measuresFrom, median, measureOf, mergeRetry, judge, decidePush, isDoc } from './speedGateCore.mjs';
+import { measuresFrom, median, measureOf, mergeRetry, judge, table, decidePush, isDoc } from './speedGateCore.mjs';
 
 const limits = {
   usable: { label: 'Usable', unit: 'ms', marginPct: 5, limit: 1000 },
@@ -12,6 +12,11 @@ describe('judge', () => {
     const r = judge({ usable: 900 }, { usable: 1050 }, acc(), 'abc1234def');
     expect(r.pass).toBe(false); // the fixed limit (1000) still has to hold
     expect(judge({ usable: 900 }, { usable: 990 }, { usable: { ...limits.usable, marginPct: 1, accepted: { against: 'abc1234', limit: 1000 } } }, 'abc1234def').pass).toBe(true);
+  });
+  it('marks an accepted loss in the table, which goes into the release page', () => {
+    const l = { usable: { ...limits.usable, marginPct: 1, accepted: { against: 'abc1234', limit: 1000 } } };
+    expect(table(judge({ usable: 900 }, { usable: 990 }, l, 'abc1234def'))).toContain('pass (accepted loss)');
+    expect(table(judge({ usable: 900 }, { usable: 900 }, l, 'abc1234def'))).not.toContain('accepted');
   });
   it('lets the accepted limit stand in for the margin only, never for the fixed limit', () => {
     const l = { usable: { ...limits.usable, marginPct: 1, limit: 1200, accepted: { against: 'abc1234', limit: 1100 } } };

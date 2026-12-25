@@ -1,6 +1,10 @@
 #!/bin/sh
 # Speed gate (#370). `npm install` copies this file to the pre-push hook (scripts/install_pre_push.sh). Git passes its lines on stdin.
-# A branch without the gate (older work) has nothing to check.
+# A tree without the gate (an older branch, another worktree) cannot check, so it may push anywhere but to main.
 top=$(git rev-parse --show-toplevel) || exit 0
-[ -f "$top/scripts/pre_push_gate.mjs" ] || exit 0
+if [ ! -f "$top/scripts/pre_push_gate.mjs" ]; then
+  grep -q ' refs/heads/main ' || exit 0
+  echo "Push to main refused: this folder has no speed gate (scripts/pre_push_gate.mjs). Push from a checkout that has it." >&2
+  exit 1
+fi
 exec node "$top/scripts/pre_push_gate.mjs"

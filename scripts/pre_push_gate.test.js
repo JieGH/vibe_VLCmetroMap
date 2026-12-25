@@ -24,6 +24,30 @@ beforeAll(() => {
   commit('readme', { 'README.md': 'x' });
   commit('app', { 'src/b.js': 'b' });
 });
+// The installed hook in a tree without the gate script, as on older branches and in the prototype worktree.
+describe('pre-push.sh without the gate script', () => {
+  const hook = (to) => spawnSync('sh', [path.resolve(import.meta.dirname, 'pre-push.sh')], { cwd: repo, input: `refs/heads/main ${sha.app} ${to} ${sha.readme}\n`, encoding: 'utf8' });
+  it('refuses a push to main and says why', () => {
+    const r = hook('refs/heads/main');
+    expect(r.status).toBe(1); expect(r.stderr).toContain('speed gate');
+  });
+  it('lets a push to another branch through', () => {
+    expect(hook('refs/heads/feature').status).toBe(0);
+  });
+});
+describe('install_pre_push.sh', () => {
+  const dest = () => path.join(repo, '.git/hooks/pre-push');
+  const install = () => spawnSync('sh', [path.resolve(import.meta.dirname, 'install_pre_push.sh')], { cwd: repo });
+  it('renews our own older hook and leaves any other hook alone', () => {
+    fs.mkdirSync(path.dirname(dest()), { recursive: true });
+    fs.writeFileSync(dest(), '#!/bin/sh\n# Speed gate (#370). an older copy\n'); install();
+    expect(fs.readFileSync(dest(), 'utf8')).toBe(fs.readFileSync(path.resolve(import.meta.dirname, 'pre-push.sh'), 'utf8'));
+    fs.writeFileSync(dest(), '#!/bin/sh\necho mine\n'); install();
+    expect(fs.readFileSync(dest(), 'utf8')).toContain('echo mine');
+    fs.rmSync(dest());
+  });
+});
+
 afterAll(() => fs.rmSync(repo, { recursive: true, force: true }));
 
 describe('pre_push_gate.mjs', () => {

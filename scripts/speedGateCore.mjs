@@ -57,14 +57,14 @@ export function judge(oldV, newV, limits, oldSha = '') {
     const acc = spec.accepted && spec.accepted.against?.length >= 7 && oldSha.startsWith(spec.accepted.against) ? spec.accepted.limit : -Infinity;
     const last = o == null || n == null ? false : n <= Math.max(o + margin(spec, o), acc);
     const fixed = n == null ? false : n <= spec.limit;
-    return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed: o == null ? null : o + margin(spec, o), limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed };
+    return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed: o == null ? null : o + margin(spec, o), limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed, accepted: last && n > o + margin(spec, o) };
   });
   return { lines, pass: lines.length > 0 && lines.every((l) => l.ok) }; // no measure at all is not a pass
 }
 
 export function table(result) {
   const f = (v) => (v == null ? 'missing' : String(Math.round(v * 100) / 100));
-  const rows = result.lines.map((l) => `${l.label.padEnd(44)} ${f(l.old).padStart(9)} ${f(l.new).padStart(9)} ${f(l.allowed).padStart(9)} ${f(l.limit).padStart(9)}  ${l.unit.padEnd(5)} ${l.ok ? 'pass' : `FAIL (${[l.vsLast ? '' : 'against the last version', l.vsFixed ? '' : 'against the fixed limit'].filter(Boolean).join(' and ')})`}`);
+  const rows = result.lines.map((l) => `${l.label.padEnd(44)} ${f(l.old).padStart(9)} ${f(l.new).padStart(9)} ${f(l.allowed).padStart(9)} ${f(l.limit).padStart(9)}  ${l.unit.padEnd(5)} ${l.ok ? (l.accepted ? 'pass (accepted loss)' : 'pass') : `FAIL (${[l.vsLast ? '' : 'against the last version', l.vsFixed ? '' : 'against the fixed limit'].filter(Boolean).join(' and ')})`}`);
   return ['Measure'.padEnd(44) + '      last       new   allowed     limit', ...rows, result.pass ? 'PASS' : 'FAIL'].join('\n');
 }
 
