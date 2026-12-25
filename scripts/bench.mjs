@@ -289,7 +289,7 @@ if (mode === 'load') {
   let openSearch;
   const TASKS = {
     metroStation: { act: null },
-    // Adif is unreachable in the bench, so this is the board when the operator stays silent (ADIF_WAIT_MS is 4 s).
+    // Adif is unreachable in the bench, so this is the board when the operator stays silent (scheduled rows after ADIF_PATIENCE_MS, 1 s).
     renfeNord: { act: (p) => p.click('.quick-btn >> nth=1'), first: '.station-panel', done: ['.station-panel', '\\d{1,2}:\\d{2}|\\d+\\s*min'] },
     flights: { act: (p) => p.click('.quick-btn >> nth=0'), first: '.station-panel', done: ['.station-panel', '[A-Z]{2,3}\\s?\\d{2,4}'] },
     // `search` counts from the first key, and typing itself takes 480 ms.

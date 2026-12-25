@@ -26,7 +26,8 @@ const cercanias = [{ key: 'a', line: 'C1', destination: 'Gandia', min: 600, live
 const nordStation = { id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1', 'C2'], allTrains: true };
 const sorollaStation = { id: 'renfe:03216', name: 'Joaquin Sorolla', lines: [], allTrains: true };
 const show = (station) => render(<RenfeStationBoard station={station} onClose={() => {}} />);
-const connect = () => act(() => { sockets[0].onopen(); sockets[0].receive({}); });
+const connect = () => act(() => { sockets.at(-1).onopen(); sockets.at(-1).receive({}); });
+const hide = (hidden) => act(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: hidden ? 'hidden' : 'visible' }); Object.defineProperty(document, 'hidden', { configurable: true, value: hidden }); document.dispatchEvent(new Event('visibilitychange')); });
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 
 beforeEach(() => {
@@ -44,6 +45,8 @@ afterEach(() => {
   resetAdifBoardService();
   localStorage.clear();
   resetAllTrainsSwitch();
+  delete document.hidden;
+  delete document.visibilityState;
   vi.useRealTimers();
 });
 
@@ -107,14 +110,32 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     }
   });
 
-  it('a later stale board does not bring the dots back over scheduled rows (#358)', () => {
+  it.each([500, 1500])('an empty board after %i ms that gets old does not bring the dots back over scheduled rows (#358)', (at) => {
     show(nordStation);
     connect();
-    advance(1500);
+    advance(at);
     act(() => sockets[0].board({ ...nord, trains: [] }));
-    advance(99_000); // the board is now old and the 10 s tick has just marked it lost
-    expect(screen.queryByTestId('arrivals-loading')).toBeNull();
-    expect(screen.getByText('Gandia')).toBeTruthy();
+    for (let s = 0; s < 110; s++) {
+      expect(screen.queryByTestId('arrivals-loading')).toBeNull();
+      expect(screen.getByText('Gandia')).toBeTruthy();
+      advance(1000);
+    }
+  });
+
+  it('after a slow first board and a long sleep, a quick answer never shows the scheduled rows (#358)', () => {
+    show(nordStation);
+    connect();
+    advance(2000);
+    act(() => sockets[0].board(nord));
+    hide(true);
+    vi.setSystemTime(new Date('2026-12-23T08:00:00+01:00')); // every listed train has left
+    advance(9900);
+    hide(false);
+    connect();
+    for (let ms = 0; ms < 500; ms += 100) {
+      advance(100);
+      expect(screen.queryByText('Gandia')).toBeNull();
+    }
   });
 
   it('gives a C row the live mark from the Renfe rows by technical number, and turns it not-live after 90 s without a board', () => {

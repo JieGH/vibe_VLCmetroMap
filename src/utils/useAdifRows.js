@@ -1,7 +1,8 @@
 // The live Adif rows of an All-trains Board station (#269, ADR-0024 decisions 5, 6). rows is the Adif list once a board has arrived;
 // seenAt is when the last board arrived (the live mark goes yellow 90 s after). With no row left, only a board heard within those 90 s proves the
 // end of service (#340). Without one, waiting is true, so the page shows dots, until failed: the client errored or no board came within ADIF_WAIT_MS.
-// stalled turns true once Adif was silent for ADIF_PATIENCE_MS: the board may then show its scheduled rows (#358). It stays true until the station changes.
+// stalled is true once there was no Adif row for ADIF_PATIENCE_MS: the board may then show its scheduled rows (#358). It counts from the last Adif row,
+// not from the last board, so an empty board that gets old does not bring the dots back.
 import { useState, useEffect } from 'react';
 import { subscribeAdifBoard, adifBoardRows } from '../services/adifBoardService';
 import { ROW_LIVE_MS } from './liveRow';
@@ -20,7 +21,7 @@ export const useAdifRows = (code, enabled) => {
     if (!enabled) return undefined;
     const tick = setInterval(() => setNow(Date.now()), 10000);
     const unsub = subscribeAdifBoard(code, (b) => { setBoard(b); setErrored(false); setSeenAt(Date.now()); setNow(Date.now()); }, (s) => { if (s === 'error') setErrored(true); });
-    return () => { clearInterval(tick); unsub(); setStalled(false); };
+    return () => { clearInterval(tick); unsub(); };
   }, [code, enabled]);
   // A board with no departures left falls back to the Cercanías rows, not to an empty table.
   const rows = board ? adifBoardRows(board, now) : null;
@@ -28,9 +29,14 @@ export const useAdifRows = (code, enabled) => {
   useEffect(() => {
     if (!lost) return undefined;
     const wait = setTimeout(() => setTimedOut(true), ADIF_WAIT_MS);
-    const patience = setTimeout(() => setStalled(true), ADIF_PATIENCE_MS);
-    return () => { clearTimeout(wait); clearTimeout(patience); setTimedOut(false); };
+    return () => { clearTimeout(wait); setTimedOut(false); };
   }, [lost]);
+  const hasRows = Boolean(rows?.length);
+  useEffect(() => {
+    if (!enabled || hasRows) return undefined;
+    const patience = setTimeout(() => setStalled(true), ADIF_PATIENCE_MS);
+    return () => { clearTimeout(patience); setStalled(false); };
+  }, [code, enabled, hasRows]);
   const failed = lost && (errored || timedOut);
-  return { rows: rows?.length ? rows : null, now, seenAt, failed, waiting: lost && !failed, stalled };
+  return { rows: hasRows ? rows : null, now, seenAt, failed, waiting: lost && !failed, stalled };
 };
