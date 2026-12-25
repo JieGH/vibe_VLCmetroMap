@@ -55,9 +55,10 @@ export function judge(oldV, newV, limits, oldSha = '') {
   const lines = Object.entries(limits).map(([id, spec]) => {
     const o = oldV[id] ?? null; const n = newV[id] ?? null;
     const acc = spec.accepted && spec.accepted.against?.length >= 7 && oldSha.startsWith(spec.accepted.against) ? spec.accepted.limit : -Infinity;
-    const last = o == null || n == null ? false : n <= Math.max(o + margin(spec, o), acc);
+    const allowed = o == null ? null : o + margin(spec, o);
+    const last = o == null || n == null ? false : n <= Math.max(allowed, acc);
     const fixed = n == null ? false : n <= spec.limit;
-    return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed: o == null ? null : o + margin(spec, o), limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed, accepted: last && n > o + margin(spec, o) };
+    return { id, label: spec.label, unit: spec.unit, old: o, new: n, allowed, limit: spec.limit, vsLast: last, vsFixed: fixed, ok: last && fixed, accepted: last && n > allowed };
   });
   return { lines, pass: lines.length > 0 && lines.every((l) => l.ok) }; // no measure at all is not a pass
 }
