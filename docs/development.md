@@ -33,7 +33,7 @@ npm run serve                 # prints: Serving dist/ on http://192.168.x.x:8080
 npm run serve -- --port 9000  # or PORT=9000 npm run serve
 npm run measure               # operator latency through the proxy or straight to FGV (proxy, fgv)
 npm run bench -- load         # page timings under fixed network and CPU: load, tasks, render, session (needs a build)
-npm run bench -- compare      # the speed gate: HEAD against origin/main and the fixed limits, about 20 min, quiet machine
+npm run bench -- compare      # the speed gate: HEAD against origin/main and the fixed limits, about 21 min (20.5 measured), quiet machine
 ```
 
 `npm run build` also fails when the gzip size of the first visit (entry, preloads, stylesheet, map chunk, map worker) is more than 3 % over `firstVisitGzip.baselineBytes` in `scripts/speed_limits.json`. Raise the baseline only on purpose, and say why in the commit.
