@@ -6,7 +6,8 @@
 //
 //   CI=true npm run build && npm run bench -- load    [--reps 5] [--nets slow4g,...] [--out f.json]   first and repeat visit
 //   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
-//                                                  routeWarm [--warm 8000] [--save-data]: the route task after the Station stayed open that many ms (#363)
+//                                                  routeWarm [--warm 8000] [--save-data] [--locate]: the route task after the Station stayed open that many ms; --locate: the person is already located (#363)
+//                                                  secondStation [--gap 1000] [--second 1] [--log-requests], panAfterStation [--gap 1000]: what the background load costs while the arrivals of a second Station or new map parts load (#363). Not in the default tasks.
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
 //   npm run bench -- compare [--against <commit>]                                                      the speed gate: this commit against the live one and the fixed limits (#370)
@@ -311,6 +312,21 @@ if (mode === 'load') {
 } else if (mode === 'tasks') {
   // Each task starts on a settled map. `first` is the first visible reaction, `done` the answer the person came for.
   let openSearch, routePrepare;
+  // Tap the Station nearest the middle, wait for its arrivals; returns its name. The request log (--log-requests) is for checking what overlaps what.
+  const reqLog = []; let logStart = 0;
+  const logMark = (what) => { if (process.argv.includes('--log-requests')) reqLog.push(`${Date.now() - logStart} ms ---- ${what}`); };
+  const openStationAndWait = async (p) => {
+    if (process.argv.includes('--log-requests')) {
+      logStart = Date.now(); reqLog.length = 0;
+      const path = (r) => r.url().replace(base, '').split('?')[0].slice(0, 70);
+      p.on('request', (r) => reqLog.push(`${Date.now() - logStart} ms start  ${path(r)}`));
+      p.on('requestfinished', (r) => reqLog.push(`${Date.now() - logStart} ms done   ${path(r)}`));
+    }
+    const t = await tapStation(p);
+    if (t.tapToArrivals === null) throw new Error('Station A has no arrivals');
+    logMark('arrivals of A shown');
+    return { name: await p.locator('.station-panel h2').first().textContent() };
+  };
   const TASKS = {
     metroStation: { act: null },
     // Adif is unreachable in the bench, so this is the board when the operator stays silent (scheduled rows after ADIF_PATIENCE_MS, 1 s).
@@ -320,11 +336,47 @@ if (mode === 'load') {
     search: { prepare: openSearch = async (p) => { if (!await p.locator('[role=combobox]').isVisible().catch(() => false)) await p.locator('button:has(svg.lucide-search)').first().click(); await p.locator('[role=combobox]').focus(); await sleep(700); }, act: (p) => p.keyboard.type('colon', { delay: 120 }), first: '[role=option]', done: ['[role=listbox]', 'Mercat de Col'] },
     // route: planned at once, 2.5 s after the Station opened (the older numbers). routeWarm (#363): the same, but the Station stays open
     // `--warm` ms more (default 8000), so data loaded in the background is there; longMs is the longest task while it waited, blockMs the time over 50 ms of all its long tasks.
-    route: { geo: true, prepare: routePrepare = async (p, wait = 0) => { await openSearch(p); await p.keyboard.type('aeroport'); await sleep(900); await p.locator('[role=option]').first().click(); await p.evaluate(() => { window.__b.longMax = 0; window.__b.long = 0; }); await sleep(2500 + wait); return await p.evaluate(() => ({ longMs: window.__b.longMax, blockMs: window.__b.long })); }, act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
+    route: { geo: true, prepare: routePrepare = async (p, wait = 0) => { if (process.argv.includes('--locate')) { await p.click('.locate-button'); await p.waitForSelector('.locate-button .spin', { state: 'detached' }); await sleep(1500); } await openSearch(p); await p.keyboard.type('aeroport'); await sleep(900); await p.locator('[role=option]').first().click(); await p.evaluate(() => { window.__b.longMax = 0; window.__b.long = 0; }); await sleep(2500 + wait); return await p.evaluate(() => ({ longMs: window.__b.longMax, blockMs: window.__b.long })); }, act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
     routeWarm: { geo: true, prepare: (p) => routePrepare(p, Number(arg('warm', 8000))), act: (p) => p.click('[data-testid=get-me-here]'), first: '[data-testid=journey-ui]', done: ['[data-testid=journey-row]', '.'] },
+    // #363, not in the default tasks (so `record` and the speed gate leave them out): the background load starts when the arrivals of Station A show.
+    // secondStation: `--gap` ms after that a second Station B is tapped; the time is to B's own arrivals (the name in the sheet is not A's). panAfterStation: the map is dragged then, and the time is until it has drawn.
+    secondStation: { optIn: true, run: async (p, wire) => {
+      const a = await openStationAndWait(p);
+      await sleep(Number(arg('gap', 1000)));
+      const b = await p.evaluate(([nameA, skip]) => {
+        const sheetTop = document.querySelector('.station-panel').getBoundingClientRect().top;
+        const c = [...document.querySelectorAll('.ml-station-marker-wrapper')].map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })).filter((r) => r.y > 60 && r.y < sheetTop - 30 && r.x > 20 && r.x < 370);
+        c.sort((m, n) => Math.hypot(m.x - 195, m.y - 250) - Math.hypot(n.x - 195, n.y - 250));
+        const T = (window.__second = { down: null, rows: null, name: null });
+        window.addEventListener('pointerdown', () => { T.down ??= performance.now(); }, true);
+        const t = setInterval(() => { const s = document.querySelector('.station-panel'); const n = s?.querySelector('h2')?.textContent; if (T.down && n && n !== nameA && /\d+\s*min/.test(s.textContent)) { T.rows = performance.now(); T.name = n; clearInterval(t); } }, 8);
+        return c[skip];
+      }, [a.name, Number(arg('second', 1))]);
+      const missing = sent.missing.size;
+      logMark('tap B');
+      const tapped = Date.now(); let live = null; // the first Station answer that comes back after the tap, the live one for B
+      p.on('requestfinished', (r) => { if (live === null && /horarios-prevision-3\//.test(r.url())) live = Date.now() - tapped; });
+      await p.touchscreen.tap(b.x, b.y);
+      for (let i = 0; i < 150 && !await p.evaluate(() => window.__second.rows); i++) await sleep(100);
+      const r = await p.evaluate(() => { const T = window.__second; return { name: T.name, ms: T.rows && T.rows - T.down }; });
+      if (r.ms === null || sent.missing.size > missing) throw new Error(`Station B has no answer in the recording (${r.name})`);
+      for (let i = 0; i < 100 && live === null; i++) await sleep(100);
+      console.log('B:', r.name); return { done: r.ms, live };
+    } },
+    // The map draws in a worker the probe cannot see, so `done` is from the start of the drags to the last map part (/basemap/parts) that arrived; `parts` counts them.
+    panAfterStation: { optIn: true, run: async (p, wire) => {
+      await openStationAndWait(p);
+      await sleep(Number(arg('gap', 1000)));
+      let last = 0, parts = 0; p.on('requestfinished', (r) => { if (/\/basemap\/parts\//.test(r.url())) { last = Date.now(); parts++; } });
+      logMark('pan'); const t0 = Date.now();
+      for (let i = 0; i < Number(arg('pans', 12)); i++) { await p.mouse.move(60, 200); await p.mouse.down(); await p.mouse.move(340, 200, { steps: 12 }); await p.mouse.up(); }
+      while (Date.now() - t0 < 60000) { await sleep(200); if (Date.now() - wire.quietSince > 1500) break; }
+      if (!parts) throw new Error('the pan loaded no map parts');
+      return { done: last - t0, parts };
+    } },
   };
   const got = {};
-  const chosen = arg('only', Object.keys(TASKS).join(',')).split(',');
+  const chosen = arg('only', Object.keys(TASKS).filter((n) => !TASKS[n].optIn).join(',')).split(',');
   for (let r = 0; r < reps; r++) for (const net of arg('nets', 'good4g').split(',')) for (const name of chosen) await guarded(`task ${name}`, async () => {
     const task = TASKS[name];
     const context = await newContext(task.geo ? { geolocation: { latitude: 39.4745, longitude: -0.3585 }, permissions: ['geolocation'] } : {});
@@ -335,7 +387,7 @@ if (mode === 'load') {
     const before = wire.bytes;
     await page.evaluate(() => { window.__inp = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.interactionId) window.__inp = Math.max(window.__inp, e.duration); })).observe({ type: 'event', durationThreshold: 16 }); });
     let m;
-    if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
+    if (task.run) { m = await task.run(page, wire); if (process.argv.includes("--log-requests")) { await sleep(4000); console.log(reqLog.join('\n')); } } else if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
       await page.evaluate(([first, [box, text]]) => {
         const T = (window.__task = { down: null, first: null, done: null });
         for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { T.down ??= performance.now(); }, true);
