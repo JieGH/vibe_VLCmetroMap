@@ -73,6 +73,15 @@ describe('hideOffscreen (#361)', () => {
     expect(el.style.transform).toContain('translate(100px, 100px)');
   });
 
+  it('reads the screen size again when the map is resized', () => {
+    const map = fakeMap();
+    const { el } = make(map, 700, 100);
+    expect(el.style.display).toBe('none');
+    Object.defineProperty(map.getContainer(), 'clientWidth', { value: 800 }); // the phone is turned
+    map.fire('resize'); map.fire('moveend'); // the order of MapLibre's resize()
+    expect(el.style.display).toBe('flex');
+  });
+
   it('shows it after remove while hidden and addTo near the screen', () => {
     const map = fakeMap();
     const { marker, el } = make(map, -500, 100);
