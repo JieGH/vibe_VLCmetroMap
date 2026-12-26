@@ -60,6 +60,7 @@ import {
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
 import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, RENFE_OPERATORS_LAYER, RENFE_STATIONS_HS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
+import { hideOffscreen } from '../utils/offscreenMarker';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
@@ -937,8 +938,7 @@ const MapView = ({
         selectStRef.current(st);
       };
 
-      const marker = new Marker({ element: wrapper, anchor: 'center' })
-        .setLngLat(st.geometry.coordinates)
+      const marker = hideOffscreen(new Marker({ element: wrapper, anchor: 'center' }).setLngLat(st.geometry.coordinates), map)
         .addTo(map);
 
       stMarkersRef.current.push(marker);

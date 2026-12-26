@@ -8,6 +8,7 @@ import { getStopDisplayCoordinates } from '../data/emtData';
 import { METROBUS_COLOR } from './metrobusColor';
 import { stopLinesMarkup } from './emtStopLines';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
+import { hideOffscreen } from './offscreenMarker';
 
 const ROUTE_SOURCE_ID = 'bus-routes-source';
 const ROUTE_CASING_LAYER = 'bus-routes-casing';
@@ -324,9 +325,9 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     });
   }
 
-  const marker = new Marker({ element: wrapper, anchor: 'center' })
-    // MetroBus stops are not in the EMT offset table, and a same-code EMT stop elsewhere must not move them.
-    .setLngLat(isMetrobus ? stop.coordinates : getStopDisplayCoordinates(stop))
+  // MetroBus stops are not in the EMT offset table, and a same-code EMT stop elsewhere must not move them.
+  const marker = hideOffscreen(new Marker({ element: wrapper, anchor: 'center' })
+    .setLngLat(isMetrobus ? stop.coordinates : getStopDisplayCoordinates(stop)), map)
     .addTo(map);
 
   return marker;
