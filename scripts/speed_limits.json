@@ -82,6 +82,7 @@
       "unit": "%",
       "marginAbs": 3,
       "limit": 33,
+      "accepted": { "against": "a77be4c", "limit": 33 },
       "target": null
     },
     "growth": {
