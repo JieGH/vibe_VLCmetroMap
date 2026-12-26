@@ -145,6 +145,8 @@ export function adifBoardRows(board, nowMs) {
     const main = c ?? ids[0];
     const line = c ? `C${lineOf(c.product)}` : null;
     const last = t.destinations?.at(-1)?.code;
+    const sector = t.sectors?.join('') || null;
+    const note = String(t.observation ?? '').replace(/\s+/g, ' ').trim();
     const id = `${main?.numbers?.[0] ?? ''}-${scheduledMs}`;
     const n = seen.get(id) ?? 0; // two rows of one number and time stay apart, in list order
     seen.set(id, n + 1);
@@ -161,8 +163,9 @@ export function adifBoardRows(board, nowMs) {
       scheduledMs,
       delayMin,
       platform: t.platform || null,
+      sector, // the part of the platform where the train stops ("D")
       status: t.status,
-      note: String(t.observation ?? '').replace(/\s+/g, ' ').trim() || null, // the Service Note, in Adif's words
+      note: note.toUpperCase() === `SECTOR ${sector}` ? null : note || null, // the Service Note, in Adif's words, unless it only repeats the sector
       // A train that starts here is `running` even tomorrow, so origin needs a delay or `announced` (the station is handling it) as proof.
       isLive: t.status === 'running' && (t.class_stop !== 'origin' || delayMin !== 0 || t.announced === true),
     });

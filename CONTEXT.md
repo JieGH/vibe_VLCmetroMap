@@ -343,7 +343,7 @@ The one row of the Flight Board and the Renfe boards (`BoardRow`), in three colu
 _Avoid_: Arrival row (that is the Metro and bus row), card
 
 **Board place**:
-The platform, gate or belt, its own column headed Platform, Gate or Belt: the number alone, black on yellow, empty when unknown or cancelled. A screen reader hears the heading word with it.
+The platform, gate or belt, its own column headed Platform, Gate or Belt: the number alone, black on yellow, empty when unknown or cancelled. When Adif names the sector of the platform, its letter follows the number: "3C". A screen reader hears the heading word with it.
 _Avoid_: Platform label, location; plain "place" outside a sentence about a Board row, because a Destination of a Journey is never a "place"
 
 **Flight Board**:

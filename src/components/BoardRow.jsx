@@ -17,7 +17,7 @@ const breakable = (name) => name.split(/(?<=\/)/).map((part, i) => <React.Fragme
 /**
  * Three cells (ADR-0030): destination, place, time. Line 1 of the destination is node (the identity: a logo, a badge) and name; line 2 is number (quiet plain text), the labels and note (a Service Note).
  * fullName: the long spelling when name is a short one; a screen reader hears it instead.
- * nameProps: when given, the name is a button with these props. place: { text, word }, the number alone on yellow; word is the heading ("Platform"), read by a screen reader but not shown.
+ * nameProps: when given, the name is a button with these props. place: { text, word }, the number (with its sector, "3C") alone on yellow; word is the heading ("Platform"), read by a screen reader but not shown.
  * labels: [{ role, text, hidden }] in reading order; only role 'hurry' is filled, the other roles are coloured text, no role is plain text. hidden words ("On time") stay for a screen reader.
  * time: { before, big, bigWord, below, belowRole, belowWord }. Line 1 is the scheduled clock (big) in normal text, with the live mark (before) in front of it; bigWord is its hidden word ("Scheduled").
  * Line 2 is below (the new time, a countdown, or "Arriving"), or nothing; belowWord is its hidden word ("Expected"). belowRole is 'change' (orange) or 'hurry' (red digits); none is quiet text.
@@ -50,7 +50,7 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
       </td>
       <td style={{ padding: '4px 0', textAlign: 'center' }}>
         {place && (
-          <Label role={past ? 'past' : 'place'} style={{ minWidth: 32, boxSizing: 'border-box', padding: '2px 4px', fontSize: place.text.length > 2 ? (place.text === 'BUS' ? '.85rem' : '.72rem') : '1.05rem', fontWeight: 700, lineHeight: 1.1 }}>
+          <Label role={past ? 'past' : 'place'} style={{ minWidth: 32, boxSizing: 'border-box', padding: '2px 4px', fontSize: place.text.length > 3 ? '.72rem' : place.text.length > 2 ? '.85rem' : '1.05rem', fontWeight: 700, lineHeight: 1.1 }}>
             {place.word && <span className="visually-hidden">{place.word} </span>}{place.text}
           </Label>
         )}

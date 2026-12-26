@@ -462,6 +462,16 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(row.querySelector('td:nth-child(1) > div:nth-child(2)').textContent).toBe('90001'); // On time is hidden: line 2 has the number only
   });
 
+  it('shows the sector right after the platform number, also when it arrives later, and never after BUS', () => {
+    open([train('90001', '10:30', { platform: '7' })]);
+    const place = () => rowOf('90001').querySelector('td:nth-child(2)').textContent;
+    expect(place()).toBe('Platform 7');
+    act(() => sockets[0].board({ ...nord, trains: [train('90001', '10:30', { platform: '7', sectors: ['D'] })] }));
+    expect(place()).toBe('Platform 7D');
+    act(() => sockets[0].board({ ...nord, trains: [train('90001', '10:30', { platform: 'BUS', sectors: ['D'] })] }));
+    expect(place()).toBe('BUS');
+  });
+
   it('says On time when live, Scheduled when not, only for a screen reader', () => {
     open([train('90001', '10:30'), train('90002', '10:31', { class_stop: 'origin' })]);
     expect(within(rowOf('90001')).getByText('On time')).toBeTruthy();

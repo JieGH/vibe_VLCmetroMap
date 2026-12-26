@@ -75,7 +75,7 @@ Top: a train 70 minutes late (new clock in orange, Delayed on line 2). Middle: a
 
 - **Line 1.** The identity (logo, operator badge, line badge), then the name. Cancelled: the name is struck through.
 - **Line 2.** The number in quiet plain text (a flight with codeshares: `VY7869 / IB5867`, standing still), then the status, then the Service Note. Statuses are coloured text, except Last call, which is a red box. A row with nothing visible for line 2 does not have it and is one line high; "On time" and "Scheduled" are still in the row for a screen reader.
-- **Place.** Its own column, headed Platform (trains), Gate (departures) or Belt (arrivals). The number alone, black on yellow; a screen reader hears "Platform 6". Empty when unknown or cancelled. `BUS` and `8 / 7` fit. Past: the box is grey.
+- **Place.** Its own column, headed Platform (trains), Gate (departures) or Belt (arrivals). The number alone, black on yellow; a screen reader hears "Platform 6". Empty when unknown or cancelled. `BUS` and `8 / 7` fit. When Adif gives the sector of the platform, its letter follows the number, "3C"; a Service Note that only repeats it is dropped. Past: the box is grey.
 - **Alternate rows.** Every second row has a faint tint instead of a line. An opened flight row has the hover shade, so it still stands out.
 - **Headings.** Sentence case, sticky.
 - **Big time.** Always the scheduled clock, the time on the ticket, in normal text, for trains and flights, in every state. It never moves or shrinks. The live mark stands directly before it.

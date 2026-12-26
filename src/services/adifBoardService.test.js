@@ -50,6 +50,15 @@ describe('adifBoardRows', () => {
     expect(note(undefined)).toBeNull();
   });
 
+  it('carries the sector of the platform, and drops a note that only repeats it', () => {
+    const read = (extra) => { const { sector, note } = adifBoardRows({ ...nord, trains: [{ ...nord.trains[0], delay_out: 0, departure_time: '2026-12-22T11:00:00+01:00', ...extra }] }, nowMs)[0]; return [sector, note]; };
+    expect(read({ sectors: ['D'], observation: 'SECTOR D' })).toEqual(['D', null]);
+    expect(read({ sectors: ['C'], observation: "Por carretera desde L'Alcudia" })).toEqual(['C', "Por carretera desde L'Alcudia"]);
+    expect(read({ sectors: ['A', 'B'] })[0]).toBe('AB');
+    expect(read({ sectors: null, observation: 'SECTOR D' })).toEqual([null, 'SECTOR D']);
+    expect(read({ sectors: [] })[0]).toBeNull();
+  });
+
   it('keeps Iryo and Ouigo with their company', () => {
     expect(sorollaRows.find((r) => r.company === 'Iryo')).toMatchObject({ product: 'IRYO', number: '06103', platform: null });
     expect(sorollaRows.find((r) => r.company === 'Ouigo')).toMatchObject({ product: 'OUIGO', platform: '2' });
