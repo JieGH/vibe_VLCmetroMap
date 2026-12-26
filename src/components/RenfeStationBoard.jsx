@@ -7,7 +7,7 @@ import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
-import { useIsLandscape } from '../utils/useIsLandscape';
+import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { RenfeMark } from './ModeMarks';
@@ -84,6 +84,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
 export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocation, getFix, liveFixChannel, onJourneyOverlayChange, onJourneyOpenChange }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
+  const sideways = useIsSidewaysPhone();
   const [isExpanded, setIsExpanded] = useState(Boolean(station.expanded));
   useEffect(() => { if (station.expanded) setIsExpanded(true); }, [station]); // a quick button taps again: the board stays mounted for the same station, so it expands again
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
@@ -161,7 +162,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       style={{
         position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)',
         ...(landscape
-          ? sidePanelStyle({ isExpanded })
+          ? sidePanelStyle({ isExpanded, sideways })
           : {
               left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,

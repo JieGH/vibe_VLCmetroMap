@@ -18,7 +18,8 @@ describe('Top bar CSS layout stability', () => {
     const desktopSection = extractMediaSection(/@media\s*\(\s*min-width:\s*769px\s*\)\s*\{([\s\S]*?)\n\}/);
     expect(desktopSection).toContain('left: calc(var(--sidebar-width) + 40px)');
     expect(desktopSection).toContain('.top-bar-container.sidebar-collapsed');
-    expect(desktopSection).toContain('left: calc(20px + env(safe-area-inset-left, 0px))');
+    expect(desktopSection).toContain('--bar-left: var(--bar-left-collapsed)');
+    expect(css).toContain('--bar-left-collapsed: calc(20px + env(safe-area-inset-left, 0px))');
   });
 
   it('locks top-bar-container geometry identically on mobile without leaking desktop constraints', () => {

@@ -1,4 +1,4 @@
-import { LANDSCAPE_BREAKPOINT_PX } from './layout';
+import { hasSidePanel, isSidewaysPhone, currentWindow } from './layout';
 
 /** A map tap sets a pin (Map Ping) from this zoom up; below it a tap only closes the sheet. */
 export const MAP_PIN_MIN_ZOOM = 12.5;
@@ -119,7 +119,7 @@ export const restingSheetRect = ({ rect, offsetParentRect, offsetTop, offsetLeft
  *   rect and centre are in container pixels
  */
 export const usableArea = ({
-  isLandscape = typeof window !== 'undefined' ? window.innerWidth >= LANDSCAPE_BREAKPOINT_PX : false,
+  isLandscape = hasSidePanel(...currentWindow()),
   containerRect,
   searchBarRect,
   sheetRect,
@@ -144,7 +144,7 @@ export const usableArea = ({
 
   if (hasPanel && isLandscape) {
     // A sheet that cannot be measured yet is estimated, then corrected once it can.
-    const sheetLeft = sheetRect && Number.isFinite(sheetRect.left) ? sheetRect.left - containerLeft : width - Math.min(380, viewportWidth * 0.34);
+    const sheetLeft = sheetRect && Number.isFinite(sheetRect.left) ? sheetRect.left - containerLeft : width - (isSidewaysPhone(viewportWidth, viewportHeight) ? Math.min(400, viewportWidth * 0.45) : Math.min(380, viewportWidth * 0.34));
     right = Math.max(left + MIN_USABLE_APERTURE_PX, Math.round(sheetLeft - SHEET_GAP_PX));
   } else if (hasPanel) {
     const sheetTop = sheetRect && Number.isFinite(sheetRect.top) ? sheetRect.top - containerTop : height - viewportHeight * 0.45;

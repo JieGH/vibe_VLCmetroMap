@@ -11,7 +11,8 @@ import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
-import { LANDSCAPE_BREAKPOINT_PX, sidePanelStyle } from '../utils/layout';
+import { sidePanelStyle } from '../utils/layout';
+import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -47,25 +48,6 @@ import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
-
-// Landscape docks the panel right, portrait docks it bottom. Measured rather
-// than read from an orientation media query, because a narrow landscape window
-// on a desktop should get the portrait treatment too.
-const useIsLandscape = () => {
-  const [landscape, setLandscape] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth >= LANDSCAPE_BREAKPOINT_PX
-  );
-  useEffect(() => {
-    const onResize = () => setLandscape(window.innerWidth >= LANDSCAPE_BREAKPOINT_PX);
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
-    };
-  }, []);
-  return landscape;
-};
 
 // Portrait expanded sheet: bottom edge is 12px + bottom inset, so its top edge
 // is 100dvh - 12 - bottom - height. Subtracting both insets plus 106px keeps that
@@ -168,6 +150,7 @@ const StationPanel = ({
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
   const landscape = useIsLandscape();
+  const sideways = useIsSidewaysPhone();
   const [activeTab, setActiveTab] = useState('split');
   const renfeCoords = station?.geometry?.coordinates;
   const hasRenfe = useMemo(() => (renfeCoords ? renfeStationsNear(renfeCoords).length > 0 : false), [renfeCoords]);
@@ -587,7 +570,7 @@ const StationPanel = ({
         overflow: 'hidden',
         borderRadius: 'var(--radius)',
         ...(landscape
-          ? sidePanelStyle({ isExpanded, wide: isMultimodal && activeTab === 'split' && !journey.open /* a Journey has one column */ })
+          ? sidePanelStyle({ isExpanded, sideways, wide: isMultimodal && activeTab === 'split' && !journey.open /* a Journey has one column */ })
           : {
               left: 12,
               right: 12,

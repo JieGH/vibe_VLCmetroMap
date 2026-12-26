@@ -5,7 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
-import { useIsLandscape } from '../utils/useIsLandscape';
+import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -60,6 +60,7 @@ export const BusStopBoard = ({
 }) => {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
+  const sideways = useIsSidewaysPhone();
   const [isExpanded, setIsExpanded] = useState(false);
   const wasExpanded = useRef(false); // size before Timetable opened
 
@@ -312,7 +313,7 @@ export const BusStopBoard = ({
         overflow: 'hidden',
         borderRadius: 'var(--radius)',
         ...(landscape
-          ? sidePanelStyle({ isExpanded })
+          ? sidePanelStyle({ isExpanded, sideways })
           : {
               left: 12,
               right: 12,

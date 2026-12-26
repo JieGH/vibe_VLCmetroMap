@@ -1,18 +1,22 @@
 import { useState, useEffect } from 'react';
-import { LANDSCAPE_BREAKPOINT_PX } from './layout';
+import { hasSidePanel, isSidewaysPhone, currentWindow } from './layout';
 
-export const useIsLandscape = () => {
-  const [landscape, setLandscape] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth >= LANDSCAPE_BREAKPOINT_PX
-  );
+// Re-reads the window on resize and turning, width and height both: a sideways phone depends on the height.
+const useWindowFlag = (flag) => {
+  const [value, setValue] = useState(() => flag(...currentWindow()));
   useEffect(() => {
-    const onResize = () => setLandscape(window.innerWidth >= LANDSCAPE_BREAKPOINT_PX);
+    const onResize = () => setValue(flag(...currentWindow()));
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
     };
-  }, []);
-  return landscape;
+  }, [flag]);
+  return value;
 };
+
+/** True when the panel is the side panel (see hasSidePanel). */
+export const useIsLandscape = () => useWindowFlag(hasSidePanel);
+/** True on a phone turned sideways. */
+export const useIsSidewaysPhone = () => useWindowFlag(isSidewaysPhone);

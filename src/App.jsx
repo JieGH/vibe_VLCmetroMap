@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { lazyPart } from './components/lazyPart';
 import LoadFailed from './components/LoadFailed';
@@ -63,7 +63,7 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
-import { LANDSCAPE_BREAKPOINT_PX, MOBILE_BREAKPOINT_PX } from './utils/layout';
+import { MOBILE_BREAKPOINT_PX, menuCoversPanel, currentWindow } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
@@ -139,6 +139,19 @@ function App() {
     getInitialSidebarOpen(getWindowScreenPreset(), { isNative: Capacitor.isNativePlatform() }),
   );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // The side panel of a sideways phone takes what is left beside the bar (sidePanelStyle). Measured with the menu closed only: an open menu moves and narrows the bar.
+  const topBarRef = useRef(null);
+  useLayoutEffect(() => {
+    const bar = topBarRef.current;
+    if (!bar || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      if (bar.classList.contains('sidebar-collapsed')) bar.parentElement.style.setProperty('--top-bar-width', `${bar.getBoundingClientRect().width}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [mode]);
   const searchBtnRef = useRef(null);
   // On a wide window the search button gets the focus back when the field closes, unless something that opened took it ("End your trip?").
   useEffect(() => {
@@ -964,7 +977,7 @@ function App() {
   }, [flightsOpen]);
   const openFlights = (e) => {
     setStatusNetwork(null); // the board and the status sheet are never open together
-    if (window.innerWidth < LANDSCAPE_BREAKPOINT_PX) setIsSidebarOpen(false); // there the menu would cover the sheet
+    if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); // there the menu would cover the sheet
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
     flightBackingRef.current = false;
@@ -997,7 +1010,7 @@ function App() {
       replaceSheets();
       if (backStateRef.current.flightBoardOpen) closeFlights();
       flightOpenerRef.current = null; // the board's focus effect must not take the focus from the status sheet
-      if (window.innerWidth < LANDSCAPE_BREAKPOINT_PX) setIsSidebarOpen(false); // there the menu would cover the sheet
+      if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); // there the menu would cover the sheet
     }
     setStatusNetwork(n);
   };
@@ -1129,7 +1142,7 @@ function App() {
   }
 
   return (
-    <div className="app-container">
+    <div className={`app-container${isSidebarOpen ? ' menu-open' : ''}`}>
       {showWelcome && (
         <WelcomeScreen ready={mapReady} onComplete={() => setShowWelcome(false)} />
       )}
@@ -1179,7 +1192,7 @@ function App() {
       />
 
       {/* Top Navigation Bar: Sidebar Toggle Button + Search Toggle Button */}
-      <div className={`top-bar-container ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
+      <div ref={topBarRef} className={`top-bar-container ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
         <button
           onClick={handleToggleSidebar}
           className="sidebar-toggle-btn glass-panel"
