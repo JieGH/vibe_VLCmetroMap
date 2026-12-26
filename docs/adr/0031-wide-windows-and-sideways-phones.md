@@ -1,0 +1,27 @@
+# 31. Wide windows and sideways phones
+
+Date: 2026-12-26
+
+## Status
+
+Accepted (grilling 2026-12-26; the owner asked for the recommended answers to be taken as given). Not built yet. One question is open: whether the menu starts closed on a wide window (it opens by itself since #124).
+
+## Context
+
+The app has two layouts: a sheet at the bottom below 820 px, and a panel on the right from 820 px. A laptop, a large monitor and a phone turned sideways share the second one. Measured in Chromium on 2026-12-26: a board takes 820 of 1440 px, the locate button is behind the panel, the map centres as if an open menu were not there, and a sideways phone (844x390) shows three trains.
+
+## Decisions
+
+1. **The panel stays on the right**, where the owner put it. No new layout, no third column.
+2. **A board is at most 35rem wide when expanded** (560 px at Font size M), so a name and its time are read as one row. It is rem, so it grows with the Font size. "Todo" keeps its widths, because it has two columns.
+3. **What floats over the map follows the measured panel**, never a copied width: the locate button and the zoom buttons stand beside whichever panel is open.
+4. **The map centres in what is visible**, between an open menu and the panel. Opening or closing the menu does not move the map by itself.
+5. **A sideways phone is a window from 769 px wide and at most 500 px high.** There the panel starts at the top, beside the top bar, and takes the width that is left, at most 400 px, clear of the notch. The top bar does not change. "Todo" keeps the two columns it has on an upright phone. Expanding does not make this panel wider.
+6. **From 769 px the search opens at its button and the map is not darkened.** On a phone it stays as it is.
+7. **Zoom buttons show only with a mouse or trackpad**, above the locate button.
+
+## Considered and rejected
+
+- The panel on the left, like Google Maps: it would undo the owner's choice and sit under the menu.
+- Icons without words in the top bar of a sideways phone: about 80 px more for the panel, but the names are what makes the buttons clear.
+- The side panel below 769 px: the top bar fills the whole width there, so nothing is left beside it.

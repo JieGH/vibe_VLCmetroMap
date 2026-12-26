@@ -85,6 +85,7 @@ let FlightBoard = lazy(loadFlightBoard);
 // Every way of opening the board (button, Forward, a popstate to ?mode=flights) makes a fresh attempt after a failure.
 const retryFlightBoard = () => { if (flightBoardFailed) { flightBoardFailed = false; FlightBoard = lazy(loadFlightBoard); } };
 import { guardTrip } from './utils/tripGuard';
+import { watchSidePanelEdge } from './utils/sidePanelEdge';
 import EndTripDialog from './components/journey/EndTripDialog';
 import { useJourneyTracking } from './components/journey/useJourneyTracking';
 import { getRealBusLines } from './data/emtData';
@@ -882,6 +883,9 @@ function App() {
       observer?.disconnect();
     };
   }, [selectedStation]);
+
+  // From 820 px the locate button stands 12px left of whichever side panel is on top.
+  useEffect(() => watchSidePanelEdge(bottomStackRef), []);
 
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.

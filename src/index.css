@@ -1000,7 +1000,7 @@ button:active {
 
 .bottom-stack {
   position: fixed;
-  right: calc(12px + env(safe-area-inset-right, 0px));
+  right: var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px)));
   /* 40px rather than 16px: lifted clear of the screen edge and the home indicator. */
   bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   transform: translateY(calc(-1 * var(--sheet-lift, 0px)));
@@ -1029,10 +1029,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .bottom-stack[data-sheet='portrait'] {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
-/* Landscape: the sheet docks right, so the column sits to its left. */
-.bottom-stack[data-sheet='landscape'] {
-  right: calc(16px + min(380px, 34vw) + 12px + env(safe-area-inset-right, 0px));
-}
+/* Side panel: --side-panel-right comes from the measured panel (sidePanelEdge.js), not from a width copied here. */
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
