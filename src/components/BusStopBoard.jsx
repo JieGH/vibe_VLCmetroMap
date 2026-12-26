@@ -42,7 +42,7 @@ import {
 import { loadMetrobusTimetable } from '../services/stationTimetableData';
 import { serviceDayOf } from '../services/stationTimetable';
 import { visibleInterval } from '../utils/visibleInterval';
-import { railStyle } from '../utils/layout';
+import { sidePanelStyle } from '../utils/layout';
 
 const emptyMb = (id) => ({ id, returning: false, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
@@ -312,7 +312,7 @@ export const BusStopBoard = ({
         overflow: 'hidden',
         borderRadius: 'var(--radius)',
         ...(landscape
-          ? railStyle({ isExpanded })
+          ? sidePanelStyle({ isExpanded })
           : {
               left: 12,
               right: 12,

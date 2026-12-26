@@ -11,7 +11,7 @@ import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
-import { LANDSCAPE_BREAKPOINT_PX, railStyle } from '../utils/layout';
+import { LANDSCAPE_BREAKPOINT_PX, sidePanelStyle } from '../utils/layout';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -587,11 +587,7 @@ const StationPanel = ({
         overflow: 'hidden',
         borderRadius: 'var(--radius)',
         ...(landscape
-          // top clears the search bar's own row (its container sits at
-          // top:30, height 52px) — starting level with it let the panel's
-          // z-index paint over the theme and dashboard-mode buttons, making
-          // them unclickable while a station was focused.
-          ? railStyle({ isExpanded, wide: isMultimodal && activeTab === 'split' })
+          ? sidePanelStyle({ isExpanded, wide: isMultimodal && activeTab === 'split' && !journey.open /* a Journey has one column */ })
           : {
               left: 12,
               right: 12,
