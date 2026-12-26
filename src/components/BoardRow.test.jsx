@@ -25,6 +25,11 @@ describe('BoardRow', () => {
     expect(screen.getByText('On time').className).toBe('visually-hidden');
   });
 
+  it('lets a name break after a slash, also when it is a button (#376)', () => {
+    row({ name: 'Karlsruhe/Baden-Baden', nameProps: { 'aria-label': 'x' } });
+    expect(screen.getByRole('button').innerHTML).toBe('Karlsruhe/<wbr>Baden-Baden');
+  });
+
   it('puts the number, the status and the note on line 2, filling only Last call', () => {
     const cells = row({ number: 'VY1 / IB2', labels: [{ role: 'change', text: 'Delayed +1h 10m' }, { role: 'hurry', text: 'Last call' }], note: 'Works' });
     expect(cells[0].querySelectorAll('div')[1].textContent).toBe('VY1 / IB2Delayed +1h 10mLast callWorks');

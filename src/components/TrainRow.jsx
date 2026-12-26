@@ -12,9 +12,6 @@ import BoardRow from './BoardRow';
 const expectedMs = ({ scheduledMs, delayMin }) => scheduledMs + (delayMin || 0) * 60000;
 const dueSecOf = (train) => Math.max(0, (expectedMs(train) - train.now) / 1000);
 
-// A name may break after a slash.
-const breakable = (name) => name.split(/(?<=\/)/).map((part, i) => <React.Fragment key={i}>{i > 0 && <wbr />}{part}</React.Fragment>);
-
 /**
  * node: the first column (a line badge, an operator badge). nodeKey: must change when node looks different (line, operator, theme), or the row keeps the old badge. destination, shortName (Adif's short spelling, shown instead of the destination; a screen reader still hears the full one), number (none: no label), platform, note (a Service Note).
  * scheduledMs, delayMin (null or 0: none known), cancelled. live: { isLive, seenAt }, or none for a row with no live mark. now: epoch ms.
@@ -30,7 +27,9 @@ function TrainRow({ rowKey, node, destination, shortName, number, platform, note
   // A countdown or a new time below the clock says "Scheduled" for the clock, so the status word does not say it again.
   const showsBelow = counts || moved;
   const [role, key] = cancelled ? ['off', 'renfe.cancelled'] : late ? ['change', 'flights.status.delayed'] : [undefined, isRowLive(live ?? {}, now) ? 'renfe.train.onTime' : 'flights.status.scheduled'];
-  const labels = moved && !late || (showsBelow && key === 'flights.status.scheduled') ? [] : [{ role, text: late ? `${t(key)} +${delayText(delayMin)}` : t(key), hidden: !role }];
+  // A train 1 to 4 minutes late is neither On time nor Delayed: its new time says it.
+  const silent = (moved && !late) || (showsBelow && key === 'flights.status.scheduled');
+  const labels = silent ? [] : [{ role, text: late ? `${t(key)} +${delayText(delayMin)}` : t(key), hidden: !role }];
   const place = !cancelled && platform ? { text: platform, word: platform === 'BUS' ? undefined : t('renfe.platformHead') } : undefined;
 
   const arriving = counts && dueSec <= DUE_THRESHOLD_SECONDS;
@@ -44,7 +43,7 @@ function TrainRow({ rowKey, node, destination, shortName, number, platform, note
     belowRole: showsBelow ? timeRole(dueSec, delayMin) : undefined,
     belowWord: moved ? t('flights.expected') : undefined,
   };
-  return <BoardRow rowKey={rowKey} cancelled={cancelled} node={node} name={shortName && shortName !== destination ? <><span aria-hidden="true">{breakable(shortName)}</span><span className="visually-hidden">{destination}</span></> : breakable(destination)} number={number} place={place} labels={labels} time={time} note={note} />;
+  return <BoardRow rowKey={rowKey} cancelled={cancelled} node={node} name={shortName ?? destination} fullName={destination} number={number} place={place} labels={labels} time={time} note={note} />;
 }
 
 // `now` moves every 10 s but a row changes about once a minute, so a tick skips the rows whose look did not change. nodeKey says when the node changed (the caller makes a new node each render).

@@ -1,5 +1,5 @@
 /* The button looks like the city it holds; the row's own click opens the flight, so a tap anywhere on the row works. */
-.fb-open { display: block; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.fb-open { display: block; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; line-height: 1.25; text-align: left; cursor: pointer; }
 
 /* The three columns are fixed (BoardHead, in rem so they follow the Font size). The table runs 10 px past the body padding on both sides, so the text of a row
    starts and ends at the edges of the tab strip above it and the faint tint of every second row reaches the sheet edges. */
@@ -7,28 +7,27 @@
 /* Every second row (a tbody each, so the Tomorrow line and the opened facts do not shift it). An opened flight row has its own inline background. */
 .board-table > tbody:nth-of-type(even) > .board-row { background: var(--bg-stripe); }
 
-/* The stacked row (BoardRow.jsx): the destination takes the left side over two lines, the time and the place stand on its right, one under the other, so no name breaks in the middle of a word.
-   Every board (class board-table) stacks on a phone at a large Font size. A train board (train-table) also does under 360 px, where its wide badges leave too little room;
-   not on wider phones, because stacked rows are half as many on a screen. Keep the two blocks equal. */
+/* The stacked row, on a phone at the two largest Font sizes, and at Large under 360 px: the destination takes the left side, the time and under it the place stand on the right,
+   so no name breaks in the middle of a word. The headings follow: the place stands next to the time. Keep the two blocks equal. */
 @media (max-width: 480px) {
   :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .board-table {
     &, & :is(thead, tbody, tr) { display: block; }
-    & thead tr { display: flex; justify-content: space-between; }
-    & .board-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: auto !important; }
-    & .board-row > td { width: auto !important; }
+    & thead tr { display: flex; column-gap: 6px; }
+    & th:first-child { flex: 1; }
+    & .board-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; height: auto !important; }
     & .board-row > td:nth-child(1) { grid-area: 1 / 1 / 3 / 2; }
-    & .board-row > td:nth-child(2) { grid-area: 2 / 2; }
+    & .board-row > td:nth-child(2) { grid-area: 2 / 2; justify-self: end; padding-right: 10px !important; }
     & .board-row > td:nth-child(3) { grid-area: 1 / 2; }
   }
 }
 @media (max-width: 359px) {
-  .train-table {
+  :root[data-font-size='large'] .board-table {
     &, & :is(thead, tbody, tr) { display: block; }
-    & thead tr { display: flex; justify-content: space-between; }
-    & .board-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: auto !important; }
-    & .board-row > td { width: auto !important; }
+    & thead tr { display: flex; column-gap: 6px; }
+    & th:first-child { flex: 1; }
+    & .board-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; height: auto !important; }
     & .board-row > td:nth-child(1) { grid-area: 1 / 1 / 3 / 2; }
-    & .board-row > td:nth-child(2) { grid-area: 2 / 2; }
+    & .board-row > td:nth-child(2) { grid-area: 2 / 2; justify-self: end; padding-right: 10px !important; }
     & .board-row > td:nth-child(3) { grid-area: 1 / 2; }
   }
 }

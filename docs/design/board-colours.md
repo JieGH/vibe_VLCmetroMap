@@ -93,7 +93,7 @@ Top: a train 70 minutes late (new clock in orange, Delayed on line 2). Middle: a
 - **Live mark.** Directly before the big time, in the time column.
 - **Short names.** The All-trains Boards show Adif's own shortest spelling ("Alacant/Alicante Term.", "Madrid Chamartín Cl.C.", "Madrid Pta. de Atocha"): the city stays whole and the words after it are shortened. We do not invent abbreviations. A screen reader hears the full name.
 - Nothing is cut with an ellipsis. Words wrap to a new line as a whole.
-- **No room.** On a phone at the two largest Font sizes, and for trains also under 360 px, the destination takes the left side over two lines, and the time and the place stand on its right, one under the other, so no name breaks inside a word.
+- **No room.** On a phone at the two largest Font sizes, and at Large under 360 px, the destination takes the left side, and the time and under it the place stand on the right. A name breaks between words or after a slash; when its longest word does not fit beside the badge, the name goes below the badge.
 - **BUS.** Adif writes BUS as the platform when a bus replaces the train. The box then says BUS, without the word platform.
 - **Two-line badges (#375).** Euro/med, Inter/city and Regio/nal break on two lines inside the operator badge (26 px high at least, text .68 rem); every other product, known or not, stays on one line. A screen reader hears the whole word once. The operator colours are unchanged, and white on each reaches 4.5:1.
 

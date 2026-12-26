@@ -64,4 +64,4 @@ Built in #374 and #375 (and #372 for 15):
 - At 375 px and the normal Font size "Alacant/Alicante Term." fits on one line beside Inter/city, with almost no room left. A wider place or time column would break it over two lines.
 - A late train shows Delayed on line 2, so a row with a Service Note and a delay has three things on line 2 and may wrap to a second line of it.
 - Metro, EMT and MetroBus boards are unchanged: `ArrivalsHead` keeps its markup, the new `BoardHead` serves the Renfe and flight tables.
-- The stacked layout for large Font sizes and for trains under 360 px (BoardRow.css) was moved to the new cells. #376 checks it on all sizes and languages.
+- The stacked layout (BoardRow.css) serves the two largest Font sizes on a phone, and Large under 360 px. Trains under 360 px at the normal size no longer need it. Checked in #376 with a script at 320 to 1280 px, every Font size and the three languages, with sample states and with the live boards of Nord, Joaquín Sorolla and the airport: nothing cut, no overlap, no broken word.

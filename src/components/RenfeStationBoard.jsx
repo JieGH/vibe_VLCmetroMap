@@ -48,7 +48,7 @@ const AdifBadge = ({ row, theme }) => {
 
 // Both lists of the board are one table; the caller gives the rows. Each child is a tbody of its own, so the faint tint of every second row (BoardRow.css) does not depend on the Tomorrow line.
 const BoardTable = ({ t, top, name, testId, children }) => (
-  <table className="station-arrivals-table board-table train-table" data-testid={testId} style={{ borderCollapse: 'collapse', fontSize: '.98rem' }}>
+  <table className="station-arrivals-table board-table" data-testid={testId} style={{ borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
     <BoardHead top={top} labels={[t('stationPanel.towards'), t('renfe.platformHead'), t('flights.time')]} />
     {React.Children.map(children, (c) => <tbody>{c}</tbody>)}

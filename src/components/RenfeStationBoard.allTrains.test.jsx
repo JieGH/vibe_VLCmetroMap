@@ -482,9 +482,8 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect([...rowOf('90001').querySelectorAll('.visually-hidden')].map((e) => e.textContent)).toContain('Alacant/Alicante Terminal');
   });
 
-  it('lets a destination break after a slash, and the train table has the stacked class for narrow phones', () => {
+  it('lets a destination break after a slash', () => {
     open([train('90001', '10:30', { destinations: [{ code: '60911' }] })]);
-    expect(screen.getByTestId('adif-table').classList.contains('train-table')).toBe(true);
     expect(rowOf('90001').querySelector('wbr').previousSibling.textContent).toBe('Alacant/');
     expect(rowOf('90001').textContent).toContain('Alacant/Alicante Terminal');
   });
