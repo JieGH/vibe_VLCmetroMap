@@ -137,6 +137,13 @@ function App() {
     getInitialSidebarOpen(getWindowScreenPreset(), { isNative: Capacitor.isNativePlatform() }),
   );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchBtnRef = useRef(null);
+  const searchWasOpen = useRef(false);
+  // On a wide window the search button gets the focus back when the field closes, however it closed.
+  useEffect(() => {
+    if (searchWasOpen.current && !isSearchOpen && window.matchMedia?.('(min-width: 769px)').matches) searchBtnRef.current?.focus({ preventScroll: true });
+    searchWasOpen.current = isSearchOpen;
+  }, [isSearchOpen]);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
@@ -1182,6 +1189,7 @@ function App() {
         </button>
         <button
           type="button"
+          ref={searchBtnRef}
           onClick={() => { setStatusNetwork(null); setIsSearchOpen((prev) => !prev); }}
           className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
@@ -1197,7 +1205,7 @@ function App() {
 
       {/* Search Overlay Modal */}
       {isSearchOpen && (
-        <div className="search-overlay" role="dialog" aria-modal="true" aria-label={t('searchBar.ariaLabel')}>
+        <div className={`search-overlay ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`} role="dialog" aria-modal="true" aria-label={t('searchBar.ariaLabel')}>
           <div className="search-backdrop" onClick={() => setIsSearchOpen(false)} />
           <div
             className="search-bar-container glass-panel"

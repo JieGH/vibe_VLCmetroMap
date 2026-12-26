@@ -739,6 +739,20 @@ textarea {
   animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@media (min-width: 769px) {
+  /* The search opens where its button is, over the quick buttons, and leaves the map as it is. The overlay still
+     catches the click outside. Left = the bar's left, plus the menu button (52px + gap) while the menu is closed. */
+  .search-overlay {
+    align-items: flex-start;
+    padding-top: calc(30px + env(safe-area-inset-top, 0px) - var(--bar-lift));
+    padding-right: calc(20px + env(safe-area-inset-right, 0px));
+    padding-left: calc(var(--sidebar-width) + 40px);
+  }
+  .search-overlay.sidebar-collapsed { padding-left: calc(20px + env(safe-area-inset-left, 0px) + 62px); }
+  .search-backdrop { background: transparent; }
+  .search-overlay .search-bar-container { box-shadow: var(--shadow-panel); height: 52px; min-height: 52px; } /* as tall as the bar's buttons */
+}
+
 .search-close-btn {
   width: 44px;
   height: 44px;

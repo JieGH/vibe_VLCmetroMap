@@ -51,6 +51,13 @@ describe('Top bar CSS layout stability', () => {
     expect(css).toMatch(/\.search-overlay\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.search-backdrop\s*\{[^}]*position:\s*absolute/);
   });
+
+  it('opens the search at its button on a wide window, with a clear backdrop and no change below 769px (#386)', () => {
+    const wide = css.match(/@media \(min-width: 769px\) \{\s*\/\* The search opens[\s\S]*?\n\}/)?.[0] || '';
+    expect(wide).toMatch(/\.search-backdrop\s*\{\s*background:\s*transparent/);
+    expect(wide).toMatch(/\.search-overlay\.sidebar-collapsed\s*\{[^}]*62px/);
+    expect(css).toMatch(/\.search-backdrop\s*\{[^}]*rgba\(0, 0, 0, 0\.45\)/);
+  });
 });
 
 describe('Global text selection prevention', () => {
