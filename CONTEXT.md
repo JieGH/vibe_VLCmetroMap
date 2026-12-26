@@ -233,6 +233,16 @@ The section of a Metro station board that lists Renfe Trains from Renfe Stations
 It also fills the station sheet's **Train tab** (ADR-0021), which appears only when the list is not empty; a card opens its Renfe Station board.
 _Avoid_: Renfe board, transfer list
 
+### Layout
+
+**Side Panel**:
+The panel on the right that shows a board, "Todo", a Journey or the service status on a window 820 px wide or more, and on a Sideways Phone. An expanded board is at most 35rem wide (560 px at Font size M). What floats over the map, the locate button and the zoom buttons, stands beside it by measuring it (ADR-0031).
+_Avoid_: Sidebar, drawer, sheet (the sheet is the bottom panel of an upright phone)
+
+**Sideways Phone**:
+A window from 769 px wide and at most 500 px high. Its Side Panel starts at the top beside the top bar, takes the width that is left (at most 400 px) and stays clear of the notch (ADR-0031).
+_Avoid_: Landscape, horizontal mode
+
 ### Service Status
 
 **Operator Notice**:

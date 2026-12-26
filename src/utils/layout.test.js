@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { sidePanelStyle, isSidewaysPhone, hasSidePanel, menuCoversPanel, SIDEWAYS_MAX_HEIGHT_PX, MOBILE_BREAKPOINT_PX } from './layout';
-import { useWindowLayout } from './useIsLandscape';
+import { useWindowLayout } from './useWindowLayout';
 
 const css = readFileSync(resolve(__dirname, '../index.css'), 'utf-8');
 

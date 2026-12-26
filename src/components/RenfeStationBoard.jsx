@@ -7,7 +7,7 @@ import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
-import { useWindowLayout } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { RenfeMark } from './ModeMarks';

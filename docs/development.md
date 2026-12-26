@@ -125,6 +125,8 @@ Android-only behaviour, all gated by `isAndroid()` in `src/utils/platform.js` so
   - **Release requirement:** an update is offered only when the GitHub release marked **Latest** is not a draft or pre-release, has an uploaded asset named exactly `Xarxa-capacitor.apk`, and has a tag `vX.Y.Z` higher than the installed versionName. A release without the APK (for example `--latest=false`) is no update.
   - **Limits:** the user still taps the downloaded file to install it, Android may ask to allow installs from the browser, and unauthenticated GitHub API calls are rate limited per IP (60 per hour), which one check a day stays far below.
 
+**Layout.** What floats beside the Side Panel is measured in JavaScript, not copied into the CSS: `--side-panel-right` is set by `src/utils/sidePanelEdge.js` (the locate and zoom buttons use it) and `--top-bar-width` by `App.jsx` (the Sideways Phone panel uses it). The layout limits (769 px, 500 px, 35rem, 400 px) live in `src/utils/layout.js`, and a test ties them to the CSS. Change them there and let the test tell you what else to change. See [ADR-0031](adr/0031-wide-windows-and-sideways-phones.md).
+
 Five things exist purely to make Android work, and are easy to break by "cleaning up" without knowing why:
 
 - **`noCompress 'pmtiles'` in `android/app/build.gradle`.** Since #359 the apps no longer carry `valencia.pmtiles` (see the `public/basemap/` bullet), so this line and the next bullet only matter for a build that still holds the archive. The offline basemap (`valencia.pmtiles`) is read by HTTP range request, one tile at a time. Deflated inside the APK it cannot be seeked without decompressing up to 20 MB per read; storing it uncompressed lets the asset server seek straight to each tile.

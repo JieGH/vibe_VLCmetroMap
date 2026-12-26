@@ -12,7 +12,7 @@ import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { sidePanelStyle } from '../utils/layout';
-import { useWindowLayout } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useWindowLayout';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';

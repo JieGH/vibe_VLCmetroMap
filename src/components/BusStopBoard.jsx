@@ -5,7 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
-import { useWindowLayout } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useWindowLayout';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';

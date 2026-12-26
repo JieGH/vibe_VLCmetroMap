@@ -1046,9 +1046,9 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
 /* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387).
-   Not beside a bottom sheet: lifted over it, the column would leave a low window. */
+   Only where the panel stands at the side (hasSidePanel in layout.js): lifted over a bottom sheet, the column would reach the top bar. */
 .zoom-buttons { display: none; }
-@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 820px) and (hover: hover) and (pointer: fine), (min-width: 769px) and (max-height: 500px) and (hover: hover) and (pointer: fine) {
   .zoom-buttons { display: flex; flex-direction: column; gap: 8px; }
 }
 .zoom-button {

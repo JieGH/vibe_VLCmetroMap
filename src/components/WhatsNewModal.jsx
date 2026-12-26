@@ -28,6 +28,9 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: t('whatsNew.itemWideTitle'), desc: t('whatsNew.itemWideDesc') },
+    { title: t('whatsNew.itemSidewaysTitle'), desc: t('whatsNew.itemSidewaysDesc') },
+    { title: t('whatsNew.itemRenfeNavTitle'), desc: t('whatsNew.itemRenfeNavDesc') },
     { title: t('whatsNew.itemStatusWhyTitle'), desc: t('whatsNew.itemStatusWhyDesc') },
     { title: t('whatsNew.itemAirportNavTitle'), desc: t('whatsNew.itemAirportNavDesc') },
     { title: t('whatsNew.itemTicketTimeTitle'), desc: t('whatsNew.itemTicketTimeDesc') },
