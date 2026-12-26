@@ -31,6 +31,8 @@
   </tr>
 </table>
 
+<p align="center"><img src="docs/screenshots/10-timeline.webp" width="100%" alt="How Xarxa grew, in 2026: find yourself (7 Sep), live metro trains (20 Oct), city buses (26 Oct), timetables and the journey planner (28 Nov), the trip follows you (30 Nov), MetroBus (15 Dec), Renfe trains (16 Dec), Nord and Sorolla (22 Dec), service status and airport flights (23 Dec), station-style boards (26 Dec)"></p>
+
 <p align="center"><sub>The station, airport, nearby and journey screens show example data for a busy midday, not real delays or cancellations.</sub></p>
 
 <p align="center"><a href="docs/features.md">Everything it can do</a></p>
