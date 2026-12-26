@@ -28,7 +28,11 @@ describe('selection centring is wired to measured values', () => {
 
   it('centres a Renfe Station too, but only on a wide window (#384)', () => {
     expect(mapView).toMatch(/focusCoordsRef\.current = null;[^\n]*\n\s*if \(window\.innerWidth <= MOBILE_BREAKPOINT_PX \|\| !selectedRenfeStation\.coordinates\) return undefined;/);
-    expect(mapView).toMatch(/recentreOnResize[\s\S]*?\}, \[selectedStation, selectedBusStop, selectedRenfeStation\]\);/);
+    expect(mapView).toMatch(/recentreOnResize[\s\S]*?\}, \[selectedStation, selectedBusStop, selectedRenfeStation, readyMap\]\);/);
+  });
+
+  it('centres it once per Station and again on a new map, never on a second tap (#384)', () => {
+    expect(mapView).toContain('}, [selectedRenfeStation?.id, readyMap]);');
   });
 
   it('records the padding the selection centred under, so the observer never restarts that ease', () => {

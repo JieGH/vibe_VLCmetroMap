@@ -1645,7 +1645,9 @@ const MapView = ({
     const mounted = new MutationObserver(() => { if (board()) { mounted.disconnect(); centre(); } });
     mounted.observe(map.getContainer().closest('.app-container') ?? document.body, { childList: true });
     return () => mounted.disconnect();
-  }, [selectedRenfeStation]);
+    // By id: a second tap on the quick button must not pull the map off an open Journey. readyMap: back from the dashboard the map is new.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRenfeStation?.id, readyMap]);
 
   // ── Keep the selection centred in the usable map area ───────────────────────
   // The sheet grows after its first paint (arrivals load, expand toggles) and the window can be
@@ -1684,7 +1686,7 @@ const MapView = ({
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [selectedStation, selectedBusStop, selectedRenfeStation]);
+  }, [selectedStation, selectedBusStop, selectedRenfeStation, readyMap]);
 
   // ── Highlight active chosen station or bus stop ─────────────────
   const updateStopHighlights = () => {

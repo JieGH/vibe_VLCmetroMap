@@ -308,7 +308,7 @@ function App() {
       setActiveBusLine(null);
       if (!ctx && userLocationRef.current?.isMapClick) clearPin();
     }
-    setSelectedRenfeStation(renfe);
+    setSelectedRenfeStation(renfe && { ...renfe, coordinates: renfe.coordinates ?? [renfe.lon, renfe.lat] }); // a search result is a raw row, with lon and lat
   };
 
   // Only the latest MetroBus line request may open; any other pick bumps the token, and a trip started meanwhile stays.

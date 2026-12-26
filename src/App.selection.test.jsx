@@ -345,6 +345,14 @@ describe('End your trip? clears the pin (review 6)', () => {
 describe('Renfe Station selection (#215)', () => {
   const RENFE = { id: 'renfe:65000', name: 'Valencia-Nord', lines: ['C1'], coordinates: [-0.37, 39.46] };
   const ringed = () => h.map.selectedRenfeStation?.id ?? null;
+
+  it('a station picked from the search has its place, so the map centres it and its board offers Nav (#384)', async () => {
+    render(<App />);
+    await act0(() => fireEvent.click(document.querySelector('.search-toggle-btn') ?? document.querySelector('.search-field')));
+    await act0(() => h.search.onSelectRenfeStation({ id: 'renfe:65000', name: 'Valencia-Nord', lines: ['C1'], lat: 39.46, lon: -0.37 }));
+    expect(h.map.selectedRenfeStation.coordinates).toEqual([-0.37, 39.46]);
+    expect(h.renfe.station.coordinates).toEqual([-0.37, 39.46]);
+  });
   it('selecting it closes the other sheets', async () => {
     await renderApp();
     await act0(() => h.map.onSelectBusStop(STOP));
