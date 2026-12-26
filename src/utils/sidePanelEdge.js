@@ -7,18 +7,20 @@ const topSidePanel = (root) => {
   return panels.reverse().find((el) => getComputedStyle(el).visibility !== 'hidden') || null;
 };
 
-/** Puts the stack's right edge 12px left of the top side panel's resting place, or clears it. Returns that panel. */
+/** Puts the stack's right edge 12px left of the top side panel's resting place, or clears it. Returns that panel.
+ *  The value is set on the stack's parent, so what else floats beside the panel (the bus line card) reads the same number. */
 export const syncSidePanelEdge = (stack, root = document) => {
   if (!stack) return null; // the dashboard has no stack
+  const host = stack.parentElement;
   const el = topSidePanel(root);
   if (!el) {
-    stack.style.removeProperty(VAR);
+    host.style.removeProperty(VAR);
     return null;
   }
   // The resting place from CSS `right` and width, not the rect (the panel slides in with a transform) and not offsetLeft (it rounds).
   const right = (el.offsetParent || document.documentElement).getBoundingClientRect().right - parseFloat(getComputedStyle(el).right);
   const left = right - el.getBoundingClientRect().width;
-  stack.style.setProperty(VAR, `${(root.documentElement?.clientWidth ?? window.innerWidth) - left + SIDE_PANEL_GAP_PX}px`);
+  host.style.setProperty(VAR, `${(root.documentElement?.clientWidth ?? window.innerWidth) - left + SIDE_PANEL_GAP_PX}px`);
   return el;
 };
 

@@ -76,7 +76,7 @@ export default function Board({ kind, board, now, flights, query, other, openKey
       {query && other > 0 && (
         <button type="button" className="fb-other" onClick={onShowOther}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n: other })}</button>
       )}
-      <div ref={list} className="station-panel-body fb-scroll" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={list} className="station-panel-body fb-scroll" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px 8px' }}>
         {flights === null && (
           <>
             <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>

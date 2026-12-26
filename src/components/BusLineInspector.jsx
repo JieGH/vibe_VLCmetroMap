@@ -26,8 +26,8 @@ export const BusLineInspector = ({
       style={{
         position: 'absolute',
         bottom: 'max(70px, calc(14px + env(safe-area-inset-bottom, 14px) + 56px))',
-        left: 12,
-        right: 12,
+        left: 'var(--line-card-left, 12px)',
+        right: 'var(--line-card-right, 12px)', // a sideways phone sets it beside the side panel (index.css)
         maxWidth: 520,
         margin: '0 auto',
         zIndex: 40,

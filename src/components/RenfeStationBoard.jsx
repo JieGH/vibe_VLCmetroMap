@@ -7,7 +7,7 @@ import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
-import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { RenfeMark } from './ModeMarks';
@@ -83,8 +83,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
 
 export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocation, getFix, liveFixChannel, onJourneyOverlayChange, onJourneyOpenChange }) => {
   const { t } = useTranslation();
-  const landscape = useIsLandscape();
-  const sideways = useIsSidewaysPhone();
+  const { landscape, sideways } = useWindowLayout();
   const [isExpanded, setIsExpanded] = useState(Boolean(station.expanded));
   useEffect(() => { if (station.expanded) setIsExpanded(true); }, [station]); // a quick button taps again: the board stays mounted for the same station, so it expands again
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
@@ -93,7 +92,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const cardRef = useRef(null);
   const { handleProps, cardStyle: dragStyle, isDragging, isDismissing, triggerDismiss } = useDragToDismiss({
     cardRef, onDismiss: onClose, onExpand: () => setIsExpanded(true),
-    isExpanded, ...journeySheet.dragProps, enabled: Boolean(station), landscape, threshold: 70,
+    isExpanded, allowUpward: !sideways, ...journeySheet.dragProps, enabled: Boolean(station), landscape, threshold: 70,
   });
 
   const wasExpanded = useRef(false); // size before Timetable opened

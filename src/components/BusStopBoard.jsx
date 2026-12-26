@@ -5,7 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
-import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -59,9 +59,10 @@ export const BusStopBoard = ({
   onJourneyOpenChange,
 }) => {
   const { t } = useTranslation();
-  const landscape = useIsLandscape();
-  const sideways = useIsSidewaysPhone();
+  const { landscape, sideways } = useWindowLayout();
   const [isExpanded, setIsExpanded] = useState(false);
+  // A sideways phone's panel has one size: the mark is then no expand button.
+  const expandMark = sideways ? {} : { 'aria-label': t('stationPanel.toggleExpandAria'), onClick: () => setIsExpanded((v) => !v), title: isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView'), style: { cursor: 'pointer' } };
   const wasExpanded = useRef(false); // size before Timetable opened
 
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
@@ -79,6 +80,7 @@ export const BusStopBoard = ({
     onDismiss: onClose,
     onExpand: () => setIsExpanded(true),
     isExpanded,
+    allowUpward: !sideways, // the side panel of a sideways phone has one size
     ...journeySheet.dragProps,
     enabled: Boolean(stop),
     landscape,
@@ -364,24 +366,18 @@ export const BusStopBoard = ({
             <MetrobusMark
               className="bus-stop-header-emblem"
               data-testid="station-header-icon"
-              aria-label={t('stationPanel.toggleExpandAria')}
-              onClick={() => setIsExpanded((v) => !v)}
-              title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
+              {...expandMark}
               size={20}
               fontSize="0.60rem"
-              style={{ cursor: 'pointer' }}
             />
           ) : (
           <EmtMark
             // Own class (not station-header-icon) so android.css keeps the logo rectangle, not a circle.
             className="bus-stop-header-emblem"
             data-testid="station-header-icon"
-            aria-label={t('stationPanel.toggleExpandAria')}
-            onClick={() => setIsExpanded((v) => !v)}
-            title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
+            {...expandMark}
             size={20}
             fontSize="0.60rem"
-            style={{ cursor: 'pointer' }}
           />
           )}
           {hasEmt && hasMetrobus && <MetrobusMark size={20} fontSize="0.60rem" />}

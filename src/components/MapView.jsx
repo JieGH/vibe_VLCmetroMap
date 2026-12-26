@@ -1663,6 +1663,7 @@ const MapView = ({
     let frame = 0;
     const recentre = () => {
       frame = 0;
+      if (journeyOverlayRef.current) return; // a Journey frames the map itself (useJourneyMapOverlay), and a turned phone must not pull it to the destination
       const coords = focusCoordsRef.current;
       if (!coords) return;
       const padding = panelAwarePadding(map, { hasPanel: true });

@@ -72,6 +72,22 @@ describe('On trip follow', () => {
     expect(fitJourneyFrame).toHaveBeenCalledTimes(3); // following again
   });
 
+  it('turning the phone (a map resize) frames the journey again once the panel has settled, unless a hand gesture paused it (#385)', () => {
+    const map = makeMap();
+    const mapRef = { current: map };
+    const { unmount } = renderHook(() => useJourneyMapOverlay(mapRef, trip(0), 0));
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    act(() => { map.handlers.resize.forEach((f) => f()); map.handlers.resize.forEach((f) => f()); });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1); // not before the panel has its new place
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2); // one fit for the burst
+    act(() => hand(map));
+    act(() => { map.handlers.resize.forEach((f) => f()); vi.advanceTimersByTime(400); });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(map.handlers.resize).toEqual([]);
+  });
+
   it('the bus field of the overlay changes every tick without rebuilding the layers or refitting the camera (#192)', () => {
     const map = makeMap();
     const mapRef = { current: map };

@@ -19,20 +19,21 @@ describe('syncSidePanelEdge', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     stack = document.createElement('div');
+    document.body.append(stack); // the value is set on the stack's parent, so the line card beside the stack can read it too
     Object.defineProperty(document.documentElement, 'clientWidth', { value: 1440, configurable: true });
   });
 
   it('stands 12px left of a panel that is not a Station panel', () => {
     panel('glass-panel flight-board', { left: 880 });
     syncSidePanelEdge(stack);
-    expect(stack.style.getPropertyValue('--side-panel-right')).toBe('572px'); // 1440 - 880 + 12
+    expect(document.body.style.getPropertyValue('--side-panel-right')).toBe('572px'); // 1440 - 880 + 12
   });
 
   it('follows the panel on top when another is hidden under it', () => {
     panel('journey', { left: 700, hidden: true });
     panel('status-sheet', { left: 1000 });
     syncSidePanelEdge(stack);
-    expect(stack.style.getPropertyValue('--side-panel-right')).toBe('452px');
+    expect(document.body.style.getPropertyValue('--side-panel-right')).toBe('452px');
   });
 
   it('clears when the panel closes or is a bottom sheet', () => {
@@ -40,7 +41,7 @@ describe('syncSidePanelEdge', () => {
     syncSidePanelEdge(stack);
     el.dataset.landscape = 'false';
     syncSidePanelEdge(stack);
-    expect(stack.style.getPropertyValue('--side-panel-right')).toBe('');
+    expect(document.body.style.getPropertyValue('--side-panel-right')).toBe('');
   });
 });
 
@@ -49,9 +50,11 @@ describe('watchSidePanelEdge', () => {
   const setUp = () => {
     document.body.innerHTML = '<div class="app-container"><div class="map"></div></div>';
     Object.defineProperty(document.documentElement, 'clientWidth', { value: 1440, configurable: true });
+    const host = document.querySelector('.app-container');
     const stack = document.createElement('div');
+    host.append(stack);
     const stop = watchSidePanelEdge({ current: stack });
-    return { host: document.querySelector('.app-container'), right: () => stack.style.getPropertyValue('--side-panel-right'), stack, stop };
+    return { host, right: () => host.style.getPropertyValue('--side-panel-right'), stack, stop };
   };
 
   it('follows a panel that opens later, turns into a bottom sheet on a resize, and closes', async () => {
@@ -76,10 +79,10 @@ describe('watchSidePanelEdge', () => {
   });
 
   it('does no work when only the map changes, and none after the cleanup', async () => {
-    const { host, right, stack, stop } = setUp();
+    const { host, right, stop } = setUp();
     panel('flight-board', { left: 880, host });
     await frame();
-    const write = vi.spyOn(stack.style, 'setProperty');
+    const write = vi.spyOn(host.style, 'setProperty');
     host.querySelector('.map').textContent = '6 trains';
     await frame();
     expect(write).not.toHaveBeenCalled();

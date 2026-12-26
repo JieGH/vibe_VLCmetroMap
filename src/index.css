@@ -1219,6 +1219,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 
 /* ── What a locate that found no station has to say ──────────────────────── */
 
+.notice-stack { display: contents; } /* a sideways phone stacks them (below) */
+
 .locate-notice {
   position: absolute;
   top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift));
@@ -1820,9 +1822,11 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   /* The side panel (sidePanelStyle) fills the height beside the bar; an open menu pushes the bar right, so the panel starts under it. */
   .app-container.menu-open { --side-panel-top: calc(84px + env(safe-area-inset-top, 0px)); }
   .station-panel .station-panel-expand { display: none; } /* it has no size to change here */
-  .region-notice { top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift)); left: var(--bar-left-collapsed); right: auto; } /* under the bar: top right is the panel's header */
-  /* The line card sits left of the panel (at most 400px + 12px gap on each side); a pin's sheet and the card can be open together. */
-  .bus-line-inspector { left: var(--bar-left-collapsed) !important; right: calc(424px + env(safe-area-inset-right, 0px)) !important; margin: 0 !important; }
+  /* The notices stand in the free part left of the panel (--side-panel-right is measured: sidePanelEdge.js), under the bar, one under the other. */
+  .notice-stack { position: absolute; z-index: 41; top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift)); left: var(--bar-left-collapsed); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100vw - var(--bar-left-collapsed) - var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px)))); pointer-events: none; }
+  .notice-stack > * { position: static; transform: none; width: auto; max-width: 100%; white-space: normal; text-align: left; pointer-events: auto; }
+  /* The line card sits left of the panel and of the locate button's column (48px + 12px gap); the panel's edge is measured, never a copied width. */
+  .bus-line-inspector { --line-card-left: var(--bar-left-collapsed); --line-card-right: calc(var(--side-panel-right, calc(-48px + env(safe-area-inset-right, 0px))) + 60px); } /* no panel: clear of the notch, like the bar */
 }
 
 /* Landscape phone: the sheet takes the right side, the bar must not reach it. */

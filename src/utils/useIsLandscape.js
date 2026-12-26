@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { hasSidePanel, isSidewaysPhone, currentWindow } from './layout';
+import { layoutKind, currentWindow } from './layout';
 
 // Re-reads the window on resize and turning, width and height both: a sideways phone depends on the height.
 const useWindowFlag = (flag) => {
@@ -16,7 +16,8 @@ const useWindowFlag = (flag) => {
   return value;
 };
 
-/** True when the panel is the side panel (see hasSidePanel). */
-export const useIsLandscape = () => useWindowFlag(hasSidePanel);
-/** True on a phone turned sideways. */
-export const useIsSidewaysPhone = () => useWindowFlag(isSidewaysPhone);
+/** Both facts from one listener: `landscape` (the panel is the side panel, see hasSidePanel) and `sideways` (a phone turned sideways). */
+export const useWindowLayout = () => {
+  const kind = useWindowFlag(layoutKind);
+  return { landscape: kind !== 'sheet', sideways: kind === 'sideways' };
+};

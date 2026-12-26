@@ -1,4 +1,4 @@
-// From this width a window can have the side panel (a right-hand rail) instead of the bottom sheet.
+// From this width a window always has the side panel (a right-hand rail) instead of the bottom sheet; a sideways phone has it from 769 px (hasSidePanel).
 export const LANDSCAPE_BREAKPOINT_PX = 820;
 
 // At or below this width, Sidebar renders as a bottom sheet card instead of
@@ -11,6 +11,8 @@ export const SIDEWAYS_MAX_HEIGHT_PX = 500;
 export const isSidewaysPhone = (w, h) => w > MOBILE_BREAKPOINT_PX && h <= SIDEWAYS_MAX_HEIGHT_PX;
 /** The side panel is used from 820 px wide, and on a sideways phone from 769 px. */
 export const hasSidePanel = (w, h) => w >= LANDSCAPE_BREAKPOINT_PX || isSidewaysPhone(w, h);
+/** 'sideways', 'side' (the panel on the right) or 'sheet' (at the bottom). */
+export const layoutKind = (w, h) => (isSidewaysPhone(w, h) ? 'sideways' : hasSidePanel(w, h) ? 'side' : 'sheet');
 /** An open menu would cover the panel (or push the top bar to almost nothing) in these windows. */
 export const menuCoversPanel = (w, h) => w < LANDSCAPE_BREAKPOINT_PX || isSidewaysPhone(w, h);
 export const currentWindow = () => (typeof window === 'undefined' ? [0, 0] : [window.innerWidth, window.innerHeight]);
@@ -21,8 +23,6 @@ export const OPEN_MENU = '.sidebar:not(.collapsed)';
 // The side panel: one place for the position, height and width of
 // Station, Bus Stop, Renfe Station and Flight/Status boards. `wide` is the "Todo" tab.
 const SIDE_PANEL_HEIGHT = 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))';
-// top clears the search bar's row (top:30, height 52px); starting level with it let the panel paint
-// over the theme and dashboard-mode buttons and made them unclickable.
 export function sidePanelStyle({ isExpanded, wide = false, sideways = false }) {
   if (sideways) {
     // Full height beside the top bar, expanded or not. --top-bar-width is measured by App; --side-panel-top is lowered
@@ -35,6 +35,8 @@ export function sidePanelStyle({ isExpanded, wide = false, sideways = false }) {
       transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
     };
   }
+  // top clears the search bar's row (top:30, height 52px); starting level with it let the panel paint
+  // over the theme and dashboard-mode buttons and made them unclickable.
   let width = 'min(380px, 34vw)';
   if (wide) width = isExpanded ? 'min(820px, 68vw)' : 'min(680px, 55vw)';
   else if (isExpanded) width = 'min(35rem, 68vw)'; // rem: grows with the Font size

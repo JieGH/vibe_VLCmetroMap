@@ -4,15 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
-import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useIsLandscape';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { sidePanelStyle } from '../utils/layout';
 
 export default function BoardSheet({ onClose, className, label, title, meta, mark, closeLabel, action, children }) {
   const { t } = useTranslation();
-  const landscape = useIsLandscape();
-  const sideways = useIsSidewaysPhone();
+  const { landscape, sideways } = useWindowLayout();
   const [isExpanded, setIsExpanded] = useState(true);
   const cardRef = useRef(null);
   const { handleProps, cardStyle: dragStyle, isDragging, isDismissing, triggerDismiss } = useDragToDismiss({

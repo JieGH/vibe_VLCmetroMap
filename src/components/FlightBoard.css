@@ -15,7 +15,7 @@
 .fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
 .fb-other { margin: 0 10px 4px; min-height: 44px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--accent-ui); font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
 
-.fb-scroll { overscroll-behavior: contain; }
+.fb-scroll { overscroll-behavior: contain; min-height: 0; }
 .fb-note { margin: 0; padding: 4px 12px; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .fb-note svg { flex: none; }
 .fb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); font-weight: 700; }
@@ -27,9 +27,15 @@
 /* No room for a label beside its value (a phone at a large Font size): the label goes above, so a value never breaks in the middle of a word. */
 :root[data-font-size='xxlarge'] .fb-detail dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
 :root[data-font-size='xxlarge'] .fb-detail dd { margin-bottom: 4px; }
-/* The same phone: the detail row is one block too (the rest of the row is in BoardRow.css). */
-@media (max-width: 480px) {
+/* The same phone: the detail row is one block too (the rest of the row is in BoardRow.css). A sideways phone has the same panel width. */
+@media (max-width: 480px), (min-width: 769px) and (max-height: 500px) {
   :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .fb-scroll {
     & .fb-detail > td { display: block; }
   }
+}
+
+/* A sideways phone is about 300 px high, and at the largest Font sizes the tabs and the note use all of it: they scroll with the list, which keeps room for flights. */
+@media (min-width: 769px) and (max-height: 500px) {
+  .fb-root { overflow-y: auto; overscroll-behavior: contain; }
+  .fb-scroll { min-height: 7rem; }
 }

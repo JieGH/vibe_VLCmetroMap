@@ -12,7 +12,7 @@ import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { sidePanelStyle } from '../utils/layout';
-import { useIsLandscape, useIsSidewaysPhone } from '../utils/useIsLandscape';
+import { useWindowLayout } from '../utils/useIsLandscape';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -149,14 +149,15 @@ const StationPanel = ({
 }) => {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
-  const landscape = useIsLandscape();
-  const sideways = useIsSidewaysPhone();
+  const { landscape, sideways } = useWindowLayout();
   const [activeTab, setActiveTab] = useState('split');
   const renfeCoords = station?.geometry?.coordinates;
   const hasRenfe = useMemo(() => (renfeCoords ? renfeStationsNear(renfeCoords).length > 0 : false), [renfeCoords]);
   // The GPS hub keeps its key while the viewer walks: leaving Renfe range drops a Train tab that no longer shows.
   useEffect(() => { if (activeTab === 'train' && !hasRenfe) setActiveTab('split'); }, [activeTab, hasRenfe]);
   const [isExpanded, setIsExpanded] = useState(false);
+  // A sideways phone's panel has one size: the mark is then no expand button.
+  const expandMark = sideways ? {} : { 'aria-label': t('stationPanel.toggleExpandAria'), onClick: () => setIsExpanded((v) => !v), title: isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView'), style: { cursor: 'pointer' } };
   const wasExpanded = useRef(false); // size before Timetable opened
   // Always opens on Now and resets when the station changes: the choice is keyed to the station, not persisted.
   const [viewState, setViewState] = useState({ id: null, view: 'now' });
@@ -201,6 +202,7 @@ const StationPanel = ({
     onDismiss: onClose,
     onExpand: () => setIsExpanded(true),
     isExpanded,
+    allowUpward: !sideways, // the side panel of a sideways phone has one size
     ...journeySheet.dragProps,
     enabled: Boolean(station),
     landscape,
@@ -623,12 +625,9 @@ const StationPanel = ({
             <MetroMark
               className="station-header-icon"
               data-testid="station-header-icon"
-              aria-label={t('stationPanel.toggleExpandAria')}
-              onClick={() => setIsExpanded((v) => !v)}
-              title={isExpanded ? t('stationPanel.collapseView') : t('stationPanel.expandView')}
+              {...expandMark}
               size={34}
               fontSize="1.02rem"
-              style={{ cursor: 'pointer' }}
             />
 
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>

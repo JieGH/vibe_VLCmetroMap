@@ -70,5 +70,5 @@ export default function FlightBoard({ theme }) {
       </>
     );
   }
-  return <div ref={root} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>{body}</div>;
+  return <div ref={root} className="fb-root" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>{body}</div>;
 }

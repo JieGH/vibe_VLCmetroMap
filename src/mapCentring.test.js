@@ -20,6 +20,10 @@ describe('selection centring is wired to measured values', () => {
     expect(mapView).toContain('recentreOnResize(map, coords, padding)');
   });
 
+  it('leaves the camera to a Journey that is shown: a turned phone must not centre the map on the destination (#385)', () => {
+    expect(mapView).toMatch(/const recentre = \(\) => \{\n\s*frame = 0;\n\s*if \(journeyOverlayRef\.current\) return;/);
+  });
+
   it('counts the open menu beside the map, from its resting place, and never the bottom sheet of a phone (#384)', () => {
     expect(mapView).toMatch(/menu && window\.innerWidth > MOBILE_BREAKPOINT_PX \? restingSheetRect\(/);
     expect(mapView).toContain('document.querySelector(OPEN_MENU)');

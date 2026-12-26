@@ -4,9 +4,21 @@ import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { sidePanelStyle, isSidewaysPhone, hasSidePanel, menuCoversPanel, SIDEWAYS_MAX_HEIGHT_PX, MOBILE_BREAKPOINT_PX } from './layout';
-import { useIsLandscape, useIsSidewaysPhone } from './useIsLandscape';
+import { useWindowLayout } from './useIsLandscape';
 
 const css = readFileSync(resolve(__dirname, '../index.css'), 'utf-8');
+
+// The text inside `@media <query> {` ... its closing brace (braces counted, so a rule outside the query never matches).
+const mediaBlock = (src, query) => {
+  const start = src.indexOf(`@media ${query} {`);
+  if (start < 0) return '';
+  let depth = 0;
+  for (let i = src.indexOf('{', start); i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}' && --depth === 0) return src.slice(src.indexOf('{', start) + 1, i);
+  }
+  return '';
+};
 
 
 describe('sidePanelStyle', () => {
@@ -55,11 +67,38 @@ describe('a sideways phone (#385)', () => {
   it('the stacked board row and the hidden expand button use the same limits', () => {
     const media = `(min-width: ${MOBILE_BREAKPOINT_PX + 1}px) and (max-height: ${SIDEWAYS_MAX_HEIGHT_PX}px)`;
     expect(readFileSync(resolve(__dirname, '../components/BoardRow.css'), 'utf-8')).toContain(media);
-    expect(css).toMatch(/@media \(min-width: 769px\) and \(max-height: 500px\) \{[\s\S]*\.station-panel \.station-panel-expand \{ display: none; \}/);
+    expect(mediaBlock(css, media)).toContain('.station-panel .station-panel-expand { display: none; }');
+  });
+  it('the flight board and its detail rows follow the stacked row, and its note scrolls with the list (#385)', () => {
+    const fb = readFileSync(resolve(__dirname, '../components/FlightBoard.css'), 'utf-8');
+    const phone = `(max-width: 480px), (min-width: ${MOBILE_BREAKPOINT_PX + 1}px) and (max-height: ${SIDEWAYS_MAX_HEIGHT_PX}px)`;
+    expect(mediaBlock(fb, phone)).toContain('.fb-detail > td { display: block; }');
+    const sideways = mediaBlock(fb, `(min-width: ${MOBILE_BREAKPOINT_PX + 1}px) and (max-height: ${SIDEWAYS_MAX_HEIGHT_PX}px)`);
+    expect(sideways).toMatch(/\.fb-root \{[^}]*overflow-y: auto/);
+    expect(sideways).toMatch(/\.fb-scroll \{[^}]*min-height: 7rem/);
+  });
+  const sidewaysCss = () => mediaBlock(css, `(min-width: ${MOBILE_BREAKPOINT_PX + 1}px) and (max-height: ${SIDEWAYS_MAX_HEIGHT_PX}px)`);
+  it('the bus line card follows the measured panel and leaves the locate button its column, with no copied width (#385)', () => {
+    const rule = sidewaysCss().match(/\.bus-line-inspector \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toContain('--line-card-left: var(--bar-left-collapsed)');
+    expect(rule).toContain('--line-card-right: calc(var(--side-panel-right');
+    expect(rule).not.toMatch(/\d{3}px/);
+    expect(sidewaysCss()).not.toContain('!important');
+    const card = readFileSync(resolve(__dirname, '../components/BusLineInspector.jsx'), 'utf-8');
+    expect(card).toContain("left: 'var(--line-card-left, 12px)'");
+    expect(card).toContain("right: 'var(--line-card-right, 12px)'");
+  });
+  it('the notices stand one under the other in the free part left of the panel (#385)', () => {
+    const rule = sidewaysCss().match(/\.notice-stack \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/flex-direction: column/);
+    expect(rule).toContain('var(--side-panel-right');
+    expect(css).toMatch(/\.notice-stack \{ display: contents; \}/); // everywhere else the notices keep their own places
+    expect(sidewaysCss()).toMatch(/\.notice-stack > \* \{[^}]*position: static/);
+    expect(sidewaysCss()).not.toMatch(/\n  \.region-notice \{/);
   });
   it('the hooks follow a change of the height alone', () => {
     window.innerWidth = 1280; window.innerHeight = 700;
-    const { result } = renderHook(() => [useIsLandscape(), useIsSidewaysPhone()]);
+    const { result } = renderHook(() => { const l = useWindowLayout(); return [l.landscape, l.sideways]; });
     expect(result.current).toEqual([true, false]);
     act(() => { window.innerHeight = 400; window.dispatchEvent(new Event('resize')); });
     expect(result.current).toEqual([true, true]);

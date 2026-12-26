@@ -400,15 +400,6 @@ html.android .station-panel[data-landscape='true'] {
   border-radius: var(--md-shape-sheet) !important;
 }
 
-/* A sideways phone: sidePanelStyle's place stands (full height beside the bar). */
-@media (min-width: 769px) and (max-height: 500px) {
-  html.android .station-panel[data-landscape='true'] {
-    top: var(--side-panel-top, calc(12px + var(--md-inset-top))) !important;
-    right: calc(12px + var(--md-inset-right)) !important;
-    max-height: none !important;
-  }
-}
-
 /* 32x4 handle centered above header */
 html.android .station-panel .sheet-drag-handle-wrap {
   height: 20px;

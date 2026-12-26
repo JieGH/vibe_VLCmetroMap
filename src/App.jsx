@@ -905,7 +905,7 @@ function App() {
     };
   }, [selectedStation]);
 
-  // From 820 px the locate button stands 12px left of whichever side panel is on top.
+  // With a side panel (from 820 px, or a sideways phone from 769) the locate button stands 12px left of whichever one is on top.
   useEffect(() => watchSidePanelEdge(bottomStackRef), []);
 
   // Android system back button: peel one layer per press, leave the app last.
@@ -1263,54 +1263,56 @@ function App() {
       )}
 
       {/* What the locate button found, or why it found nothing */}
-      {locateNotice && locateNotice.action && (
-        <div className="locate-notice md-snackbar glass-panel" role="status">
-          <span className="md-snackbar-text">{locateNotice.text}</span>
+      <div className="notice-stack">
+        {locateNotice && locateNotice.action && (
+          <div className="locate-notice md-snackbar glass-panel" role="status">
+            <span className="md-snackbar-text">{locateNotice.text}</span>
+            <button
+              type="button"
+              className="md-snackbar-action"
+              onClick={() => {
+                setLocateNotice(null);
+                openAppSettings();
+              }}
+            >
+              {t('locate.openSettings')}
+            </button>
+          </div>
+        )}
+        {locateNotice && !locateNotice.action && (
           <button
-            type="button"
-            className="md-snackbar-action"
-            onClick={() => {
-              setLocateNotice(null);
-              openAppSettings();
-            }}
+            className="locate-notice glass-panel"
+            onClick={() => setLocateNotice(null)}
+            title={t('app.dismissTitle')}
           >
-            {t('locate.openSettings')}
+            {locateNotice.text}
           </button>
-        </div>
-      )}
-      {locateNotice && !locateNotice.action && (
-        <button
-          className="locate-notice glass-panel"
-          onClick={() => setLocateNotice(null)}
-          title={t('app.dismissTitle')}
-        >
-          {locateNotice.text}
-        </button>
-      )}
+        )}
 
-      {networkNotice && !regionDismissed && (
-        <button
-          className={`region-notice ${networkNotice === 'outsideSpain' ? '' : 'region-notice-network'}`}
-          role="status"
-          onClick={() => setRegionDismissed(true)}
-          title={t('app.dismissTitle')}
-          aria-label={networkNoticeText}
-        >
-          {networkNoticeText}
-        </button>
-      )}
+        {networkNotice && !regionDismissed && (
+          <button
+            className={`region-notice ${networkNotice === 'outsideSpain' ? '' : 'region-notice-network'}`}
+            role="status"
+            onClick={() => setRegionDismissed(true)}
+            title={t('app.dismissTitle')}
+            aria-label={networkNoticeText}
+          >
+            {networkNoticeText}
+          </button>
+        )}
 
-      {trainRefused && !refusalDismissed && (
-        <button
-          className="locate-notice refusal-notice glass-panel"
-          role="status"
-          onClick={() => setRefusalDismissed(true)}
-          title={t('app.trainApiRefusedLong')}
-          aria-label={t('app.trainApiRefusedLong')}
-        >
-          {t('app.trainApiRefused')}
-        </button>
-      )}
+        {trainRefused && !refusalDismissed && (
+          <button
+            className="locate-notice refusal-notice glass-panel"
+            role="status"
+            onClick={() => setRefusalDismissed(true)}
+            title={t('app.trainApiRefusedLong')}
+            aria-label={t('app.trainApiRefusedLong')}
+          >
+            {t('app.trainApiRefused')}
+          </button>
+        )}
+      </div>
 
       {/* One column, bottom right: the walking box above the locate button,
           lifted over the sheet in portrait and set beside it in landscape */}

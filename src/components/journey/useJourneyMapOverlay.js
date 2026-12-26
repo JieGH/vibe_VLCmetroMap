@@ -134,6 +134,16 @@ export function useJourneyMapOverlay(mapRef, overlay, recenterTick = 0) {
     return undefined;
   }, [mapRef, active, journey?.id, placesKey, view, legIndex, kind, sheetSize, recenterTick, follow]); // eslint-disable-line react-hooks/exhaustive-deps -- journey.id stands for journey
 
+  // Turning the phone or resizing the window: frame the journey again if it ran off screen (the user too, on a trip), once the panel has its new place.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !active) return undefined;
+    let timer = 0;
+    const onResize = () => { clearTimeout(timer); timer = setTimeout(refit, 300); };
+    map.on('resize', onResize);
+    return () => { clearTimeout(timer); map.off('resize', onResize); };
+  }, [mapRef, active]); // eslint-disable-line react-hooks/exhaustive-deps -- refit only reads refs
+
   useEffect(() => {
     if (!active || !routes.size) return;
     if (rv.current.busy) rv.current.heldRoute = true; else refit();
