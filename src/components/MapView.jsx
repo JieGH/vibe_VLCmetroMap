@@ -616,10 +616,21 @@ const panelAwarePadding = (map, { hasPanel } = {}) => {
       })
     : undefined;
 
+  // The open menu beside the map (not the bottom sheet at 768 px and below) takes its place from the left.
+  // Decided from the open state and the resting place, so a closing menu counts for nothing at once.
+  const menu = document.querySelector('.sidebar:not(.collapsed)');
+  const menuLeft = menu && window.innerWidth > 768 ? restingSheetRect({
+    rect: menu.getBoundingClientRect(),
+    offsetParentRect: menu.offsetParent?.getBoundingClientRect(),
+    offsetTop: menu.offsetTop,
+    offsetLeft: menu.offsetLeft,
+  }) : undefined;
+
   return computePanelPadding({
     containerRect,
     searchBarRect,
     sheetRect,
+    menuRect: menuLeft && { right: menuLeft.left + menu.offsetWidth },
     hasPanel: hasPanel ?? Boolean(panel),
   });
 };

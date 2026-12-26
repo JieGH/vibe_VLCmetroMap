@@ -111,6 +111,7 @@ export const restingSheetRect = ({ rect, offsetParentRect, offsetTop, offsetLeft
  * @param {{ top: number, right: number, bottom: number, left: number }} [options.containerRect] - map container, viewport coordinates
  * @param {{ bottom?: number }} [options.searchBarRect]
  * @param {{ top?: number, left?: number }} [options.sheetRect] - where the sheet rests (restingSheetRect)
+ * @param {{ right?: number }} [options.menuRect] - the open menu beside the map, where it rests; leave out when closed or a bottom sheet
  * @param {boolean} [options.hasPanel] - a sheet is shown or about to be, even if not measurable yet
  * @param {number} [options.viewportWidth]
  * @param {number} [options.viewportHeight]
@@ -122,6 +123,7 @@ export const usableArea = ({
   containerRect,
   searchBarRect,
   sheetRect,
+  menuRect,
   hasPanel = Boolean(sheetRect),
   viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1024,
   viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 768,
@@ -133,6 +135,10 @@ export const usableArea = ({
 
   const top = (searchBarRect && Number.isFinite(searchBarRect.bottom) ? searchBarRect.bottom - containerTop : 84) + 12;
   let left = FOCUS_EDGE_PX;
+  if (menuRect && Number.isFinite(menuRect.right)) {
+    // Never so far right that the aperture below cannot fit inside the container.
+    left = Math.min(Math.max(left, Math.round(menuRect.right - containerLeft + SHEET_GAP_PX)), width - FOCUS_EDGE_PX - MIN_USABLE_APERTURE_PX);
+  }
   let right = width - FOCUS_EDGE_PX;
   let bottom = height - FOCUS_EDGE_PX;
 

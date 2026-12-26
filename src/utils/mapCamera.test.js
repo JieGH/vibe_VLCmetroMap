@@ -107,6 +107,41 @@ describe('mapCamera', () => {
       expect(centre).toEqual({ x: (12 + 842) / 2, y: (76 + 788) / 2 });
     });
 
+    describe('with the open menu beside the map', () => {
+      const wide = { top: 0, right: 1920, bottom: 1080, left: 0 };
+      const base = { isLandscape: true, containerRect: wide, searchBarRect: { bottom: 64 } };
+
+      it('centres between the menu and the panel', () => {
+        const { rect, centre } = usableArea({ ...base, menuRect: { right: 440 }, sheetRect: { left: 1500 } });
+        expect(rect.left).toBe(440 + SHEET_GAP_PX);
+        expect(rect.right).toBe(1500 - SHEET_GAP_PX);
+        expect(centre.x).toBe((448 + 1492) / 2);
+      });
+
+      it('centres between the menu and the window edge without a panel', () => {
+        const { rect } = usableArea({ ...base, menuRect: { right: 440 } });
+        expect(rect.left).toBe(440 + SHEET_GAP_PX);
+        expect(rect.right).toBe(1920 - FOCUS_EDGE_PX);
+      });
+
+      it('counts nothing when there is no menu rect (closed), and the panel alone is as before', () => {
+        expect(usableArea({ ...base, sheetRect: { left: 1500 } }).rect.left).toBe(FOCUS_EDGE_PX);
+        expect(usableArea({ ...base }).rect.left).toBe(FOCUS_EDGE_PX);
+      });
+
+      it('keeps the minimum aperture between a wide menu and a wide panel', () => {
+        const { rect } = usableArea({ ...base, containerRect: { top: 0, right: 900, bottom: 800, left: 0 }, menuRect: { right: 440 }, sheetRect: { left: 500 } });
+        expect(rect.right - rect.left).toBeGreaterThanOrEqual(120);
+        expect(rect.right).toBeLessThanOrEqual(900 - FOCUS_EDGE_PX);
+      });
+
+      it('never leaves the container when the menu is wider than the map', () => {
+        const { rect } = usableArea({ ...base, containerRect: { top: 0, right: 500, bottom: 800, left: 0 }, menuRect: { right: 600 } });
+        expect(rect.left).toBeLessThan(rect.right);
+        expect(rect.right).toBeLessThanOrEqual(500 - FOCUS_EDGE_PX);
+      });
+    });
+
     it('measures from the container, not the viewport', () => {
       const { rect } = usableArea({
         isLandscape: false,
