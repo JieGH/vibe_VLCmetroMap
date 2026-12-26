@@ -400,6 +400,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemTicketTimeTitle: "Paneles como los de la estación",
+    itemTicketTimeDesc: "En los paneles de las estaciones de Renfe y del aeropuerto, la hora grande es ahora siempre la de tu billete. Si tu tren o vuelo va con retraso, la nueva hora aparece debajo en naranja. Si el tren va en hora, debajo verás la cuenta atrás en los últimos 10 minutos. La vía o la puerta tiene su propia columna, en amarillo, y un viaje cancelado lleva el nombre y la hora tachados. Metro y autobuses siguen como estaban.",
     itemFasterTitle: "Arranque más rápido y mapa más fluido",
     itemFasterDesc: "Con una conexión lenta, el mapa aparece mucho antes en tu primera visita, y se mueve con más fluidez en móviles lentos. Los paneles de Renfe ya no esperan varios segundos cuando los datos en directo no responden, y la primera ruta que planificas desde una estación está lista antes.",
     itemFindStationTitle: "El buscador encuentra tu estación",

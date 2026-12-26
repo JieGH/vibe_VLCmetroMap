@@ -1,8 +1,8 @@
 # Board colours: one colour language for flights and Renfe trains
 
-Status: accepted and built 2026-12-23 (`src/components/BoardRow.jsx`, `TrainRow.jsx`, `src/index.css`). Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The row was rebuilt on 2026-12-26 (#373, roadmap #371, [ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)); the time rule (#374) and the two-line badges (#375) were built the same day. The picture at the top still shows the older row, with the countdown as the big time; it is a drawing with sample rows, not a screenshot, and the drawing under "The row" is current. Where it and this text differ, this text wins.
+Status: accepted and built 2026-12-23 (`src/components/BoardRow.jsx`, `TrainRow.jsx`, `src/index.css`). Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The row was rebuilt on 2026-12-26 (#373, roadmap #371, [ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)); the time rule (#374) and the two-line badges (#375) were built the same day. The picture shows the real boards with sample rows (2026-12-26).
 
-![Nord, Joaquín Sorolla and Valencia Airport in both themes](board-colours/boards.png)
+![València Nord and Valencia Airport in both themes](board-colours/boards.png)
 
 ## The rule
 

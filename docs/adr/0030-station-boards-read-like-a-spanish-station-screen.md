@@ -4,7 +4,7 @@ Date: 2026-12-26
 
 ## Status
 
-Accepted (the owner approved the prototype "A4" from screenshots on 2026-12-26). Roadmap #371. Built so far: #372 (names, cancellation), #373 (the row with its three columns), #374 (the time rule) and #375 (the two-line badges). Changes [ADR-0028](0028-one-colour-language-for-the-boards.md) decisions 1, 2, 5, 6 and 8 and the 60 minute countdown on these boards, as set out under "What changes in ADR-0028". Values and states: [board-colours.md](../design/board-colours.md), rules: [principles.md](../design/principles.md).
+Accepted (the owner approved the prototype "A4" from screenshots on 2026-12-26). Roadmap #371. Built so far: #372 (names, cancellation), #373 (the row with its three columns), #374 (the time rule), #375 (the two-line badges) and #376 (every size and language). Changes [ADR-0028](0028-one-colour-language-for-the-boards.md) decisions 1, 2, 5, 6 and 8 and the 60 minute countdown on these boards, as set out under "What changes in ADR-0028". Values and states: [board-colours.md](../design/board-colours.md), rules: [principles.md](../design/principles.md).
 
 ## Context
 

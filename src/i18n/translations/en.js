@@ -404,6 +404,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemTicketTimeTitle: "Boards that read like a station screen",
+    itemTicketTimeDesc: "On the boards of Renfe stations and the airport, the big time is now always the one on your ticket. If your train or flight is late, the new time stands below it in orange. A train on time counts down below it in the last 10 minutes. The platform or gate has a column of its own, in yellow, and a cancelled trip has its name and time struck through. Metro and buses stay as they were.",
     itemFasterTitle: "A faster start and a smoother map",
     itemFasterDesc: "On a slow connection the map appears much sooner on your first visit, and it moves more smoothly on slow phones. Renfe boards no longer wait several seconds when the live data does not answer, and the first route you plan from a station is ready sooner.",
     itemFindStationTitle: "Search finds your station",

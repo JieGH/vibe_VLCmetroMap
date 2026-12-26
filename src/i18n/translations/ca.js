@@ -400,6 +400,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemTicketTimeTitle: "Panells com els de l'estació",
+    itemTicketTimeDesc: "En els panells de les estacions de Renfe i de l'aeroport, l'hora gran és ara sempre la del teu bitllet. Si el teu tren o vol va amb retard, la nova hora apareix davall en taronja. Si el tren va en hora, davall veuràs el compte arrere en els últims 10 minuts. La via o la porta té la seua pròpia columna, en groc, i un viatge cancel·lat porta el nom i l'hora ratllats. Metro i autobusos continuen com estaven.",
     itemFasterTitle: "Arrancada més ràpida i mapa més fluid",
     itemFasterDesc: "Amb una connexió lenta, el mapa apareix molt abans en la teua primera visita, i es mou amb més fluïdesa en mòbils lents. Els panells de Renfe ja no esperen diversos segons quan les dades en directe no responen, i la primera ruta que planifiques des d'una estació està llesta abans.",
     itemFindStationTitle: "El cercador troba la teua estació",
