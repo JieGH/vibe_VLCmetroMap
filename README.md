@@ -9,20 +9,29 @@
   <a href="https://github.com/JieGH/vibe_VLCmetroMap/commits/main"><img src="https://img.shields.io/github/check-runs/JieGH/vibe_VLCmetroMap/main?nameFilter=Workers%20Builds%3A%20vibe-vlcmetromap&label=Cloudflare%20build" alt="Cloudflare build status of the website"></a>
 </p>
 
-<p align="center">Xarxa shows where every Valencia metro train is right now and when the next one reaches you, with city buses, Renfe trains and airport flights beside it. It works on a phone, a phone turned sideways and a wide window, in English, Español and Valencià.</p>
+<p align="center">Xarxa shows where every Valencia metro train is right now and when the next one reaches you, with EMT city buses, MetroBus, Renfe trains and airport flights beside it. It works on a phone, a phone turned sideways and a wide window, in English, Español and Valencià.</p>
+
+<p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 5 minutes away; the station board in your pocket, with the platform"></p>
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/1-live-map.webp" alt="Xarxa on a phone: the map around Colón with live metro trains drawn on their lines and the next departures listed below"></td>
-    <td width="33%"><img src="docs/screenshots/2-station.webp" alt="Xarxa on a phone: the Xàtiva metro station with the next trains of lines 3, 5 and 9 counting down in minutes"></td>
-    <td width="33%"><img src="docs/screenshots/3-metro-and-bus.webp" alt="Xarxa on a phone: metro trains and EMT buses near Colón side by side in two columns"></td>
+    <td width="33%"><img src="docs/screenshots/1-metro.webp" alt="Xarxa on a phone: the metro station Colón with live trains of lines 3, 5, 7 and 9 on the map and the next departures counting down below"></td>
+    <td width="33%"><img src="docs/screenshots/2-emt-bus.webp" alt="Xarxa on a phone: the EMT bus stop Pintor Sorolla with its lines and the minutes until each bus"></td>
+    <td width="33%"><img src="docs/screenshots/3-metrobus.webp" alt="Xarxa on a phone: the MetroBus stop Gran Vía Ramón y Cajal 24 with its yellow lines and the minutes until each bus"></td>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/screenshots/4-journey.webp" alt="Xarxa on a phone: a journey from Colón to the airport with its route drawn on the map and the steps listed below"></td>
-    <td width="33%"><img src="docs/screenshots/5-nord.webp" alt="Xarxa on a phone: the departure board of València-Estació del Nord with Renfe Cercanías trains, platforms and times"></td>
-    <td width="33%"><img src="docs/screenshots/6-flights.webp" alt="Xarxa on a phone: the Valencia Airport departures board with airline logos, gates, status and times"></td>
+    <td width="33%"><img src="docs/screenshots/4-nord.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday with a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
+    <td width="33%"><img src="docs/screenshots/5-sorolla.webp" alt="Xarxa on a phone: the València-Joaquín Sorolla board at midday with AVE, Iryo, Ouigo and Avlo trains, a delay of 22 minutes, a replacement bus and platforms on the next trains only"></td>
+    <td width="33%"><img src="docs/screenshots/6-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday with last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/7-near-you.webp" alt="Xarxa on a phone: the city centre beside Estació del Nord with metro, Renfe, EMT and MetroBus departures side by side"></td>
+    <td width="33%"><img src="docs/screenshots/8-journey.webp" alt="Xarxa on a phone: a journey to the airport by EMT bus 94 and then metro line 3 or 5, with the transfer on the map and the steps below"></td>
+    <td width="33%"><img src="docs/screenshots/9-status.webp" alt="Xarxa on a phone: the service status sheet with a tab for each network and the EMT notices about changed routes"></td>
   </tr>
 </table>
+
+<p align="center"><sub>The station, airport, nearby and journey screens show example data for a busy midday, not real delays or cancellations.</sub></p>
 
 <p align="center"><a href="docs/features.md">Everything it can do</a></p>
 
