@@ -232,8 +232,8 @@ const round = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
 const ranges = new Map(); // tile range -> deduped edges, so the origin's and destination's tiles are not merged again on every plan
 const RANGES_MAX = 8;
 
-/** The edges of every tile within `marginM` of the points. `oneByOne`: the tiles are asked for one after the other (the background load, so it does not take the line from the map). */
-const loadEdges = async (points, marginM, oneByOne = false) => {
+/** The edges of every tile within `marginM` of the points. */
+const loadEdges = async (points, marginM) => {
   const dLat = marginM / 110540;
   const dLng = marginM / (111320 * Math.cos((points[0][1] * Math.PI) / 180));
   const xs = points.map((p) => p[0]);
@@ -243,8 +243,7 @@ const loadEdges = async (points, marginM, oneByOne = false) => {
   const key = `${x0},${x1},${y0},${y1}`;
   if (!ranges.has(key)) {
     const loads = [];
-    for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) loads.push(oneByOne ? [x, y] : loadTile(x, y));
-    if (oneByOne) for (let i = 0; i < loads.length; i += 1) loads[i] = await loadTile(...loads[i]);
+    for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) loads.push(loadTile(x, y));
     const seen = new Set();
     const edges = (await Promise.all(loads)).flat().filter((pts) => {
       const { ends } = factsOf(pts);
@@ -330,4 +329,4 @@ export const lengthsOnEdges = (edges, center, points, maxPath) => {
 export const walkLengths = async (center, points, maxPath) => lengthsOnEdges(await loadEdges([center], maxPath), center, points, maxPath);
 
 /** Load the tiles a plan from or to `center` reads (the same range walkLengths asks for), so the plan finds them. */
-export const warmWalk = (center, maxPath) => loadEdges([center], maxPath, true);
+export const warmWalk = (center, maxPath) => loadEdges([center], maxPath);

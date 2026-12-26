@@ -44,7 +44,7 @@ import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
-const WARM_DELAY_MS = 3000; // people open a second Station within 1 to 2 s of the first one's arrivals
+const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
@@ -349,13 +349,19 @@ const StationPanel = ({
   const focus = getStationFocus(station?.properties, now);
   const arrivalsShown = focus.arrivals.length > 0;
   const liveFix = userLocation?.status === 'located' && !userLocation.isMapClick ? userLocation.coordinates : null; // the Origin a plan would use
-  const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1]; const fixLng = liveFix?.[0]; const fixLat = liveFix?.[1];
-  // #363: the planner data and the walk tiles at both ends of a later plan. Not before the arrivals, and WARM_DELAY_MS after them, so a second
-  // Station opened within that time (measured: +117 ms on its live answer on slow 4G when the load started at once) finds the line free; opening one cancels it.
+  const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1]; const fixLng = liveFix?.[0].toFixed(3); const fixLat = liveFix?.[1].toFixed(3); // about 100 m, so a walking person's fixes do not restart the wait each second
+  // #363: the planner data and the walk tiles at both ends of a later plan, once the arrivals show and the screen was left alone for WARM_QUIET_MS.
+  // Loaded at once, it slowed a second Station's live answer and the map parts of a drag on slow 4G.
   useEffect(() => {
     if (!arrivalsShown || warmLng === undefined) return undefined;
-    const timer = setTimeout(() => warmNetwork([[warmLng, warmLat], ...(fixLng === undefined ? [] : [[fixLng, fixLat]])]), WARM_DELAY_MS);
-    return () => clearTimeout(timer);
+    const centres = [[warmLng, warmLat], ...(fixLng === undefined ? [] : [[Number(fixLng), Number(fixLat)]])];
+    const touches = ['pointerdown', 'pointermove', 'touchmove', 'wheel'];
+    let timer;
+    const stop = () => { clearTimeout(timer); touches.forEach((t) => window.removeEventListener(t, wait, true)); };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(() => { stop(); warmNetwork(centres); }, WARM_QUIET_MS); };
+    touches.forEach((t) => window.addEventListener(t, wait, { capture: true, passive: true }));
+    wait();
+    return stop;
   }, [arrivalsShown, warmLng, warmLat, fixLng, fixLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
