@@ -9,6 +9,9 @@ export const LANDSCAPE_BREAKPOINT_PX = 820;
 // the left-hand rail.
 export const MOBILE_BREAKPOINT_PX = 768;
 
+// The menu while it is open: a closed one is only moved out of sight.
+export const OPEN_MENU = '.sidebar:not(.collapsed)';
+
 // The side panel: one place for the position, height and width of
 // Station, Bus Stop, Renfe Station and Flight/Status boards. `wide` is the "Todo" tab.
 const SIDE_PANEL_HEIGHT = 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))';

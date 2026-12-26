@@ -34,6 +34,7 @@ const PIN_DROP_FALLBACK_MS = 900;
 import { NETWORK_BBOX, boundsOf, regionMinZoom } from '../utils/mapRegion';
 import { zoomCurve, dotScale, trainScale } from '../utils/zoomCurve';
 import { lineRanks, allowedRank } from '../utils/lineReveal';
+import { MOBILE_BREAKPOINT_PX, OPEN_MENU } from '../utils/layout';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
 import { startTrainTracker } from '../services/trainTracker';
 import { useTranslation, translate } from '../i18n';
@@ -598,7 +599,7 @@ const userFixOpacity = (ageMs) => {
 const metresPerPixel = (latitude, zoom) =>
   (156543.03392 * Math.cos((latitude * Math.PI) / 180)) / Math.pow(2, zoom);
 
-// Measures the real sheet and the search bar, then asks the pure usableArea rule (mapCamera) for the
+// Measures the real sheet, the open menu and the search bar, then asks the pure usableArea rule (mapCamera) for the
 // padding that centres a selected stop in what is left. The sheet's resting position comes from its
 // layout offsets, so the slide-in animation cannot skew it.
 const panelAwarePadding = (map, { hasPanel } = {}) => {
@@ -618,8 +619,8 @@ const panelAwarePadding = (map, { hasPanel } = {}) => {
 
   // The open menu beside the map (not the bottom sheet at 768 px and below) takes its place from the left.
   // Decided from the open state and the resting place, so a closing menu counts for nothing at once.
-  const menu = document.querySelector('.sidebar:not(.collapsed)');
-  const menuLeft = menu && window.innerWidth > 768 ? restingSheetRect({
+  const menu = document.querySelector(OPEN_MENU);
+  const menuRest = menu && window.innerWidth > MOBILE_BREAKPOINT_PX ? restingSheetRect({
     rect: menu.getBoundingClientRect(),
     offsetParentRect: menu.offsetParent?.getBoundingClientRect(),
     offsetTop: menu.offsetTop,
@@ -630,7 +631,7 @@ const panelAwarePadding = (map, { hasPanel } = {}) => {
     containerRect,
     searchBarRect,
     sheetRect,
-    menuRect: menuLeft && { right: menuLeft.left + menu.offsetWidth },
+    menuRect: menuRest && { right: menuRest.left + menu.offsetWidth },
     hasPanel: hasPanel ?? Boolean(panel),
   });
 };
@@ -1627,6 +1628,25 @@ const MapView = ({
     };
   }, [selectedBusStop, selectedStation]);
 
+  // A Renfe Station is centred on a wide window only: on a phone, choosing one has never moved the map (#384).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedRenfeStation) return undefined;
+    focusCoordsRef.current = null; // else a turned phone would centre the place chosen before this one
+    if (window.innerWidth <= MOBILE_BREAKPOINT_PX || !selectedRenfeStation.coordinates) return undefined;
+    const centre = () => {
+      focusCoordsRef.current = selectedRenfeStation.coordinates;
+      focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
+      focusTarget(map, focusCoordsRef.current, focusPaddingRef.current);
+    };
+    // The board is a lazy part: wait until it is on the page, so the map moves once, to the measured middle.
+    const board = () => document.querySelector('.bus-stop-board');
+    if (board()) { centre(); return undefined; }
+    const mounted = new MutationObserver(() => { if (board()) { mounted.disconnect(); centre(); } });
+    mounted.observe(map.getContainer().closest('.app-container') ?? document.body, { childList: true });
+    return () => mounted.disconnect();
+  }, [selectedRenfeStation]);
+
   // ── Keep the selection centred in the usable map area ───────────────────────
   // The sheet grows after its first paint (arrivals load, expand toggles) and the window can be
   // resized, so the padding measured at selection goes stale. Watch the sheet and the map, and
@@ -1636,7 +1656,7 @@ const MapView = ({
   // removes the observer and moves nothing (#95).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || (!selectedBusStop && !selectedStation) || typeof ResizeObserver === 'undefined') return undefined;
+    if (!map || (!selectedBusStop && !selectedStation && !selectedRenfeStation) || typeof ResizeObserver === 'undefined') return undefined;
 
     let frame = 0;
     const recentre = () => {
@@ -1664,7 +1684,7 @@ const MapView = ({
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [selectedStation, selectedBusStop]);
+  }, [selectedStation, selectedBusStop, selectedRenfeStation]);
 
   // ── Highlight active chosen station or bus stop ─────────────────
   const updateStopHighlights = () => {

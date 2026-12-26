@@ -102,8 +102,8 @@ export const restingSheetRect = ({ rect, offsetParentRect, offsetTop, offsetLeft
 
 /**
  * THE rule for where a selected stop is centred: the usable rectangle of the map, from
- * measured values. It sits below the search bar and above the bottom sheet (portrait) or
- * left of the side panel (landscape). Padding is derived from it so MapLibre centres the
+ * measured values. It sits below the search bar, right of an open menu beside the map, and
+ * above the bottom sheet (portrait) or left of the side panel (landscape). Padding is derived from it so MapLibre centres the
  * stop at exactly the rectangle's centre.
  *
  * @param {object} [options]
