@@ -50,3 +50,16 @@ describe.each([
     expect(wide.container.querySelector('[data-testid="station-header-icon"]').getAttribute('aria-label')).toBeTruthy();
   });
 });
+
+it('a Bus Stop with two networks leaves the room to its name: the marks stand one above the other', async () => {
+  const both = { ...stop, network: 'emt', metrobusLines: ['150'] };
+  const mark = (c) => c.querySelector('[data-testid="station-header-icon"]').parentElement.style.flexDirection;
+  at(844, 390);
+  const a = render(<BusStopBoard stop={both} theme="dark" onClose={() => {}} />);
+  await act(async () => {});
+  expect(mark(a.container)).toBe('column');
+  cleanup(); at(390, 844);
+  const b = render(<BusStopBoard stop={both} theme="dark" onClose={() => {}} />);
+  await act(async () => {});
+  expect(mark(b.container)).not.toBe('column');
+});

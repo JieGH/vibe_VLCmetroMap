@@ -77,11 +77,15 @@ describe('On trip follow', () => {
     const mapRef = { current: map };
     const { unmount } = renderHook(() => useJourneyMapOverlay(mapRef, trip(0), 0));
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1);
+    act(() => { window.innerHeight -= 200; map.handlers.resize.forEach((f) => f()); vi.advanceTimersByTime(400); });
+    expect(fitJourneyFrame).toHaveBeenCalledTimes(1); // only lower: a keyboard or a browser bar, not a turn
+    window.innerWidth += 100;
     act(() => { map.handlers.resize.forEach((f) => f()); map.handlers.resize.forEach((f) => f()); });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(1); // not before the panel has its new place
     act(() => { vi.advanceTimersByTime(400); });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(2); // one fit for the burst
     act(() => hand(map));
+    window.innerWidth += 100;
     act(() => { map.handlers.resize.forEach((f) => f()); vi.advanceTimersByTime(400); });
     expect(fitJourneyFrame).toHaveBeenCalledTimes(2);
     unmount();

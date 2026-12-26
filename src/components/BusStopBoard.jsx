@@ -362,6 +362,8 @@ export const BusStopBoard = ({
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
+          {/* A sideways phone's panel is about 300 px wide: the marks stand one above the other and the code under the name, else no name is left. */}
+          <div style={sideways ? { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 } : { display: 'contents' }}>
           {isMetrobusOnly ? (
             <MetrobusMark
               className="bus-stop-header-emblem"
@@ -381,14 +383,15 @@ export const BusStopBoard = ({
           />
           )}
           {hasEmt && hasMetrobus && <MetrobusMark size={20} fontSize="0.60rem" />}
+          </div>
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: sideways ? '2px 6px' : 6, minWidth: 0, flexWrap: sideways ? 'wrap' : 'nowrap' }}>
               <h2 style={{
                 fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15,
                 letterSpacing: 0,
                 display: '-webkit-box',
-                WebkitLineClamp: 2,
+                WebkitLineClamp: sideways ? 3 : 2,
                 WebkitBoxOrient: 'vertical',
                 overflow: 'hidden',
                 wordBreak: 'break-word',
