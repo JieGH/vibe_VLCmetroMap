@@ -744,7 +744,6 @@ const MapView = ({
   const stRanksRef = useRef(null);
   const prevFilterRef = useRef([]);
   const markersReadyRef = useRef(false); // station/vehicle markers are DOM: only the first style load gates them
-  const vehInnerElemsRef= useRef([]); // refs to vehicle inner elements for direct scale updates
 
   useEffect(() => { themeRef.current = theme; }, [theme]);
   useEffect(() => { languageRef.current = language; }, [language]);
@@ -765,7 +764,6 @@ const MapView = ({
   const clearVehicleMarkers = () => {
     markerMapRef.current.forEach(({ marker }) => marker.remove());
     markerMapRef.current.clear();
-    vehInnerElemsRef.current = [];
   };
 
   const clearStationMarkers = () => {
@@ -803,7 +801,7 @@ const MapView = ({
     });
 
     // Vehicle markers: hide below curve 0.3 (~zoom 8.7)
-    vehInnerElemsRef.current.forEach(el => {
+    markerMapRef.current.forEach(({ inner: el }) => {
       if (curve < 0.3) {
         el.style.visibility = 'hidden';
         el.style.pointerEvents = 'none';
@@ -1051,7 +1049,6 @@ const MapView = ({
         transform-origin: center center;
       `;
       wrapper.appendChild(inner);
-      vehInnerElemsRef.current.push(inner);
 
       wrapper.title = describeVehicle(v);
 
