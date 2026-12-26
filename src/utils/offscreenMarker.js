@@ -1,8 +1,8 @@
 // Station and bus stop markers outside the screen are hidden and left alone (#361). MapLibre writes a new position to every
 // marker in every frame of a drag, and each marker is its own layer, so about 200 off-screen writes made the drag late.
 
-// Half the biggest marker (bus stop badge with three rows of chips, at the biggest text size and hover zoom, plus its
-// shadow) is about 75 px. The margin is bigger, so nothing pops in at the edge.
+// Measured in the build: half of the biggest marker (a bus stop badge with its line chips, at the biggest text size) is 81 px,
+// 97 px with the nearby scale of 1.2, and about 102 px with its shadow. The margin is bigger, so nothing pops in at the edge.
 export const OFFSCREEN_MARGIN = 120;
 
 const sizes = new WeakMap(); // map -> {w, h}, read once and again on 'resize', never per marker or frame
