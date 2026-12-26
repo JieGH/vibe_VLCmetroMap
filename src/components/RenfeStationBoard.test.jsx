@@ -87,14 +87,14 @@ describe('RenfeStationBoard (#232)', () => {
     expect(screen.getAllByText('min')).toHaveLength(2);
   });
 
-  it('marks a live row with the live dot and On time, a timetable row as Scheduled, the platform in its own label (#315)', () => {
+  it('marks a live row with the live dot and On time, a timetable row as Scheduled, the platform in its own cell (#315, #373)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     const [live, timetable] = screen.getAllByRole('row').filter((r) => r.classList.contains('board-row'));
     expect(within(live).getByText('On time')).toBeTruthy();
-    expect(within(live).getByText('Platform 3')).toBeTruthy();
+    expect(within(live).getAllByRole('cell')[1].textContent).toBe('Platform 3');
     expect(within(live).getAllByTestId('live')).toHaveLength(1);
-    expect(within(timetable).getByText('Scheduled', { selector: 'span:not(.visually-hidden)' })).toBeTruthy();
+    expect(within(timetable).getAllByText('Scheduled')[0].className).toBe('visually-hidden');
     expect(within(timetable).queryByTestId('live')).toBeNull();
   });
 
@@ -107,8 +107,7 @@ describe('RenfeStationBoard (#232)', () => {
     const [two, six, early] = screen.getAllByRole('row').filter((r) => r.classList.contains('board-row'));
     expect(within(two).getByText(/\+2 min/).style.color).not.toBe('var(--status-change-text)');
     expect(within(two).queryByText('Delayed')).toBeNull();
-    expect(within(six).getByText(/\+6 min/).style.color).toBe('var(--status-change-text)');
-    expect(within(six).getByText('Delayed')).toBeTruthy();
+    expect(within(six).getByText('Delayed +6 min').style.color).toBe('var(--status-change-text)');
     expect(within(six).getByText('26')).toBeTruthy(); // the countdown is to the new time
     expect(early.textContent).not.toMatch(/[+-]\d/);
     expect(within(early).getByText('On time')).toBeTruthy();

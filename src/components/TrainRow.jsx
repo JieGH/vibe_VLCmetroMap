@@ -4,7 +4,7 @@ import React, { memo } from 'react';
 import { useTranslation } from '../i18n';
 import { clockAt, countdownLabel, countdownUnit, DUE_THRESHOLD_SECONDS, showsClock } from '../utils/countdownHeat';
 import { delayText, LATE_MIN } from '../utils/delay';
-import { HURRY_SEC, placeText, timeRole } from '../utils/boardRoles';
+import { HURRY_SEC, timeRole } from '../utils/boardRoles';
 import { isRowLive } from '../utils/liveRow';
 import RowLive from './RowLive';
 import BoardRow from './BoardRow';
@@ -25,9 +25,10 @@ function TrainRow({ rowKey, node, destination, shortName, number, platform, note
   const dueSec = dueSecOf({ scheduledMs, delayMin, now });
   const clock = clockAt(expectedMs({ scheduledMs, delayMin }));
   const first = clockAt(scheduledMs);
+  // A late train says how late on line 2; "On time" and "Scheduled" are not shown, a screen reader still hears them.
   const [role, key] = cancelled ? ['off', 'renfe.cancelled'] : late ? ['change', 'flights.status.delayed'] : [undefined, isRowLive(live ?? {}, now) ? 'renfe.train.onTime' : 'flights.status.scheduled'];
-  const word = { role, text: t(key) };
-  const labels = [!cancelled && platform && { role: 'place', text: placeText(platform, t) }, word].filter(Boolean);
+  const labels = [{ role, text: late ? `${t(key)} +${delayText(delayMin)}` : t(key), hidden: !role }];
+  const place = !cancelled && platform ? { text: platform, word: platform === 'BUS' ? undefined : t('renfe.platformHead') } : undefined;
 
   let time;
   if (cancelled) time = { big: first };
@@ -46,11 +47,10 @@ function TrainRow({ rowKey, node, destination, shortName, number, platform, note
       bigRole: timeRole(dueSec, delayMin),
       first: !showClock || first !== clock ? first : undefined,
       firstWord: t('flights.scheduled'),
-      delay: delayMin > 0 ? `+${delayText(delayMin)}` : undefined,
-      delayRole: late ? 'change' : undefined,
+      delay: delayMin > 0 && !late ? `+${delayText(delayMin)}` : undefined, // from 5 minutes the minutes are on line 2
     };
   }
-  return <BoardRow rowKey={rowKey} cancelled={cancelled} node={node} name={shortName && shortName !== destination ? <><span aria-hidden="true">{breakable(shortName)}</span><span className="visually-hidden">{destination}</span></> : breakable(destination)} number={number} labels={labels} time={time} note={note} />;
+  return <BoardRow rowKey={rowKey} cancelled={cancelled} node={node} name={shortName && shortName !== destination ? <><span aria-hidden="true">{breakable(shortName)}</span><span className="visually-hidden">{destination}</span></> : breakable(destination)} number={number} place={place} labels={labels} time={time} note={note} />;
 }
 
 // `now` moves every 10 s but a row changes about once a minute, so a tick skips the rows whose look did not change. nodeKey says when the node changed (the caller makes a new node each render).

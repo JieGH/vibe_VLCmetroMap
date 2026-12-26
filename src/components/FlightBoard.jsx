@@ -7,13 +7,11 @@ import { useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
 import { clock, flightKey, onBoard, FLIGHT_BACK } from '../utils/flightBoard';
 import { flightMatches, searchActive } from '../utils/flightSearch';
-import { reducedMotion } from '../utils/reducedMotion';
 import { countdownHeat } from '../utils/countdownHeat';
 import { ViewPill } from './StationPanel';
 import Board from './FlightList';
 import './FlightBoard.css';
 
-const TURN_MS = 3000;
 const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals']];
 
@@ -22,19 +20,11 @@ export default function FlightBoard({ theme }) {
   const { boards, offline, now } = useFlights();
   const off = useFlightBoardOff();
   const [dir, setDir] = useState('departures');
-  const [shown, setShown] = useState(0);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null); // the key of the one flight that is open
   const field = useRef(null);
   const root = useRef(null);
   const toggle = useCallback((key) => setOpen((o) => (o === key ? null : key)), []);
-  // Codeshare numbers take turns; with reduced motion the operator's number stands still.
-  useEffect(() => {
-    if (reducedMotion()) return undefined;
-    const id = setInterval(() => setShown((n) => n + 1), TURN_MS);
-    return () => clearInterval(id);
-  }, []);
-
   // Escape and Android Back come here from the sheet: the open flight, then the search text, then the board. A press used here is cancelled.
   useEffect(() => {
     const onBack = (e) => {
@@ -76,7 +66,7 @@ export default function FlightBoard({ theme }) {
         </div>
         {offline && checked && <p role="status" className="fb-note" style={{ color: warn }}><TriangleAlert size={18} aria-hidden="true" />{t('flights.noConnection', { time: clock(Date.parse(checked)) })}</p>}
         <Board key={kind} kind={kind} board={boards[kind]} now={now} flights={lists[kind]} query={searching ? query : ''} other={lists[otherKind]?.length ?? 0} onShowOther={() => showOther(otherKind)}
-          openKey={open} onToggle={toggle} shown={shown} warn={warn} />
+          openKey={open} onToggle={toggle} warn={warn} />
       </>
     );
   }

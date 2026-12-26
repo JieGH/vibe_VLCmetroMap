@@ -7,7 +7,7 @@ import { checkInOpen, clock, flightKey } from '../utils/flightBoard';
 import { delayText, LATE_MIN } from '../utils/delay';
 import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
-import { ArrivalsHead } from './ArrivalsTableParts';
+import { BoardHead } from './ArrivalsTableParts';
 import BoardRow from './BoardRow';
 
 const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
@@ -16,9 +16,8 @@ const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 
 // The Status Colour role of each flight status (ADR-0028); the ones left out (scheduled, on time, in the air, approaching) have none and read as normal text.
 const ROLE = { boarding: 'go', ready: 'go', landed: 'go', bags: 'go', lastcall: 'hurry', delayed: 'change', newgate: 'change', diverted: 'change', cancelled: 'off', closed: 'past', departed: 'past', finished: 'past' };
-const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 3, borderRadius: 7, background: '#fff' }; // white, or the dark logos vanish in the dark theme
-// memo: the codeshare turn (every 3 s) re-renders only the rows that have codeshares, not the whole list.
-const Row = memo(({ f, kind, shown, checkIn, open, onToggle }) => {
+const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 2, borderRadius: 6, background: '#fff' }; // white, or the dark logos vanish in the dark theme
+const Row = memo(({ f, kind, checkIn, open, onToggle }) => {
   const { t, language } = useTranslation();
   const cancelled = f.status === 'cancelled';
   const expected = !cancelled && f.expected != null && clock(f.expected) !== clock(f.scheduled) ? clock(f.expected) : null;
@@ -35,26 +34,20 @@ const Row = memo(({ f, kind, shown, checkIn, open, onToggle }) => {
     ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { time: delayText(f.delay) })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
     ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
   ].filter(([, v]) => v);
-  // The codeshares take turns in the second line; the operator's own number is the badge after the city.
-  const others = f.also ?? [];
-  const turn = others.length > 0 && (
-    <span style={{ fontWeight: 400 }}>
-      <span aria-hidden="true">{others[shown % others.length]}{others.length > 1 && ` +${others.length - 1}`}</span>
-      <span className="visually-hidden">{f.no}. {t('flights.alsoAs', { numbers: others.join(', ') })}</span>
-    </span>
-  );
+  // A late flight says how late next to Delayed on line 2; with another status (Gate closed) the minutes stay by the time.
+  const minutes = late ? `+${delayText(f.delay)}` : null;
+  const inWord = late && f.status === 'delayed';
   const labels = [
     checkIn && { role: 'go', text: `${t('flights.checkIn')} ${f.desks}` },
-    !cancelled && place && { role: 'place', text: `${t(kind === 'departures' ? 'flights.gate' : 'flights.belt')} ${place}` },
-    { role, text: t(`flights.status.${f.status}`) },
+    { role, text: t(`flights.status.${f.status}`) + (inWord ? ` ${minutes}` : ''), hidden: f.status === 'scheduled' || f.status === 'ontime' },
   ].filter(Boolean);
   const time = !expected ? { big: clock(f.scheduled) }
-    : { big: expected, bigRole: late ? 'change' : undefined, flag: late ? t('flights.newTime') : undefined, first: clock(f.scheduled), firstWord: t('flights.scheduled'), delay: late ? `+${delayText(f.delay)}` : undefined, delayRole: 'change' };
+    : { big: expected, bigRole: late ? 'change' : undefined, flag: late ? t('flights.newTime') : undefined, first: clock(f.scheduled), firstWord: t('flights.scheduled'), delay: late && !inWord ? minutes : undefined, delayRole: 'change' };
   return (
     <>
     <BoardRow rowKey={key} open={open} onToggle={() => onToggle(key)} past={role === 'past'} cancelled={cancelled}
-      node={<><span className="visually-hidden">{t('flights.airline')}</span><img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={32} height={32} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></>}
-      name={city} number={f.no} labels={labels} aside={turn} time={time}
+      node={<><span className="visually-hidden">{t('flights.airline')}</span><img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={24} height={24} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></>}
+      name={city} number={names.join(' / ')} place={!cancelled && place ? { text: place, word: t(kind === 'departures' ? 'flights.gate' : 'flights.belt') } : undefined} labels={labels} time={time}
       nameProps={{ 'aria-expanded': open, 'aria-controls': open ? id : undefined, 'aria-label': t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) }) }} />
     {open && (
       <tr className="fb-detail" id={id} style={{ background: 'var(--bg-hover)' }}>
@@ -67,7 +60,7 @@ const Row = memo(({ f, kind, shown, checkIn, open, onToggle }) => {
   );
 });
 
-export default function Board({ kind, board, now, flights, query, other, openKey, onToggle, onShowOther, shown, warn }) {
+export default function Board({ kind, board, now, flights, query, other, openKey, onToggle, onShowOther, warn }) {
   const { t, language } = useTranslation();
   const title = t(`flights.${kind}`);
   const today = madridDay(now);
@@ -95,17 +88,16 @@ export default function Board({ kind, board, now, flights, query, other, openKey
         )}
         {flights?.length === 0 && <p className="fb-message" role={query ? 'status' : undefined}>{query ? t('flights.noMatch', { q: query.trim() }) : t('flights.empty')}</p>}
         {flights?.length > 0 && (
-          <table className="station-arrivals-table board-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+          <table className="station-arrivals-table board-table" style={{ borderCollapse: 'collapse', fontSize: '.98rem' }}>
             <caption className="visually-hidden">{title}</caption>
-            <ArrivalsHead t={t} labels={[<span key="airline" className="visually-hidden">{t('flights.airline')}</span>, t(kind === 'departures' ? 'flights.to' : 'flights.from'), t('flights.time')]} />
-            <tbody>
-              {flights.map((f, i) => (
-                <React.Fragment key={flightKey(f)}>
-                  {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('flights.tomorrow', { date })}</th></tr>}
-                  <Row f={f} kind={kind} shown={f.also?.length ? shown : 0} checkIn={kind === 'departures' && checkInOpen(f, now)} open={flightKey(f) === openKey} onToggle={onToggle} />
-                </React.Fragment>
-              ))}
-            </tbody>
+            <BoardHead labels={[t(kind === 'departures' ? 'flights.to' : 'flights.from'), t(kind === 'departures' ? 'flights.gate' : 'flights.belt'), t('flights.time')]} />
+            {/* One tbody per flight: the tint of every second row (BoardRow.css) then ignores the Tomorrow line and the open facts. */}
+            {flights.map((f, i) => (
+                <tbody key={flightKey(f)}>
+                  {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 10px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('flights.tomorrow', { date })}</th></tr>}
+                  <Row f={f} kind={kind} checkIn={kind === 'departures' && checkInOpen(f, now)} open={flightKey(f) === openKey} onToggle={onToggle} />
+                </tbody>
+            ))}
           </table>
         )}
         <p style={NOTE_STYLE}>{t('flights.credit')}</p>

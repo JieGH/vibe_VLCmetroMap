@@ -5,7 +5,7 @@ import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
-import { ArrivalsHead } from './ArrivalsTableParts';
+import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
@@ -37,12 +37,12 @@ const AdifBadge = ({ row, theme }) => {
   return <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: '.7rem', fontWeight: 800, lineHeight: 1, ...look }}>{text}</span>;
 };
 
-// Both lists of the board are one table; the caller gives the rows.
+// Both lists of the board are one table; the caller gives the rows. Each child is a tbody of its own, so the faint tint of every second row (BoardRow.css) does not depend on the Tomorrow line.
 const BoardTable = ({ t, top, name, testId, children }) => (
-  <table className="station-arrivals-table board-table train-table" data-testid={testId} style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
+  <table className="station-arrivals-table board-table train-table" data-testid={testId} style={{ borderCollapse: 'collapse', fontSize: '.98rem' }}>
     <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
-    <ArrivalsHead t={t} top={top} />
-    <tbody>{children}</tbody>
+    <BoardHead top={top} labels={[t('stationPanel.towards'), t('renfe.platformHead'), t('flights.time')]} />
+    {React.Children.map(children, (c) => <tbody>{c}</tbody>)}
   </table>
 );
 
@@ -60,7 +60,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
         const live = { isLive: Boolean(r.isLive || liveNumbers.has(r.number) || liveNumbers.has(r.technicalNumber)), seenAt };
         return (
           <React.Fragment key={r.key}>
-          {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
+          {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 10px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
           <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now}
             node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />} />
           </React.Fragment>

@@ -329,14 +329,22 @@ The primary repository at `/Users/peterab/Documents/GitHub/vib_metroValencia` on
 ### Board colours
 
 **Identity Colour**:
-The colour that says who runs a train or flight: a line's colour, an operator's colour or an airline's logo. It stands only in the first column of a row and never says how the trip is going (ADR-0028).
+The colour that says who runs a train or flight: a line's colour, an operator's colour or an airline's logo. It stands only at the start of line 1 of a row, before the name, and never says how the trip is going (ADR-0028, ADR-0030).
 _Avoid_: Brand colour, line highlight, status colour
 
 **Status Colour**:
-The colour that says what to do or what changed: where to go, go now, changed, hurry, cancelled, too late. Each has one meaning on the Flight Board and every Renfe board, and a word always says the same (ADR-0028). Metro and bus countdowns use the Countdown Heat ramp instead.
+The colour that says what to do or what changed: where to go, go now, changed, hurry, cancelled, too late. Each has one meaning on the Flight Board and every Renfe board, and a word always says the same (ADR-0028). Only the place and Last call are filled boxes; the other statuses are coloured text (ADR-0030). Metro and bus countdowns use the Countdown Heat ramp instead.
 _Avoid_: Heat, alert colour, accent
 
 ### Airport
+
+**Board row**:
+The one row of the Flight Board and the Renfe boards (`BoardRow`), in three columns: destination, place, time (ADR-0030). Line 1 of the destination is the identity and the name; line 2 is the number (quiet plain text), the status, then the Service Note. "On time" and "Scheduled" are not shown but a screen reader reads them. Planned, not built: the time rule (#374: the big time is always the scheduled one) and two-line badges (#375).
+_Avoid_: Arrival row (that is the Metro and bus row), card
+
+**Place** (of a Board row):
+The platform, gate or belt, its own column headed Platform, Gate or Belt: the number alone, black on yellow, empty when unknown or cancelled. A screen reader hears the heading word with it.
+_Avoid_: Platform label, location
 
 **Flight Board**:
 The sheet with the list of departures and arrivals at Valencia Airport, one list at a time (ADR-0027). It looks like a Station's board but it shows Flights, never metro trains.

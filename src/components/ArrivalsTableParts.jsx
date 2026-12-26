@@ -1,4 +1,4 @@
-// Parts of the arrivals table: the head serves every board, the due cell only the EMT and MetroBus stop board (Renfe and flight rows are BoardRow, ADR-0028).
+// Parts of the arrivals table: ArrivalsHead and the due cell serve the Metro, EMT and MetroBus boards, BoardHead the Renfe and flight rows (BoardRow, ADR-0030).
 import React from 'react';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import RowLive from './RowLive';
@@ -17,6 +17,23 @@ export const ArrivalsHead = ({ t, top = 0, labels = [t('stationPanel.line'), t('
     </tr>
   </thead>
 );
+
+// The head of a board of BoardRow rows: destination, place, time. The widths are in rem, so they follow the Font size; sentence case (ADR-0030).
+export const BoardHead = ({ labels, top = 0 }) => {
+  const th = { padding: '6px 4px 4px', fontSize: '.72rem', fontWeight: 600 };
+  return (
+    <>
+      <colgroup><col /><col style={{ width: '3.5rem' }} /><col style={{ width: '6.5rem' }} /></colgroup>
+      <thead>
+        <tr style={{ color: 'var(--text-secondary)', position: 'sticky', top, background: 'var(--bg-panel-solid)', zIndex: 1 }}>
+          <th scope="col" style={{ ...th, textAlign: 'left', paddingLeft: 10 }}>{labels[0]}</th>
+          <th scope="col" style={{ ...th, textAlign: 'center', padding: '6px 0 4px' }}>{labels[1]}</th>
+          <th scope="col" style={{ ...th, textAlign: 'right', paddingRight: 10 }}>{labels[2]}</th>
+        </tr>
+      </thead>
+    </>
+  );
+};
 
 // The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt).
 export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {

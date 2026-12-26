@@ -7,14 +7,9 @@ import FlightBoard from './FlightBoard';
 import BoardSheet from './BoardSheet';
 import { ViewPill } from './StationPanel';
 import { ArrivalsHead } from './ArrivalsTableParts';
-import { countdownHeat } from '../utils/countdownHeat';
 import { setFlightBoardOff } from '../services/flightBoardOff';
-import { airportName } from '../utils/airportNames';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { delayText } from '../utils/delay';
-
-// Row calls airportName on every render, so its calls count how many rows were drawn.
-vi.mock('../utils/airportNames', async (orig) => { const m = await orig(); return { ...m, airportName: vi.fn(m.airportName) }; });
 
 // jsdom has no layout and no ResizeObserver.
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
@@ -64,8 +59,8 @@ describe('the rows', () => {
     const [row] = rowsOf(departures());
     ['Barcelona', '10:30', 'VY1000', 'Gate B12', 'Boarding'].forEach((text) => expect(row.textContent).toContain(text));
     expect(within(row).getByText('VY1000').closest('[aria-hidden]')).toBeNull(); // the number is real text for a screen reader
-    expect(within(row).getByText('VY1000').style.whiteSpace).toBe('nowrap');
-    expect(within(row).getByText('Boarding').previousSibling.textContent).toBe('Gate B12'); // gate and status share line 2, the gate first
+    expect(within(row).getByText('VY1000').nextSibling.textContent).toBe('Boarding'); // the number, then the status, on line 2
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe('Gate B12'); // the gate has a cell of its own, with its heading word
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
     ['Madrid', 'IB2000', 'Belt 3', 'Landed'].forEach((text) => expect(arrival.textContent).toContain(text));
@@ -81,22 +76,21 @@ describe('the rows', () => {
     const rows = rowsOf(departures());
     expect(rows.map((r) => r.textContent.includes('Check-in'))).toEqual([false, true, false, false, false, true, false]);
     const desks = within(rows[1]).getByText('Check-in 29-34');
-    expect(desks.style.background).toBe('var(--status-go-fill)');
-    expect(desks.nextSibling.textContent).toBe('Gate 7');
+    expect(desks.style.color).toBe('var(--status-go-text)');
+    expect(desks.style.background).toBe('');
+    expect(within(rows[1]).getAllByRole('cell')[1].textContent).toBe('Gate 7');
   });
 
-  it('puts the number badge beside the city, gate and status in line 2, and the expected time over the scheduled one with the delay', async () => {
+  it('puts the number and the status on line 2, the gate in its own cell, and the expected time over the scheduled one with the delay', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();
     const [row] = rowsOf(departures());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['Airline', 'BarcelonaVY1000Gate 11 / 12Delayed', 'New time 10:51Scheduled 10:30 +21 min']);
+    expect(cells).toEqual(['AirlineBarcelonaVY1000Delayed +21 min', 'Gate 11 / 12', 'New time 10:51Scheduled 10:30']); // the minutes are on line 2 only
     expect(row.textContent).not.toMatch(/→|…/);
-    expect(within(row).getByText('Barcelona').nextSibling.textContent).toBe('VY1000'); // the badge follows the city on line 1
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
-    expect(within(arrival).getAllByRole('cell')[1].textContent).toBe('BarcelonaVY1000Belt 3 / 2Landed');
-    expect(within(arrival).getAllByRole('cell')[2].textContent).toBe('10:30'); // on time: one time, no second line
+    expect(within(arrival).getAllByRole('cell').map((c) => c.textContent)).toEqual(['AirlineBarcelonaVY1000Landed', 'Belt 3 / 2', '10:30']); // on time: one time, no second line
   });
 
   it('keeps the scheduled time, without a delay, for a difference of 1 to 4 minutes', async () => {
@@ -132,9 +126,9 @@ describe('the rows', () => {
     respond = () => answer(board([flight()]), board([flight()]));
     await mount();
     const names = (region) => within(region).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(names(departures())).toEqual(['Airline', 'To', 'Time']);
+    expect(names(departures())).toEqual(['To', 'Gate', 'Time']);
     showTab('Arrivals');
-    expect(names(arrivals())).toEqual(['Airline', 'From', 'Time']);
+    expect(names(arrivals())).toEqual(['From', 'Belt', 'Time']);
   });
 
   it('lets the keyboard reach the scroll area of each list', async () => {
@@ -157,7 +151,7 @@ describe('the rows', () => {
     const [row] = rowsOf(departures());
     expect(row.textContent).toContain('23:30');
     expect(row.textContent).toContain('New time 23:50');
-    expect(row.textContent).toContain('+20 min');
+    expect(row.textContent).toContain('Delayed +20 min');
   });
 
   it('shows the delay from 5 minutes, and both the status and the delay for a closed gate', async () => {
@@ -168,7 +162,7 @@ describe('the rows', () => {
     await mount();
     const [closed, small] = rowsOf(departures());
     expect(within(closed).getByText('Gate closed')).toBeTruthy();
-    expect(closed.textContent).toContain('+1h 55m');
+    expect(closed.textContent).toContain('+1h 55m'); // not Delayed: the minutes stay by the time
     expect(small.textContent).not.toMatch(/late/);
   });
 
@@ -177,9 +171,10 @@ describe('the rows', () => {
     await mount();
     const [row] = rowsOf(departures());
     expect(within(row).getAllByRole('cell')[2].textContent).toBe('10:30'); // only the scheduled time, no second line
-    expect(within(row).getAllByRole('cell')[1].textContent).toContain('Cancelled');
+    expect(within(row).getAllByRole('cell')[0].textContent).toContain('Cancelled');
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe(''); // no gate for a cancelled flight
     expect(row.textContent).not.toMatch(/late|14:00|\+/);
-    expect(within(row).getByText('LL2627').style.textDecoration).not.toBe('line-through'); // the badge is not struck through
+    expect(within(row).getByText('LL2627').style.textDecoration).not.toBe('line-through'); // the number is not struck through
     expect(within(row).getByText('Barcelona').style.textDecoration).toBe('line-through');
     expect(row.querySelector('td:last-child > div').style.textDecoration).toBe('line-through'); // the time too
   });
@@ -189,6 +184,16 @@ describe('the rows', () => {
     await mount();
     expect(within(departures()).getByRole('columnheader', { name: 'Tomorrow, 24 December' })).toBeTruthy();
     expect(within(departures()).getAllByRole('table')).toHaveLength(1);
+  });
+
+  it('puts every flight in a tbody of its own, with the Tomorrow line and the opened facts inside it, so the tint of every second row never shifts', async () => {
+    respond = () => answer(board([flight(), flight({ no: 'VY9', scheduled: at('06:10', '2026-12-24') })]));
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: /flight VY9 / }));
+    const bodies = [...departures().querySelectorAll('tbody')];
+    expect(bodies.map((b) => b.querySelectorAll('.board-row').length)).toEqual([1, 1]);
+    expect(bodies[1].querySelectorAll('tr')).toHaveLength(3); // Tomorrow, the flight, its facts
+    expect(bodies[1].querySelector('th').getAttribute('colspan')).toBe(String(departures().querySelectorAll('thead th').length));
   });
 
   it('ends with tomorrow: the third day Aena sends is not shown, and midnight moves the line', async () => {
@@ -212,7 +217,7 @@ describe('the rows', () => {
     expect(screen.queryByRole('columnheader', { name: /Tomorrow/ })).toBeNull();
   });
 
-  it('gives every status its Status Colour role, and normal text to the ones as planned', async () => {
+  it('gives every status its Status Colour role as coloured text, fills only Last call, and hides On time and Scheduled from the eye but not the ear', async () => {
     const roles = { boarding: 'go', ready: 'go', landed: 'go', bags: 'go', lastcall: 'hurry', delayed: 'change', newgate: 'change', diverted: 'change', cancelled: 'off', closed: 'past', departed: 'past', finished: 'past' };
     const names = { boarding: 'Boarding', ready: 'Ready', landed: 'Landed', bags: 'Baggage', lastcall: 'Last call', delayed: 'Delayed', newgate: 'New gate', diverted: 'Diverted', cancelled: 'Cancelled', closed: 'Gate closed', departed: 'Departed', finished: 'Finished' };
     const plain = { scheduled: 'Scheduled', ontime: 'On time', air: 'In the air', approaching: 'Approaching' };
@@ -222,38 +227,40 @@ describe('the rows', () => {
     Object.keys(roles).forEach((status, i) => {
       const label = within(rows[i]).getByText(names[status]);
       expect(label.style.color, status).toBe(`var(--status-${roles[status]}-text)`);
-      expect(label.style.background, status).toContain(`var(--status-${roles[status]}-fill)`);
+      expect(label.style.background, status).toBe(status === 'lastcall' ? 'var(--status-hurry-fill)' : '');
     });
-    Object.entries(plain).forEach(([, word], i) => {
+    Object.entries(plain).forEach(([status, word], i) => {
       const label = within(rows[Object.keys(roles).length + i]).getByText(word);
       expect(label.style.background).toBe('');
-      expect(label.style.color).toBe('');
+      expect(label.className === 'visually-hidden', status).toBe(status === 'scheduled' || status === 'ontime');
     });
   });
 
-  it('shows the gate and the belt black on yellow, and the number as a soft blue label', async () => {
+  it('shows the gate and the belt black on yellow with its heading word hidden, and the number as quiet plain text', async () => {
     respond = () => answer(board([flight({ gate: 'B12' })]), board([flight({ belt: '3', status: 'landed' })]));
     await mount();
-    const gate = within(rowsOf(departures())[0]).getByText('Gate B12');
+    const gate = within(rowsOf(departures())[0]).getByText('B12', { exact: false });
     expect([gate.style.color, gate.style.background]).toEqual(['var(--status-place-text)', 'var(--status-place-fill)']);
-    expect(within(rowsOf(departures())[0]).getByText('VY1000').style.color).toBe('var(--status-number-text)');
+    expect(gate.firstChild.className).toBe('visually-hidden');
+    expect(within(rowsOf(departures())[0]).getByText('VY1000').parentElement.style.color).toBe('var(--text-secondary)');
     showTab('Arrivals');
-    expect(within(rowsOf(arrivals())[0]).getByText('Belt 3').style.background).toBe('var(--status-place-fill)');
+    expect(within(rowsOf(arrivals())[0]).getByText('3').style.background).toBe('var(--status-place-fill)');
   });
 
-  it('colours a late time and its delay orange, and a small change not at all', async () => {
+  it('colours a late time orange and says Delayed with its minutes on line 2, and a small change not at all', async () => {
     respond = () => answer(board([flight({ no: 'A1', status: 'delayed', delay: 30, expected: at('11:00') }), flight({ no: 'A2', delay: 3, expected: at('10:33') })]));
     await mount();
     const [late, small] = rowsOf(departures());
     expect(within(late).getByText('11:00').style.color).toBe('var(--status-change-text)');
-    expect(within(late).getByText('+30 min').style.color).toBe('var(--status-change-text)');
+    expect(within(late).getByText('Delayed +30 min').style.color).toBe('var(--status-change-text)');
     expect(within(small).getByText('10:33').style.color).toBe('var(--text-primary)');
   });
 
-  it('reads the time cell in order: new time, scheduled time with its hidden word, delay', async () => {
+  it('reads the time cell in order: new time, scheduled time with its hidden word; the delay is not shown twice', async () => {
     respond = () => answer(board([flight({ status: 'delayed', delay: 130, expected: at('12:40') })]));
     await mount();
-    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[2].textContent).toBe('New time 12:40Scheduled 10:30 +2h 10m');
+    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[2].textContent).toBe('New time 12:40Scheduled 10:30');
+    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[0].textContent).toContain('Delayed +2h 10m');
   });
 
   it('makes the whole row quiet when it is closed, departed or finished, with no text faded by opacity', async () => {
@@ -264,12 +271,12 @@ describe('the rows', () => {
     expect(within(past).getByText('Barcelona').style.color).toBe(quiet);
     expect(within(past).getByText('10:50').style.color).toBe(quiet);
     expect(within(past).getByText('+20 min').style.color).toBe(quiet);
-    expect(within(past).getByText('Gate B12').style.background).toBe('var(--status-past-fill)'); // no yellow
-    expect(within(past).getByText('A1').style.background).toBe('var(--status-past-fill)');
+    expect(within(past).getByText('B12', { exact: false }).style.background).toBe('var(--status-past-fill)'); // no yellow
+    expect(within(past).getByText('A1').parentElement.style.color).toBe(quiet);
     expect(within(past).getByText('Gate closed').style.color).toBe('var(--status-past-text)');
     expect(past.querySelector('img').parentElement.style.opacity).toBe('0.6'); // the logo only
     expect([...past.querySelectorAll('*')].filter((el) => el !== past.querySelector('img').parentElement).every((el) => !el.style.opacity)).toBe(true);
-    expect(within(live).getByText('Gate B3').style.background).toBe('var(--status-place-fill)');
+    expect(within(live).getByText('B3', { exact: false }).style.background).toBe('var(--status-place-fill)');
     expect(live.querySelector('img').parentElement.style.opacity).toBe('');
   });
 
@@ -284,35 +291,29 @@ describe('the rows', () => {
     expect(row.querySelector('img').parentElement.style.opacity).toBe('');
   });
 
-  it('shows only the logo in the first column and keeps its place when it does not load', async () => {
+  it('shows the logo before the city and keeps its place when it does not load', async () => {
     await mount();
     const [row] = rowsOf(departures());
     const logo = row.querySelector('img');
     expect(logo.getAttribute('src')).toBe('/airlines/VY.png');
     expect(logo.getAttribute('alt')).toBe('');
     expect(logo.getAttribute('loading')).toBe('lazy');
-    expect(logo.getAttribute('width')).toBe('32');
-    expect(within(row).getAllByRole('cell')[0].textContent).toBe('Airline');
+    expect(logo.getAttribute('width')).toBe('24');
+    expect(within(row).getAllByRole('cell')[0].textContent).toBe('AirlineBarcelonaScheduledVY1000'); // Scheduled is there for a screen reader
     fireEvent.error(logo);
     expect(logo.style.visibility).toBe('hidden'); // hidden, not removed, so the cities stay aligned
     expect(logo.style.display).not.toBe('none');
-    expect(within(row).getByText('VY1000')).toBeTruthy(); // the number badge is still there
+    expect(within(row).getByText('VY1000')).toBeTruthy(); // the number is still there
   });
 
-  it('lets the other numbers of a codeshare take turns beside the time, and stand still with reduced motion', async () => {
-    respond = () => answer(board([flight({ no: 'IB3000', also: ['VY5000', 'AA100'] }), flight({ no: 'LX1', also: ['LH2'] })]));
+  it('writes the codeshare numbers on line 2, all at once and standing still, and keeps them all in the opened row', async () => {
+    respond = () => answer(board([flight({ no: 'IB3000', also: ['VY5000', 'AA100'] })]));
     await mount();
-    expect(screen.getByText('VY5000 +1')).toBeTruthy();
-    expect(screen.getByText('LH2')).toBeTruthy(); // one other number: no +0
-    expect(within(rowsOf(departures())[0]).getByText('IB3000')).toBeTruthy(); // the first column keeps the operator's number
-    await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText('AA100 +1')).toBeTruthy();
-    cleanup();
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    await mount();
+    expect(screen.getByText('IB3000 / VY5000 / AA100')).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(7000));
-    expect(screen.getByText('VY5000 +1')).toBeTruthy();
-    vi.unstubAllGlobals();
+    expect(screen.getByText('IB3000 / VY5000 / AA100')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /flight IB3000 / }));
+    expect(document.querySelector('.fb-detail').textContent).toContain('IB3000, VY5000, AA100');
   });
 
   it('lets a flight leave between polls, without a new answer', async () => {
@@ -437,7 +438,6 @@ describe('the sheet', () => {
   });
 
   it('leaves nothing running after it closes: every interval it started is cleared, and the key listener is gone', async () => {
-    respond = () => answer(board([flight({ also: ['VY5000'] })]));
     const started = [];
     const cleared = [];
     const set = globalThis.setInterval;
@@ -445,7 +445,7 @@ describe('the sheet', () => {
     vi.spyOn(globalThis, 'setInterval').mockImplementation((...args) => { const id = set(...args); started.push(id); return id; });
     vi.spyOn(globalThis, 'clearInterval').mockImplementation((id) => { cleared.push(id); clear(id); });
     await mount();
-    expect(started.length).toBeGreaterThanOrEqual(2); // the poll and the codeshare turn
+    expect(started.length).toBeGreaterThanOrEqual(1); // the poll
     cleanup();
     expect(started.filter((id) => !cleared.includes(id))).toEqual([]);
     fireEvent.keyDown(document.body, { key: 'Escape' });
@@ -580,17 +580,6 @@ describe('which flight is open', () => {
   });
 });
 
-describe('a codeshare turn', () => {
-  it('draws only the rows that have codeshares again', async () => {
-    respond = () => answer(board([flight({ no: 'A1' }), flight({ no: 'A2', also: ['B2', 'C2'] }), flight({ no: 'A3' })]));
-    await mount();
-    vi.mocked(airportName).mockClear();
-    await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText('C2 +1')).toBeTruthy(); // the turn happened
-    expect(airportName).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('keeping the place in the list', () => {
   // jsdom has no layout: every row is 50 px tall in a list that starts at 100 and is 300 high, and scrollTop is a plain number.
   let proto;
@@ -623,14 +612,6 @@ describe('keeping the place in the list', () => {
     const list = await start();
     await poll(many(3, 30));
     expect(list.scrollTop).toBe(350);
-  });
-
-  it('does not measure the rows on a codeshare turn', async () => {
-    const list = await start();
-    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect');
-    await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(rect).not.toHaveBeenCalled();
-    expect(list.scrollTop).toBe(500);
   });
 
   it('keeps the earlier place when the list has no data for a moment and comes back', async () => {

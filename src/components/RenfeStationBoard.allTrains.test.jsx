@@ -59,8 +59,8 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.getByText('Alcoi')).toBeTruthy();
     expect(within(screen.getByTestId('adif-table')).getAllByText('C2')[0].className).toContain('station-line-badge');
     expect(screen.getByText('Euromed')).toBeTruthy();
-    expect(screen.getAllByText(/Platform \d/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/\+15 min/)).toBeTruthy();
+    expect(within(screen.getByTestId('adif-table')).getAllByRole('cell').some((c) => /^Platform \d/.test(c.textContent))).toBe(true);
+    expect(screen.getByText(/Delayed \+15 min/)).toBeTruthy();
     expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures: Adif station boards (unofficial)');
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
@@ -357,8 +357,8 @@ describe('Service Note on the All-trains Board (#285)', () => {
   it('shows the note inside its own train row, and a train without one has no extra line', () => {
     open([train('11111', { observation: SHORT }), train('22222'), train('33333', { observation: '   ' })]);
     expect(within(rowOf('11111')).getByText(SHORT)).toBeTruthy();
-    expect(rowOf('22222').querySelectorAll('td:nth-child(2) > div')).toHaveLength(2);
-    expect(rowOf('33333').querySelectorAll('td:nth-child(2) > div')).toHaveLength(2);
+    expect(rowOf('22222').querySelectorAll('td:nth-child(1) > div')).toHaveLength(2); // line 1 and line 2
+    expect(rowOf('33333').querySelectorAll('td:nth-child(1) > div')).toHaveLength(2);
   });
 
   it('shows a long note in full as plain text, with the extra spaces removed', () => {
@@ -427,20 +427,23 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(screen.getByTestId('adif-table').classList.contains('board-table')).toBe(true);
   });
 
-  it('shows the number as a soft blue label and the platform as black on yellow before the status word', () => {
+  it('shows the number as quiet plain text, the platform alone on yellow with its heading word hidden, and no word for On time', () => {
     open([train('90001', '10:30', { platform: '5' })]);
     const row = rowOf('90001');
-    expect(row.querySelector('span[style*="status-number"]').textContent).toBe('90001');
-    const labels = within(row).getByText('Platform 5');
-    expect([labels.style.color, labels.style.background]).toEqual(['var(--status-place-text)', 'var(--status-place-fill)']);
-    expect(labels.nextSibling.textContent).toBe('On time');
-    expect(labels.nextSibling.style.color).toBe('');
+    expect(screen.getByText('90001').style.color).toBe('');
+    expect(row.querySelector('td:nth-child(1) > div:nth-child(2)').style.color).toBe('var(--text-secondary)');
+    const place = within(row).getByText('5');
+    expect([place.style.color, place.style.background]).toEqual(['var(--status-place-text)', 'var(--status-place-fill)']);
+    expect(row.querySelector('td:nth-child(2)').textContent).toBe('Platform 5');
+    expect(place.firstChild.className).toBe('visually-hidden');
+    expect(row.querySelector('td:nth-child(1) > div:nth-child(2)').textContent).toBe('90001'); // On time is hidden: line 2 has the number only
   });
 
-  it('says On time when live, Scheduled when not, with no colour', () => {
+  it('says On time when live, Scheduled when not, only for a screen reader', () => {
     open([train('90001', '10:30'), train('90002', '10:31', { class_stop: 'origin' })]);
     expect(within(rowOf('90001')).getByText('On time')).toBeTruthy();
-    expect(within(rowOf('90002')).getByText('Scheduled', { selector: 'span:not(.visually-hidden)' }).style.background).toBe('');
+    expect(within(rowOf('90002')).getAllByText('Scheduled')[0].className).toBe('visually-hidden');
+    expect(within(rowOf('90001')).getByText('On time').className).toBe('visually-hidden');
   });
 
   it('keeps the countdown number and its unit in one piece, so they sit together', () => {
@@ -496,12 +499,11 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
   it('shows 6 minutes late as Delayed in the change colour with the old time and the delay', () => {
     open([train('90001', '10:30', { delay_out: 6 })]);
     const row = rowOf('90001');
-    const word = within(row).getByText('Delayed');
-    expect([word.style.color, word.style.background]).toEqual(['var(--status-change-text)', 'var(--status-change-fill)']);
+    const word = within(row).getByText('Delayed +6 min');
+    expect([word.style.color, word.style.background]).toEqual(['var(--status-change-text)', '']); // coloured text, not a box
     expect(big(row).style.color).toBe('var(--status-change-text)');
     expect(big(row).textContent).toContain('36min');
-    expect(small(row).textContent).toBe('Scheduled 10:30 +6 min');
-    expect(within(row).getByText('+6 min').style.color).toBe('var(--status-change-text)');
+    expect(small(row).textContent).toBe('Scheduled 10:30'); // the minutes are in the word, not twice
     expect(within(row).queryByText('New time')).toBeNull(); // only before a clock
   });
 
@@ -511,7 +513,8 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(big(row).textContent).toContain('New time');
     expect(big(row).textContent).toContain('12:10');
     expect(big(row).style.color).toBe('var(--status-change-text)');
-    expect(small(row).textContent).toBe('Scheduled 11:00 +1h 10m');
+    expect(small(row).textContent).toBe('Scheduled 11:00');
+    expect(within(row).getByText('Delayed +1h 10m')).toBeTruthy();
   });
 
   it('shows a clock with the scheduled time only when it differs, and never in red', () => {
@@ -531,7 +534,7 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(big(rowOf('90002')).textContent).toContain('Arriving');
     const dot = rowOf('90002').querySelector('[data-testid="station-arriving-dot"]');
     expect(dot.style.background).toBe('currentcolor');
-    expect(within(rowOf('90002')).getByText('Delayed').style.color).toBe('var(--status-change-text)'); // the word keeps its own role
+    expect(within(rowOf('90002')).getByText('Delayed +10 min').style.color).toBe('var(--status-change-text)'); // the word keeps its own role
   });
 
   it('shows a Cancelled Train struck through with a soft red word, its scheduled clock, no live mark, platform or delay', () => {
@@ -539,14 +542,14 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     open([train('24031', '10:35', { platform: '3', delay_out: 20, commercial_id: [{ numbers: ['24031'], product: 'C2' }] })]);
     const row = within(screen.getByTestId('adif-table')).getByText('Cancelled').closest('tr');
     const word = within(row).getByText('Cancelled');
-    expect([word.style.color, word.style.background]).toEqual(['var(--status-off-text)', 'var(--status-off-fill)']);
+    expect([word.style.color, word.style.background]).toEqual(['var(--status-off-text)', '']);
     expect(big(row).textContent).toBe('10:35');
     expect(big(row).style.color).toBe('var(--text-primary)');
     expect(small(row)).toBeNull();
     expect(row.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
     expect(within(row).queryByText(/Platform/)).toBeNull();
     expect(within(row).queryByText(/\+20/)).toBeNull();
-    expect(row.querySelector('[style*="line-through"]').textContent).toBe(row.querySelector('td:nth-child(2) span').textContent);
+    expect(row.querySelector('[style*="line-through"]').textContent).toBe(row.querySelector('td:nth-child(1) button, td:nth-child(1) span[style*="line-through"]').textContent);
     expect(big(row).style.textDecoration).toBe('line-through'); // the time too
   });
 
