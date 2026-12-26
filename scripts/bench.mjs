@@ -304,7 +304,7 @@ if (mode === 'load') {
     }
     const els = await page.evaluate(() => { window.__stopObs.disconnect(); const c = window.__stopEls; return { added: c.added, removed: [...c.seen].filter((e) => !e.isConnected).length }; });
     const pause = { pauseMaxGap: Math.max(...afterDrag.map((x) => x.gap)), pauseBusyMs: afterDrag.reduce((a, x) => a + x.busyMs, 0) / DRAGS, stopsAddedPerDrag: els.added / DRAGS, stopsRemovedPerDrag: els.removed / DRAGS };
-    ((got[name] ??= [])).push({ ...idle, panBusyPct: busy(c, d, 'TaskDuration'), panP50: q(gaps, 0.5), panP95: q(gaps, 0.95), panLate: gaps.filter((g) => g > 34).length, zoomP50: q(zg, 0.5), zoomP95: q(zg, 0.95), zoomLate: zg.filter((g) => g > 34).length, ...pause, heapMB: heap, cappedFrames: await page.evaluate(() => window.__b.capped ?? null), markers: await page.evaluate(() => document.querySelectorAll('.maplibregl-marker').length) });
+    ((got[name] ??= [])).push({ ...idle, panBusyPct: busy(c, d, 'TaskDuration'), panMax: Math.max(...gaps), panP50: q(gaps, 0.5), panP95: q(gaps, 0.95), panLate: gaps.filter((g) => g > 34).length, zoomP50: q(zg, 0.5), zoomP95: q(zg, 0.95), zoomLate: zg.filter((g) => g > 34).length, ...pause, heapMB: heap, cappedFrames: await page.evaluate(() => window.__b.capped ?? null), markers: await page.evaluate(() => document.querySelectorAll('.maplibregl-marker').length) });
     raw({ name, ...got[name].at(-1) });
     await context.close();
   }, 90000);
