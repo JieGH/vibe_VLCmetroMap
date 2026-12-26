@@ -18,6 +18,11 @@ Single-context (`CONTEXT.md` and `docs/adr/` at repo root). See `docs/agents/dom
 
 Read `docs/design/principles.md` before you add or change a board, a row or a colour. In short: Identity Colour (who runs it) stays in the first column, Status Colour (what to do) in the others with one meaning each, and a word always says the same. Metro, EMT and MetroBus keep the Countdown Heat ramp.
 
+### Models
+
+- **Main session: Opus 5.6.** It plans, writes the briefs, checks the results, runs the verification and commits.
+- **Every subagent: Sonnet 5.6**, implementers, fixers and reviewers alike. Set `model: "sonnet"` in each Agent call: without it a subagent runs on the main session's model.
+
 ### Multi-Repository Architecture & Prototype UX Guardrails
 
 **CRITICAL RULE FOR ALL AGENTS: DO NOT UNILATERALLY REDESIGN OR ALTER THE USER'S FINE-TUNED UX.**
