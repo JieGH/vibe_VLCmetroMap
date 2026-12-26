@@ -1314,7 +1314,7 @@ const MapView = ({
         if (onReadyRef.current) {
           const notifyReady = onReadyRef.current;
           onReadyRef.current = null; // first style.load only; theme swaps reload the style
-          notifyReady();
+          notifyReady(map);
         }
         initStationMarkers(map);
         initVehicleLoop(map);

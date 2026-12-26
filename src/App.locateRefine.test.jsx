@@ -31,7 +31,7 @@ vi.mock('maplibre-gl', () => {
     lift() { this.t = null; this.emit('moveend', { originalEvent: {} }); }
     fitBounds() {} isMoving() { return this.t !== null; }
     getBounds() { return { getEast: () => this.c[0] + 0.001, getWest: () => this.c[0] - 0.001, getNorth: () => this.c[1] + 0.001, getSouth: () => this.c[1] - 0.001 }; }
-    isStyleLoaded() { return true; } setMinZoom() {} setStyle() {} remove() {}
+    isStyleLoaded() { return true; } getMinZoom() { return 1; } getMaxZoom() { return 22; } isZooming() { return false; } setMinZoom() {} setStyle() {} remove() {}
     getLayer(i) { return this.layers[i]; } addLayer(l) { this.layers[l.id] = l; } getSource(i) { return this.sources[i]; } addSource(i) { this.sources[i] = { setData() {} }; }
     setFilter() {} setPaintProperty() {} setLayoutProperty() {} hasImage() { return true; } addImage() {} queryRenderedFeatures() { return []; }
   }

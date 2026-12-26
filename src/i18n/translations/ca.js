@@ -41,6 +41,10 @@ export default {
     emtTrunks: 'EMT troncals',
     busNetworkTrunks: 'Troncals de la xarxa de bus',
   },
+  zoom: {
+    in: 'Ampliar',
+    out: 'Reduir',
+  },
   locate: {
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',
     locating: 'Buscant la teua ubicació…',

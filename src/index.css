@@ -1043,6 +1043,27 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .bottom-stack[data-sheet='portrait'] {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
+/* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387). */
+.zoom-buttons { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .zoom-buttons { display: flex; flex-direction: column; gap: 8px; }
+}
+.zoom-button {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-color);
+  background: var(--bg-panel-solid);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.zoom-button:hover:not(:disabled) { background: var(--bg-hover-active); }
+.zoom-button:disabled { opacity: 0.4; cursor: default; }
 /* Side panel: --side-panel-right comes from the measured panel (sidePanelEdge.js), not from a width copied here. */
 
 /* Custom Scrollbar */

@@ -41,6 +41,10 @@ export default {
     emtTrunks: 'EMT troncales',
     busNetworkTrunks: 'Troncales de la red de bus',
   },
+  zoom: {
+    in: 'Acercar',
+    out: 'Alejar',
+  },
   locate: {
     idle: 'Céntrame y muéstrame mi estación más cercana',
     locating: 'Buscando tu ubicación…',

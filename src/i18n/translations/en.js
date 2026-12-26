@@ -45,6 +45,10 @@ export default {
     emtTrunks: 'EMT Trunks',
     busNetworkTrunks: 'Bus Network Trunks',
   },
+  zoom: {
+    in: 'Zoom in',
+    out: 'Zoom out',
+  },
   locate: {
     idle: 'Centre on me and show my nearest station',
     locating: 'Finding your location…',

@@ -18,6 +18,7 @@ import StationPanel from './components/StationPanel';
 import DashboardBoard from './components/DashboardBoard';
 import AboutModal from './components/AboutModal';
 import LocateButton from './components/LocateButton';
+import ZoomButtons from './components/ZoomButtons';
 import HubChips from './components/HubChips';
 import WelcomeScreen from './components/WelcomeScreen';
 import { AppDownloadSheet } from './components/AppDownloadBanner';
@@ -114,6 +115,7 @@ function App() {
   // because the OS system window splash already covers it.
   const [showWelcome, setShowWelcome] = useState(() => !android);
   const [mapReady, setMapReady] = useState(false);
+  const [map, setMap] = useState(null); // for the zoom buttons
   // Same default on every platform: Auto, following the OS dark/light setting until the viewer picks Light or Dark.
   const [theme, setTheme] = useState(() => initialTheme(true));
   const [themeMode, setThemeMode] = useState('system');
@@ -1139,7 +1141,7 @@ function App() {
         activeLineFilter={activeLineFilter}
         hoverLine={hoverLine}
         userLocation={userLocation}
-        onReady={() => setMapReady(true)}
+        onReady={(readyMap) => { setMapReady(true); setMap(readyMap ?? null); }}
         onUserInteract={() => { autoLocatorRef.current?.interrupt(); setFollowing(false); }}
         liveFixChannel={liveFixChannelRef.current}
         following={following}
@@ -1306,6 +1308,7 @@ function App() {
         data-sheet={sheetBox ? (sheetBox.landscape ? 'landscape' : 'portrait') : 'none'}
         style={sheetBox && !sheetBox.landscape ? { '--sheet-lift': `${sheetBox.height + 12}px` } : undefined}
       >
+        <ZoomButtons map={map} />
         <LocateButton
           state={locateState}
           showingLocation={Boolean(userLocation)}
