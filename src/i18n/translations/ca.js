@@ -400,6 +400,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemFasterTitle: "Arrancada més ràpida i mapa més fluid",
+    itemFasterDesc: "Amb una connexió lenta, el mapa apareix molt abans en la teua primera visita, i es mou amb més fluïdesa en mòbils lents. Els panells de Renfe ja no esperen diversos segons quan les dades en directe no responen, i la primera ruta que planifiques des d'una estació està llesta abans.",
     itemFindStationTitle: "El cercador troba la teua estació",
     itemFindStationDesc: "Escriu una estació i ix la primera, també amb el nom en castellà, com «plaza España» o «aeropuerto». Les estacions de Renfe també estan en el cercador, la llista ja no talla resultats i Intro obri el primer.",
     itemSwipeTitle: "Un gest tanca el panell",

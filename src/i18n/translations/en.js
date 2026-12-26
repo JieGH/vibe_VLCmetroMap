@@ -404,6 +404,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemFasterTitle: "A faster start and a smoother map",
+    itemFasterDesc: "On a slow connection the map appears much sooner on your first visit, and it moves more smoothly on slow phones. Renfe boards no longer wait several seconds when the live data does not answer, and the first route you plan from a station is ready sooner.",
     itemFindStationTitle: "Search finds your station",
     itemFindStationDesc: "Type a station and it comes first, also with its Spanish name, such as \"plaza España\" or \"aeropuerto\". Renfe stations are in the search too, the list no longer cuts results, and Enter opens the first one.",
     itemSwipeTitle: "One swipe closes a sheet",
