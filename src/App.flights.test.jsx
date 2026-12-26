@@ -125,6 +125,16 @@ describe('the ways in', () => {
     expect(window.location.search).toBe('?lang=ca');
   });
 
+  it('the Nav button on the board closes it and opens the metro station Aeroport with the journey asked for', async () => {
+    await renderApp();
+    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Navigate' })));
+    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(board()).toBeNull();
+    expect(h.sheet.station.properties.name).toBe('Aeroport');
+    expect(h.sheet.station.navigate).toBe(true);
+  });
+
   it('opens from the panel of the metro station Aeroport and leaves the panel and the map as they are', async () => {
     await renderApp();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));

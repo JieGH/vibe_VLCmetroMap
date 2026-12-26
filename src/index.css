@@ -2351,10 +2351,12 @@ a:focus-visible,
 /* A dot held by "never backwards" for 20 s: the disc and its leader fade, the label stays full. */
 .bus-marker.is-held .bus-marker-disc, .bus-marker.is-held .bus-marker-leader { opacity: .4; }
 
-/* Marker at Valencia Airport on the map; MapLibre owns the transform of the outer element */
-.airport-marker {
-  display: flex; align-items: center; justify-content: center; width: 36px; height: 22px; padding: 0;
-  border: 1px solid #0a0e14; border-radius: 8px; background: #ffb224; color: #111; box-shadow: 0 1px 4px rgba(0, 0, 0, .45); cursor: pointer;
+/* Marker at Valencia Airport on the map; MapLibre owns the transform of the outer element, so the look and the zoom scale are on the plate */
+.airport-marker { width: 36px; height: 22px; padding: 0; border: 0; background: none; color: #111; cursor: pointer; }
+.airport-marker-plate {
+  display: flex; align-items: center; justify-content: center; width: 36px; height: 22px; box-sizing: border-box; transform-origin: top center; /* hangs from the spot, so the gap to the metro dot stays */
+  border: 1px solid #0a0e14; border-radius: 8px; background: #ffb224; box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
 }
 .airport-marker::after { content: ''; position: absolute; left: -4px; right: -4px; top: 0; bottom: -10px; } /* tap area grows downwards, away from the metro dot */
-.airport-marker:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.airport-marker:focus-visible { outline: none; }
+.airport-marker:focus-visible .airport-marker-plate { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

@@ -1807,8 +1807,7 @@ const MapView = ({
   const hasFlights = Boolean(onOpenFlights);
   useEffect(() => {
     if (!readyMap || !hasFlights) return undefined;
-    const marker = addAirportMarker(readyMap, translate(language, 'sidebar.flights'), (e) => onOpenFlightsRef.current?.(e));
-    return () => marker.remove();
+    return addAirportMarker(readyMap, translate(language, 'sidebar.flights'), (e) => onOpenFlightsRef.current?.(e));
   }, [readyMap, hasFlights, language]);
 
   // ── Magnify the walk-radius stops in place when a pin or GPS fix is the focus ───────

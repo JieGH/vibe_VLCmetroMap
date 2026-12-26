@@ -236,6 +236,10 @@ const StationPanel = ({
     [stationCoords, isPinPlace, station, journeyName],
   );
   const journey = useGetMeHere(station?.properties?.name, userLocation, getFix);
+  const journeyStartRef = useRef(journey.start); // the effect below reads the latest start; its identity changes with the location
+  journeyStartRef.current = journey.start;
+  // A station picked with Nav opens its journey once per pick, not on every rerender.
+  useEffect(() => { if (station?.navigate) journeyStartRef.current(); }, [station]);
   const journeyIsOpen = journey.open;
   useEffect(() => {
     onJourneyOpenChange?.(journeyIsOpen);

@@ -65,6 +65,8 @@ import { FLIGHT_BACK } from './utils/flightBoard';
 import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
+import GetMeHereButton from './components/journey/GetMeHereButton';
+import gtfsData from './data/gtfs_expanded.json';
 import { AirportMark } from './components/ModeMarks';
 // The first paint never loads these; a failure shows a small card above the map.
 const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
@@ -91,6 +93,7 @@ import './index.css';
 // How long a locate's answer stays on screen. Long enough to read a refusal,
 // short enough that it is gone before it becomes furniture.
 const LOCATE_NOTICE_MS = 6000;
+const AEROPORT = gtfsData.features.find((f) => f.properties?.stop_id === '182' && f.geometry.type === 'Point');
 
 // How long the floating walking box stays before it hides itself.
 
@@ -1007,6 +1010,8 @@ function App() {
   // Trip guard: map taps are ignored on a trip; search picks ask "End your trip?" first.
   const guarded = (source, fn) => (...args) =>
     guardTrip({ onTrip, source, action: () => fn(...args), ask: (run) => setPickAsk({ run }) });
+  // The journey runs in the metro station's sheet, at the terminal, because that sheet owns the trip guards.
+  const navigateToAirport = guarded('ui', () => handleSelectStation({ ...AEROPORT, navigate: true }));
   // The centre pin republishes its own position; that is not a tap.
   const mapSelectStation = (station, options, ctx) =>
     options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
@@ -1415,7 +1420,7 @@ function App() {
       )}
 
       {flightsOpen && (
-        <BoardSheet onClose={closeFlights} className="flight-board" label={t('flights.name')} title={t('flights.title')} meta="VLC" mark={<AirportMark size={34} data-testid="station-header-icon" style={{ marginRight: -2 }} />} closeLabel={t('flights.close')}>
+        <BoardSheet onClose={closeFlights} className="flight-board" label={t('flights.name')} title={t('flights.title')} meta="VLC" mark={<AirportMark size={34} data-testid="station-header-icon" style={{ marginRight: -2 }} />} closeLabel={t('flights.close')} action={<GetMeHereButton onClick={navigateToAirport} />}>
           <Suspense fallback={<FlightNotice textKey="flights.loading" />}><FlightBoard theme={theme} /></Suspense>
         </BoardSheet>
       )}

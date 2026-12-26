@@ -347,7 +347,7 @@ The platform, gate or belt, its own column headed Platform, Gate or Belt: the nu
 _Avoid_: Platform label, location; plain "place" outside a sentence about a Board row, because a Destination of a Journey is never a "place"
 
 **Flight Board**:
-The sheet with the list of departures and arrivals at Valencia Airport, one list at a time (ADR-0027). It looks like a Station's board but it shows Flights, never metro trains.
+The sheet with the list of departures and arrivals at Valencia Airport, one list at a time (ADR-0027). It looks like a Station's board but it shows Flights, never metro trains. Its Nav button starts a Journey to the metro station Aeroport.
 _Avoid_: Terminal board, airport tab, FIDS
 
 **Flight**:

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // #363: the planner data loads in the background once the Station sheet shows its arrivals, never before (Tap to Arrivals must not get slower).
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from '@testing-library/react';
 const h = vi.hoisted(() => ({ warm: vi.fn() }));
 vi.mock('../services/journeyPlanner', async (orig) => ({ ...(await orig()), warmNetwork: h.warm }));
+vi.mock('./journey/JourneyUI', () => ({ default: ({ onBack }) => <button onClick={onBack}>journey-back</button> }));
 import StationPanel from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
 
@@ -61,5 +62,19 @@ describe('StationPanel warms the planner (#363)', () => {
     act(() => { vi.advanceTimersByTime(5000); });
     expect(h.warm).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+});
+
+describe('StationPanel started with Nav', () => {
+  const nav = { ...station, navigate: true };
+  const panel = (st) => <StationPanel station={st} theme="dark" onClose={() => {}} />;
+
+  it('opens the journey at once, and closing it does not reopen it on a rerender with the same station', () => {
+    vi.spyOn(arrivalStore, 'getStationArrivals').mockImplementation(() => new Promise(() => {}));
+    const { rerender } = render(panel(nav));
+    fireEvent.click(screen.getByText('journey-back'));
+    expect(screen.queryByText('journey-back')).toBeNull();
+    rerender(panel(nav));
+    expect(screen.queryByText('journey-back')).toBeNull();
   });
 });
