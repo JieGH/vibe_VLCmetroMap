@@ -27,6 +27,7 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
+import { railStyle } from '../utils/layout';
 
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 
@@ -160,13 +161,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       style={{
         position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)',
         ...(landscape
-          ? {
-              top: 'calc(84px + env(safe-area-inset-top, 0px))', right: 16,
-              maxHeight: 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))',
-              height: isExpanded ? 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))' : 'auto',
-              width: isExpanded ? 'min(820px, 68vw)' : 'min(380px, 34vw)',
-              transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
-            }
+          ? railStyle({ isExpanded })
           : {
               left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,

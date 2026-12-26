@@ -7,6 +7,7 @@ import { useTranslation } from '../i18n';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
+import { railStyle } from '../utils/layout';
 
 export default function BoardSheet({ onClose, className, label, title, meta, mark, closeLabel, action, children }) {
   const { t } = useTranslation();
@@ -40,13 +41,7 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
       style={{
         position: 'absolute', zIndex: 30, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)',
         ...(landscape
-          ? {
-              top: 'calc(84px + env(safe-area-inset-top, 0px))', right: 16,
-              maxHeight: 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))',
-              height: isExpanded ? 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))' : 'auto',
-              width: isExpanded ? 'min(820px, 68vw)' : 'min(380px, 34vw)',
-              transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
-            }
+          ? railStyle({ isExpanded })
           : {
               left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,

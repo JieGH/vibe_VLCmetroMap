@@ -11,7 +11,7 @@ import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
-import { LANDSCAPE_BREAKPOINT_PX } from '../utils/layout';
+import { LANDSCAPE_BREAKPOINT_PX, railStyle } from '../utils/layout';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -591,16 +591,7 @@ const StationPanel = ({
           // top:30, height 52px) — starting level with it let the panel's
           // z-index paint over the theme and dashboard-mode buttons, making
           // them unclickable while a station was focused.
-          ? {
-              top: 'calc(84px + env(safe-area-inset-top, 0px))',
-              right: 16,
-              maxHeight: 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))',
-              height: isExpanded ? 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))' : 'auto',
-              width: isExpanded
-                ? 'min(820px, 68vw)'
-                : (isMultimodal && activeTab === 'split') ? 'min(680px, 55vw)' : 'min(380px, 34vw)',
-              transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
-            }
+          ? railStyle({ isExpanded, wide: isMultimodal && activeTab === 'split' })
           : {
               left: 12,
               right: 12,

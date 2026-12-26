@@ -8,3 +8,22 @@ export const LANDSCAPE_BREAKPOINT_PX = 820;
 // At or below this width, Sidebar renders as a bottom sheet card instead of
 // the left-hand rail.
 export const MOBILE_BREAKPOINT_PX = 768;
+
+// The right-hand rail of a landscape panel: one place for the position, height and width of
+// Station, Bus Stop, Renfe Station and Flight/Status boards. `wide` is the "Todo" tab.
+const RAIL_HEIGHT = 'calc(100dvh - 100px - env(safe-area-inset-top, 0px))';
+// top clears the search bar's row (top:30, height 52px); starting level with it let the panel paint
+// over the theme and dashboard-mode buttons and made them unclickable.
+export function railStyle({ isExpanded, wide = false }) {
+  let width = 'min(380px, 34vw)';
+  if (wide) width = isExpanded ? 'min(820px, 68vw)' : 'min(680px, 55vw)';
+  else if (isExpanded) width = 'min(35rem, 68vw)'; // rem: grows with the Font size
+  return {
+    top: 'calc(84px + env(safe-area-inset-top, 0px))',
+    right: 16,
+    maxHeight: RAIL_HEIGHT,
+    height: isExpanded ? RAIL_HEIGHT : 'auto',
+    width,
+    transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
+  };
+}
