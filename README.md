@@ -9,7 +9,9 @@
   <a href="https://github.com/JieGH/vibe_VLCmetroMap/commits/main"><img src="https://img.shields.io/github/check-runs/JieGH/vibe_VLCmetroMap/main?nameFilter=Workers%20Builds%3A%20vibe-vlcmetromap&label=Cloudflare%20build" alt="Cloudflare build status of the website"></a>
 </p>
 
-<p align="center">Xarxa shows where every Valencia metro train is right now and when the next one reaches you, with EMT city buses, MetroBus, Renfe trains and airport flights beside it. It works on a phone, a phone turned sideways and a wide window, in English, Español and Valencià.</p>
+<p align="center"><b>Valencia's public transport, live in one map</b></p>
+
+<p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, read the station boards with platforms and delays, plan a journey door to door, and check the service status of every network. In English, Español and Valencià, on a phone or a computer.</p>
 
 <p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 5 minutes away; the station board in your pocket, with the platform"></p>
 
