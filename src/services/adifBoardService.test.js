@@ -25,6 +25,7 @@ describe('adifBoardRows', () => {
 
   it('names the destination from the stations table', () => {
     expect(nordRows[2].destination).toBe('Alcoi');
+    expect(nordRows[2].shortName).toBe('Alcoi');
   });
 
   it('reads delay and platform, and leaves line null for long-distance', () => {

@@ -61,7 +61,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
         return (
           <React.Fragment key={r.key}>
           {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 6px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
-          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} number={r.number} platform={r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now}
+          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now}
             node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />} />
           </React.Fragment>
         );

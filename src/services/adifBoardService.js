@@ -157,6 +157,7 @@ export function adifBoardRows(board, nowMs) {
       company: t.company,
       line,
       destination: board.stations?.[last]?.name?.[0] ?? last ?? '',
+      shortName: board.stations?.[last]?.name?.at(-1) ?? null, // Adif lists its own spellings from the longest to the shortest ("Madrid Chamartín Cl.C.")
       scheduledMs,
       delayMin,
       platform: t.platform || null,

@@ -450,6 +450,12 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(num.parentElement.textContent).toBe('30min');
   });
 
+  it("shows Adif's short name and keeps the full one for a screen reader", () => {
+    open([train('90001', '10:30', { destinations: [{ code: '60911' }] })]);
+    expect(rowOf('90001').querySelector('[aria-hidden="true"] wbr').parentElement.textContent).toBe('Alacant/Alicante Term.');
+    expect([...rowOf('90001').querySelectorAll('.visually-hidden')].map((e) => e.textContent)).toContain('Alacant/Alicante Terminal');
+  });
+
   it('lets a destination break after a slash, and the train table has the stacked class for narrow phones', () => {
     open([train('90001', '10:30', { destinations: [{ code: '60911' }] })]);
     expect(screen.getByTestId('adif-table').classList.contains('train-table')).toBe(true);
@@ -541,6 +547,7 @@ describe('Board colours on the All-trains Board (#314, ADR-0028)', () => {
     expect(within(row).queryByText(/Platform/)).toBeNull();
     expect(within(row).queryByText(/\+20/)).toBeNull();
     expect(row.querySelector('[style*="line-through"]').textContent).toBe(row.querySelector('td:nth-child(2) span').textContent);
+    expect(big(row).style.textDecoration).toBe('line-through'); // the time too
   });
 
   it('cuts nothing with an ellipsis: destinations, labels and notes wrap whole', () => {

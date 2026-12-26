@@ -181,6 +181,7 @@ describe('the rows', () => {
     expect(row.textContent).not.toMatch(/late|14:00|\+/);
     expect(within(row).getByText('LL2627').style.textDecoration).not.toBe('line-through'); // the badge is not struck through
     expect(within(row).getByText('Barcelona').style.textDecoration).toBe('line-through');
+    expect(row.querySelector('td:last-child > div').style.textDecoration).toBe('line-through'); // the time too
   });
 
   it("puts tomorrow's flights under a line in the same table", async () => {

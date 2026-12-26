@@ -16,7 +16,7 @@ export const Label = ({ role, style, ...rest }) => <span {...rest} style={{ ...L
  * number: the flight or train number. labels: [{ role, text }] in reading order; role 'place', 'go', 'change', 'hurry', 'off', 'past', 'number' or none (plain text). aside: more on the label line (codeshare turn).
  * time: { big, bigRole, before, flag, first, firstWord, delay, delayRole }. big is the time that matters (a clock, or a countdown with its unit); before sits in front of it (a live mark);
  * flag is "New time"; first is the scheduled time, firstWord its hidden word; delay is "+6 min". The roles are 'change' or 'hurry' (red digits) or none, which is normal text, or quiet text for the delay.
- * past: the whole row goes quiet. cancelled: the name is struck through, the row is not quiet. note: a line under the rest (a Service Note).
+ * past: the whole row goes quiet. cancelled: the name and the time are struck through, the row is not quiet. note: a line under the rest (a Service Note).
  */
 export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node, name, nameProps, number, labels = [], aside, time, note }) {
   const quiet = 'var(--text-secondary)';
@@ -42,7 +42,7 @@ export default function BoardRow({ rowKey, open, onToggle, past, cancelled, node
         {note && <div style={{ fontSize: '.78rem', color: quiet }}>{note}</div>}
       </td>
       <td className="station-arrival-due" style={{ padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-        <div style={{ fontSize: '1.1rem', fontWeight: 800, color: big, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 800, color: big, display: 'inline-flex', alignItems: 'center', gap: 5, ...(cancelled && CANCELLED_NAME_STYLE) }}>
           {time.before}
           {time.flag && <span style={{ width: 'min-content', whiteSpace: 'normal', fontSize: '.66rem', lineHeight: 1.05 }}>{time.flag} </span>}
           {time.big}

@@ -31,7 +31,7 @@ How colour works in this app, and what to check before adding or changing a scre
 | `go` | Act now: check-in desks, boarding, landed, baggage | Soft green |
 | `change` | Not as planned: delayed, new time, new gate, diverted | Orange |
 | `hurry` | Almost too late: last call, a train leaving within 2 minutes | Solid red label, or red digits |
-| `off` | Will not run: cancelled | Soft red, name struck through |
+| `off` | Will not run: cancelled | Soft red, name and time struck through |
 | `past` | Too late to act: gate closed, departed, finished | Whole row quiet |
 | `number` | Flight or train number | Soft blue |
 | none | As planned | Normal text |

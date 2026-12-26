@@ -21,7 +21,7 @@ So Iryo's red badge never reads as "hurry", and C2's yellow badge never reads as
 | `go` | You can act now: check-in desks, boarding, landed, baggage | Soft green label |
 | `change` | Not as planned: delayed, new time, new gate, diverted | Orange text or soft orange label |
 | `hurry` | Almost too late: last call, a train leaving within 2 minutes | Solid red label, or red digits. The only solid red outside the first column |
-| `off` | Will not run: cancelled | Soft red label, destination struck through |
+| `off` | Will not run: cancelled | Soft red label, destination and time struck through |
 | `past` | Too late to act: gate closed, departed, finished | Whole row quiet |
 | `number` | Flight or train number | Soft blue label |
 | (none) | As planned: on time, scheduled, in the air, approaching | Normal text, no label |
@@ -64,14 +64,15 @@ On the dark Connecting Trains card, which has the background of an opened row, t
 - **Big time.** A train due within 60 minutes shows a countdown, otherwise the clock. A flight always shows the clock.
 - **Big time colour.** Red within 2 minutes (trains only), else orange when late by 5 minutes or more, else normal. Red wins over orange.
 - **"New time"** stands before the big time only when that is a clock and it is 5 minutes or more late.
-- **First time.** The scheduled time, quiet. For a train under a countdown it always shows; under a clock only when the two differ. Never struck through: a strike means cancelled.
+- **First time.** The scheduled time, quiet. For a train under a countdown it always shows; under a clock only when the two differ. Struck through only when cancelled: a strike never means a changed time.
 - **Delay.** `+6 min`, from an hour `+1h 10m`. Orange from 5 minutes. Under 5 minutes a train keeps its `+2 min` in quiet text, and a flight shows both times without it, as today.
 - **Status word of a train.** Cancelled, else Delayed from 5 minutes, else On time when live, else Scheduled.
-- **Cancelled.** Destination struck through, soft red label, scheduled clock on the right in normal text, no delay, no platform or gate. The row is not made quiet, because people come looking for it.
+- **Cancelled.** Destination and scheduled clock struck through, soft red label, the clock in normal colour, no delay, no platform or gate. The row is not made quiet, because people come looking for it.
 - **Past.** Flights only. Text goes quiet, the place label loses its yellow, the logo goes to 60% opacity. Text is never faded by opacity.
 - **Number.** On the All-trains Boards and the Flight Board. The other Renfe boards do not show train numbers today, and that stays.
 - **Live mark.** Stays where it is, before the big time.
 - Destinations line up: the first column is as wide as its widest badge.
+- **Short names.** The All-trains Boards show Adif's own shortest spelling ("Alacant/Alicante Term.", "Madrid Chamartín Cl.C.", "Madrid Pta. de Atocha"): the city stays whole and the words after it are shortened. We do not invent abbreviations. A screen reader hears the full name.
 - Nothing is cut with an ellipsis. Labels wrap to a new line as a whole.
 - **No room.** On a phone at the two largest Font sizes, and for trains also under 360 px, the first column and the time share a line and the name goes below them, so no name breaks inside a word.
 - **BUS.** Adif writes BUS as the platform when a bus replaces the train. The label then says BUS, without the word platform.

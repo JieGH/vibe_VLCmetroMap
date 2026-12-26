@@ -18,7 +18,7 @@ On the Flight Board every row was equally loud: the strongest colour was on the 
 4. **Renfe countdowns leave the heat ramp.** Red within 2 minutes, orange when late, else normal text. The cost: in the station sheet, Connecting Trains stand beside Metro and bus rows that keep the ramp.
 5. **One row for flights and trains**, a shared component, not a second copy (ADR-0021 decision 3 still holds in that sense). Metro, EMT and MetroBus keep their row.
 6. **The scheduled time always stays visible** beside a changed one, for trains too.
-7. **A cancellation looks the same for both:** struck through, a label, the scheduled time kept. On the Renfe boards the word no longer replaces the time. The rules of when something counts as cancelled do not change.
+7. **A cancellation looks the same for both:** struck through, a label, the scheduled time kept (struck through as well since 2026-12-26, owner's decision). On the Renfe boards the word no longer replaces the time. The rules of when something counts as cancelled do not change.
 8. **Flights you can no longer catch go quiet**, although the owner had asked for no grey: here it is what makes the others stand out. Trains leave the list when they depart, so they have no such state.
 9. **No operator logos for trains.** ADR-0024 decision 14 stands.
 10. **No switch.** Features in development normally get one, but here it would mean keeping two row designs. Each step is one commit that can be reverted.
