@@ -4,6 +4,8 @@ Answers for the Data safety section, for both Android apps (Capacitor `com.jiele
 
 **Updated 23 December 2026 (#325):** the app sends usage events to the developer's Telegram chat and to a Usage Log in a Cloudflare database restricted to the EU, deleted after 90 days (see [privacy-policy.md](privacy-policy.md)). The earlier "No data collected" answers no longer apply. A switch under About, Privacy, "Send usage and error reports" turns the usage, error and API trouble reports off; it is on by default and feedback is not affected. Check the classifications below against Google's definitions before you submit the form; they have not been checked by a professional.
 
+**Filed in Play Console on 26 December 2026** (saved, not yet sent for review) with the answers below. Approximate location is declared as required, because the feedback form and the server requests show it even with the reports switch off; everything else is optional.
+
 ## Overview questions
 
 | Question | Answer |
@@ -26,7 +28,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 
 - Usage events, error reports and API trouble to the developer, through `xarxa.net` (Cloudflare), into Telegram and the Usage Log, as listed in the privacy policy. The user can turn them off in About.
 - Feedback (text, and an email address if the user gives one) only when the user sends it. The text is stored as written in Telegram and in the Usage Log; the email goes to Telegram only.
-- Search text is not collected: the text typed in a search field goes to the CartoCiudad geocoder, not to our server, and an empty search is reported without it.
+- Search text never reaches our server, but the app sends it to the CartoCiudad geocoder. Google counts data sent to a third party, so the form declares it as collected and shared, optional, for app functionality.
 - Requests to FGV's, EMT València's, MetroBus's (`api.softoursistemas.com`) and Renfe's public arrivals services. They name a station or stop and carry no account, advertising ID or device ID. As with any HTTPS request, those servers see the phone's IP address. Android calls `https://www.fgv.es/...` directly.
 - No analytics, advertising or attribution SDKs. No cookies.
 
@@ -39,7 +41,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 | Messages: other in-app messages (feedback text, only when the user sends it) | Yes, optional | No |
 | Financial info, health, photos, audio, files | No | No |
 | App activity: app interactions (stations, stops, lines, features, pins, routes) | Yes | No |
-| App activity: in-app search history | No (the text is not sent to us) | No |
+| App activity: in-app search history | Yes, optional (sent to CartoCiudad, not to us) | Yes |
 | Web browsing | No | No |
 | App info and performance (crash logs, diagnostics, API trouble) | Yes | No |
 | Device or other IDs | No (no advertising or device ID; the Session id is random, lives only in memory and is not a device ID, which the owner should confirm; the IP address is seen by the server and not stored in the log; Telegram gets the browser string with errors and feedback) | No |

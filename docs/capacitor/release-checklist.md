@@ -4,9 +4,8 @@ Everything below is run from `android/` (the Capacitor project, `com.jielei.Xarx
 
 ## One-time setup
 
-1. Create an upload key and keep two backups outside the repository:
-   `keytool -genkeypair -v -keystore ../release-keystore.jks -alias xarxa -keyalg RSA -keysize 4096 -validity 10000`
-2. `cp keystore.properties.example keystore.properties` and fill in `storeFile`, `storePassword`, `keyAlias`, `keyPassword` (paths are relative to `android/`).
+1. The Play upload key exists since 2026-12-26 (alias `xarxa-play-upload`); the first one was lost, and Google accepts this one from 2026-12-28 21:42. Do not create another. It lives outside the repository, with a README, and needs an offline backup. If it is lost: Play Console, App signing, Upload key, Request reset (the wait was two days).
+2. `keystore.properties` (gitignored, see `keystore.properties.example`) names the key file, alias and passwords.
 3. Play App Signing: new apps are enrolled by default; the key above is the upload key and Google holds the app signing key (https://support.google.com/googleplay/android-developer/answer/9842756). Apps must be published as Android App Bundles, `.aab` (https://developer.android.com/guide/app-bundle).
 4. Complete the store listing ([play-listing.md](play-listing.md)), the Data safety form ([data-safety.md](data-safety.md)), the privacy policy URL ([privacy-policy.md](privacy-policy.md)) and the content rating.
 
@@ -14,7 +13,7 @@ Everything below is run from `android/` (the Capacitor project, `com.jielei.Xarx
 
 1. Bump the version in `android/version.properties`: increase `versionCode` by at least 1 (Play rejects a repeat) and set `versionName`. It is the only place either lives.
 2. Make sure the app is current: from the repository root run `npm test -- --run && npm run lint`, then `npm run build` (its postbuild also syncs iOS) and `npm run capacitor:sync` (or `npx cap sync android`).
-3. Build the bundle: `./gradlew bundleRelease`. Output: `app/build/outputs/bundle/release/app-release.aab`. With no `keystore.properties` the bundle is unsigned and Play will refuse it.
+3. Build the bundle from the repository root: `npm run aab`. Output: `android/build/Xarxa-v<version>-play.aab`. It uses the package id Play knows (`com.jielei.xarxa.nativeapp`) and leaves out the update check against GitHub, which Play forbids. Never upload a bundle built with plain `./gradlew bundleRelease`. `UNSIGNED=1 npm run aab` only checks that it builds.
 4. Confirm signing: `jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | head`.
 5. Check the build targets:
    - `targetSdk` is in `android/variables.gradle` (`targetSdkVersion`). **Current rule (checked 2026-10-25): new apps and updates must target Android 16 (API 36) or higher by 31 August 2026, with an extension available to 1 November 2026.** Both apps target 36, so they comply. Expect the level to move up each year; re-read https://support.google.com/googleplay/android-developer/answer/11926878 before each release. (The earlier text here, "API 35 for 2025", was out of date.)

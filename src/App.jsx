@@ -33,7 +33,7 @@ import { createAutoLocator } from './services/autoLocate';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import LocationRationale from './components/LocationRationale';
-import { isAndroid } from './utils/platform';
+import { isAndroid, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
 import { resolveBackAction } from './utils/androidBack';
@@ -912,11 +912,11 @@ function App() {
   // The listener is registered once and reads the latest state from a ref.
   const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
   const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
-  // Update check (Android app only). The prompt waits until nothing else is on screen: no welcome, rationale,
+  // Update check (GitHub APK only, not the Google Play build). The prompt waits until nothing else is on screen: no welcome, rationale,
   // modal, dashboard, search, sidebar, journey or trip, station or stop sheet, and the map is ready. The "Where you're at" sheet
   // does not count: the app opens with it.
   const update = useAppUpdate({
-    enabled: android,
+    enabled: updatesFromGitHub(),
     idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
       && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
