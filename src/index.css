@@ -511,7 +511,7 @@ textarea {
   pointer-events: auto;
 }
 
-/* On a wide desktop window the sidebar opens by default and is docked beside the map (#124, #125), so it must not
+/* On a wide desktop window the open sidebar is docked beside the map (#125), so it must not
    swallow the first click on the map: the backdrop only closes the sidebar on narrower windows. */
 @media (min-width: 1600px) {
   .sidebar-backdrop.active { pointer-events: none; }

@@ -16,10 +16,6 @@ export const getScreenPreset = (width, height) => {
   return 'phone';
 };
 
-/** Sidebar starts open on desktop web only; native apps are unchanged. */
-export const getInitialSidebarOpen = (preset, { isNative = false } = {}) =>
-  !isNative && preset === 'desktop';
-
 /** First-launch text size for a preset (used only when none is saved). */
 export const getPresetFontSize = (preset, { isNative = false } = {}) =>
   !isNative && preset === 'desktop' ? 'large' : DEFAULT_FONT_SIZE;

@@ -495,3 +495,11 @@ describe('focus after the search closes (#386)', () => {
     expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
   });
 });
+
+it('the menu starts closed on a wide desktop window too (#388)', () => {
+  const [w, h0] = [window.innerWidth, window.innerHeight];
+  window.innerWidth = 1920; window.innerHeight = 1080;
+  render(<App />);
+  expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+  window.innerWidth = w; window.innerHeight = h0;
+});

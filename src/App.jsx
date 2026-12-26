@@ -41,7 +41,7 @@ import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { openAppSettings } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
 import trainPositionEngine from './services/trainPositionEngine';
-import { getWindowScreenPreset, getInitialSidebarOpen, getPresetFontSize } from './utils/screenPreset';
+import { getWindowScreenPreset, getPresetFontSize } from './utils/screenPreset';
 import { getStoredFontSize, setStoredFontSize, applyFontSize } from './utils/fontSize';
 import { useTranslation } from './i18n';
 import { Search, X } from 'lucide-react';
@@ -135,9 +135,7 @@ function App() {
   selectedBusStopRef.current = selectedBusStop;
   const selectedRenfeStationRef = useRef(null);
   selectedRenfeStationRef.current = selectedRenfeStation;
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
-    getInitialSidebarOpen(getWindowScreenPreset(), { isNative: Capacitor.isNativePlatform() }),
-  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   // The side panel of a sideways phone takes what is left beside the bar (sidePanelStyle). Measured with the menu closed only: an open menu moves and narrows the bar.
   const topBarRef = useRef(null);

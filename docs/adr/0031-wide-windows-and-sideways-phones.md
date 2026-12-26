@@ -4,7 +4,7 @@ Date: 2026-12-26
 
 ## Status
 
-Accepted (grilling 2026-12-26; the owner asked for the recommended answers to be taken as given). Built step by step in the tickets of #381. One question is open: whether the menu starts closed on a wide window (it opens by itself since #124).
+Accepted (grilling 2026-12-26; the owner asked for the recommended answers to be taken as given). Built step by step in the tickets of #381.
 
 ## Context
 
@@ -19,6 +19,7 @@ The app has two layouts: a sheet at the bottom below 820 px, and a panel on the 
 5. **A sideways phone is a window from 769 px wide and at most 500 px high.** There the panel starts at the top, beside the top bar, and takes the width that is left, at most 400 px, clear of the notch. The top bar does not change. "Todo" keeps the two columns it has on an upright phone. Expanding does not make this panel wider.
 6. **From 769 px the search opens at its button and the map is not darkened.** On a phone it stays as it is.
 7. **Zoom buttons show only with a mouse or trackpad**, above the locate button.
+8. **The menu starts closed at every size** (the owner, 2026-12-26, #388). This reverses #124, which opened it by itself from 1600 px: with "Todo" open, only 41% of a 1920 px window showed the map. Its width there, the Font size L and the rule that a click on the map leaves an opened menu open stay.
 
 ## Considered and rejected
 

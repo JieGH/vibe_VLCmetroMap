@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   SCREEN_PRESET_THRESHOLDS,
   getScreenPreset,
-  getInitialSidebarOpen,
   getPresetFontSize,
 } from './screenPreset';
 
@@ -35,17 +34,6 @@ describe('getScreenPreset', () => {
   it('falls back to phone for missing or invalid sizes', () => {
     expect(getScreenPreset()).toBe('phone');
     expect(getScreenPreset(NaN, NaN)).toBe('phone');
-  });
-});
-
-describe('getInitialSidebarOpen', () => {
-  it('opens only on desktop', () => {
-    expect(getInitialSidebarOpen('desktop')).toBe(true);
-    expect(getInitialSidebarOpen('tablet')).toBe(false);
-    expect(getInitialSidebarOpen('phone')).toBe(false);
-  });
-  it('stays closed on native apps', () => {
-    expect(getInitialSidebarOpen('desktop', { isNative: true })).toBe(false);
   });
 });
 
