@@ -35,6 +35,19 @@ describe('pre-push.sh without the gate script', () => {
     expect(hook('refs/heads/feature').status).toBe(0);
   });
 });
+describe('pre-push.sh where node is not found (a Git client)', () => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'no-node-'));
+  for (const tool of ['git', 'grep']) fs.symlinkSync(execFileSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim(), path.join(bin, tool));
+  const root = path.resolve(import.meta.dirname, '..'); // this checkout has the gate
+  const push = (to) => spawnSync('/bin/sh', [path.join(import.meta.dirname, 'pre-push.sh')], { cwd: root, env: { PATH: bin }, input: `refs/heads/x ${'a'.repeat(40)} ${to} ${'b'.repeat(40)}\n`, encoding: 'utf8' });
+  it('lets another branch through and refuses main with the reason', () => {
+    expect(push('refs/heads/x').status).toBe(0);
+    const main = push('refs/heads/main');
+    expect(main.status).toBe(1);
+    expect(main.stderr).toMatch(/no node/);
+  });
+});
+
 describe('install_pre_push.sh', () => {
   const dest = () => path.join(repo, '.git/hooks/pre-push');
   const install = () => spawnSync('sh', [path.resolve(import.meta.dirname, 'install_pre_push.sh')], { cwd: repo });
