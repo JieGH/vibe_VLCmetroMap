@@ -11,7 +11,8 @@ vi.mock('../../utils/telemetry', () => ({ reportUsage: vi.fn() }));
 vi.mock('../../services/geocoder', () => ({ searchAddresses: vi.fn(async () => []) }));
 vi.mock('../../data/landmarks.json', () => ({ default: { categories: ['market'], items: [['Mercat Central', -0.37893, 39.4735, 0, 1]] } }));
 
-beforeEach(() => { vi.useFakeTimers(); vi.mocked(reportUsage).mockClear(); vi.mocked(searchAddresses).mockClear(); });
+// The places file is a real lazy import: load it before the clock is faked, or a busy machine delivers it too late.
+beforeEach(async () => { await import('../../data/landmarks.json'); vi.useFakeTimers(); vi.mocked(reportUsage).mockClear(); vi.mocked(searchAddresses).mockClear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const type = (v) => { const el = screen.getByTestId('to-field'); fireEvent.focus(el); fireEvent.change(el, { target: { value: v } }); };
