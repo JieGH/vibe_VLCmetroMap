@@ -1,10 +1,11 @@
-// One route for Operator Notices of all four networks (#293, ADR-0026). Browsers cannot read most operator sources,
+// One route for Operator Notices of all five networks (#293, ADR-0026). Browsers cannot read most operator sources,
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
 // No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
 import { STALE_MS } from '../../src/utils/operatorNotices.js';
 import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
-import { metrovalenciaFeed, metrovalenciaPage } from '../status-sources/metrovalencia.js';
+import { metrovalenciaFeed, metrovalenciaAlerts, metrovalenciaPage } from '../status-sources/metrovalencia.js';
+import { airportNotices, airportFlights } from '../status-sources/airport.js';
 import { metrobus } from '../status-sources/metrobus.js';
 import { createClaimedReader } from '../../server/claimedRead.js';
 
@@ -14,10 +15,13 @@ const DEFAULT_TTL_MS = 10 * 60 * 1000;
 // own date, and whether some of its notices could not be read. It throws when none can. Several sources of one network are read apart and answered together.
 export const SOURCES = [
   metrovalenciaFeed,
+  metrovalenciaAlerts,
   metrovalenciaPage,
   emt,
   metrobus,
   renfe,
+  airportNotices,
+  airportFlights,
 ];
 
 const NO_DATA = { checkedAt: null, notices: null };
@@ -31,6 +35,19 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     return claimed({ key, ttlMs, run: async () => { const out = await read(fetch); return Array.isArray(out) ? { notices: out } : out; } }, ctx);
   }
 
+  // A notice that repeats an earlier one of its network is dropped: Metrovalencia's incident is in the feed and on the home page. It is the same when
+  // the Spanish (else first) text and its language, and the lines, are. A notice with no text is never a repeat, and one that only has Valencian
+  // is no repeat of one that only has Spanish (EMT keeps unpaired sections of the two languages apart).
+  function withoutRepeats(notices) {
+    const seen = new Set();
+    return notices.filter(n => {
+      const [lang, t] = n.texts?.es ? ['es', n.texts.es] : Object.entries(n.texts ?? {})[0] ?? [];
+      if (!t) return true;
+      const key = JSON.stringify([lang, t.title, t.body, n.lines]);
+      return !seen.has(key) && seen.add(key);
+    });
+  }
+
   // The time is that of the oldest part. `partial`: a part could not be read, so an empty list does not mean Normal.
   function together(parts) {
     const good = parts.filter(Boolean);
@@ -38,7 +55,7 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     const updatedAt = good.find(g => g.updatedAt)?.updatedAt;
     return {
       checkedAt: new Date(Math.min(...good.map(g => g.at))).toISOString(),
-      notices: good.flatMap(g => g.notices),
+      notices: withoutRepeats(good.flatMap(g => g.notices)),
       ...(updatedAt && { updatedAt }),
       ...((good.length < parts.length || good.some(g => g.partial)) && { partial: true }),
     };
@@ -47,12 +64,15 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
   return async (req, ctx) => {
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
     if (req.method !== 'GET') return new Response('{"error":"Method not allowed"}', { status: 405, headers });
-    const parts = await Promise.all(sources.map(s => source(s, ctx).catch(() => null)));
-    const names = [...new Set(sources.map(s => s.network ?? s.key))];
-    const entries = names.map(name => [name, together(parts.filter((_, i) => (sources[i].network ?? sources[i].key) === name))]);
-    // The off switch of the Flight Board (/api/flights) rides on this answer, which the app already asks for.
-    const missing = sources.some((s, i) => s.read && !parts[i]);
-    return new Response(JSON.stringify({ networks: Object.fromEntries(entries), ...(process.env.FLIGHT_BOARD_OFF === '1' && { flightBoard: false }) }), {
+    // The off switch of the Flight Board (/api/flights) rides on this answer, which the app already asks for. It is also the owner's switch for
+    // Aena's data (ADR-0027 decision 19): the airport sources are not read and the answer has no `airport` network.
+    const off = process.env.FLIGHT_BOARD_OFF === '1';
+    const active = off ? sources.filter(s => s.network !== 'airport') : sources;
+    const parts = await Promise.all(active.map(s => source(s, ctx).catch(() => null)));
+    const names = [...new Set(active.map(s => s.network ?? s.key))];
+    const entries = names.map(name => [name, together(parts.filter((_, i) => (active[i].network ?? active[i].key) === name))]);
+    const missing = active.some((s, i) => s.read && !parts[i]);
+    return new Response(JSON.stringify({ networks: Object.fromEntries(entries), ...(off && { flightBoard: false }) }), {
       headers: { ...headers, 'Cache-Control': missing ? 'no-store' : 'public, max-age=60' },
     });
   };

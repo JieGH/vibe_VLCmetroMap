@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
+import { NETWORKS, noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
 const at = (iso) => ({ es: { title: iso, body: iso } });
@@ -321,9 +321,25 @@ describe('links', () => {
       'https://user:pw@renfe.com/', 'javascript:alert(1)', 'renfe.com', '', null, undefined]) expect(safeLink(bad)).toBeNull();
   });
   it('every official page is itself a safe link, per language', () => {
-    for (const n of ['metrovalencia', 'emt', 'metrobus', 'renfe']) for (const l of ['es', 'ca', 'en']) expect(safeLink(officialLink(n, l))).not.toBeNull();
-    expect(officialLink('renfe', 'ca')).toContain('/es/va/');
+    for (const n of NETWORKS) for (const l of ['es', 'ca', 'en']) expect(safeLink(officialLink(n, l))).not.toBeNull();
+    expect(officialLink('renfe', 'ca')).toBe('https://grupo.renfe.com/es/es/sala-de-prensa/avisos'); // the en and va pages are 404
+    expect(officialLink('metrovalencia', 'ca')).toBe('https://www.metrovalencia.es/ca/'); // the home page shows the incidents
+    expect(officialLink('airport', 'ca')).toBe('https://www.aena.es/va/valencia.html');
+    expect(safeLink('https://www.aena.es/es/infovuelos.html')).not.toBeNull();
     expect(officialLink('metrobus', 'en')).toBe(officialLink('metrobus', 'es'));
+  });
+});
+
+describe('the five networks', () => {
+  it('end with the airport', () => {
+    expect(NETWORKS).toEqual(['metrovalencia', 'emt', 'metrobus', 'renfe', 'airport']);
+  });
+  it('noticeKind takes a fallback for a text no list knows, and the source kind still wins', () => {
+    const t = { es: { title: 'Aviso nuevo', body: '' } };
+    expect(noticeKind({ texts: t })).toBe('change');
+    expect(noticeKind({ texts: t }, 'info')).toBe('info');
+    expect(noticeKind({ kind: 'disruption', texts: t }, 'info')).toBe('disruption');
+    expect(noticeKind({ texts: { es: { title: 'Línea 3 suspendida', body: '' } } }, 'info')).toBe('disruption');
   });
 });
 

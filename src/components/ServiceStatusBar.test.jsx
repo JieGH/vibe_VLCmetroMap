@@ -52,7 +52,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('the status button', () => {
-  it('is one button showing the worst level, named with all four networks, with their level and number of notices', async () => {
+  it('is one button showing the worst level, named with the networks the server has, with their level and number of notices', async () => {
     await mount();
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(main().getAttribute('aria-label')).toBe('Service status: Metrovalencia: No data; EMT: No data; MetroBus: No data; Renfe: New changes, 1 notice');
@@ -114,7 +114,7 @@ describe('the panel', () => {
     expect(within(panel).getByText(/Since 22 Dec/)).toBeTruthy();
     expect(within(panel).getByText(/Checked at/)).toBeTruthy();
     const hrefs = within(panel).getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['https://www.renfe.com/es/en/cercanias/cercanias-valencia', 'https://www.renfe.com/es/es/cercanias/x']);
+    expect(hrefs).toEqual(['https://grupo.renfe.com/es/es/sala-de-prensa/avisos', 'https://www.renfe.com/es/es/cercanias/x']);
     expect(within(panel).getAllByRole('link').every((a) => a.target === '_blank' && /noopener/.test(a.rel))).toBe(true);
   });
 
@@ -203,6 +203,63 @@ describe('the panel', () => {
     fireEvent.click(strip('Renfe'));
     fireEvent.click(screen.getByRole('button', { name: /2 information notices/ }));
     expect(screen.getByText('Resolved')).toBeTruthy();
+  });
+});
+
+describe('the airport tab', () => {
+  const airport = (notices, extra) => ({ checkedAt: at(), notices, ...extra });
+  const note = (over) => ({ id: 'a1', kind: 'info', lines: [], start: null, end: null, link: 'https://www.aena.es/es/infovuelos.html',
+    texts: { es: { title: 'Cancelados o desviados: 3 de los 31 vuelos del panel de hoy', body: '' }, en: { title: 'Cancelled or diverted: 3 of the 31 flights on today’s board', body: '' } }, ...over });
+  const five = (a) => () => answer([], { ...allNormal().networks, renfe: { checkedAt: at(), notices: [] }, airport: a });
+
+  it('is the fifth tab when the answer has the network, with its mark, name and official page', async () => {
+    respond = five(airport([]));
+    await mount();
+    fireEvent.click(main());
+    expect(screen.getAllByRole('tab').map((x) => x.id)).toEqual(['metrovalencia', 'emt', 'metrobus', 'renfe', 'airport'].map((n) => `ss-tab-${n}`));
+    expect(main().getAttribute('aria-label')).toMatch(/; Airport: Normal service$/);
+    fireEvent.click(tab('Airport'));
+    expect(within(sheet()).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['https://www.aena.es/en/valencia.html']);
+  });
+
+  it('opens on the airport when it is the worst, and shows its disruption', async () => {
+    respond = five(airport([note({ kind: 'disruption' })]));
+    await mount();
+    fireEvent.click(main());
+    expect(tab('Airport').getAttribute('aria-selected')).toBe('true');
+    expect(within(sheet()).getByText(/Cancelled or diverted: 3 of the 31/)).toBeTruthy();
+  });
+
+  it('is hidden, and left out of the button name and the worst level, when the server answered without it', async () => {
+    respond = () => answer([], { ...allNormal().networks, renfe: { checkedAt: at(), notices: [] } });
+    await mount();
+    expect(main().getAttribute('aria-label')).not.toMatch(/Airport/);
+    fireEvent.click(main());
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.queryByRole('tab', { name: /^Airport/ })).toBeNull();
+  });
+
+  it('shows all five tabs as No data before the first answer', async () => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}));
+    await mount();
+    fireEvent.click(main());
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(tab('Airport').getAttribute('aria-label')).toBe('Airport: No data');
+  });
+
+  it('keyboard moves over the visible tabs only, and the open airport tab going away does not crash the sheet', async () => {
+    respond = five(airport([]));
+    await mount();
+    openOn('Airport');
+    fireEvent.keyDown(document.activeElement ?? tab('Airport'), { key: 'ArrowRight' });
+    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true'); // from the last of five to the first
+    fireEvent.click(tab('Airport'));
+    respond = () => answer([], { ...allNormal().networks, renfe: { checkedAt: at(), notices: [] } }); // the switch is turned on while the airport tab is open
+    await act(async () => { vi.advanceTimersByTime(5 * 60 * 1000 + 1); });
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(tab('Metrovalencia'), { key: 'End' });
+    expect(tab('Renfe').getAttribute('aria-selected')).toBe('true');
   });
 });
 

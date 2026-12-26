@@ -1,7 +1,7 @@
 // Network Status and Operator Notices for the top-bar strip (#293, ADR-0026). Pure: no clock, no network, no browser: the server imports it too.
 // The server sends per network `{ checkedAt, notices }` (notices null = No data); each notice has kind (or null), lines, start, end, texts by language, link.
 
-export const NETWORKS = ['metrovalencia', 'emt', 'metrobus', 'renfe'];
+export const NETWORKS = ['metrovalencia', 'emt', 'metrobus', 'renfe', 'airport'];
 export const NEW_DAYS = 7; // a change is "new" from its start day up to this many Madrid calendar days later
 export const STALE_MS = 60 * 60 * 1000;
 
@@ -73,13 +73,13 @@ const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 const repeats = (title, body) => { const stem = title.replace(/[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
 
 /** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
- *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5). */
-export function noticeKind({ kind, texts }) {
+ *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5), or `fallback`. */
+export function noticeKind({ kind, texts }, fallback = 'change') {
   if (['disruption', 'access', 'info', 'resolved'].includes(kind)) return kind;
   return Object.values(texts ?? {})
     .flatMap((t) => clauses(repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`))
     .map(clauseKind)
-    .reduce((top, k) => (RANK.indexOf(k) > RANK.indexOf(top) ? k : top), null) ?? 'change';
+    .reduce((top, k) => (RANK.indexOf(k) > RANK.indexOf(top) ? k : top), null) ?? fallback;
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
@@ -126,7 +126,7 @@ export const usableEntry = (entry, now) => {
 };
 
 /** The operators' own hosts; nothing else is shown as a link. */
-const HOSTS = ['renfe.com', 'emtvalencia.es', 'metrovalencia.es', 'fgv.es', 'metgovalencia.com'];
+const HOSTS = ['renfe.com', 'emtvalencia.es', 'metrovalencia.es', 'fgv.es', 'metgovalencia.com', 'aena.es'];
 export function safeLink(url) {
   try {
     const u = new URL(url);
@@ -134,13 +134,13 @@ export function safeLink(url) {
   } catch { return null; }
 }
 
-const RENFE = (l) => `https://www.renfe.com/es/${l}/cercanias/cercanias-valencia`;
-// The operator's status page; MetroBus has one language.
+// The operator's status page; MetroBus and Renfe have one language (Renfe's page is 404 in en and va). Metrovalencia's home page is the one that shows incidents.
 const OFFICIAL = {
-  metrovalencia: { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' },
+  metrovalencia: { es: 'https://www.metrovalencia.es/es/', ca: 'https://www.metrovalencia.es/ca/', en: 'https://www.metrovalencia.es/en/' },
   emt: { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/', en: 'https://www.emtvalencia.es/wp/en/breaking-news/' },
   metrobus: { es: 'https://metgovalencia.com/avisos-de-lineas/' },
-  renfe: { es: RENFE('es'), ca: RENFE('va'), en: RENFE('en') },
+  renfe: { es: 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos' },
+  airport: { es: 'https://www.aena.es/es/valencia.html', ca: 'https://www.aena.es/va/valencia.html', en: 'https://www.aena.es/en/valencia.html' },
 };
 export const officialLink = (network, language) => OFFICIAL[network][language] ?? OFFICIAL[network].es;
 

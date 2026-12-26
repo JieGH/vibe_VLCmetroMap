@@ -1,7 +1,9 @@
-// What the four readers share: the browser User-Agent the operators' sites require, and turning page HTML into plain text.
-export { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
+// What the readers share: the browser User-Agent the operators' sites require, turning page HTML into plain text, and reading one URL in every language.
+import { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
+export { BROWSER_UA };
 
 const TITLE_MAX = 90;
+export const LANGS = ['es', 'ca', 'en'];
 
 // shortcut: only these named entities (and numeric ones) are decoded; the pages are UTF-8, so add a name here if one shows up raw.
 const NAMED = {
@@ -18,11 +20,11 @@ export const decode = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all
 // Tags go first, then entities, so an escaped "<" in a text stays text.
 export const plain = (html) => decode(html.replace(/<[^<>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
-/** `text` cut at a word near TITLE_MAX, with "…", when it is longer. */
-export function short(text) {
-  if (text.length <= TITLE_MAX) return text;
-  const space = text.lastIndexOf(' ', TITLE_MAX);
-  return `${text.slice(0, space > 0 ? space : TITLE_MAX).replace(/[\s,;:.]+$/, '')}…`;
+/** `text` cut at a word near `max` (a title length by default), with "…", when it is longer. */
+export function short(text, max = TITLE_MAX) {
+  if (text.length <= max) return text;
+  const space = text.lastIndexOf(' ', max);
+  return `${text.slice(0, space > 0 ? space : max).replace(/[\s,;:.]+$/, '')}…`;
 }
 
 /** A title and body for a long title: the title is cut and the body starts with all of it, so no text is lost. */
@@ -40,4 +42,29 @@ export function uniqueIds(list) {
     used.add(id);
     return { ...n, id };
   });
+}
+
+/** Reads `url(language)` in every language at once (the engine allows 8 s for the whole read). Gives [language, text] of those that answered, throws when none did.
+ *  `post(language)` is a form body: the request is then an AJAX POST. */
+export async function readAll(fetch, url, accept, timeoutMs = 7000, post = null) {
+  const all = await Promise.allSettled(LANGS.map(async (l) => {
+    const res = await fetch(url(l), {
+      headers: { 'User-Agent': BROWSER_UA, Accept: accept, ...(post && { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }) },
+      ...(post && { method: 'POST', body: post(l) }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`${new URL(url(l)).hostname} ${l} ${res.status}`);
+    return [l, await res.text()];
+  }));
+  const good = all.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+  if (!good.length) throw all[0].reason;
+  return good;
+}
+
+/** The items of several languages' lists as one list of { language: item }: by position when every list is equally long, else the longest list alone,
+ *  because a wrong pair would put two notices in one. `lists` is [[language, items]], not empty. */
+export function pairLists(lists) {
+  const longest = lists.reduce((a, b) => (b[1].length > a[1].length ? b : a));
+  const use = lists.every(([, items]) => items.length === longest[1].length) ? lists : [longest];
+  return longest[1].map((_, i) => Object.fromEntries(use.map(([l, items]) => [l, items[i]])));
 }

@@ -1,9 +1,9 @@
-// The service status button in the top bar's quick buttons (it shows the worst of the four networks), and the sheet it opens (#293, ADR-0026).
+// The service status button in the top bar's quick buttons (it shows the worst of the five networks), and the sheet it opens (#293, ADR-0026).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, Accessibility } from 'lucide-react';
 import { useTranslation, languageCode } from '../i18n';
-import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
+import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
 import { BusBadge } from './BusBadge';
 import RenfeLineBadge from './RenfeLineBadge';
 import { lineColor } from '../utils/lineColor';
@@ -38,6 +38,7 @@ const NetMark = ({ network, size }) => {
   if (network === 'metrovalencia') return <MetroMark size={size} />;
   if (network === 'emt') return <EmtMark size={Math.round(size * 0.6)} />;
   if (network === 'metrobus') return <MetrobusMark size={Math.round(size * 0.6)} />;
+  if (network === 'airport') return <AirportMark size={size} />;
   return <RenfeMark size={size} />;
 };
 
@@ -121,16 +122,16 @@ const ariaFor = (t, network, st) => {
   return st.count ? t('serviceStatus.ariaLevelCount', { ...args, count: countText(t, st.count) }) : t('serviceStatus.ariaLevel', args);
 };
 
-const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClose }) => {
+const Panel = ({ network, networks, setNetwork, statuses, entries, now, language, t, onClose }) => {
   const [folded, setFolded] = useState(false);
   useEffect(() => { document.getElementById(`ss-tab-${network}`)?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on open: keyboard and screen reader users land in the sheet
   const onTabKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
-    const i = e.key === 'Home' ? 0 : e.key === 'End' ? NETWORKS.length - 1 : (NETWORKS.indexOf(network) + step + NETWORKS.length) % NETWORKS.length;
-    setNetwork(NETWORKS[i]);
-    document.getElementById(`ss-tab-${NETWORKS[i]}`)?.focus();
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? networks.length - 1 : (networks.indexOf(network) + step + networks.length) % networks.length;
+    setNetwork(networks[i]);
+    document.getElementById(`ss-tab-${networks[i]}`)?.focus();
   };
   const st = statuses[network];
   const checkedAt = entries[network]?.checkedAt;
@@ -140,7 +141,7 @@ const Panel = ({ network, setNetwork, statuses, entries, now, language, t, onClo
       <div className="ss-panel">
         <div className="ss-panel-body">
           <div className="ss-tabs" role="tablist" aria-label={t('serviceStatus.networks')} onKeyDown={onTabKey}>
-            {NETWORKS.map((n) => (
+            {networks.map((n) => (
               <button key={n} id={`ss-tab-${n}`} type="button" role="tab" aria-selected={network === n} aria-controls="ss-tabpanel" tabIndex={network === n ? 0 : -1}
                 className="ss-tab" aria-label={ariaFor(t, n, statuses[n])} onClick={() => setNetwork(n)}>
                 <NetMark network={n} size={20} /><LevelBadge level={statuses[n].level} size={14} />
@@ -191,21 +192,23 @@ export default function ServiceStatusBar({ open, setOpen }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const opener = useRef(null);
-  const entries = Object.fromEntries(NETWORKS.map((n) => [n, usableEntry(answer?.[n], now)]));
-  const statuses = Object.fromEntries(NETWORKS.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
+  // The server leaves out `airport` when its owner switched Aena's data off: that tab is then hidden. Before the first answer all tabs show, as No data.
+  const networks = answer && !answer.airport ? NETWORKS.filter((n) => n !== 'airport') : NETWORKS;
+  const entries = Object.fromEntries(networks.map((n) => [n, usableEntry(answer?.[n], now)]));
+  const statuses = Object.fromEntries(networks.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   const close = useCallback(() => {
     setOpen(null);
     opener.current?.focus();
   }, [setOpen]);
-  const worst = NETWORKS.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
+  const worst = networks.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
   return (
     <>
       <button type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-expanded={Boolean(open)}
-        aria-label={`${t('serviceStatus.title')}: ${NETWORKS.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
+        aria-label={`${t('serviceStatus.title')}: ${networks.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
         onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
         <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
       </button>
-      {open && <Panel network={open} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} />}
+      {open && <Panel network={networks.includes(open) ? open : networks[0]} networks={networks} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} />}
     </>
   );
 }

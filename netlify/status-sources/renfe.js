@@ -1,5 +1,5 @@
 // Renfe's notices (#293): the GTFS-RT alerts of all Spain, of which only Valencia's lines are used.
-import { BROWSER_UA, decode, short } from './text.js';
+import { BROWSER_UA, decode, short, plain as flat } from './text.js';
 import { LABEL } from '../../src/utils/operatorNotices.js';
 
 const RENFE_LINK = /(?<![@\w./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
@@ -46,6 +46,21 @@ export function parseRenfeAlerts(feed) {
   });
 }
 
+const DETAILS_MAX = 500;
+const hasDetails = (link) => { try { return /\/(?:avisos|noticias)\//.test(new URL(link).pathname); } catch { return false; } };
+
+/** The reason a Renfe notice page gives: the paragraphs of the text blocks after the one with the heading (the heading's own block only has a date line),
+ *  or the heading when there are none, cut at a word near 500 characters. '' when there is none. */
+export function parseRenfePage(html) {
+  if (/Esta página no existe/i.test(html)) return '';
+  const blocks = [...html.matchAll(/<wrg-richtext\b[^>]*>([\s\S]*?)<\/wrg-richtext>/g)].map((m) => m[1]);
+  const first = blocks.findIndex((b) => /<h1\b/.test(b));
+  if (first < 0) return '';
+  const paragraphs = blocks.slice(first + 1).flatMap((b) => [...b.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => flat(m[1]))).filter(Boolean);
+  const pieces = (paragraphs.length ? paragraphs : [flat(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(blocks[first])[1])]).filter(Boolean);
+  return short(pieces.map((p) => (/[.!?:]$/.test(p) ? p : `${p}.`)).join(' '), DETAILS_MAX);
+}
+
 export const renfe = {
   key: 'renfe',
   ttlMs: 2 * 60 * 1000,
@@ -55,6 +70,20 @@ export const renfe = {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`Renfe ${res.status}`);
-    return parseRenfeAlerts(JSON.parse(await res.text()));
+    const notices = parseRenfeAlerts(JSON.parse(await res.text()));
+    // The alert only points at a page; the page says why. Each distinct link is read once, and a page that fails leaves its notice as it is.
+    const links = [...new Set(notices.filter((n) => n.texts.es && n.link && hasDetails(n.link)).map((n) => n.link))];
+    const details = new Map(await Promise.all(links.map(async (link) => {
+      try {
+        const page = await fetch(link, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }, signal: AbortSignal.timeout(3000) });
+        return [link, page.ok ? parseRenfePage(await page.text()) : ''];
+      } catch { return [link, '']; }
+    })));
+    return notices.map((n) => {
+      const more = details.get(n.link);
+      if (!more) return n;
+      const body = n.texts.es.body.replace(/\s*M[aá]s información:?\s*https?:\/\/\S*\s*$/i, '');
+      return { ...n, texts: { ...n.texts, es: { ...n.texts.es, body: `${body} ${more}` } } };
+    });
   },
 };

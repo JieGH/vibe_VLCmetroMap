@@ -4,8 +4,9 @@ Checked 2026-12-23 from a home connection in Spain, with a browser `User-Agent`.
 
 | Network | Source | Texts | Structure | Seen that day |
 |---|---|---|---|---|
-| Metrovalencia (metro and tram) | `https://www.fgv.es/fgv/app/{es,ca,en}/api/v1/V/incidencias` (JSON) | three languages by URL (`va` is 404) | `{"incidencias":[],"incidencias_translations":[]}`: **the shape of a real incident is unknown** | empty |
+| Metrovalencia (metro and tram) | `https://www.fgv.es/fgv/app/{es,ca,en}/api/v1/V/incidencias` (JSON) | three languages by URL (`va` is 404) | `{"incidencias":[],"incidencias_translations":[]}`; the real shape is below (2026-12-26) | empty |
 | Metrovalencia (metro and tram) | `https://www.metrovalencia.es/es/avisos-e-incidencias/`, `/ca/avisos-i-incidencies/`, `/en/service-updates/` (HTML) | es, ca, en; the address of a lift stays in Spanish | one `section.linea--aviso-accesibilidad` per station: station id, lines (icon `alt`), fault text | one broken lift, Beniferri |
+| Metrovalencia (metro and tram) | `POST https://www.metrovalencia.es/wp-content/themes/metrovalencia/functions/ajax-no-wp.php` (JSON with two HTML parts), the list of the home page, added 2026-12-26 | es, ca, en | see below | 1 incident, 1 special service |
 | EMT | `https://www.emtvalencia.es/wp/estado-del-servicio/`, `/wp/ca/estat-del-servei/` (HTML, 3.2 MB, 2.2 MB compressed: inline images) | es, ca; the English page (`/wp/en/breaking-news/`) has Spanish texts and month-first dates | one `section.estado-servicio` per active notice: type icon, title, link, start, optional end, short text, lines (icon `alt`) | 21: 5 `incidencia`, 15 `informacion`, 1 `normalizacion` |
 | MetroBus (Met Go) | `https://metgovalencia.com/avisos-de-lineas/` (HTML) | es | a list of buttons: title and link to a PDF. No dates, type or lines apart from the title. One "Actualizado a fecha" for the page | 6 |
 | Renfe Cercanías | `https://gtfsrt.renfe.com/alerts.json` (GTFS-RT, all Spain, 64 KB) | es and Valencian, **both labelled `es`**; Spanish comes first | `routeId` starting with `40` is Valencia and ends in the line (`40T0002C1`); start only; no title, cause or effect | 5 of 72 |
@@ -47,7 +48,18 @@ CPU covers reading the page as text and counting a word in it, not our parsing.
 
 | Network | es | ca | en |
 |---|---|---|---|
-| Metrovalencia | `/es/avisos-e-incidencias/` | `/ca/avisos-i-incidencies/` | `/en/service-updates/` |
 | EMT | `/wp/estado-del-servicio/` | `/wp/ca/estat-del-servei/` | `/wp/en/breaking-news/` |
 | MetroBus | `https://metgovalencia.com/avisos-de-lineas/` | same | same |
-| Renfe | `https://www.renfe.com/es/es/cercanias/cercanias-valencia` | `.../es/va/...` | `.../es/en/...` |
+| Metrovalencia (changed 2026-12-26) | `/es/` | `/ca/` | `/en/` (the home page: only it shows service incidents) |
+| Renfe (changed 2026-12-26) | `https://grupo.renfe.com/es/es/sala-de-prensa/avisos` | same (the `va` and `en` versions are 404) | same |
+| Airport (added 2026-12-26) | `https://www.aena.es/es/valencia.html` | `https://www.aena.es/va/valencia.html` | `https://www.aena.es/en/valencia.html` |
+
+## Found on 2026-12-26
+
+**FGV `incidencias`, a real incident.** `{"incidencias":[{"id":11913507,"linea_id":57,"fecha":null,"sede":"V","created_at":…}],"incidencias_translations":[{"incidencia_id":11913507,"titulo":"","descripcion":"Los tranvías pueden circular con retraso. Disculpen las molestias.","locale":"ES"},…CA, EN]}`. All three translations come in every language address, so one answer is enough. The `titulo` was empty; the text is in `descripcion`. FGV deletes and recreates the entry with a new id about every 5 minutes, and `created_at` is renewed with it, so it is not the start of the incident; an answer can also be caught empty between the delete and the create. `linea_id` is FGV's own id: its `lineas` endpoint (`/fgv/app/es/api/v1/V/lineas`) gives 42 to 50 for lines 1 to 9 (`linea_id_FGV` 1 to 9) and 57 for line 10.
+
+**Where the site shows incidents.** The notices page (`avisos-e-incidencias`) lists lifts only. Service incidents are on the **home page**, in a list that its script fills from an AJAX call: `POST …/functions/ajax-no-wp.php`, form body `action=formularios_ajax` and `data=action=comprobar-usuario&lang={es|ca|en}` (the inner string is one encoded value), header `X-Requested-With: XMLHttpRequest`, browser `User-Agent`. The answer is JSON with `htmlAlertasPrioritarias` (incidents) and `htmlAlertas` (other notices of interest, with a header that holds the count `js-avisos-count` "(N)"). Each notice is `li.lista-avisos__item` with `data-categoria` (`incidencia`, `servicio_especial`, …); an empty list has an item with class `lista-avisos__item--empty`. The text is `h2.aviso-title`, the lines are icons `icono--linea-N`, and an optional link is `a.lista-avisos__link-text`.
+
+**Renfe notice pages.** An alert of Valencia often says only "Plan alternativo…. Más información: <url>". The pages under `www.renfe.com/…/avisos/…` and `grupo.renfe.com/…/noticias/…` hold the reason in `<wrg-richtext>` blocks: the first has the `<h1>` (and at most a date line), the next ones the paragraphs, which are what we use. A missing page answers a page saying "Esta página no existe".
+
+**Aena's page of the airport** (`aena.es/{es,va,en}/valencia.html`, `ca` is 404; the page has `aeropuerto-home`). Notices are in `<section id="avisos">`, one `<article class="nivel-… aviso">` each: title in `div.titulo`, text in `span.texto-aviso`, and often a `div.lightbox` with a nested `<article>` (a leaflet or PDF), which is not part of the text. No section means no notices. 22 archived pages (2021 to 2025) show the levels `nivel-info`, `nivel-leve` and `nivel-urgente`: Aena marks travel advice (Brexit, mpox, the UK entry permit, Covid rules) as `nivel-urgente`, and the one operational text seen ("Hay terminales inoperativas", Covid, 2021) is also urgent. So the level says nothing about operations, and the kind comes from the words. Cancelled and diverted flights come from the Flight Board (status `cancelled` and `diverted`).

@@ -1,22 +1,12 @@
-// Metrovalencia's notices (#294): FGV's incident feed and Metrovalencia's notices page, each read in es, ca and en.
+// Metrovalencia's notices (#294): FGV's incident feed, the list on Metrovalencia's home page and its lift notices page, each read in es, ca and en.
 // The languages that answer are enough: a notice must not stay hidden because its translation could not be read.
-import { BROWSER_UA, plain, short, uniqueIds, titled } from './text.js';
+import { decode, plain, short, uniqueIds, titled, readAll, pairLists, LANGS } from './text.js';
 
-export const LANGS = ['es', 'ca', 'en'];
+export { LANGS };
+// Only the home page shows service incidents; the notices page lists lifts only.
+export const HOME = { es: 'https://www.metrovalencia.es/es/', ca: 'https://www.metrovalencia.es/ca/', en: 'https://www.metrovalencia.es/en/' };
 export const PAGE = { es: 'https://www.metrovalencia.es/es/avisos-e-incidencias/', ca: 'https://www.metrovalencia.es/ca/avisos-i-incidencies/', en: 'https://www.metrovalencia.es/en/service-updates/' };
 export const FEED = (l) => `https://www.fgv.es/fgv/app/${l}/api/v1/V/incidencias`;
-
-// All languages in parallel: the engine allows 8 s for the whole read. Gives [language, text] of those that answered.
-async function readAll(fetch, url, accept, timeoutMs = 7000) {
-  const all = await Promise.allSettled(LANGS.map(async (l) => {
-    const res = await fetch(url(l), { headers: { 'User-Agent': BROWSER_UA, Accept: accept }, signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) throw new Error(`Metrovalencia ${l} ${res.status}`);
-    return [l, await res.text()];
-  }));
-  const good = all.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-  if (!good.length) throw all[0].reason;
-  return good;
-}
 
 // The page template's class is in <body> in every language, also with no notices; the article section is where they are.
 const isNoticesPage = (html) => /<body[^>]*\bpage-template-page-consulta-avisos\b/.test(html) && html.includes('itemprop="articleBody"');
@@ -77,11 +67,12 @@ export const metrovalenciaPage = {
   },
 };
 
-// The real shape of an entry is not known yet (the feed has always been empty): take a short text from the usual keys, else the generic title.
-const TEXT_KEYS = ['titulo', 'title', 'texto', 'text', 'descripcion', 'description', 'mensaje', 'message'];
+// FGV's own line ids (its `lineas` endpoint, 2026-12-26): 42..50 are lines 1..9 and 57 is line 10. An id not here gives no line.
+const LINE_OF = { 57: '10', ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [42 + i, String(i + 1)])) };
 const GENERIC = { es: 'Incidencia', ca: 'Incidència', en: 'Incident' };
-const entryText = (e) => {
-  const v = typeof e === 'string' ? e : TEXT_KEYS.map((k) => e?.[k]).find((x) => typeof x === 'string' && plain(x));
+// An entry's own text, for an entry the translations do not cover.
+const ownText = (e) => {
+  const v = typeof e === 'string' ? e : ['titulo', 'descripcion'].map((k) => e?.[k]).find((x) => typeof x === 'string' && plain(x));
   return v ? titled(plain(v)) : null;
 };
 
@@ -90,27 +81,81 @@ export const metrovalenciaFeed = {
   network: 'metrovalencia',
   ttlMs: 2 * 60 * 1000,
   // FGV answers in half a second or, for about 6% of requests, never (docs/fgv-api.md): the other languages do not wait long for it.
+  // Every URL gives the same content with all three translations, so one answer is used: the readable one with most entries. FGV deletes and
+  // recreates an incident with a new id about every 5 minutes, so entries of two answers could not be paired, and one answer may be caught empty.
   read: async (fetch) => {
-    const lists = (await readAll(fetch, FEED, 'application/json', 3000)).flatMap(([l, text]) => {
+    const answers = (await readAll(fetch, FEED, 'application/json', 3000)).flatMap(([, text]) => {
       try {
-        const list = JSON.parse(text)?.incidencias;
-        return Array.isArray(list) ? [[l, list]] : [];
+        const body = JSON.parse(text);
+        return Array.isArray(body?.incidencias) ? [body] : [];
       } catch { return []; }
     });
-    if (!lists.length) throw new Error('no incidencias list');
-    // Entries are paired across languages by `id` when every entry has one (unique in its list), else by position when the lists are equally
-    // long, else each language stands alone: a wrong pair would put two incidents in one notice.
-    const ids = lists.every(([, list]) => list.every((e) => e?.id != null) && new Set(list.map((e) => e.id)).size === list.length);
-    const byPosition = !ids && lists.every(([, list]) => list.length === lists[0][1].length);
-    const notices = new Map();
-    for (const [l, list] of lists) list.forEach((e, i) => {
-      const text = entryText(e);
-      if (!text) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
-      const key = ids ? e.id : byPosition ? i : `${l}-${i}`;
-      const n = notices.get(key) ?? { id: `metrovalencia-feed-${ids ? e.id : byPosition ? (e?.id ?? i) : key}`, kind: 'disruption', lines: [], start: null, end: null, texts: {}, link: PAGE.es };
-      n.texts[l] = { ...(text ?? { title: GENERIC[l] }), link: PAGE[l] };
-      notices.set(key, n);
+    if (!answers.length) throw new Error('no incidencias list');
+    const { incidencias, incidencias_translations: all } = answers.reduce((a, b) => (b.incidencias.length > a.incidencias.length ? b : a));
+    const notices = incidencias.map((e, i) => {
+      const own = ownText(e);
+      const texts = {};
+      for (const l of LANGS) {
+        const tr = Array.isArray(all) ? all.find((t) => t?.incidencia_id === e?.id && String(t.locale).toUpperCase() === l.toUpperCase()) : null;
+        const [head, rest] = [tr?.titulo, tr?.descripcion].map((x) => (typeof x === 'string' ? plain(x) : ''));
+        texts[l] = { ...((head || rest) ? titled(head || rest, head ? rest : '') : own ?? { title: GENERIC[l] }), link: HOME[l] };
+      }
+      if (LANGS.every((l) => texts[l].title === GENERIC[l])) console.warn(`service-status: metrovalencia incident not readable: ${JSON.stringify(e)?.slice(0, 500)}`);
+      // No `start`: created_at is renewed every 5 minutes with the entry, so it is not when the incident began.
+      return { id: `metrovalencia-feed-${e?.id ?? i}`, kind: 'disruption', lines: LINE_OF[e?.linea_id] ? [LINE_OF[e.linea_id]] : [], start: null, end: null, texts, link: HOME.es };
     });
-    return uniqueIds([...notices.values()]);
+    return uniqueIds(notices);
+  },
+};
+
+// The home page's own list of notices (an AJAX answer with two HTML parts): the incidents and the other notices of interest.
+export const AJAX = 'https://www.metrovalencia.es/wp-content/themes/metrovalencia/functions/ajax-no-wp.php';
+const onMetrovalencia = (href) => { try { const u = new URL(href); return u.protocol === 'https:' && (u.hostname === 'metrovalencia.es' || u.hostname.endsWith('.metrovalencia.es')); } catch { return false; } };
+
+/** The notices of one language's answer, and whether the page's own count says there are more than were read. Throws when it is not the expected answer. */
+export function parseAlerts(text, lang) {
+  const { htmlAlertasPrioritarias: first, htmlAlertas: rest } = JSON.parse(text) ?? {};
+  if (typeof first !== 'string' || typeof rest !== 'string') throw new Error('not the notices answer');
+  const items = (html) => [...html.matchAll(/<li\b([^<>]*)>([\s\S]*?)<\/li>/g)].flatMap(([, attrs, inner]) => {
+    const classes = /\bclass="([^"]*)"/.exec(attrs)?.[1].split(/\s+/) ?? [];
+    if (!classes.includes('lista-avisos__item') || classes.includes('lista-avisos__item--empty')) return [];
+    const title = /<h2\b[^<>]*\baviso-title\b[^<>]*>([\s\S]*?)<\/h2>/.exec(inner)?.[1];
+    const body = plain(title ?? inner);
+    if (!body) return [];
+    const anchor = /<a\b[^<>]*\blista-avisos__link-text\b[^<>]*>/.exec(inner)?.[0];
+    const href = anchor && decode(/\bhref="([^"]*)"/.exec(anchor)?.[1] ?? '');
+    return [{
+      kind: /data-categoria="([^"]*)"/.exec(attrs)?.[1] === 'incidencia' ? 'disruption' : null,
+      lines: [...new Set([...inner.matchAll(/src="[^"]*icono--linea-(\d+)/g)].map((m) => m[1]))].sort((a, b) => a - b),
+      ...titled(body),
+      link: href && onMetrovalencia(href) ? href : HOME[lang],
+    }];
+  });
+  const read = items(rest);
+  const count = Number(/js-avisos-count[^<>]*>\s*\((\d+)\)/.exec(rest)?.[1]);
+  return { items: [...items(first), ...read], partial: count > read.length };
+}
+
+export const metrovalenciaAlerts = {
+  key: 'metrovalencia-alerts',
+  network: 'metrovalencia',
+  ttlMs: 2 * 60 * 1000,
+  read: async (fetch) => {
+    // `data` is one value: an inner query string, so its own "&" and "=" are encoded.
+    const post = (l) => new URLSearchParams({ action: 'formularios_ajax', data: `action=comprobar-usuario&lang=${l}` }).toString();
+    const parsed = (await readAll(fetch, () => AJAX, 'application/json', 7000, post)).flatMap(([l, text]) => {
+      try { return [[l, parseAlerts(text, l)]]; } catch { return []; }
+    });
+    if (!parsed.length) throw new Error('none of the notices answers could be read');
+    const notices = pairLists(parsed.map(([l, p]) => [l, p.items])).map((group, i) => {
+      const [first] = Object.values(group);
+      return {
+        id: `metrovalencia-alert-${i}`, kind: first.kind, lines: first.lines, start: null, end: null,
+        texts: Object.fromEntries(Object.entries(group).map(([l, { title, body, link }]) => [l, { title, body, link }])),
+        link: (group.es ?? first).link,
+      };
+    });
+    const out = uniqueIds(notices);
+    return parsed.some(([, p]) => p.partial) ? { notices: out, partial: true } : out;
   },
 };

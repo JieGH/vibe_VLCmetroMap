@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { createServiceStatus, SOURCES } from '../functions/service-status.js';
+import { renfe } from '../status-sources/renfe.js';
+import { noticeKind } from '../../src/utils/operatorNotices.js';
 
 // These tests are about the engine and Renfe: the other operators have their own test files, so here they are listed but not read.
 const RENFE_ONLY = SOURCES.map(s => (s.key === 'renfe' ? s : { key: s.key, network: s.network }));
 
+// The notice pages that Renfe's alerts link to are read with the same fetch: the caching tests count only the reads of the alerts.
+const alertCalls = (f) => f.mock.calls.filter(([u]) => String(u).includes('gtfsrt'));
 const feed = JSON.parse(fs.readFileSync(new URL('./fixtures/renfe-alerts.json', import.meta.url), 'utf8'));
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 const alert = (text, extra = {}) => ({ entity: [{ id: 'A1', alert: {
@@ -132,24 +136,24 @@ describe('service status route', () => {
     it('reads Renfe at most every 2 minutes', async () => {
       const { fetch, get, advance } = setup();
       await get(); await get();
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(alertCalls(fetch)).toHaveLength(1);
       advance(121_000);
       await get();
-      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(alertCalls(fetch)).toHaveLength(2);
     });
 
     it('a second simultaneous visitor on a cold start reads for itself and gets the notices, not No data', async () => {
       const { fetch, get } = setup();
       const all = await Promise.all([get(), get(), get()]);
       for (const { networks } of all) expect(networks.renfe.notices).toHaveLength(5);
-      expect(fetch.mock.calls.length).toBeLessThanOrEqual(3);
+      expect(alertCalls(fetch).length).toBeLessThanOrEqual(3);
     });
 
     it('after a finished failure the next requests wait for the ttl, even simultaneous ones', async () => {
       const { fetch, get } = setup(() => json({}, 500));
       await get();
       await Promise.all([get(), get()]);
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(alertCalls(fetch)).toHaveLength(1);
     });
 
     it('is sent with no-store while a network that has a source shows No data, and cacheable when all answered', async () => {
@@ -198,10 +202,10 @@ describe('service status route', () => {
     it('does not retry a failed read on every request', async () => {
       const { fetch, get, advance } = setup(() => json({}, 500));
       await get(); await get();
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(alertCalls(fetch)).toHaveLength(1);
       advance(121_000);
       await get();
-      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(alertCalls(fetch)).toHaveLength(2);
     });
 
     it('survives a fetch that throws', async () => {
@@ -231,26 +235,26 @@ describe('caching across isolates', () => {
     const [a, b] = [isolate(cache, fetch, clock), isolate(cache, fetch, clock)];
     const first = await call(a);
     expect(await call(b)).toEqual(first);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(alertCalls(fetch)).toHaveLength(1);
     clock.t += 121_000;
     await call(b); await call(a);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(alertCalls(fetch)).toHaveLength(2);
   });
 
   it('a read that never ends does not block or break the next request, and its result lands through waitUntil', async () => {
     const cache = fakeCache(), clock = { t: T0 };
     let release;
     let slow = false;
-    const fetch = vi.fn(async () => (slow ? new Promise(r => { release = () => r(json(feed)); }) : json(feed)));
+    const fetch = vi.fn(async (url) => (slow && String(url).includes('gtfsrt') ? new Promise(r => { release = () => r(json(feed)); }) : json(feed)));
     const [a, b] = [isolate(cache, fetch, clock), isolate(cache, fetch, clock)];
     const first = (await call(a)).networks.renfe;
     clock.t += 121_000;
     slow = true;
     const pending = []; // request 1 starts the read and is then abandoned
     call(a, { waitUntil: p => pending.push(p) });
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(alertCalls(fetch)).toHaveLength(2));
     expect((await call(b)).networks.renfe).toEqual(first);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(alertCalls(fetch)).toHaveLength(2);
     release();
     await Promise.all(pending);
     expect((await call(b)).networks.renfe.checkedAt).toBe(new Date(T0 + 121_000).toISOString());
@@ -262,7 +266,7 @@ describe('caching across isolates', () => {
     const h = isolate(cache, fetch, { t: T0 });
     expect((await call(h)).networks.renfe.notices).toHaveLength(5);
     await call(h);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(alertCalls(fetch)).toHaveLength(1);
   });
 
   it('keeps the entry for at least the 60 minutes a good answer may be served', async () => {
@@ -300,5 +304,94 @@ describe('a network of several sources', () => {
     const nets = await ask([{ key: 'a', network: 'n', read: ok(1) }, { key: 'b', network: 'n', read: bad }, { key: 'c', read: bad }]);
     expect(nets.n).toMatchObject({ notices: [{ id: 1 }], partial: true });
     expect(nets.c).toEqual({ checkedAt: null, notices: null });
+  });
+});
+
+describe('Renfe notice pages', () => {
+  const page = (n) => fs.readFileSync(new URL(`./fixtures/renfe-page-${n}.html`, import.meta.url), 'utf8');
+  const C5 = 'https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-carretera-zaragoza-teruel-sagunto-valencia-obras';
+  const C3 = 'https://grupo.renfe.com/es/es/sala-de-prensa/noticias/2025/12/plan-transporte-c3-valencia';
+  const read = async (pages) => {
+    const fetch = vi.fn(async (url) => (String(url).includes('gtfsrt') ? json(feed) : pages[url] instanceof Error ? Promise.reject(pages[url]) : new Response(pages[url] ?? 'x', { status: pages[url] === undefined ? 404 : 200 })));
+    return { fetch, notices: await renfe.read(fetch) };
+  };
+  const byLink = (notices, link) => notices.find(n => n.link === link);
+
+  it('adds the reason from the linked page to the Spanish body, and drops "Más información: <url>"', async () => {
+    const { notices } = await read({ [C5]: page('c5'), [C3]: page('c3') });
+    const c5 = byLink(notices, C5);
+    expect(c5.texts.es.body).toMatch(/^SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera\. Renfe ha diseñado un Plan Alternativo/);
+    expect(c5.texts.es.body.match(/Plan alternativo/gi)).toHaveLength(2); // the heading is not repeated
+    expect(c5.texts.es.body).not.toMatch(/Desde el 17 de febrero de 2025\. Renfe/);
+    expect(c5.texts.es.body).not.toMatch(/Más información|https?:/);
+    expect(c5.texts.es.body.length).toBeLessThanOrEqual(600);
+    expect(c5.texts.es.body).toMatch(/…$/);
+    expect(c5.texts.es.title).toBe('SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera.');
+    expect(c5.texts.ca.body).toMatch(/Més informació: https:/); // Valencian is unchanged
+    expect(byLink(notices, C3).texts.es.body).toMatch(/Línea C3, València-Buñol-Utiel: Renfe ha recuperado el servicio de tren/);
+    expect(byLink(notices, C3).texts.es.body).not.toMatch(/Plan de transporte para los servicios/);
+  });
+
+  it('keeps both real notices a change with their page text', async () => {
+    const { notices } = await read({ [C5]: page('c5'), [C3]: page('c3') });
+    for (const link of [C5, C3]) expect(noticeKind(byLink(notices, link))).toBe('change');
+  });
+
+  it('reads each distinct link once, with a 3 s limit, and leaves a notice as it was when its page fails', async () => {
+    const { fetch, notices } = await read({ [C5]: new Error('timeout'), [C3]: page('c3') });
+    const pages = fetch.mock.calls.filter(([u]) => !String(u).includes('gtfsrt'));
+    expect(pages.map(([u]) => u).sort()).toEqual([C3, C5].sort()); // the feed's other links are not notice pages
+    expect(pages.every(([, init]) => init.signal instanceof AbortSignal)).toBe(true);
+    expect(byLink(notices, C5).texts.es.body).toMatch(/Más información: https:/);
+    expect(byLink(notices, C3).texts.es.body).not.toMatch(/Más información/);
+  });
+
+  it('gives nothing for a page that does not exist or answers an error', async () => {
+    const gone = '<wrg-richtext><div class="wrg-richtext"><h1>Esta página no existe</h1><p>Vuelve al inicio</p></div></wrg-richtext>';
+    const { notices } = await read({ [C5]: gone }); // C3 is a 404
+    for (const link of [C5, C3]) expect(byLink(notices, link).texts.es.body).toMatch(/Más información: https:/);
+  });
+});
+
+describe('a network that repeats itself', () => {
+  const ask = async (notices, extra = {}) => (await (await createServiceStatus({ sources: [{ key: 'a', network: 'n', read: async () => notices }], cache: null, ...extra })(new Request('http://x/api/service-status'))).json()).networks.n.notices;
+  const n = (id, es, lines = [], texts) => ({ id, lines, texts: texts ?? { es: { title: es, body: '' } } });
+
+  it('drops a notice with the same Spanish title, body and lines as an earlier one', async () => {
+    const out = await ask([n('feed', 'Corte', ['3']), n('home', 'Corte', ['3']), n('other-line', 'Corte', ['4'])]);
+    expect(out.map(x => x.id)).toEqual(['feed', 'other-line']);
+  });
+
+  it('keeps two lifts of one station that differ in the body, and notices without Spanish apart', async () => {
+    const lift = (id, body) => n(id, null, ['1'], { es: { title: 'Aragó: Avería en ascensor', body } });
+    const ca = (id, title) => n(id, null, [], { ca: { title, body: '' } });
+    const out = await ask([lift('a', 'Andén 1'), lift('b', 'Andén 2'), ca('c', 'Un'), ca('d', 'Dos'), ca('e', 'Un')]);
+    expect(out.map(x => x.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('keeps a notice with no text', async () => {
+    expect(await ask([{ id: 1 }, { id: 2 }])).toHaveLength(2);
+  });
+});
+
+describe('the airport network and the Flight Board off switch', () => {
+  const airport = { key: 'airport-x', network: 'airport', read: vi.fn(async () => []) };
+  const ask = async () => (await createServiceStatus({ sources: [{ key: 'a', network: 'n', read: async () => [] }, airport], cache: null })(new Request('http://x/api/service-status'))).json();
+
+  it('is a network of the answer, and neither it nor the read of Aena exists while FLIGHT_BOARD_OFF is 1', async () => {
+    expect(Object.keys((await ask()).networks)).toEqual(['n', 'airport']);
+    airport.read.mockClear();
+    process.env.FLIGHT_BOARD_OFF = '1';
+    try {
+      const off = await ask();
+      expect(Object.keys(off.networks)).toEqual(['n']);
+      expect(off.flightBoard).toBe(false);
+      expect(airport.read).not.toHaveBeenCalled();
+    } finally { delete process.env.FLIGHT_BOARD_OFF; }
+  });
+
+  it('orders the sources of Metrovalencia feed, home page list, lift page, and has two sources for the airport', () => {
+    expect(SOURCES.filter(s => s.network === 'metrovalencia').map(s => s.key)).toEqual(['metrovalencia-feed', 'metrovalencia-alerts', 'metrovalencia-page']);
+    expect(SOURCES.filter(s => s.network === 'airport').map(s => s.key)).toEqual(['airport-notices', 'airport-flights']);
   });
 });
