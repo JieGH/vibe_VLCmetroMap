@@ -22,4 +22,8 @@ The journey planner runs in the app, on the web, iOS and Capacitor alike. It rea
 
 ## Update 2026-12-25 (#363)
 
-The timetable and street data are files of the app, not a service, and they still load on first use. A Station sheet that shows its arrivals now asks for them in the background once per page load (not with data saver on), plus the walk tiles around the Station and around a live user fix, so a later "Nav" finds them loaded. The Native apps read the same files from the app's own storage, so there it saves only the parse and build time, not a download. Bus stop and Renfe station sheets do not warm the data.
+The timetable and street data are files of the app, not a service, and they still load on first use. A Station sheet that shows its arrivals now asks for them in the background 3 s later (not with data saver on; opening another Station cancels it, so its arrivals do not share the line with the load: +118 ms on slow 4G when it started at once), plus the walk tiles around the Station and around a live user fix, so a later "Nav" finds them loaded. The Native apps read the same files from the app's own storage, so there it saves only the parse and build time, not a download. Bus stop and Renfe station sheets do not warm the data.
+
+The network loads once per page load. The walk tiles load one after the other, for at most four places per page load (the Station, a live user fix, and later Stations), and a place within about 100 m of one already loaded counts as the same.
+
+Privacy: loading the tiles around a live fix tells the web host the rough area of the person (tiles of 0.02 degrees, about 2 km) before they tap to plan. The map already loads its own parts around a located person, and a plan loads the same tiles today. The app never asks for the location because of this: it uses a fix only when the person has already shared it.

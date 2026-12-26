@@ -20,7 +20,7 @@ beforeEach(async () => {
   vi.stubGlobal('requestIdleCallback', (fn) => { fn(); return 1; });
   planner = await import('./index');
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); delete navigator.connection; });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); delete navigator.connection; });
 
 const loaded = () => planner.getNetwork().then(() => h.loads);
 
@@ -32,7 +32,8 @@ describe('warmNetwork (#363)', () => {
 
   it('loads the walk tiles around the Station and the user once each, at most four places in a page load', async () => {
     const at = (i) => [-0.4 + i * 0.01, 39.47];
-    planner.warmNetwork([at(0), at(1)]); planner.warmNetwork([at(0), at(1.0001)]); // the same places again, and a GPS jitter of 10 m
+    const jitter = [at(1)[0] + 0.0002, at(1)[1] + 0.0003]; // about 37 m from at(1), and it rounds to the same key (3 decimals)
+    planner.warmNetwork([at(0), at(1)]); planner.warmNetwork([at(0), jitter]); // the same places again, and a GPS jitter
     planner.warmNetwork([at(2), at(3), at(4)]);
     await loaded();
     expect(h.tiles).toEqual([at(0), at(1), at(2), at(3)]);

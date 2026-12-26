@@ -44,6 +44,8 @@ import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 
+const WARM_DELAY_MS = 3000; // people open a second Station within 1 to 2 s of the first one's arrivals
+
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
 // Landscape docks the panel right, portrait docks it bottom. Measured rather
@@ -348,9 +350,12 @@ const StationPanel = ({
   const arrivalsShown = focus.arrivals.length > 0;
   const liveFix = userLocation?.status === 'located' && !userLocation.isMapClick ? userLocation.coordinates : null; // the Origin a plan would use
   const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1]; const fixLng = liveFix?.[0]; const fixLat = liveFix?.[1];
-  // #363: after the arrivals, so Tap to Arrivals is not slowed; the planner data and the walk tiles at both ends of a later plan.
+  // #363: the planner data and the walk tiles at both ends of a later plan. Not before the arrivals, and WARM_DELAY_MS after them, so a second
+  // Station opened within that time (measured: +117 ms on its live answer on slow 4G when the load started at once) finds the line free; opening one cancels it.
   useEffect(() => {
-    if (arrivalsShown && warmLng !== undefined) warmNetwork([[warmLng, warmLat], ...(fixLng === undefined ? [] : [[fixLng, fixLat]])]);
+    if (!arrivalsShown || warmLng === undefined) return undefined;
+    const timer = setTimeout(() => warmNetwork([[warmLng, warmLat], ...(fixLng === undefined ? [] : [[fixLng, fixLat]])]), WARM_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [arrivalsShown, warmLng, warmLat, fixLng, fixLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });

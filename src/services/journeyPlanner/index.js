@@ -27,7 +27,10 @@ const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = 
 const WARM_MAX_CENTRES = 4;
 let warmedNetwork = false;
 const warmedCentres = new Set();
-const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 5000 }) : setTimeout(fn, 1000));
+// 5000: the latest the browser may wait for a quiet moment before it runs the load anyway. 1000: Safari has no idle callback, so the load starts 1 s later, after the sheet has drawn.
+const IDLE_TIMEOUT_MS = 5000;
+const TIMER_FALLBACK_MS = 1000;
+const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: IDLE_TIMEOUT_MS }) : setTimeout(fn, TIMER_FALLBACK_MS));
 export const warmNetwork = (centres = []) => {
   if (globalThis.navigator?.connection?.saveData) return;
   const fresh = [];
