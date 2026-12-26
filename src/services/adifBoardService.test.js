@@ -16,6 +16,13 @@ describe('adifBoardRows', () => {
     expect(sorollaRows.map((r) => r.number)).toEqual(['06503', '05101', '06103']);
   });
 
+  it('keeps the order of the scheduled time when a train is late, so the big times on the board run in order (#374)', () => {
+    const [a, b] = nord.trains.filter((x) => x.class_stop !== 'destination');
+    const late = { ...a, departure_time: '2026-12-22T10:05:00+01:00', delay_out: 30 };
+    const early = { ...b, departure_time: '2026-12-22T10:10:00+01:00', delay_out: 0 };
+    expect(adifBoardRows({ ...nord, trains: [early, late] }, nowMs).map((r) => r.scheduledMs)).toEqual([at('2026-12-22T10:05:00+01:00'), at('2026-12-22T10:10:00+01:00')]);
+  });
+
   it('turns a Cercanías product into the line and keeps its train number', () => {
     expect(nordRows[2]).toMatchObject({
       number: '24037', product: 'C2', line: 'C2', company: 'Renfe',

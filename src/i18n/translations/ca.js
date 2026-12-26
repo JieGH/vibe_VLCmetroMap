@@ -552,7 +552,6 @@ export default {
     arrivals: 'Arribades',
     showAria: 'Panell a mostrar',
     time: 'Hora',
-    newTime: 'Nova hora',
     expected: 'Prevista',
     flight: 'Vol',
     to: 'Destinació',

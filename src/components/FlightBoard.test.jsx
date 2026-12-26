@@ -81,27 +81,55 @@ describe('the rows', () => {
     expect(within(rows[1]).getAllByRole('cell')[1].textContent).toBe('Gate 7');
   });
 
-  it('puts the number and the status on line 2, the gate in its own cell, and the expected time over the scheduled one with the delay', async () => {
+  it('puts the number and the status on line 2, the gate in its own cell, and the scheduled time with the new one below it', async () => {
     respond = () => answer(board([flight({ gate: '11 / 12', expected: at('10:51'), delay: 21, status: 'delayed' })]), board([flight({ belt: '3 / 2', status: 'landed' })]));
     await mount();
     const [row] = rowsOf(departures());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['AirlineBarcelonaVY1000Delayed +21 min', 'Gate 11 / 12', 'New time 10:51Scheduled 10:30']); // the minutes are on line 2 only
+    expect(cells).toEqual(['AirlineBarcelonaVY1000Delayed +21 min', 'Gate 11 / 12', 'Scheduled 10:30Expected 10:51']); // the minutes are on line 2 only
     expect(row.textContent).not.toMatch(/→|…/);
     showTab('Arrivals');
     const [arrival] = rowsOf(arrivals());
     expect(within(arrival).getAllByRole('cell').map((c) => c.textContent)).toEqual(['AirlineBarcelonaVY1000Landed', 'Belt 3 / 2', '10:30']); // on time: one time, no second line
   });
 
-  it('keeps the scheduled time, without a delay, for a difference of 1 to 4 minutes', async () => {
-    respond = () => answer(board([flight({ expected: at('10:33'), delay: 3 })]));
+  it('shows a difference of 1 to 4 minutes as its new time below, quiet, and 5 minutes or more in orange', async () => {
+    respond = () => answer(board([flight({ no: 'A1', expected: at('10:33'), delay: 3 }), flight({ no: 'A2', expected: at('10:34'), delay: 4 }), flight({ no: 'A3', expected: at('10:35'), delay: 5 })]));
     await mount();
-    const [row] = rowsOf(departures());
-    expect(within(row).getAllByRole('cell')[2].textContent).toBe('10:33Scheduled 10:30');
-    expect(within(row).getByText('10:33').style.color).toBe('var(--text-primary)'); // a small change is no alarm
+    const [a, b, c] = rowsOf(departures());
+    expect(within(a).getAllByRole('cell')[2].textContent).toBe('Scheduled 10:30Expected 10:33');
+    expect(within(a).getByText('10:33').style.color).toBe('var(--text-secondary)'); // a small change is no alarm
+    expect(within(b).getByText('10:34').style.color).toBe('var(--text-secondary)');
+    expect(within(c).getByText('10:35').style.color).toBe('var(--status-change-text)');
   });
 
-  it('says New time before the expected time only from 5 minutes late, never when earlier, a little late, on time or cancelled', async () => {
+  it('keeps the scheduled time big and normal in every state, and shows no countdown for a flight', async () => {
+    respond = () => answer(board([flight({ no: 'A1', scheduled: Date.now() + 90_000 }), flight({ no: 'A2', status: 'delayed', expected: at('11:30'), delay: 60 })]));
+    await mount();
+    const [soon, late] = rowsOf(departures());
+    expect(soon.querySelectorAll('.station-arrival-due > div')).toHaveLength(1); // nothing below, not "1 min"
+    expect(within(late).getByText('10:30').style.color).toBe('var(--text-primary)');
+    expect(within(late).getByText('10:30').closest('div').style.fontSize).toBe('1.05rem');
+  });
+
+  it('shows a new time earlier than scheduled below, quiet', async () => {
+    respond = () => answer(board([flight({ expected: at('10:10'), delay: -20 })]));
+    await mount();
+    const [row] = rowsOf(departures());
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('Scheduled 10:30Expected 10:10');
+    expect(within(row).getByText('10:10').style.color).toBe('var(--text-secondary)');
+  });
+
+  it('shows the new time of a late flight below for a status other than Delayed, with no +N min by the time', async () => {
+    respond = () => answer(board([flight({ no: 'A1', status: 'boarding', expected: at('11:00'), delay: 30 }), flight({ no: 'A2', status: 'lastcall', expected: at('11:00'), delay: 30 }), flight({ no: 'A3', status: 'closed', expected: at('11:00'), delay: 30 })]));
+    await mount();
+    for (const row of rowsOf(departures())) {
+      expect(within(row).getAllByRole('cell')[2].textContent).toBe('Scheduled 10:30Expected 11:00');
+      expect(row.textContent).not.toContain('+30 min');
+    }
+  });
+
+  it('shows a new time below only when it differs from the scheduled one, and never for a cancelled flight', async () => {
     respond = () => answer(board([
       flight({ no: 'A1', expected: at('10:51'), delay: 21, status: 'delayed' }),
       flight({ no: 'A2', expected: at('10:33'), delay: 3 }),
@@ -112,7 +140,7 @@ describe('the rows', () => {
     ]));
     await mount();
     const times = rowsOf(departures()).map((r) => r.querySelector('td:last-child').textContent);
-    expect(times.map((x) => x.startsWith('New time '))).toEqual([true, false, false, false, false, true]);
+    expect(times).toEqual(['Scheduled 10:30Expected 10:51', 'Scheduled 10:30Expected 10:33', 'Scheduled 10:30Expected 10:20', '10:30', '10:30', 'Scheduled 10:30Expected 10:35']);
   });
 
   it('never strikes the scheduled time through: strike means cancelled', async () => {
@@ -150,11 +178,11 @@ describe('the rows', () => {
     await mount();
     const [row] = rowsOf(departures());
     expect(row.textContent).toContain('23:30');
-    expect(row.textContent).toContain('New time 23:50');
+    expect(row.textContent).toContain('Expected 23:50');
     expect(row.textContent).toContain('Delayed +20 min');
   });
 
-  it('shows the delay from 5 minutes, and both the status and the delay for a closed gate', async () => {
+  it('shows a closed gate with its new time below and no minutes, and a small delay with no word of lateness', async () => {
     respond = () => answer(board([
       flight({ no: 'FR994', status: 'closed', delay: 115, expected: at('12:25') }),
       flight({ no: 'VY2', status: 'ontime', delay: 4 }),
@@ -162,7 +190,8 @@ describe('the rows', () => {
     await mount();
     const [closed, small] = rowsOf(departures());
     expect(within(closed).getByText('Gate closed')).toBeTruthy();
-    expect(closed.textContent).toContain('+1h 55m'); // not Delayed: the minutes stay by the time
+    expect(within(closed).getAllByRole('cell')[2].textContent).toBe('Scheduled 10:30Expected 12:25');
+    expect(closed.textContent).not.toContain('+1h 55m'); // only Delayed says the minutes
     expect(small.textContent).not.toMatch(/late/);
   });
 
@@ -247,19 +276,19 @@ describe('the rows', () => {
     expect(within(rowsOf(arrivals())[0]).getByText('3').style.background).toBe('var(--status-place-fill)');
   });
 
-  it('colours a late time orange and says Delayed with its minutes on line 2, and a small change not at all', async () => {
+  it('colours a late new time orange and says Delayed with its minutes on line 2, and a small change quiet', async () => {
     respond = () => answer(board([flight({ no: 'A1', status: 'delayed', delay: 30, expected: at('11:00') }), flight({ no: 'A2', delay: 3, expected: at('10:33') })]));
     await mount();
     const [late, small] = rowsOf(departures());
     expect(within(late).getByText('11:00').style.color).toBe('var(--status-change-text)');
     expect(within(late).getByText('Delayed +30 min').style.color).toBe('var(--status-change-text)');
-    expect(within(small).getByText('10:33').style.color).toBe('var(--text-primary)');
+    expect(within(small).getByText('10:33').style.color).toBe('var(--text-secondary)');
   });
 
-  it('reads the time cell in order: new time, scheduled time with its hidden word; the delay is not shown twice', async () => {
+  it('reads the time cell in order: scheduled time with its hidden word, then the new time with its; the delay is not shown twice', async () => {
     respond = () => answer(board([flight({ status: 'delayed', delay: 130, expected: at('12:40') })]));
     await mount();
-    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[2].textContent).toBe('New time 12:40Scheduled 10:30');
+    expect(within(rowsOf(departures())[0]).getAllByRole('cell')[2].textContent).toBe('Scheduled 10:30Expected 12:40');
     expect(within(rowsOf(departures())[0]).getAllByRole('cell')[0].textContent).toContain('Delayed +2h 10m');
   });
 
@@ -270,7 +299,6 @@ describe('the rows', () => {
     const quiet = 'var(--text-secondary)';
     expect(within(past).getByText('Barcelona').style.color).toBe(quiet);
     expect(within(past).getByText('10:50').style.color).toBe(quiet);
-    expect(within(past).getByText('+20 min').style.color).toBe(quiet);
     expect(within(past).getByText('B12', { exact: false }).style.background).toBe('var(--status-past-fill)'); // no yellow
     expect(within(past).getByText('A1').parentElement.style.color).toBe(quiet);
     expect(within(past).getByText('Gate closed').style.color).toBe('var(--status-past-text)');
@@ -388,7 +416,8 @@ describe('the states', () => {
     respond = () => answer(board([flight({ status: 'closed', delay: 55, expected: at('11:25') })]));
     await mount();
     expect(screen.getByText('Porta tancada')).toBeTruthy();
-    expect(document.body.textContent).toContain('+55 min');
+    expect(document.body.textContent).toContain('11:25'); // the new time, with no +55 min by it
+    expect(document.body.textContent).not.toContain('+55 min');
     expect(screen.getByRole('button', { name: 'Tanca el panell de vols' })).toBeTruthy();
   });
 });

@@ -18,7 +18,7 @@ How colour works in this app, and what to check before adding or changing a scre
 4. **The strongest colour goes to what the traveller needs first.** Where to go is black on yellow, like an airport sign, in a column of its own so the eye can run down it. Solid red is only for "almost too late".
 5. **Colour is never the only signal.** A word or a number always says the same, for colour-blind readers and screen readers. Known exception: a late train on a Connecting Trains card is only orange, because the card has one line per train.
 6. **Step back, do not fade.** What is too late to act on goes quiet with the quiet text colour. Text never loses contrast through opacity, not even on a line badge; only a logo may.
-7. **Show the change, keep the plan.** A changed time stands beside the scheduled one. A strike means cancelled and nothing else.
+7. **Show the change, keep the plan.** The big time is always the scheduled one, the time on the ticket; a changed time or a countdown stands below it. A strike means cancelled and nothing else.
 8. **Readable everywhere.** Every text reaches 4.5:1 in both themes, on the panel, on the faint tint of every second row and on an opened row. Fills are solid, because a see-through fill fails there.
 9. **Nothing is cut.** Words wrap as a whole, names wrap between words, and no text on these boards ends in an ellipsis. The one-line Connecting Trains cards are the exception.
 10. **The same thing looks the same everywhere.** Flights and trains share one row, and the website, iPhone and Android look alike.

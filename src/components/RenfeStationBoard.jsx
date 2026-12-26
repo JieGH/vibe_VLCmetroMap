@@ -29,12 +29,21 @@ import { useGetMeHere } from './journey/useGetMeHere';
 
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 
+// The long train names break on two lines inside their badge (ADR-0030); every other product, known or not, stays on one.
+const TWO_LINES = { Euromed: 'Euro/med', Intercity: 'Inter/city', Regional: 'Regio/nal' };
+
 // Operator-coloured badge with the train name; an unknown operator keeps the grey one. The dark-theme outline is a box-shadow, so the badge keeps its size.
+// min-height, not height: the text is in rem and grows with the Font size. A screen reader hears the whole word from the hidden span, not the halves.
 const AdifBadge = ({ row, theme }) => {
   const { text, colour } = adifBadge(row);
+  const split = TWO_LINES[text]?.split('/');
   const outline = row.company === 'Renfe' && theme === 'dark' ? '0 0 0 1px rgba(255,255,255,.55)' : undefined;
   const look = colour ? { background: colour, color: '#fff', boxShadow: outline } : { background: 'var(--bg-hover)', color: 'var(--text-primary)' };
-  return <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: '.7rem', fontWeight: 800, lineHeight: 1, ...look }}>{text}</span>;
+  return (
+    <span className="station-line-badge" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, minHeight: split ? 26 : 24, padding: split ? '0 5px' : '0 6px', boxSizing: 'border-box', borderRadius: 8, fontSize: split ? '.68rem' : '.7rem', fontWeight: 800, lineHeight: 1, textAlign: 'center', ...look }}>
+      {split ? <><span aria-hidden="true">{split[0]}<br />{split[1]}</span><span className="visually-hidden">{text}</span></> : text}
+    </span>
+  );
 };
 
 // Both lists of the board are one table; the caller gives the rows. Each child is a tbody of its own, so the faint tint of every second row (BoardRow.css) does not depend on the Tomorrow line.
@@ -94,7 +103,9 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     }
     setView(v);
   };
-  const { rows, nowSec, cancelled } = useRenfeBoard(stationId, station.lines);
+  const { rows: byNewTime, nowSec, cancelled } = useRenfeBoard(stationId, station.lines);
+  // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
+  const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
   const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());

@@ -23,7 +23,7 @@ export const BoardHead = ({ labels, top = 0 }) => {
   const th = { padding: '6px 4px 4px', fontSize: '.72rem', fontWeight: 600 };
   return (
     <>
-      <colgroup><col /><col style={{ width: '3.5rem' }} /><col style={{ width: '6.5rem' }} /></colgroup>
+      <colgroup><col /><col style={{ width: '3rem' }} /><col style={{ width: '4.9rem' }} /></colgroup>
       <thead>
         <tr style={{ color: 'var(--text-secondary)', position: 'sticky', top, background: 'var(--bg-panel-solid)', zIndex: 1 }}>
           <th scope="col" style={{ ...th, textAlign: 'left', paddingLeft: 10 }}>{labels[0]}</th>

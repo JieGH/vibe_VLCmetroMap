@@ -339,7 +339,7 @@ _Avoid_: Heat, alert colour, accent
 ### Airport
 
 **Board row**:
-The one row of the Flight Board and the Renfe boards (`BoardRow`), in three columns: destination, place, time (ADR-0030). Line 1 of the destination is the identity and the name; line 2 is the number (quiet plain text), the status, then the Service Note. "On time" and "Scheduled" are not shown but a screen reader reads them. Planned, not built: the time rule (#374: the big time is always the scheduled one) and two-line badges (#375).
+The one row of the Flight Board and the Renfe boards (`BoardRow`), in three columns: destination, place, time (ADR-0030). Line 1 of the destination is the identity and the name; line 2 is the number (quiet plain text), the status, then the Service Note. "On time" and "Scheduled" are not shown but a screen reader reads them. The time cell: line 1 is the scheduled clock, always, in normal text; line 2 is the new time (orange from 5 minutes late, quiet before that, red within 2 minutes of leaving), or for a train on time within 10 minutes its countdown, or nothing. Euromed, Intercity and Regional have two lines in their badge (ADR-0030).
 _Avoid_: Arrival row (that is the Metro and bus row), card
 
 **Board place**:

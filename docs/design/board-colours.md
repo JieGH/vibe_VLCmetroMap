@@ -1,6 +1,6 @@
 # Board colours: one colour language for flights and Renfe trains
 
-Status: accepted and built 2026-12-23 (`src/components/BoardRow.jsx`, `TrainRow.jsx`, `src/index.css`). Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The row was rebuilt on 2026-12-26 (#373, roadmap #371, [ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)); the picture below shows the older row. The time rule of #374 and the two-line badges of #375 are planned, not built, and are marked so below. The picture is a drawing with sample rows, not a screenshot. Where it and this text differ, this text wins.
+Status: accepted and built 2026-12-23 (`src/components/BoardRow.jsx`, `TrainRow.jsx`, `src/index.css`). Roadmap: #312. Decisions and reasons: [ADR-0028](../adr/0028-one-colour-language-for-the-boards.md). The row was rebuilt on 2026-12-26 (#373, roadmap #371, [ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)); the time rule (#374) and the two-line badges (#375) were built the same day. The picture at the top still shows the older row, with the countdown as the big time; it is a drawing with sample rows, not a screenshot, and the drawing under "The row" is current. Where it and this text differ, this text wins.
 
 ![Nord, Joaquín Sorolla and Valencia Airport in both themes](board-colours/boards.png)
 
@@ -58,25 +58,36 @@ The red digits set the limit of the tint: at white 3% on the dark panel they dro
 
 ## The row
 
-Three columns (ADR-0030): destination (takes the rest), place (3.5 rem) and time (6.5 rem). The text starts and ends at the edges of the tab strip above.
+Three columns (ADR-0030): destination (takes the rest), place (3 rem) and time (4.9 rem). The text starts and ends at the edges of the tab strip above.
 
 ```
 [badge] Destination                    [ 6 ]   ((•)) 12:55
 00697  Delayed +1h 10m                               14:05
+
+[Euro ] Valencia Nord                  [ 3 ]   ((•)) 12:55
+[ med ]                                               8 min
+
+[ C1 ] Gandia                          [ 2 ]   ((•)) 12:55
+                                                      12:58
 ```
+
+Top: a train 70 minutes late (new clock in orange, Delayed on line 2). Middle: a train on time with 8 minutes to go. Bottom: 3 minutes late (new clock, quiet).
 
 - **Line 1.** The identity (logo, operator badge, line badge), then the name. Cancelled: the name is struck through.
 - **Line 2.** The number in quiet plain text (a flight with codeshares: `VY7869 / IB5867`, standing still), then the status, then the Service Note. Statuses are coloured text, except Last call, which is a red box. A row with nothing visible for line 2 does not have it and is one line high; "On time" and "Scheduled" are still in the row for a screen reader.
 - **Place.** Its own column, headed Platform (trains), Gate (departures) or Belt (arrivals). The number alone, black on yellow; a screen reader hears "Platform 6". Empty when unknown or cancelled. `BUS` and `8 / 7` fit. Past: the box is grey.
 - **Alternate rows.** Every second row has a faint tint instead of a line. An opened flight row has the hover shade, so it still stands out.
 - **Headings.** Sentence case, sticky.
-- **Big time (today's rule, #374 changes it).** A train due within 60 minutes shows a countdown, otherwise the clock. A flight always shows the clock.
-- **Big time colour.** Red within 2 minutes (trains only), else orange when late by 5 minutes or more, else normal. Red wins over orange.
-- **"New time"** stands before the big time only when that is a clock and it is 5 minutes or more late.
-- **First time.** The scheduled time, quiet. For a train under a countdown it always shows; under a clock only when the two differ. Struck through only when cancelled: a strike never means a changed time.
-- **Delay.** From 5 minutes the word is `Delayed +6 min` (from an hour `+1h 10m`) on line 2, in orange, and the minutes are not in the time cell. Under 5 minutes a train keeps a quiet `+2 min` by the time, and a flight shows both times without it. A late flight whose status is not Delayed (Gate closed) keeps `+N min` by the time.
-- **Status word of a train.** Cancelled, else Delayed from 5 minutes, else On time when live, else Scheduled (the last two not shown).
-- **Cancelled.** Destination and scheduled clock struck through, soft red text, the clock in normal colour, no delay, no platform or gate. The row is not made quiet, because people come looking for it.
+- **Big time.** Always the scheduled clock, the time on the ticket, in normal text, for trains and flights, in every state. It never moves or shrinks. The live mark stands directly before it.
+- **Line 2 of the time cell, a train.** Late by 1 to 4 minutes: the new clock, quiet. From 5 minutes: the new clock in orange. A train on time that leaves in 10 minutes or less: the countdown ("8 min", "45 s"), quiet. Otherwise nothing. Under 30 seconds an on-time train says "Arriving" (red), without the blinking dot.
+- **The 10 minute edge** is what the row shows: "10 min" is shown, "11 min" is not (the minutes are rounded, so up to 629 seconds). A late train never shows a countdown, because the new clock stands there instead.
+- **Red.** Line 2 is red within 2 minutes of the real departure, for a late train too (red wins over orange); a late train under 30 seconds keeps its new clock, in red.
+- **Line 2 of the time cell, a flight.** Never a countdown. Its new time, when it differs from the scheduled one: quiet when earlier or under 5 minutes later, orange from 5 minutes, for every status. A past flight is quiet all through.
+- **Delayed.** From 5 minutes the word is `Delayed +6 min` (from an hour `+1h 10m`) on line 2 of the destination, in orange. A flight shows it only for the status Delayed; for Boarding, Last call or Gate closed the minutes are not shown, only the new time below the clock.
+- **Screen reader.** "Scheduled" before the clock and "Expected" before the new clock, only when a second time stands below. Without a second time the status word ("On time", "Scheduled") says it. A train 1 to 4 minutes late does not say "On time". "New time" is gone.
+- **Order.** Every board lists its rows by the scheduled time, so the big times run in order.
+- **Status word of a train.** Cancelled, else Delayed from 5 minutes, else On time when live, else Scheduled (the last two not shown; neither is read when the train is 1 to 4 minutes late, and Scheduled is not read when the time already says it).
+- **Cancelled.** Destination and scheduled clock struck through, soft red text, the clock in normal colour, nothing below, no platform or gate. The row is not made quiet, because people come looking for it.
 - **Past.** Flights only. Text goes quiet, the place box loses its yellow, the logo goes to 60% opacity. Text is never faded by opacity.
 - **Number.** On the All-trains Boards and the Flight Board. The other Renfe boards do not show train numbers today, and that stays.
 - **Live mark.** Directly before the big time, in the time column.
@@ -84,7 +95,7 @@ Three columns (ADR-0030): destination (takes the rest), place (3.5 rem) and time
 - Nothing is cut with an ellipsis. Words wrap to a new line as a whole.
 - **No room.** On a phone at the two largest Font sizes, and for trains also under 360 px, the destination takes the left side over two lines, and the time and the place stand on its right, one under the other, so no name breaks inside a word.
 - **BUS.** Adif writes BUS as the platform when a bus replaces the train. The box then says BUS, without the word platform.
-- **Planned, not built.** #374: the big time is always the scheduled one, with the new time or the countdown below it. #375: Euro/med, Inter/city and Regio/nal on two lines in their badges.
+- **Two-line badges (#375).** Euro/med, Inter/city and Regio/nal break on two lines inside the operator badge (26 px high at least, text .68 rem); every other product, known or not, stays on one line. A screen reader hears the whole word once. The operator colours are unchanged, and white on each reaches 4.5:1.
 
 ### Every status
 

@@ -34,15 +34,12 @@ const Row = memo(({ f, kind, checkIn, open, onToggle }) => {
     ['statusHead', t(`flights.status.${f.status}`) + (late ? `, ${t('flights.delay', { time: delayText(f.delay) })}` : '')], ['terminal', f.terminal], ['aircraft', f.type],
     ...(kind === 'departures' ? [['desks', f.desks], ['gate', f.gate]] : [['hall', f.hall], ['belt', f.belt]]),
   ].filter(([, v]) => v);
-  // A late flight says how late next to Delayed on line 2; with another status (Gate closed) the minutes stay by the time.
-  const minutes = late ? `+${delayText(f.delay)}` : null;
-  const inWord = late && f.status === 'delayed';
+  // Only the status Delayed says how late on line 2; the new time stands under the clock for every status (#374). The time says "Scheduled" for a screen reader when a new time stands below it, so the status word does not.
   const labels = [
     checkIn && { role: 'go', text: `${t('flights.checkIn')} ${f.desks}` },
-    { role, text: t(`flights.status.${f.status}`) + (inWord ? ` ${minutes}` : ''), hidden: f.status === 'scheduled' || f.status === 'ontime' },
-  ].filter(Boolean);
-  const time = !expected ? { big: clock(f.scheduled) }
-    : { big: expected, bigRole: late ? 'change' : undefined, flag: late ? t('flights.newTime') : undefined, first: clock(f.scheduled), firstWord: t('flights.scheduled'), delay: late && !inWord ? minutes : undefined, delayRole: 'change' };
+    { role, text: t(`flights.status.${f.status}`) + (late && f.status === 'delayed' ? ` +${delayText(f.delay)}` : ''), hidden: f.status === 'scheduled' || f.status === 'ontime' },
+  ].filter((l) => l && !(expected && f.status === 'scheduled'));
+  const time = { big: clock(f.scheduled), bigWord: expected ? t('flights.scheduled') : undefined, below: expected, belowRole: late ? 'change' : undefined, belowWord: expected ? t('flights.expected') : undefined };
   return (
     <>
     <BoardRow rowKey={key} open={open} onToggle={() => onToggle(key)} past={role === 'past'} cancelled={cancelled}

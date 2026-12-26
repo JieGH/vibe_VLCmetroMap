@@ -74,17 +74,17 @@ describe('RenfeStationBoard (#232)', () => {
     expect(body.scrollTop).toBe(0);
   });
 
-  it('counts 59 and 60 minutes, then shows the clock from 61, wrapping after midnight (#278)', () => {
+  it('counts a train on time from 10 minutes, shows only the scheduled clock from 11, wrapping after midnight (#278, #374)', () => {
     hook.useRenfeBoard.mockReturnValue({
       nowSec: 0,
-      rows: [59, 60, 61, 1455].map((min) => row(min)),
+      rows: [10, 11, 1455].map((min) => row(min)),
     });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
-    expect(screen.getByText('59')).toBeTruthy();
-    expect(screen.getByText('60')).toBeTruthy();
-    expect(screen.getByText('01:01')).toBeTruthy();
-    expect(screen.getByText('00:15')).toBeTruthy();
-    expect(screen.getAllByText('min')).toHaveLength(2);
+    const [ten, eleven, tomorrow] = screen.getAllByRole('row').filter((r) => r.classList.contains('board-row')).map((r) => r.querySelectorAll('.station-arrival-due > div'));
+    expect(ten[0].textContent).toContain('00:10');
+    expect(ten[1].textContent).toBe('10min');
+    expect(eleven).toHaveLength(1); // no countdown yet
+    expect(tomorrow[0].textContent).toContain('00:15');
   });
 
   it('marks a live row with the live dot and On time, a timetable row as Scheduled, the platform in its own cell (#315, #373)', () => {
@@ -98,31 +98,37 @@ describe('RenfeStationBoard (#232)', () => {
     expect(within(timetable).queryByTestId('live')).toBeNull();
   });
 
-  it('shows a delay as the Adif boards do: orange +N min and Delayed from 5 minutes, +N min only below, nothing for an early train (#315)', () => {
+  it('shows a delay as the Adif boards do: the new clock below, orange and Delayed from 5 minutes, nothing for an early train (#315, #374)', () => {
     hook.useRenfeBoard.mockReturnValue({
       nowSec: 0,
       rows: [row(12, { scheduledMin: 10, delayMin: 2, live: true }), row(26, { scheduledMin: 20, delayMin: 6, live: true }), row(29, { scheduledMin: 30, delayMin: -1, live: true })],
     });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     const [two, six, early] = screen.getAllByRole('row').filter((r) => r.classList.contains('board-row'));
-    expect(within(two).getByText(/\+2 min/).style.color).not.toBe('var(--status-change-text)');
+    expect(within(two).getByText('00:12').style.color).toBe('var(--text-secondary)'); // the new clock, quiet
     expect(within(two).queryByText('Delayed')).toBeNull();
     expect(within(six).getByText('Delayed +6 min').style.color).toBe('var(--status-change-text)');
-    expect(within(six).getByText('26')).toBeTruthy(); // the countdown is to the new time
+    expect(within(six).getByText('00:26').style.color).toBe('var(--status-change-text)'); // the new clock, not a countdown
     expect(early.textContent).not.toMatch(/[+-]\d/);
     expect(within(early).getByText('On time')).toBeTruthy();
   });
 
-  it('counts and writes the clock across midnight like the old board: the scheduled time under a late train, the new time big (#315)', () => {
+  it('lists the rows by scheduled time, not by new time, so the big times run in order (#374)', () => {
+    hook.useRenfeBoard.mockReturnValue({ nowSec: 0, rows: [row(20, { key: 'b', destination: 'Xativa' }), row(25, { key: 'a', destination: 'Late', scheduledMin: 10, delayMin: 15, live: true })] });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    expect(screen.getAllByRole('row').filter((r) => r.classList.contains('board-row')).map((r) => r.dataset.key)).toEqual(['a', 'b']);
+  });
+
+  it('counts and writes the clock across midnight like the old board: the scheduled time big and the new time under a late train (#315, #374)', () => {
     hook.useRenfeBoard.mockReturnValue({
       nowSec: 23 * 3600, // 23:00
       rows: [row(1420, { destination: 'Soon' }), row(1465, { destination: 'Late', scheduledMin: 1440, delayMin: 25, live: true })],
     });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     const soon = screen.getByText('Soon').closest('tr');
-    expect(within(soon).getByText('40')).toBeTruthy(); // 23:40
+    expect(within(soon).getByText('23:40')).toBeTruthy(); // 20 min away: the clock only
     const late = screen.getByText('Late').closest('tr');
-    expect(within(late).getByText('00:25')).toBeTruthy(); // 65 min away: the clock, past midnight
+    expect(within(late).getByText('00:25')).toBeTruthy(); // the new clock, past midnight
     expect(within(late).getByText('00:00')).toBeTruthy();
     expect(within(late).getByText(/\+25 min/)).toBeTruthy();
   });
