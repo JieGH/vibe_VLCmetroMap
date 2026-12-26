@@ -643,6 +643,7 @@ textarea {
 /* The hover tint is see-through, so on a surface over the map it lies on the panel colour. */
 .sidebar-toggle-btn:hover,
 .search-field:hover,
+.zoom-button:hover:not(:disabled),
 .locate-notice.glass-panel:hover {
   background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-panel-solid);
 }
@@ -1015,7 +1016,7 @@ button:active {
 
 .bottom-stack {
   position: fixed;
-  right: var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px)));
+  right: var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px))); /* measured from the open side panel (sidePanelEdge.js) */
   /* 40px rather than 16px: lifted clear of the screen edge and the home indicator. */
   bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   transform: translateY(calc(-1 * var(--sheet-lift, 0px)));
@@ -1044,9 +1045,10 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .bottom-stack[data-sheet='portrait'] {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
-/* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387). */
+/* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387).
+   Not beside a bottom sheet: lifted over it, the column would leave a low window. */
 .zoom-buttons { display: none; }
-@media (hover: hover) and (pointer: fine) {
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
   .zoom-buttons { display: flex; flex-direction: column; gap: 8px; }
 }
 .zoom-button {
@@ -1063,9 +1065,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
   padding: 0;
 }
-.zoom-button:hover:not(:disabled) { background: var(--bg-hover-active); }
-.zoom-button:disabled { opacity: 0.4; cursor: default; }
-/* Side panel: --side-panel-right comes from the measured panel (sidePanelEdge.js), not from a width copied here. */
+.zoom-button:disabled { cursor: default; }
+.zoom-button:disabled svg { opacity: 0.35; }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {

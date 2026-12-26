@@ -54,5 +54,5 @@ Shape follows the same idea as colour: one shape for each kind of thing, so a to
 - **Surfaces are opaque.** Use `--bg-panel-solid` and no backdrop blur. Keep `--shadow-panel` and the 1px border so a panel stands out from the map.
 - **Small titles** in the menu and in the search suggestions are sentence case, with no letter-spacing, weight 600.
 - **Colours do not change with the shape.** A selected tab or option stays filled with `--accent-ui`, except that the Service Status tabs mark the selected one with `--bg-hover-active` and an accent border, as before. The locate button stays blue, and the Status Colours and board rows are untouched.
-- **Map zoom buttons** (+ and -) are round, 48 px, on the solid surface with `--shadow-panel`, above the blue locate button; they show only for a precise pointer that can hover.
+- **Map zoom buttons** (+ and -) are round, 48 px, on the solid surface with `--shadow-panel`, above the blue locate button; they show only from 769 px and for a precise pointer that can hover.
 - **Where it lives:** `--radius` and `--radius-control` are next to each other in `src/index.css`. Write `var(--radius-control)` in CSS and in inline styles; do not write 999 or a pixel radius for a control.

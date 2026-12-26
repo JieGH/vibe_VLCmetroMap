@@ -42,8 +42,8 @@ export default {
     busNetworkTrunks: 'Troncals de la xarxa de bus',
   },
   zoom: {
-    in: 'Ampliar',
-    out: 'Reduir',
+    in: 'Acosta el mapa',
+    out: 'Allunya el mapa',
   },
   locate: {
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',

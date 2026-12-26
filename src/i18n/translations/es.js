@@ -42,8 +42,8 @@ export default {
     busNetworkTrunks: 'Troncales de la red de bus',
   },
   zoom: {
-    in: 'Acercar',
-    out: 'Alejar',
+    in: 'Acercar el mapa',
+    out: 'Alejar el mapa',
   },
   locate: {
     idle: 'Céntrame y muéstrame mi estación más cercana',
