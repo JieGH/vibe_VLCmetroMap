@@ -342,9 +342,9 @@ _Avoid_: Heat, alert colour, accent
 The one row of the Flight Board and the Renfe boards (`BoardRow`), in three columns: destination, place, time (ADR-0030). Line 1 of the destination is the identity and the name; line 2 is the number (quiet plain text), the status, then the Service Note. "On time" and "Scheduled" are not shown but a screen reader reads them. Planned, not built: the time rule (#374: the big time is always the scheduled one) and two-line badges (#375).
 _Avoid_: Arrival row (that is the Metro and bus row), card
 
-**Place** (of a Board row):
+**Board place**:
 The platform, gate or belt, its own column headed Platform, Gate or Belt: the number alone, black on yellow, empty when unknown or cancelled. A screen reader hears the heading word with it.
-_Avoid_: Platform label, location
+_Avoid_: Platform label, location; plain "place" outside a sentence about a Board row, because a Destination of a Journey is never a "place"
 
 **Flight Board**:
 The sheet with the list of departures and arrivals at Valencia Airport, one list at a time (ADR-0027). It looks like a Station's board but it shows Flights, never metro trains.

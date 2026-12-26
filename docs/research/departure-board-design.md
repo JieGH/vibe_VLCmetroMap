@@ -97,22 +97,21 @@ Landscape phones, the largest Font sizes, the journey screens, real iOS and Andr
 
 # Part 3: Adif station screens and the Aena departures wall
 
-Added 2026-12-26 for roadmap #371 ([ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)). Marks as in Part 1, plus **[R]**: stated in the roadmap issue #371, which the owner wrote from screenshots of both boards on 2026-12-26. We did not open an Adif or Aena board page ourselves for this part, so every [R] finding is the owner's observation and not a source we checked.
+Added 2026-12-26 for roadmap #371 ([ADR-0030](../adr/0030-station-boards-read-like-a-spanish-station-screen.md)). Marks as in Part 1, plus **[R]**: stated in the roadmap issue #371, not checked against a source by us.
 
-## What the roadmap states
+| Finding | Where | Evidence |
+|---|---|---|
+| The time is the first column, then destination, flight, check-in desks, boarding time, gate and remarks ("Observaciones"). All of it is plain light text on a dark board, with no filled boxes in the rows. | Aena, departures wall of Madrid-Barajas T2 | [P] photo in [Aena's press note of 2026-07-28](https://www.aena.es/doc/detalleprensa/260728-mad-ft-nuevo-videowall-informacion-t2.pdf) |
+| The remarks column is empty on most rows: a normal flight has no word. | Same wall | [P] same photo |
+| The new LED wall keeps the look of the old board on purpose, after more than twenty years. | Same wall | [S] same press note |
+| The time comes first on Adif's station screens too. | Adif | [R] decision 8 |
+| Adif has its own short station names, from the longest to the shortest: "Alacant/Alicante Terminal", "Alacant/Alicante Term."; "Madrid Chamartín Clara Campoamor" down to "Madrid Chamartín Cl.C.". | Adif's board data | [S] recorded answers in `src/services/fixtures/adif/`. That the screens in the hall print the shortest one is not checked |
 
-| Finding | Evidence |
-|---|---|
-| Adif and Aena put the time first in the row. Our boards put it on the far right, like the Metro and bus rows, on purpose. | [R] #371 decision 8 |
-| Adif writes its own short station names on the screens: "Madrid Chamartín Cl.C.", "Alacant/Alicante Term.". | [R] #371 decision 5. Also [S] in Adif's own board data saved in the repo: `src/services/fixtures/adif/nord.json` lists "Alacant/Alicante Terminal" and "Alacant/Alicante Term." for one station, and `src/services/adifBoardService.js` (line 160) reads the last, shortest spelling. The fixture is a real answer of Adif's station hub; how the physical screens print it is [R] |
-| The platform has a column of its own and the status is plain coloured text; normal trains and flights carry no status word. | [R] #371 decisions 3 and 4 and the prototype "A4". Not checked against a screen by us |
-| Long train products are broken over two lines in their badge (Euro/med, Inter/city, Regio/nal). | [R] #371 decision 6 |
-| Normal ("On time", "Scheduled") is silent. This matches SBB and NS in Part 1 [P], and our own count of 173 of 192 flights reading "Scheduled" or "On time" on 2026-12-24. | [R] and Part 1 |
+What we took: a fixed column for each fact, plain text, silence for the normal case and Adif's short names. What we did not take: the time stays on the far right, like the Metro and bus rows. The two-line badges are our own answer to a narrow phone, not something these boards do.
 
 ## Not found, and not checked
 
-- Adif refuses automated page requests (403, see [spanish-long-distance-realtime-sources.md](spanish-long-distance-realtime-sources.md)), so no Adif page was read for this part.
-- We did not open an Aena page. The Aena departures wall is described only by the roadmap.
-- We found no written rule from Adif or Aena for column order, widths, type sizes or colours. The order and the short names are what the owner saw.
-- Whether the time comes first on every Adif screen type (departures, arrivals, platform signs) is not known.
-- The row was measured only on sample rows at 375 px in the prototype: 11 trains in a 700 px panel against 8 with the old row ([R] #371).
+- Adif refuses automated page requests (403, see [spanish-long-distance-realtime-sources.md](spanish-long-distance-realtime-sources.md)), so no Adif page was read. The field test (#379) compares our rows with the screen in the hall at Nord.
+- We found no written rule from Adif or Aena for column order, widths, type sizes or colours.
+- The Aena photo shows one wall in Madrid. The one in Valencia may differ.
+- The new row was measured only with sample rows at 375 px in the prototype: 11 trains in a 700 px high panel against 8 with the old row [R].
