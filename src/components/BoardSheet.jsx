@@ -8,7 +8,7 @@ import { useIsLandscape } from '../utils/useIsLandscape';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 
-export default function BoardSheet({ onClose, className, label, title, meta, closeLabel, children }) {
+export default function BoardSheet({ onClose, className, label, title, meta, mark, closeLabel, children }) {
   const { t } = useTranslation();
   const landscape = useIsLandscape();
   const [isExpanded, setIsExpanded] = useState(true);
@@ -68,6 +68,7 @@ export default function BoardSheet({ onClose, className, label, title, meta, clo
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
         {...(!landscape ? handleProps : {})}
       >
+        {mark}
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
           <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, wordBreak: 'break-word' }}>{title}</h2>
           {meta && <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '.78rem', color: 'var(--text-secondary)' }}>{meta}</div>}

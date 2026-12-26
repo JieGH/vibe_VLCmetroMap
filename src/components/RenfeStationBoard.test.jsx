@@ -40,6 +40,15 @@ describe('RenfeStationBoard (#232)', () => {
     expect(screen.getByText('Gandia')).toBeTruthy();
   });
 
+  it('has the Renfe mark before the name, silent for a screen reader (#380)', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    const mark = screen.getByTestId('station-header-icon');
+    expect(mark.nextElementSibling.querySelector('h2').textContent).toBe(station.name);
+    expect(mark.textContent).toBe('');
+    expect(mark.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('Timetable expands the sheet and Now restores the previous size', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);

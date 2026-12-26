@@ -10,6 +10,7 @@ import TrainRow from './TrainRow';
 import { useIsLandscape } from '../utils/useIsLandscape';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
+import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable from './StationTimetable';
 import { renfeRawId } from '../utils/renfeTrainNumber';
@@ -185,18 +186,20 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       <header
         className="station-panel-header"
         data-drag-surface="true"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
         {...(!landscape ? handleProps : {})}
       >
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-          <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>
+        <RenfeMark size={34} data-testid="station-header-icon" style={{ marginRight: -2 }} />{/* 10 px to the name, as in the Metro sheet; the header's gap is 12 */}
+        {/* As wide as the longest word of the name, then it grows: when that does not fit, the buttons go to a second line and no word breaks. */}
+        <div style={{ minWidth: 0, width: 'min-content', display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 auto', overflow: 'hidden' }}>
+          <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, overflowWrap: 'break-word' }}>
             {station.name}
           </h2>
-          <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, overflowX: 'auto', scrollbarWidth: 'none' }}>
+          <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, width: 0, minWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }}>
             {(station.lines ?? []).map((l) => <RenfeLineBadge key={l} line={l} size={20} style={{ fontSize: '.72rem' }} />)}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0, marginLeft: 'auto' }}>
           {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           <button
             type="button"

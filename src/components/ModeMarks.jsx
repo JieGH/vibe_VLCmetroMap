@@ -1,6 +1,7 @@
 // Our mode marks, one source for the sheet headers and the journey text (#176).
 // Extra props (className, data-testid, aria-label, title, onClick) pass to the root element.
 import React from 'react';
+import { Plane } from 'lucide-react';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { CERCANIAS_RED } from '../utils/renfeMapLayers';
 import { TRAIN_PATH, TRAIN_VIEWBOX } from '../utils/renfeTrainShape';
@@ -46,6 +47,20 @@ export const RenfeMark = ({ size = 14, style, ...rest }) => (
     <svg width={size * 0.75} height={size * 0.75} viewBox={`0 0 ${TRAIN_VIEWBOX} ${TRAIN_VIEWBOX}`} aria-hidden="true">
       <path d={TRAIN_PATH} fill={CERCANIAS_RED} fillRule="evenodd" />
     </svg>
+  </span>
+);
+
+/** The plane of the airport in the colours of its map marker (.airport-marker), in the box of RenfeMark. `size` is the side in px. */
+export const AirportMark = ({ size = 14, style, ...rest }) => (
+  <span
+    {...rest}
+    style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      width: size, height: size, minWidth: size, borderRadius: size * 0.25,
+      background: '#ffb224', color: '#111', flexShrink: 0, verticalAlign: 'middle', ...style,
+    }}
+  >
+    <Plane size={size * 0.6} aria-hidden="true" />
   </span>
 );
 
