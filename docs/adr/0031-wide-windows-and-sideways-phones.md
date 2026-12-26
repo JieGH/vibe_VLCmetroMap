@@ -4,7 +4,7 @@ Date: 2026-12-26
 
 ## Status
 
-Accepted (grilling 2026-12-26; the owner asked for the recommended answers to be taken as given). Not built yet. One question is open: whether the menu starts closed on a wide window (it opens by itself since #124).
+Accepted (grilling 2026-12-26; the owner asked for the recommended answers to be taken as given). Built step by step in the tickets of #381. One question is open: whether the menu starts closed on a wide window (it opens by itself since #124).
 
 ## Context
 

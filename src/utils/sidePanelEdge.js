@@ -35,13 +35,19 @@ export const watchSidePanelEdge = (stackRef, root = document) => {
     panel = next;
   }
   const later = () => { frame ||= requestAnimationFrame(() => { frame = 0; sync(); }); };
-  const mo = new MutationObserver(later); // panels mount and unmount, and lazy boards mount late
-  mo.observe(root.body, { childList: true, subtree: true });
+  // Every panel is a direct child of the app. No subtree: the map changes its own nodes on every frame.
+  const app = root.querySelector('.app-container') ?? root.body;
+  const mo = new MutationObserver(later);
+  mo.observe(app, { childList: true });
+  // A panel becomes a side panel only after React has handled the resize, so the resize event alone is too early.
+  const turned = new MutationObserver(later);
+  turned.observe(app, { subtree: true, attributeFilter: ['data-landscape'] });
   window.addEventListener('resize', later);
   sync();
   return () => {
     cancelAnimationFrame(frame);
     mo.disconnect();
+    turned.disconnect();
     ro?.disconnect();
     window.removeEventListener('resize', later);
   };

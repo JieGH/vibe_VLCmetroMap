@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
-import { syncSidePanelEdge } from './sidePanelEdge';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { syncSidePanelEdge, watchSidePanelEdge } from './sidePanelEdge';
 
-const panel = (cls, { left, landscape = 'true', hidden = false }) => {
+const panel = (cls, { left, landscape = 'true', hidden = false, host = document.body }) => {
   const el = document.createElement('aside');
   el.className = `station-panel ${cls}`;
   el.dataset.landscape = landscape;
@@ -10,7 +10,7 @@ const panel = (cls, { left, landscape = 'true', hidden = false }) => {
   el.style.right = '16px';
   el.getBoundingClientRect = () => ({ width: 1440 - 16 - left });
   Object.defineProperty(el, 'offsetParent', { value: { getBoundingClientRect: () => ({ right: 1440 }) } });
-  document.body.append(el);
+  host.append(el);
   return el;
 };
 
@@ -41,5 +41,52 @@ describe('syncSidePanelEdge', () => {
     el.dataset.landscape = 'false';
     syncSidePanelEdge(stack);
     expect(stack.style.getPropertyValue('--side-panel-right')).toBe('');
+  });
+});
+
+describe('watchSidePanelEdge', () => {
+  const frame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+  const setUp = () => {
+    document.body.innerHTML = '<div class="app-container"><div class="map"></div></div>';
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 1440, configurable: true });
+    const stack = document.createElement('div');
+    const stop = watchSidePanelEdge({ current: stack });
+    return { host: document.querySelector('.app-container'), right: () => stack.style.getPropertyValue('--side-panel-right'), stack, stop };
+  };
+
+  it('follows a panel that opens later, turns into a bottom sheet on a resize, and closes', async () => {
+    const { host, right, stop } = setUp();
+    const el = panel('bus-stop-board', { left: 880, host });
+    await frame();
+    expect(right()).toBe('572px');
+    window.dispatchEvent(new Event('resize'));
+    await frame();
+    el.dataset.landscape = 'false'; // React sets it after the resize
+    await frame();
+    expect(right()).toBe('');
+    window.dispatchEvent(new Event('resize'));
+    await frame();
+    el.dataset.landscape = 'true'; // React sets it after the resize
+    await frame();
+    expect(right()).toBe('572px');
+    el.remove();
+    await frame();
+    expect(right()).toBe('');
+    stop();
+  });
+
+  it('does no work when only the map changes, and none after the cleanup', async () => {
+    const { host, right, stack, stop } = setUp();
+    panel('flight-board', { left: 880, host });
+    await frame();
+    const write = vi.spyOn(stack.style, 'setProperty');
+    host.querySelector('.map').textContent = '6 trains';
+    await frame();
+    expect(write).not.toHaveBeenCalled();
+    stop();
+    host.replaceChildren();
+    window.dispatchEvent(new Event('resize'));
+    await frame();
+    expect(right()).toBe('572px');
   });
 });
