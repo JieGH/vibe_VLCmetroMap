@@ -63,7 +63,7 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
-import { LANDSCAPE_BREAKPOINT_PX } from './utils/layout';
+import { LANDSCAPE_BREAKPOINT_PX, MOBILE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
@@ -140,11 +140,12 @@ function App() {
   );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchBtnRef = useRef(null);
-  const searchWasOpen = useRef(false);
-  // On a wide window the search button gets the focus back when the field closes, however it closed.
+  // On a wide window the search button gets the focus back when the field closes, unless something that opened took it ("End your trip?").
   useEffect(() => {
-    if (searchWasOpen.current && !isSearchOpen && window.matchMedia?.('(min-width: 769px)').matches) searchBtnRef.current?.focus({ preventScroll: true });
-    searchWasOpen.current = isSearchOpen;
+    if (!isSearchOpen) return undefined;
+    return () => queueMicrotask(() => {
+      if (window.innerWidth > MOBILE_BREAKPOINT_PX && document.activeElement === document.body) searchBtnRef.current?.focus({ preventScroll: true });
+    });
   }, [isSearchOpen]);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -487,7 +488,7 @@ function App() {
     setIsSidebarOpen(true);
   };
   const handleToggleSidebar = () => {
-    if (window.innerWidth <= 768) setStatusNetwork(null); // there the menu covers the bar and the panel
+    if (window.innerWidth <= MOBILE_BREAKPOINT_PX) setStatusNetwork(null); // there the menu covers the bar and the panel
     if (isSidebarOpen) setIsSidebarOpen(false);
     else guarded('ui', openSidebar)();
   };

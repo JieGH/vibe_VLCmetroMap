@@ -466,3 +466,32 @@ describe('a trip in a Renfe board, and a late MetroBus line (#333)', () => {
     expect(mount()).not.toBe(before); // a new board: the trip lives in the old one
   });
 });
+
+describe('focus after the search closes (#386)', () => {
+  const width = window.innerWidth;
+  afterEach(() => { window.innerWidth = width; });
+  const openSearch = () => act0(() => fireEvent.click(document.querySelector('.ss-search')));
+
+  it('goes back to the search button on a wide window, and stays away on a phone', async () => {
+    window.innerWidth = 1440;
+    render(<App />);
+    await openSearch();
+    await act0(() => fireEvent.click(document.querySelector('.search-backdrop')));
+    expect(document.activeElement).toBe(document.querySelector('.ss-search'));
+    document.activeElement.blur();
+    window.innerWidth = 768;
+    await openSearch();
+    await act0(() => fireEvent.click(document.querySelector('.search-backdrop')));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('stays on "End your trip?" when the chosen result asks it', async () => {
+    window.innerWidth = 1440;
+    render(<App />);
+    await act0(() => h.map.onSelectStation(STATION));
+    await startTrip();
+    await openSearch();
+    await act0(() => { h.search.onSelectStation({ ...STATION, properties: { ...STATION.properties, name: 'Colón' } }); h.search.onClose(); });
+    expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
+  });
+});

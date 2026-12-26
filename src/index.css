@@ -597,8 +597,11 @@ textarea {
 .quick-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; font-weight: 700; line-height: 1.1; }
 
 @media (min-width: 769px) {
+  /* Where the bar starts: beside the open menu, else at the edge. The search opens over it, so both read it here. */
+  .top-bar-container, .search-overlay { --bar-left: calc(var(--sidebar-width) + 40px); }
+  .top-bar-container.sidebar-collapsed, .search-overlay.sidebar-collapsed { --bar-left: calc(20px + env(safe-area-inset-left, 0px)); } /* a phone turned sideways has its notch here */
   .top-bar-container {
-    left: calc(var(--sidebar-width) + 40px); /* offset from sidebar when open */
+    left: var(--bar-left);
     max-width: calc(100vw - var(--sidebar-width) - 60px);
     transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -607,7 +610,6 @@ textarea {
   .quick-btn { flex: 0 0 auto; min-width: 64px; }
 
   .top-bar-container.sidebar-collapsed {
-    left: calc(20px + env(safe-area-inset-left, 0px)); /* a phone turned sideways has its notch here */
     max-width: calc(100vw - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
@@ -744,13 +746,12 @@ textarea {
      catches the click outside. Left = the bar's left, plus the menu button (52px + gap) while the menu is closed. */
   .search-overlay {
     align-items: flex-start;
-    padding-top: calc(30px + env(safe-area-inset-top, 0px) - var(--bar-lift));
     padding-right: calc(20px + env(safe-area-inset-right, 0px));
-    padding-left: calc(var(--sidebar-width) + 40px);
+    padding-left: var(--bar-left);
   }
-  .search-overlay.sidebar-collapsed { padding-left: calc(20px + env(safe-area-inset-left, 0px) + 62px); }
+  .search-overlay.sidebar-collapsed { padding-left: calc(var(--bar-left) + 62px); }
   .search-backdrop { background: transparent; }
-  .search-overlay .search-bar-container { box-shadow: var(--shadow-panel); height: 52px; min-height: 52px; } /* as tall as the bar's buttons */
+  .search-overlay .search-bar-container { box-shadow: var(--shadow-panel); height: 52px; } /* as tall as the bar's buttons */
 }
 
 .search-close-btn {
