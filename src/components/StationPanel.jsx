@@ -348,21 +348,19 @@ const StationPanel = ({
 
   const focus = getStationFocus(station?.properties, now);
   const arrivalsShown = focus.arrivals.length > 0;
-  const liveFix = userLocation?.status === 'located' && !userLocation.isMapClick ? userLocation.coordinates : null; // the Origin a plan would use
-  const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1]; const fixLng = liveFix?.[0].toFixed(3); const fixLat = liveFix?.[1].toFixed(3); // about 100 m, so a walking person's fixes do not restart the wait each second
-  // #363: the planner data and the walk tiles at both ends of a later plan, once the arrivals show and the screen was left alone for WARM_QUIET_MS.
+  const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1];
+  // #363: the planner data and the walk tiles around the Station, once the arrivals show and the screen was left alone for WARM_QUIET_MS.
   // Loaded at once, it slowed a second Station's live answer and the map parts of a drag on slow 4G.
   useEffect(() => {
     if (!arrivalsShown || warmLng === undefined) return undefined;
-    const centres = [[warmLng, warmLat], ...(fixLng === undefined ? [] : [[Number(fixLng), Number(fixLat)]])];
     const touches = ['pointerdown', 'pointermove', 'touchmove', 'wheel'];
     let timer;
     const stop = () => { clearTimeout(timer); touches.forEach((t) => window.removeEventListener(t, wait, true)); };
-    const wait = () => { clearTimeout(timer); timer = setTimeout(() => { stop(); warmNetwork(centres); }, WARM_QUIET_MS); };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(() => { stop(); warmNetwork([warmLng, warmLat]); }, WARM_QUIET_MS); };
     touches.forEach((t) => window.addEventListener(t, wait, { capture: true, passive: true }));
     wait();
     return stop;
-  }, [arrivalsShown, warmLng, warmLat, fixLng, fixLat]);
+  }, [arrivalsShown, warmLng, warmLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
   if (!station) return null;

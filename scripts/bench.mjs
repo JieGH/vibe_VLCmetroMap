@@ -387,7 +387,7 @@ if (mode === 'load') {
     const before = wire.bytes;
     await page.evaluate(() => { window.__inp = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.interactionId) window.__inp = Math.max(window.__inp, e.duration); })).observe({ type: 'event', durationThreshold: 16 }); });
     let m;
-    if (task.run) { m = await task.run(page, wire); if (process.argv.includes("--log-requests")) { await sleep(4000); console.log(reqLog.join('\n')); } } else if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
+    if (task.run) { m = await task.run(page, wire); if (process.argv.includes('--log-requests')) { await sleep(4000); console.log(reqLog.join('\n')); } } else if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
       await page.evaluate(([first, [box, text]]) => {
         const T = (window.__task = { down: null, first: null, done: null });
         for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { T.down ??= performance.now(); }, true);

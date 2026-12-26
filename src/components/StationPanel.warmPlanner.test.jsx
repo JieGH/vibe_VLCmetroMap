@@ -29,11 +29,11 @@ describe('StationPanel warms the planner (#363)', () => {
     act(() => { vi.advanceTimersByTime(2900); });
     expect(h.warm).not.toHaveBeenCalled(); // a second Station may open now: its arrivals must not share the line with the load
     act(() => { vi.advanceTimersByTime(200); });
-    expect(h.warm).toHaveBeenCalledWith([[-0.3774, 39.4672]]);
+    expect(h.warm).toHaveBeenCalledWith([-0.3774, 39.4672]);
     vi.useRealTimers();
   });
 
-  it('waits while the map is dragged, and is not held back by the fixes of a walking person', () => {
+  it('waits while the map is dragged, and is neither held back by the fixes of a walking person nor given their place', () => {
     vi.useFakeTimers();
     waiting(); shown();
     const at = (i) => <StationPanel station={station} theme="dark" onClose={() => {}} userLocation={{ status: 'located', coordinates: [-0.37701 + i * 0.00001, 39.46701] }} />;
@@ -42,7 +42,7 @@ describe('StationPanel warms the planner (#363)', () => {
     expect(h.warm).not.toHaveBeenCalled();
     for (let i = 1; i < 5; i += 1) { rerender(at(i)); act(() => { vi.advanceTimersByTime(1000); }); }
     expect(h.warm).toHaveBeenCalledTimes(1);
-    expect(h.warm).toHaveBeenCalledWith([[-0.3774, 39.4672], [-0.377, 39.467]]);
+    expect(h.warm).toHaveBeenCalledWith([-0.3774, 39.4672]);
     window.dispatchEvent(new Event('pointermove'));
     act(() => { vi.advanceTimersByTime(5000); });
     expect(h.warm).toHaveBeenCalledTimes(1);

@@ -30,11 +30,9 @@ describe('warmNetwork (#363)', () => {
     expect(await loaded()).toBe(1);
   });
 
-  it('loads the walk tiles around the Station and the user once each, at most four places in a page load', async () => {
+  it('loads the walk tiles around a Station once, for at most four Stations in a page load', async () => {
     const at = (i) => [-0.4 + i * 0.01, 39.47];
-    const jitter = [at(1)[0] + 0.0002, at(1)[1] + 0.0003]; // about 37 m from at(1), and it rounds to the same key (3 decimals)
-    planner.warmNetwork([at(0), at(1)]); planner.warmNetwork([at(0), jitter]); // the same places again, and a GPS jitter
-    planner.warmNetwork([at(2), at(3), at(4)]);
+    for (const i of [0, 1, 0, 2, 3, 4]) planner.warmNetwork(at(i));
     await loaded();
     expect(h.tiles).toEqual([at(0), at(1), at(2), at(3)]);
     expect(h.loads).toBe(1);

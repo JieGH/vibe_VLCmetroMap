@@ -22,7 +22,7 @@ let network = null;
 const getNetwork = () => { network ??= loadNetwork().catch((err) => { network = null; throw err; }); return network; };
 
 // #363: a Station sheet that shows its arrivals asks for this, so a later plan finds the data loaded: the network once per page load, and the
-// walk tiles around `centres` (the Station, the user), for at most WARM_MAX_CENTRES places in all. A failure is dropped: getNetwork forgets it,
+// walk tiles around `centre` (the Station, never the person: that told the web host their area and measured no gain), for at most WARM_MAX_CENTRES Stations in all. A failure is dropped: getNetwork forgets it,
 // the tile load is retried by the plan, and the plan loads the rest itself. Not on data saver. requestIdleCallback is missing in Safari and iOS, so a timer stands in.
 const WARM_MAX_CENTRES = 4;
 let warmedNetwork = false;
@@ -31,16 +31,14 @@ const warmedCentres = new Set();
 const IDLE_TIMEOUT_MS = 5000;
 const TIMER_FALLBACK_MS = 1000;
 const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: IDLE_TIMEOUT_MS }) : setTimeout(fn, TIMER_FALLBACK_MS));
-export const warmNetwork = (centres = []) => {
+export const warmNetwork = (centre) => {
   if (globalThis.navigator?.connection?.saveData) return;
-  const fresh = [];
-  for (const c of centres) { // a key of about 100 m, so GPS jitter is not a new place
-    const key = c.map((v) => v.toFixed(3)).join(',');
-    if (warmedCentres.size < WARM_MAX_CENTRES && !warmedCentres.has(key)) { warmedCentres.add(key); fresh.push(c); }
-  }
-  if (warmedNetwork && !fresh.length) return;
+  const key = String(centre);
+  const fresh = centre && warmedCentres.size < WARM_MAX_CENTRES && !warmedCentres.has(key);
+  if (fresh) warmedCentres.add(key);
+  if (warmedNetwork && !fresh) return;
   warmedNetwork = true;
-  whenIdle(() => { getNetwork().catch(() => {}); fresh.forEach((c) => warmWalk(c, ACCESS_PATH_MAX_METRES).catch(() => {})); });
+  whenIdle(() => { getNetwork().catch(() => {}); if (fresh) warmWalk(centre, ACCESS_PATH_MAX_METRES).catch(() => {}); });
 };
 
 const toPlaces = (stops) => Object.fromEntries(stops.map((s) => [s.stopCode, { name: s.stopName, coordinates: s.coordinates }]));
