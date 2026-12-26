@@ -26,6 +26,8 @@ describe('adifBoardRows', () => {
   it('names the destination from the stations table', () => {
     expect(nordRows[2].destination).toBe('Alcoi');
     expect(nordRows[2].shortName).toBe('Alcoi');
+    // Adif lists its spellings from the longest to the shortest; the last one is the short name (#372).
+    expect(sorollaRows.map((r) => [r.destination, r.shortName])).toContainEqual(['Madrid Chamartín Clara Campoamor', 'Madrid Chamartín Cl.C.']);
   });
 
   it('reads delay and platform, and leaves line null for long-distance', () => {
