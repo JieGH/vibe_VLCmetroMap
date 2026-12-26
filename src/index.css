@@ -1065,7 +1065,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
   padding: 0;
 }
-.zoom-button:disabled { cursor: default; }
+.zoom-button:disabled { cursor: default; background: var(--bg-panel-solid); } /* also under the mouse, where button:hover is see-through */
 .zoom-button:disabled svg { opacity: 0.35; }
 
 /* Custom Scrollbar */
