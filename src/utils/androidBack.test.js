@@ -6,9 +6,6 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({})).toBe('exit');
     expect(resolveBackAction()).toBe('exit');
   });
-  it('back keeps the trip when the End your trip? dialog is open', () => {
-    expect(resolveBackAction({ endTripOpen: true, stationOpen: true })).toBe('keep-trip');
-  });
   it('closes each layer on its own', () => {
     expect(resolveBackAction({ rationaleOpen: true })).toBe('decline-rationale');
     expect(resolveBackAction({ feedbackOpen: true })).toBe('close-feedback');
@@ -28,7 +25,7 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction({ busLineOpen: true })).toBe('close-bus-line');
   });
   it('the Flight Board is a sheet: the menu, search, status panel and dialogs are above it, the stop board and the other sheets under it', () => {
-    for (const above of ['rationaleOpen', 'sidebarOpen', 'aboutOpen', 'whatsNewOpen', 'endTripOpen', 'feedbackOpen', 'updateOpen', 'downloadOpen', 'statusPanelOpen', 'searchFocused']) {
+    for (const above of ['rationaleOpen', 'sidebarOpen', 'aboutOpen', 'whatsNewOpen', 'feedbackOpen', 'updateOpen', 'downloadOpen', 'statusPanelOpen', 'searchFocused']) {
       expect(resolveBackAction({ flightBoardOpen: true, [above]: true }), above).not.toBe('close-flight-board');
     }
     expect(resolveBackAction({ flightBoardOpen: true, busStopOpen: true, renfeOpen: true, busLineOpen: true, stationOpen: true, lineFilterActive: true })).toBe('close-flight-board');

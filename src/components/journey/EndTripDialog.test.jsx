@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import EndTripDialog from './EndTripDialog';
 import StationPanel from '../StationPanel';
+import { END_TRIP_BACK, JOURNEY_BACK } from '../../utils/androidBack';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
@@ -52,5 +53,34 @@ describe('StationPanel close', () => {
     close();
     fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('Android Back with End your trip? open', () => {
+  const station = { geometry: { coordinates: [-0.37, 39.47] }, properties: { name: 'Colón', stop_id: '70', lines: ['3', '5'] } };
+  const fix = { status: 'located', coordinates: [-0.34, 39.46] };
+  // What the App's Back handler does: the dialog first, then the planner.
+  const back = () => { if (window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true })); };
+  const onTrip = async () => {
+    render(<StationPanel station={station} theme="dark" onClose={vi.fn()} userLocation={fix} />);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+  };
+
+  it('opened by the sheet (swipe or close): Back keeps the trip, one dialog before and none after', async () => {
+    await onTrip();
+    fireEvent.click(screen.getByLabelText('Close station panel'));
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    act(back);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('opened by On trip itself (its Back): Back keeps the trip, and no second dialog opens', async () => {
+    await onTrip();
+    act(back);
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    act(back);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });

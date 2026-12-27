@@ -3,7 +3,6 @@
 // time and only sends the app to the background when nothing is left to close.
 export const BACK_PRIORITY = [
   ['rationaleOpen', 'decline-rationale'], // z-index 3000
-  ['endTripOpen', 'keep-trip'],
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
   ['updateOpen', 'close-update'],
@@ -28,6 +27,9 @@ export const BACK_PRIORITY = [
 
 /** Android Back asks the journey planner (list, detail, trip) to go one step first: a cancelled event means it did, so the sheet stays open. */
 export const JOURNEY_BACK = 'journey:back';
+
+/** An open End your trip? dialog answers Back itself (Keep going), whoever opened it; a cancelled event means it did. */
+export const END_TRIP_BACK = 'endTrip:back';
 
 /**
  * @param {object} state booleans named in BACK_PRIORITY

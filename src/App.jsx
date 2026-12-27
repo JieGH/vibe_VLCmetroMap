@@ -36,7 +36,7 @@ import LocationRationale from './components/LocationRationale';
 import { isAndroid, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
-import { resolveBackAction, JOURNEY_BACK } from './utils/androidBack';
+import { resolveBackAction, JOURNEY_BACK, END_TRIP_BACK } from './utils/androidBack';
 import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { openAppSettings } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
@@ -923,7 +923,6 @@ function App() {
   });
   const backStateRef = useRef({});
   backStateRef.current = {
-    endTripOpen: Boolean(backCloseAsk || pickAsk),
     onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
     closeUpdate: () => update?.closeCard(),
@@ -1054,6 +1053,7 @@ function App() {
       const searchFocused = Boolean(
         st.searchOpen || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))
       );
+      if (!st.rationale && !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) return; // an open End your trip? answers first
       const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused });
       switch (action) {
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
@@ -1068,7 +1068,6 @@ function App() {
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-status-panel': setStatusNetwork(null); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
-        case 'keep-trip': setBackCloseAsk(null); setPickAsk(null); break; // the same as the Keep going button of either dialog
         case 'close-bus-stop': case 'close-station': case 'close-renfe':
           if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);

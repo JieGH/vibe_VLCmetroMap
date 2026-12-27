@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '../../i18n';
+import { END_TRIP_BACK } from '../../utils/androidBack';
 
 /** Asks before an On trip ends. Portalled to body so a dragged or transformed sheet cannot offset it. */
 export default function EndTripDialog({ onKeep, onEnd }) {
@@ -14,8 +15,10 @@ export default function EndTripDialog({ onKeep, onEnd }) {
       e.stopPropagation();
       onKeep();
     };
+    const onBack = (e) => { e.preventDefault(); onKeep(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(END_TRIP_BACK, onBack);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(END_TRIP_BACK, onBack); };
   }, [onKeep]);
   const button = { flex: 1, minHeight: 40, borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer', fontSize: '.9rem', fontWeight: 700 };
   return createPortal(

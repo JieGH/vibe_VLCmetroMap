@@ -93,9 +93,9 @@ function StopList({ leg, gps }) {
 export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  // Android Back: with the dialog open it closes it; without, it asks to leave the trip. A press used here is cancelled.
+  // Android Back asks to leave the trip; with the dialog open, the dialog answers first (END_TRIP_BACK). A press used here is cancelled.
   useEffect(() => {
-    const onAndroidBack = (e) => { e.preventDefault(); setConfirming((c) => (c ? false : 'back')); };
+    const onAndroidBack = (e) => { e.preventDefault(); setConfirming('back'); };
     window.addEventListener(JOURNEY_BACK, onAndroidBack);
     return () => window.removeEventListener(JOURNEY_BACK, onAndroidBack);
   }, []);

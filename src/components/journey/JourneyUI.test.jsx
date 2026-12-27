@@ -7,7 +7,7 @@ import JourneyUI from './JourneyWithPill';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import { DepartureLine, Countdown } from './journeyParts';
 import * as planHook from './useJourneyPlan';
-import { JOURNEY_BACK } from '../../utils/androidBack';
+import { JOURNEY_BACK, END_TRIP_BACK } from '../../utils/androidBack';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
 vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
@@ -223,7 +223,8 @@ describe('End your trip? confirmation', () => {
 
 describe('Android Back in the planner (#430)', () => {
   // false: the planner used the press, so the app must not close the sheet
-  const back = () => { let used; act(() => { used = !window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true })); }); return used; };
+  // The App's order: an open End your trip? answers first, then the planner.
+  const back = () => { let used; act(() => { used = !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true })) || !window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true })); }); return used; };
   it('goes one step at a time: End your trip? dialog, then the trip, then the detail, then the list', async () => {
     const onBack = vi.fn();
     render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={onBack} />);
