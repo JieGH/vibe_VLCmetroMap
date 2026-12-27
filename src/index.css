@@ -379,7 +379,7 @@ textarea {
   border-radius: 3px;
   background: #D62828;
   color: #ffffff;
-  font-size: 9px;
+  font-size: calc(9px / var(--text-zoom, 1));
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -594,6 +594,8 @@ textarea {
 }
 .quick-btn:hover { background: var(--bg-hover); }
 .quick-btn + .quick-btn::before { content: ''; position: absolute; left: 0; top: 16px; width: 1px; height: 20px; background: color-mix(in srgb, var(--border-color), var(--text-primary) 20%); }
+/* At 200% system text the four names do not fit the bar; the icons stay and each button keeps its aria-label and title. */
+:root[data-text-zoom='big'] .quick-btn > span:not(.ss-level) { display: none; }
 .quick-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; font-weight: 700; line-height: 1.1; }
 
 @media (min-width: 769px) {

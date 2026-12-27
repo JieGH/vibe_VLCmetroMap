@@ -914,7 +914,7 @@ const MapView = ({
         background: #E2001A;
         color: #ffffff;
         font-family: var(--font-ui);
-        font-size: 9px;
+        font-size: calc(9px / var(--text-zoom, 1));
         font-weight: 900;
         font-style: italic;
         line-height: 1;
@@ -1052,7 +1052,7 @@ const MapView = ({
         background:${color};
         border:2px solid rgba(255,255,255,0.9);
         display:flex; align-items:center; justify-content:center;
-        color:#fff; font-size:10px; font-weight:800;
+        color:#fff; font-size:calc(10px / var(--text-zoom, 1)); font-weight:800;
         opacity:${vehicleOpacity(v, selectedStationRef.current, selectedBusStopRef.current)};
         box-sizing:border-box; position:relative;
         transform: scale(${trainScale(zoomValueRef.current).toFixed(3)});

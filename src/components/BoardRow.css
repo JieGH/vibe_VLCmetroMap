@@ -11,7 +11,7 @@
    so no name breaks in the middle of a word. The headings follow: the place stands next to the time. Keep the two blocks equal. */
 /* A sideways phone has a panel as narrow as an upright phone's sheet, though the window is wide (same limits as SIDEWAYS_MAX_HEIGHT_PX in layout.js). */
 @media (max-width: 480px), (min-width: 769px) and (max-height: 500px) {
-  :root:is([data-font-size='xlarge'], [data-font-size='xxlarge']) .board-table {
+  :root:is([data-font-size='xlarge'], [data-font-size='xxlarge'], [data-text-zoom='big']) .board-table {
     &, & :is(thead, tbody, tr) { display: block; }
     & thead tr { display: flex; column-gap: 6px; }
     & th:first-child { flex: 1; }

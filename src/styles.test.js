@@ -393,7 +393,7 @@ describe('Squarer bus line badges (#121)', () => {
   });
 
   it('keeps chip height, font size, colour and radius, and never fixes the width', () => {
-    expect(chip).toContain('font-size: 9px');
+    expect(chip).toContain('font-size: calc(9px / var(--text-zoom, 1))'); // 9px at normal text size (#425)
     expect(chip).toContain('border-radius: 3px');
     expect(chip).toContain('background: #D62828');
     expect(chip).not.toMatch(/(^|[\s;])width:/);

@@ -230,7 +230,7 @@ export const createLiveBusMarker = (map, bus, onSelect, lang = FALLBACK_LANGUAGE
 
   el.title = `${bus.line} (${bus.destination}) • ${bus.speedKmh} km/h • ${translate(lang, 'bus.nextStop', { stop: bus.nextStop })}`;
   pill.innerHTML = `
-    <span style="font-size:8px;font-weight:900;background:#ffffff;color:#D62828;padding:1px 2px;border-radius:2px;line-height:1">EMT</span>
+    <span style="font-size:calc(8px / var(--text-zoom, 1));font-weight:900;background:#ffffff;color:#D62828;padding:1px 2px;border-radius:2px;line-height:1">EMT</span>
     <span>${bus.line}</span>
     <span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#4CAF50;box-shadow:0 0 5px #4CAF50"></span>
   `;
@@ -288,7 +288,7 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     background: ${isMetrobus ? METROBUS_COLOR : '#D62828'};
     color: ${isMetrobus ? '#1a1a1a' : '#ffffff'};
     font-family: var(--font-ui);
-    font-size: 8px;
+    font-size: calc(8px / var(--text-zoom, 1));
     font-weight: 900;
     letter-spacing: 0.03em;
     line-height: 1;
