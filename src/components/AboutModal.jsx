@@ -128,9 +128,9 @@ const AboutSheet = ({ onClose, section, onOpenWhatsNew }) => {
         }}
       >
         <div className="about-modal-header" style={{ padding: '16px 16px 14px 20px', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-color)', flexShrink: 0 }}>
-          {parent && <button type="button" onClick={back} aria-label={t('aboutModal.back')} className="pressable" style={roundBtn}><ChevronLeft size={18} /></button>}
+          {parent && <button type="button" onClick={back} aria-label={t('aboutModal.back')} className="about-round-btn pressable" style={roundBtn}><ChevronLeft size={18} /></button>}
           <h2 id="about-modal-title" style={{ flex: 1, minWidth: 0, margin: 0, fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.3px' }}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('aboutModal.closeAria')} className="about-modal-close pressable" style={roundBtn}><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label={t('aboutModal.closeAria')} className="about-modal-close about-round-btn pressable" style={roundBtn}><X size={18} /></button>
         </div>
         <div className="about-modal-body" style={{ flex: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '18px', fontSize: '0.84rem', lineHeight: 1.5 }}>
           {page === 'about' && (

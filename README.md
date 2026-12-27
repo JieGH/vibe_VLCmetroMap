@@ -53,4 +53,4 @@ How it works, running and releasing: [DEVELOPERS.md](DEVELOPERS.md) and [docs/de
 
 ## Credits and license
 
-Made in Valencia by Jie Lei. Code: source-available, all rights reserved, see [LICENSE](LICENSE); reuse, redistribution or modification needs written permission. Thanks to FGV for the live data. Map data © OpenStreetMap contributors (ODbL), offline map by Protomaps, rendering by MapLibre GL (BSD 3-Clause), Overpass typeface by The Overpass Project Authors (SIL Open Font License 1.1). Metrovalencia is a brand of FGV, and airline logos belong to their airlines. Full notices: **About & Legal / Licenses** in the app menu.
+Made in Valencia by Jie Lei. Code: source-available, all rights reserved, see [LICENSE](LICENSE); reuse, redistribution or modification needs written permission. Thanks to FGV for the live data. Map data © OpenStreetMap contributors (ODbL), offline map by Protomaps, rendering by MapLibre GL (BSD 3-Clause), Overpass typeface by The Overpass Project Authors (SIL Open Font License 1.1). Metrovalencia is a brand of FGV, and airline logos belong to their airlines. Full notices: **About, Sources and licences** in the app menu.

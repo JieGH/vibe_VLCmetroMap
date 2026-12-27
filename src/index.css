@@ -2144,6 +2144,9 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
+.about-round-btn { position: relative; }
+.about-round-btn::after { content: ''; position: absolute; inset: -8px; } /* 48px hit area, 32px look (#410) */
+.about-round-btn:hover { background: var(--bg-hover-active) !important; }
 .size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after { content: ''; position: absolute; inset: -7px 0; } /* 48px hit area, same look (#408) */
 .size-stepper-btn:hover:not(:disabled), .theme-icon-btn:hover, .lang-icon-btn:hover { color: var(--text-primary); background: var(--bg-hover-active, var(--bg-hover)); }
 .size-stepper-btn:disabled { opacity: 0.35; cursor: default; }

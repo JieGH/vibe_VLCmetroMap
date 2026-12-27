@@ -296,7 +296,7 @@ export default {
     policy: 'Política de privadesa',
   },
   aboutModal: {
-    closeAria: 'Tanca la informació legal i els avisos',
+    closeAria: 'Tanca Quant a Xarxa',
     versionHint: 'Toca la versió per a veure les novetats',
     reportsLabel: "Envia informes d'ús i d'errors",
     reportsNote: "Desactiva-ho per a deixar d'enviar informes d'ús i d'errors. Els comentaris que escrigues se seguixen enviant.",

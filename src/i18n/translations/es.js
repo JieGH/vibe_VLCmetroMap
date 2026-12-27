@@ -296,7 +296,7 @@ export default {
     policy: 'Política de privacidad',
   },
   aboutModal: {
-    closeAria: 'Cerrar información legal y avisos',
+    closeAria: 'Cerrar Acerca de Xarxa',
     versionHint: 'Toca la versión para ver las novedades',
     reportsLabel: 'Enviar informes de uso y de errores',
     reportsNote: 'Desactívalo para dejar de enviar informes de uso y de errores. Los comentarios que escribas se siguen enviando.',

@@ -300,7 +300,7 @@ export default {
     policy: 'Privacy policy',
   },
   aboutModal: {
-    closeAria: 'Close About and Legal modal',
+    closeAria: 'Close About Xarxa',
     versionHint: 'Tap the version to see what is new',
     reportsLabel: 'Send usage and error reports',
     reportsNote: 'Turn off to stop usage and error reports. Feedback you write is still sent.',
