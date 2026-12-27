@@ -4,7 +4,7 @@
  * worker's bytes (scripts/maplibreWorker.cjs). This guarantees the worker protocol never desynchronizes from the
  * installed package version, and that a changed worker gets a new path. It deletes nothing: a page opened before a
  * deploy restarts its workers from the URL it already has (MapLibre does this when the browser killed them in the
- * background), so the flat public/vendor/maplibre/maplibre-gl-worker.mjs and older hash folders must stay for one release
+ * background), so an older hash folder must stay for one release after the maplibre-gl update that replaced it
  * (docs/development.md). A person removes them.
  */
 const fs = require('fs');

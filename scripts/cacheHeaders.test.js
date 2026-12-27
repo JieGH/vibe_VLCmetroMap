@@ -12,7 +12,6 @@ describe('cache headers (#357)', () => {
   it.each([
     ['/basemap/parts/valencia.abc-64k.p7', YEAR],
     ['/vendor/maplibre/0bf06492bd/maplibre-gl-worker.mjs', DAY],
-    ['/vendor/maplibre/maplibre-gl-worker.mjs', DAY],
     ['/fonts/Overpass-subset.woff2', 'public, max-age=604800'],
     ['/basemap/valencia.pmtiles.json', 'public, max-age=0, must-revalidate'],
     ['/basemap/valencia.pmtiles.p3', 'public, max-age=0, must-revalidate'],

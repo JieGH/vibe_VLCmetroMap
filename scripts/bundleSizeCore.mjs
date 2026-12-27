@@ -18,7 +18,7 @@ export function firstVisitFiles(dist) {
   if (maps.length !== 1) throw new Error(`Expected one assets/MapView-*.js chunk, found ${maps.length}: the guard would miss the map.`);
   if (!assets.some((f) => /^MapView-.*\.css$/.test(f))) throw new Error('No assets/MapView-*.css: the guard would miss the map stylesheet.');
   for (const f of assets.filter((f) => /^MapView-.*\.(?:js|css)$/.test(f))) found.add(`assets/${f}`); // the chunk downloads its stylesheet too
-  // Only the worker the map chunk loads counts; the flat copy for old pages is not part of a first visit.
+  // Only the worker the map chunk loads counts; the worker folders of older releases are not part of a first visit.
   const mapJs = fs.readFileSync(path.join(dist, 'assets', maps[0]), 'utf8');
   const worker = mapJs.match(/\/vendor\/maplibre\/[0-9a-f]+\/maplibre-gl-worker\.mjs/)?.[0].slice(1);
   if (!worker || !fs.existsSync(path.join(dist, worker))) throw new Error(`The map chunk names no worker, or ${worker} is missing: the guard would miss the worker.`);

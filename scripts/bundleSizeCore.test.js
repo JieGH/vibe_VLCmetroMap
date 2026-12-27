@@ -24,7 +24,7 @@ beforeAll(() => {
   put('assets/MapView-G.css', noise(500)); // the map chunk fetches its own stylesheet on a first visit
   put('assets/t-1999-F.js', noise(50000)); // lazy data: not part of a first visit
   put(W.slice(1), noise(2000));
-  put('vendor/maplibre/maplibre-gl-worker.mjs', noise(2000)); // the flat copy for old pages: never loaded by this build
+  put('vendor/maplibre/0000000000/maplibre-gl-worker.mjs', noise(2000)); // the folder of an older release: never loaded by this build
 });
 afterAll(() => fs.rmSync(dist, { recursive: true, force: true }));
 
