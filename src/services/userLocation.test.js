@@ -136,6 +136,17 @@ describe('locate', () => {
     expect(provider.getCurrentPosition).toHaveBeenCalledTimes(1);
   });
 
+  it('a rough first fix outside the region does not decide: the exact one does (#429)', async () => {
+    const provider = fakeProvider();
+    const madrid = fix([-3.7038, 40.4168], 5000);
+    provider.getCurrentPosition = vi.fn(async (o) => (o.enableHighAccuracy ? fix(NEAR_BENIMACLET) : madrid));
+    expect((await locate({ provider })).status).toBe('located');
+
+    resetPermissionCache();
+    provider.getCurrentPosition = vi.fn(async (o) => { if (o.enableHighAccuracy) throw Object.assign(new Error('x'), { code: 2 }); return madrid; });
+    expect((await locate({ provider })).status).toBe('outsideRegion'); // no exact fix: the rough one is all there is
+  });
+
   it('locates but names no Station when the fix is too rough to choose one', async () => {
     // Standing right on Benimaclet, but with a cell-tower fix. Half the gap to
     // the next Station is under 200 m network-wide, so a 900 m fix picks at

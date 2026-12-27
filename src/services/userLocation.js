@@ -435,10 +435,16 @@ export const locate = async ({
   }
 
   let stage1Result = null;
+  let roughOutside = null;
   if (stage1Reading && stage1Reading !== TIMED_OUT && stage1Reading.coords) {
     cacheGranted();
     stage1Result = buildLocatedResult(stage1Reading, now);
-    if (stage1Result?.status === 'outsideRegion') return stage1Result; // a second, exact fix would change nothing
+    if (stage1Result?.status === 'outsideRegion') {
+      // A rough fix (cell, Wi-Fi or the address of the connection) can be a whole city wrong: let the exact one decide.
+      if (coarseOnly || !(stage1Reading.coords.accuracy > MAX_USABLE_ACCURACY_M)) return stage1Result;
+      roughOutside = stage1Result;
+      stage1Result = null;
+    }
     if (stage1Result) {
       if (typeof onProgressiveFix === 'function') {
         onProgressiveFix(stage1Result);
@@ -458,7 +464,7 @@ export const locate = async ({
   const remainingTimeout = budget - elapsedStage2;
 
   if (remainingTimeout <= 0) {
-    return stage1Result || failure('timeout');
+    return stage1Result || roughOutside || failure('timeout');
   }
 
   const { reading: stage2Reading, error: stage2Error } = await queryRawReading(
@@ -477,17 +483,18 @@ export const locate = async ({
   }
 
   if (stage2Reading === TIMED_OUT) {
-    return stage1Result || failure('timeout');
+    return stage1Result || roughOutside || failure('timeout');
   }
 
   if (!stage2Reading || !stage2Reading.coords) {
-    return stage1Result || failure(stage2Error || 'unavailable');
+    return stage1Result || roughOutside || failure(stage2Error || 'unavailable');
   }
 
   cacheGranted();
   const stage2Result = buildLocatedResult(stage2Reading, now);
 
   if (stage1Result && stage2Result) {
+    if (stage2Result.status === 'outsideRegion') return stage1Result; // at the border: the first answer is already on the map
     // Preserve Stage 1 fix if Stage 2 is imprecise or has worse accuracy
     if (stage2Result.reason === 'imprecise' && stage1Result.reason !== 'imprecise') {
       return stage1Result;
