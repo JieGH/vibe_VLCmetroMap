@@ -121,7 +121,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
       {/* Stays at the top of the sheet while the steps scroll under it; bleeds over the body padding so nothing shows through. */}
       <div data-testid="journey-trip-header" style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, margin: '-8px -12px 0', padding: '8px 12px', background: 'var(--bg-panel-solid)' }}>
         {/* Back sits outside the card, as on Journey detail */}
-        <button type="button" onClick={() => setConfirming('back')} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+        <button type="button" className="hit-area" onClick={() => setConfirming('back')} aria-label={t('journey.backToDetail')} data-testid="journey-trip-back" style={{ '--hit-r': '-4px', border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
           <ChevronLeft size={18} />
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -130,7 +130,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
             {arrived ? t('journey.arrived') : <>{t('journey.arrive')} <b>{formatClock(journey.arriveMin)}</b></>}
             {!arrived && <span style={quiet}>{t('journey.minLeft', { n: left })}</span>}
           </span>
-          <button type="button" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
+          <button type="button" className="hit-area" onClick={() => setConfirming(true)} aria-label={t('journey.endTrip')} data-testid="journey-end" style={{ border: 'none', background: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}>
             <X size={18} />
           </button>
         </div>

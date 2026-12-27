@@ -304,6 +304,10 @@ describe('EMT zoomed-out dots and tight label (#108)', () => {
     expect(hit).toContain('height: 24px');
   });
 
+  it('grows every small control to a 48px touch area with one rule (#434)', () => {
+    expect(css).toMatch(/\.hit-area::after[^{]*\{[^}]*calc\(\(100% - 48px\) \/ 2\)/);
+  });
+
   it('never targets the selected stop or metro stations with dot rules', () => {
     const dotSection = css.slice(css.indexOf('Zoomed-out dots (#108)'), css.indexOf('A station or stop is selected'));
     expect(dotSection).not.toContain('metro-station');

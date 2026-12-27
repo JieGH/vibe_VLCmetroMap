@@ -29,7 +29,7 @@ const AppBadge = ({ size = 40, bare = false, className = '', style = {} }) => (
 
 export const VersionPill = ({ style, onClick, title, ...props }) => (
   <span
-    className="version-pill"
+    className={onClick ? 'version-pill hit-area' : 'version-pill'}
     onClick={onClick}
     title={title}
     {...(onClick ? { role: 'button', tabIndex: 0, onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && onClick(e) } : {})}

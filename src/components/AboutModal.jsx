@@ -74,7 +74,7 @@ const Privacy = ({ t, language }) => {
     <>
       <section>
         <button
-          type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable"
+          type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable hit-area"
           style={{
             width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--switch-radius, var(--radius-control))',
             border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',

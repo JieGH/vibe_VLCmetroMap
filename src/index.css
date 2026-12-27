@@ -2152,10 +2152,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.about-round-btn { position: relative; }
-.about-round-btn::after { content: ''; position: absolute; inset: -8px; } /* 48px hit area, 32px look (#410) */
 .about-round-btn:hover { background: var(--bg-hover-active) !important; }
-.size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after { content: ''; position: absolute; inset: -7px 0; } /* 48px hit area, same look (#408) */
 .size-stepper-btn:hover:not(:disabled), .theme-icon-btn:hover, .lang-icon-btn:hover { color: var(--text-primary); background: var(--bg-hover-active, var(--bg-hover)); }
 .size-stepper-btn:disabled { opacity: 0.35; cursor: default; }
 .theme-icon-btn.active, .lang-icon-btn.active { background: var(--accent-ui); color: var(--bg-panel-solid); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
@@ -2305,8 +2302,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .station-panel-close { margin-right: -2px; } /* keeps the pair at 70px without Nav, the width it had at 32px + 6px gap + 32px */
-.get-me-here { position: relative; }
-.station-panel-expand::after, .station-panel-close::after, .sidebar-close-btn::after, .get-me-here::after { content: ''; position: absolute; inset: -4px 0; }
 
 /* The whole non-interactive header is a drag surface; overflowing chip strips
    retain horizontal panning, and arrival lists below retain vertical scrolling. */
@@ -2450,3 +2445,16 @@ a:focus-visible,
 .airport-marker::after { content: ''; position: absolute; left: -4px; right: -4px; top: 0; bottom: -10px; } /* tap area grows downwards, away from the metro dot */
 .airport-marker:focus-visible { outline: none; }
 .airport-marker:focus-visible .airport-marker-plate { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Touch area of at least 48px (#434) with the look unchanged: an invisible ::after grows each side that is shorter than 48px and never shrinks one. --hit-t/-r/-b/-l set one side by hand where a neighbour is close, so the nearer control wins; a control in a box that scrolls or clips (overflow) loses the part outside it. */
+.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .hit-area { position: relative; }
+.about-round-btn::after, .size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after, .get-me-here::after, .station-panel-expand::after, .station-panel-close::after, .sidebar-close-btn::after, .feedback-modal-close::after, .app-banner-close::after, .whats-new-close-icon-btn::after, .whats-new-confirm-btn::after, .feedback-copy-btn::after, .feedback-github-btn::after, .feedback-privacy-link::after, .app-banner-link::after, .app-banner-done::after, .app-banner-download::after, .search-close-btn::after, .ss-tab::after, .ss-link::after, .hit-area::after {
+  content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));
+  inset: var(--hit-t, var(--hit)) var(--hit-r, var(--hit)) var(--hit-b, var(--hit)) var(--hit-l, var(--hit));
+}
+.size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .ss-tab { --hit-l: 0px; --hit-r: 0px; } /* side by side, so only upwards and downwards */
+.get-me-here { --hit-r: -2px; }
+.station-panel-expand { --hit-l: -2px; --hit-r: 0px; }
+.station-panel-close { --hit-l: 0px; --hit-r: -12px; } /* up to the edge of the sheet */
+.feedback-copy-btn { --hit-b: -7px; } .feedback-github-btn { --hit-t: -7px; } /* 15px apart */
+.app-banner-link { --hit-b: -8px; } .app-banner-done { --hit-t: -2px; }

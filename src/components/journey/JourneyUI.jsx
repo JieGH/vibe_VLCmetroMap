@@ -121,7 +121,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
   return (
     <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button type="button" onClick={onBack} aria-label={t('journey.allOptions')} style={{ border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
+        <button type="button" className="hit-area" onClick={onBack} aria-label={t('journey.allOptions')} style={{ '--hit-r': '-4px', border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}>
           <ChevronLeft size={18} />
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -282,7 +282,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         <span>{t(`locate.${failure}`)}</span>
         <div style={{ display: 'flex', gap: 16 }}>
           {[[onRetry, 'journey.retry'], [onOpenSettings, 'locate.openSettings']].map(([act, key]) => act && (
-            <button key={key} type="button" onClick={act} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t(key)}</button>
+            <button key={key} type="button" className="hit-area" onClick={act} style={{ '--hit-l': '-8px', '--hit-r': '-8px', border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t(key)}</button>
           ))}
         </div>
       </div>
@@ -336,7 +336,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     <div data-testid="journey-ui" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
       {!selected && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px' }}>
-          <button type="button" onClick={onBack} aria-label={t('journey.backToSheet')} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'inline-flex' }}>
+          <button type="button" className="hit-area" onClick={onBack} aria-label={t('journey.backToSheet')} style={{ '--hit-r': '-5px', border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'inline-flex' }}>
             <ChevronLeft size={16} />
           </button>
           <ToField destination={destination} onPick={pickDestination} />
