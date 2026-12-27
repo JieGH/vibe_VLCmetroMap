@@ -1785,6 +1785,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   /* Big system text: the four names no longer fit beside the menu and search buttons, so the bar goes under them rather than cut a name. */
   :root[data-text-zoom='big'] .top-bar-container { flex-wrap: wrap; }
   :root[data-text-zoom='big'] .quick-access { flex: 1 0 auto; }
+  :root[data-text-zoom='big'] :is(.hub-chips-container, .region-notice) { margin-top: 60px; } /* under the bar's second row */
 
   /* Same height as the search bar beside it (the bar row stretches both), a 52px circle, so the two line up exactly. */
   .sidebar-toggle-btn {

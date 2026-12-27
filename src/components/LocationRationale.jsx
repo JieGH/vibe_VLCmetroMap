@@ -21,7 +21,7 @@ const LocationRationale = ({ onAllow, onDecline }) => {
     <div
       className="md-dialog-scrim"
       onClick={onDecline}
-      style={{ position: 'fixed', inset: 0, zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', padding: 'calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px))' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', padding: 'calc(20px + env(safe-area-inset-top, 0px)) 5vw calc(20px + env(safe-area-inset-bottom, 0px))' }}
     >
       <div
         className="md-dialog"
@@ -33,7 +33,7 @@ const LocationRationale = ({ onAllow, onDecline }) => {
         style={{ maxWidth: 'min(90vw, 360px)', maxHeight: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: 24, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid, #1D1D29)', color: 'var(--text-primary)' }}
       >
         <h2 id="md-location-rationale-title" className="md-dialog-title">{t('locate.rationaleTitle')}</h2>
-        <p id="md-location-rationale-body" className="md-dialog-body" style={{ overflowY: 'auto', minHeight: 0 }}>{t('locate.rationaleBody')}</p>
+        <p id="md-location-rationale-body" className="md-dialog-body" tabIndex={0} style={{ overflowY: 'auto', minHeight: 0 }}>{t('locate.rationaleBody')}</p>
         <div className="md-dialog-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button type="button" className="md-button md-button-text" onClick={onDecline}>
             {t('locate.rationaleDecline')}
