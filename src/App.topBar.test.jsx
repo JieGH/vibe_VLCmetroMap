@@ -78,6 +78,7 @@ vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnc
 
 
 import App from './App';
+import { I18nProvider } from './i18n';
 
 const act0 = (fn) => act(async () => { await fn(); });
 let barWidth = 312;
@@ -92,7 +93,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { constructor(cb) { this.cb = cb; } observe(el) { observed.push([el, this.cb]); } disconnect() {} unobserve() {} });
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() { return { width: this.classList?.contains('top-bar-container') ? barWidth : 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 }; });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('the top bar and the menu on a wide window', () => {
   it('the menu starts closed and an open menu puts menu-open on the app', async () => {
@@ -156,5 +157,55 @@ describe('the top bar and the menu on a wide window', () => {
     await act0(() => fireEvent.click(pick.Nord()));
     await act0(() => fireEvent.click(pick.status()));
     expect(menuIsOpen()).toBe(true);
+  });
+});
+
+// #411: the OpenStreetMap credit and the locate button lift over the sheet on top, however late its board mounts.
+describe('the map credit', () => {
+  const credit = () => document.querySelector('.map-credit');
+  const stack = () => document.querySelector('.bottom-stack');
+  const lifts = () => [credit(), stack()].map((n) => n.style.getPropertyValue('--sheet-lift'));
+  const frames = () => act0(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  const board = (cls, height, host = app()) => {
+    const el = document.createElement('aside');
+    el.className = `station-panel ${cls}`;
+    el.dataset.landscape = 'false';
+    el.getBoundingClientRect = () => ({ width: 366, height, top: 0, left: 0, right: 366, bottom: height });
+    host.append(el);
+    return el;
+  };
+
+  it.each([['es', 'Colaboradores'], ['ca', 'Contribuïdors'], ['en', 'OpenStreetMap contributors']])('is a link to the licence, labelled in %s', async (lang, label) => {
+    localStorage.setItem('metro_valencia_language', lang);
+    await act0(async () => { render(<I18nProvider><App /></I18nProvider>); });
+    expect(credit().getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(credit().getAttribute('aria-label')).toContain(label);
+    expect(credit().textContent).toBe('© OpenStreetMap');
+  });
+
+  it('lifts with the locate button over a board that mounts long after one second, follows a swap, and drops on close', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'] });
+    await act0(async () => { render(<App />); });
+    expect(lifts()).toEqual(['', '']);
+    await act0(() => vi.advanceTimersByTimeAsync(5000)); // nothing open: a retry loop would have given up by now
+    const bus = board('bus-stop-board', 300);
+    await act0(() => vi.advanceTimersByTimeAsync(50));
+    expect(lifts()).toEqual(['312px', '312px']);
+    const renfe = board('bus-stop-board', 420); // swap: the new sheet is on top
+    bus.remove();
+    await act0(() => vi.advanceTimersByTimeAsync(50));
+    expect(lifts()).toEqual(['432.0px', '432.0px']);
+    renfe.remove();
+    await act0(() => vi.advanceTimersByTimeAsync(50));
+    expect(lifts()).toEqual(['', '']);
+    vi.useRealTimers();
+  });
+
+  it('lifts over the sheet that is visible, not the station sheet kept under the Flight Board', async () => {
+    await act0(async () => { render(<App />); });
+    board('station-sheet-under', 500).style.visibility = 'hidden';
+    board('flight-board', 380);
+    await frames();
+    expect(lifts()).toEqual(['392px', '392px']);
   });
 });

@@ -890,49 +890,9 @@ function App() {
     return setupInputScrollDragPrevention();
   }, []);
 
-  // Measure the open sheet (metro, Renfe or bus stop) so the bottom stack and the map credit never overlap it.
-  useEffect(() => {
-    if (!selectedStation && !selectedBusStop && !selectedRenfeStation) {
-      bottomStackRef.current?.style.removeProperty('--sheet-lift');
-      mapCreditRef.current?.style.removeProperty('--sheet-lift');
-      setSheetBox(null);
-      return undefined;
-    }
-    let observer = null;
-    let frame = 0;
-    let tries = 0;
-    const find = () => {
-      const el = document.querySelector('.station-panel');
-      if (!el) { if (++tries < 60) frame = requestAnimationFrame(find); return; } // a Renfe or bus board mounts a few frames later
-      const measure = () => {
-        const rect = el.getBoundingClientRect();
-        const isLandscape = el.dataset.landscape === 'true';
-        if (!isLandscape) {
-          for (const n of [bottomStackRef.current, mapCreditRef.current]) n?.style.setProperty('--sheet-lift', `${(rect.height + 12).toFixed(1)}px`);
-        }
-        setSheetBox((prev) => {
-          if (prev && prev.landscape === isLandscape) return prev;
-          return {
-            height: Math.round(rect.height),
-            landscape: isLandscape,
-          };
-        });
-      };
-      measure();
-      if (typeof ResizeObserver !== 'undefined') {
-        observer = new ResizeObserver(measure);
-        observer.observe(el);
-      }
-    };
-    frame = requestAnimationFrame(find);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-    };
-  }, [selectedStation, selectedBusStop, selectedRenfeStation]);
-
   // With a side panel (from 820 px, or a sideways phone from 769) the locate button stands 12px left of whichever one is on top.
-  useEffect(() => watchSidePanelEdge(bottomStackRef), []);
+  // Over a bottom sheet (any sheet, however late its board mounts) the locate button and the map credit lift above the one on top.
+  useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef], onBox: setSheetBox }), []);
 
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.

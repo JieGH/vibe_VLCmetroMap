@@ -24,17 +24,41 @@ export const syncSidePanelEdge = (stack, root = document) => {
   return el;
 };
 
-/** Keeps the stack (a ref: it is not always mounted) beside the top side panel while it resizes, changes, appears late or goes. Returns the cleanup. */
-export const watchSidePanelEdge = (stackRef, root = document) => {
+/** The sheet that is really on top, side panel or bottom sheet: the last .station-panel that is not hidden (a station sheet stays mounted under the Flight Board). */
+const topSheet = (root) => [...root.querySelectorAll('.station-panel')].reverse().find((el) => getComputedStyle(el).visibility !== 'hidden') || null;
+
+/** Keeps the stack (a ref: it is not always mounted) beside the top side panel while it resizes, changes, appears late or goes. Returns the cleanup.
+ *  With `sheet` ({ lift: refs, onBox }) the same watch also lifts those nodes over a bottom sheet with --sheet-lift (the locate button, the map credit)
+ *  and reports { height, landscape } of the top sheet, or null, to onBox. A board that mounts late (a lazy chunk) is found by the same observer. */
+export const watchSidePanelEdge = (stackRef, root = document, sheet = null) => {
   let panel = null;
+  let top = null;
   let frame = 0;
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => sync()) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (panel) syncSidePanelEdge(stackRef.current, root); measure(); }) : null;
+  function measure() {
+    const nodes = sheet?.lift.map((r) => r.current) ?? [];
+    if (!top) {
+      nodes.forEach((n) => n?.style.removeProperty('--sheet-lift'));
+      sheet?.onBox(null);
+      return;
+    }
+    const height = top.getBoundingClientRect().height;
+    const landscape = top.dataset.landscape === 'true';
+    nodes.forEach((n) => (landscape ? n?.style.removeProperty('--sheet-lift') : n?.style.setProperty('--sheet-lift', `${(height + 12).toFixed(1)}px`)));
+    sheet.onBox((prev) => (prev && prev.landscape === landscape ? prev : { height: Math.round(height), landscape }));
+  }
   function sync() {
     const next = syncSidePanelEdge(stackRef.current, root);
-    if (next === panel) return;
-    if (panel) ro?.unobserve(panel);
-    if (next) ro?.observe(next);
-    panel = next;
+    const nextTop = sheet ? topSheet(root) : null;
+    if (next !== panel || nextTop !== top) {
+      if (panel) ro?.unobserve(panel);
+      if (top) ro?.unobserve(top);
+      if (next) ro?.observe(next);
+      if (nextTop) ro?.observe(nextTop);
+      panel = next;
+      top = nextTop;
+      if (sheet) measure();
+    }
   }
   const later = () => { frame ||= requestAnimationFrame(() => { frame = 0; sync(); }); };
   // Every panel is a direct child of the app. No subtree: the map changes its own nodes on every frame.
