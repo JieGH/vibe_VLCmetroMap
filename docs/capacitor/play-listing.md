@@ -18,7 +18,7 @@ Xarxa es un mapa independiente y no oficial del transporte público de Valencia.
 QUÉ INCLUYE
 - Los trenes de metro y tranvía se mueven en el mapa y cada estación muestra sus próximas salidas.
 - Autobuses EMT y MetroBus: toca una parada para ver los próximos autobuses.
-- Renfe Cercanías: salidas con vía, hora y retraso cuando Renfe los publica.
+- Renfe Cercanías: salidas con vía, hora y retraso estimado.
 - Aeropuerto de Valencia: salidas y llegadas con puerta, cinta y estado.
 - Avisos de servicio de cada red, con las palabras del operador.
 - Horarios de los próximos 8 días para estaciones de metro y paradas.
@@ -32,10 +32,10 @@ CÓMO LLEGAR
 A TU GUSTO
 - Tema claro, oscuro o automático, y texto de varios tamaños.
 - Español, valenciano e inglés.
-- El mapa base va dentro de la app. Los datos en directo necesitan conexión.
+- El mapa base y los horarios van dentro de la app. Los datos en directo y la búsqueda de direcciones necesitan conexión.
 
 PRIVACIDAD
-Sin cuentas, sin anuncios y sin cookies. La app envía al desarrollador datos de uso e informes de errores, y puedes apagarlo en Privacidad. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. El texto que escribes en un buscador se envía al geocodificador de CartoCiudad para encontrar direcciones. Más detalles en la política de privacidad.
+Sin cuentas, sin anuncios y sin cookies. La app envía al desarrollador datos de uso e informes de errores, y puedes apagarlo en Privacidad. La ubicación es opcional. Con los informes activados, si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. El texto que escribes en un buscador se envía al geocodificador de CartoCiudad para encontrar direcciones. Más detalles en la política de privacidad.
 
 DE DÓNDE SALEN LOS DATOS
 - Metrovalencia (FGV): https://www.fgv.es y https://www.metrovalencia.es
@@ -64,7 +64,7 @@ Xarxa is an independent, unofficial map of public transport in Valencia. It is n
 WHAT YOU GET
 - Metro and tram trains move on the map, and every station shows its next departures.
 - EMT and MetroBus buses: tap a stop to see the next buses.
-- Renfe Cercanías: departures with platform, time and delay when Renfe publishes them.
+- Renfe Cercanías: departures with platform, time and estimated delay.
 - Valencia Airport: departures and arrivals with gate, belt and status.
 - Service notices of each network, in the operator's own words.
 - Timetables for the next 8 days for metro stations and stops.
@@ -78,10 +78,10 @@ GETTING THERE
 YOUR WAY
 - Light, dark or automatic theme, and several text sizes.
 - English, Spanish and Valencian.
-- The base map is inside the app. Live data needs a connection.
+- The base map and the timetables are inside the app. Live data and address search need a connection.
 
 PRIVACY
-No accounts, no ads and no cookies. The app sends usage data and error reports to the developer, and you can turn this off in Privacy. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. The text you type in a search field is sent to the CartoCiudad geocoder to find addresses. See the privacy policy for details.
+No accounts, no ads and no cookies. The app sends usage data and error reports to the developer, and you can turn this off in Privacy. Location is optional. With reports on, if you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. The text you type in a search field is sent to the CartoCiudad geocoder to find addresses. See the privacy policy for details.
 
 WHERE THE DATA COMES FROM
 - Metrovalencia (FGV): https://www.fgv.es and https://www.metrovalencia.es
@@ -110,7 +110,7 @@ Xarxa és un mapa independent i no oficial del transport públic de València. N
 QUÈ INCLOU
 - Els trens de metro i tramvia es mouen en el mapa i cada estació mostra les pròximes eixides.
 - Autobusos EMT i MetroBus: toca una parada per a veure els pròxims autobusos.
-- Renfe Rodalia: eixides amb via, hora i retard quan Renfe els publica.
+- Renfe Rodalia: eixides amb via, hora i retard estimat.
 - Aeroport de València: eixides i arribades amb porta, cinta i estat.
 - Avisos de servei de cada xarxa, amb les paraules de l'operador.
 - Horaris dels pròxims 8 dies per a estacions de metro i parades.
@@ -124,10 +124,10 @@ COM ARRIBAR
 AL TEU GUST
 - Tema clar, fosc o automàtic, i text de diverses grandàries.
 - Valencià, castellà i anglés.
-- El mapa base va dins de l'app. Les dades en directe necessiten connexió.
+- El mapa base i els horaris van dins de l'app. Les dades en directe i la cerca d'adreces necessiten connexió.
 
 PRIVACITAT
-Sense comptes, sense anuncis i sense galetes. L'app envia al desenvolupador dades d'ús i informes d'errors, i pots apagar-ho en Privacitat. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. El text que escrius en un cercador s'envia al geocodificador de CartoCiudad per a trobar adreces. Més detalls en la política de privacitat.
+Sense comptes, sense anuncis i sense galetes. L'app envia al desenvolupador dades d'ús i informes d'errors, i pots apagar-ho en Privacitat. La ubicació és opcional. Amb els informes activats, si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. El text que escrius en un cercador s'envia al geocodificador de CartoCiudad per a trobar adreces. Més detalls en la política de privacitat.
 
 D'ON IXEN LES DADES
 - Metrovalencia (FGV): https://www.fgv.es i https://www.metrovalencia.es
@@ -151,7 +151,9 @@ La posició dels trens és una estimació a partir de les prediccions dels opera
 | Phone screenshots | Minimum 2, maximum 8 per device type; JPEG or 24-bit PNG (no alpha); each side 320 to 3840 px; the longer side at most twice the shorter (1080 x 1920 and 1080 x 2400 both fit). For recommendation surfaces Google suggests 4 or more at 1080 px minimum. |
 | 7-inch and 10-inch tablet screenshots | Optional, but needed to be featured on tablets. Same format rules; large-screen shots 1080 to 7680 px; 4 or more recommended for tablets and Chromebooks. All specs: https://support.google.com/googleplay/android-developer/answer/9866151 |
 
-Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made on 2026-12-27 from the v1.34.0 branch, with the boards recorded on 2026-12-26 and metro and bus times from the timetables). They show the Spanish app, so they belong to the Spanish listing only; the English and Valencian listings need their own sets before production.
+Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made on 2026-12-27 from the v1.34.0 branch, with the boards recorded on 2026-12-26 and metro and bus times from the timetables). The English listing uses `feature-graphic-en.png` and `play-en-1.png` to `-5.png`, the Valencian one `feature-graphic-ca.png` and `play-ca-1.png` to `-5.png`. Tablet pictures, in Spanish: `tablet-es-1.png` to `-5.png` (2560 x 1440). The owner approved all of them on 2026-12-27. Alt texts: [store/alt-texts.md](store/alt-texts.md).
+
+The timetables inside the app have an end: bus stops 2027-01-21, metro stations 2027-06-30. After that the app marks them as out of date, so refresh them before.
 
 ## Content rating and declarations
 
