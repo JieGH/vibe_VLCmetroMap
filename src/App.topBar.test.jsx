@@ -117,4 +117,13 @@ describe('the top bar and the menu on a wide window', () => {
     await act0(() => observed.find(([el]) => el === bar())[1]());
     expect(app().style.getPropertyValue('--top-bar-width')).toBe('340px');
   });
+
+  // #409: one place in App closes the menu when a board opens, so no button has to.
+  it.each([['Nord'], ['status']])('opening %s closes the open menu', async (name) => {
+    await act0(async () => { render(<App />); });
+    await act0(() => fireEvent.click(screen.getByText('toggle-sidebar')));
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
+    await act0(() => fireEvent.click(name === 'status' ? screen.getByText('status') : screen.getByLabelText(/Nord/)));
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+  });
 });

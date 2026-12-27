@@ -63,7 +63,7 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
-import { MOBILE_BREAKPOINT_PX, menuCoversPanel, currentWindow } from './utils/layout';
+import { MOBILE_BREAKPOINT_PX } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
@@ -975,7 +975,6 @@ function App() {
   }, [flightsOpen]);
   const openFlights = (e) => {
     setStatusNetwork(null); // the board and the status sheet are never open together
-    if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); // there the menu would cover the sheet
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
     flightBackingRef.current = false;
@@ -1008,10 +1007,13 @@ function App() {
       replaceSheets();
       if (backStateRef.current.flightBoardOpen) closeFlights();
       flightOpenerRef.current = null; // the board's focus effect must not take the focus from the status sheet
-      if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); // there the menu would cover the sheet
     }
     setStatusNetwork(n);
   };
+  // Any board that opens closes the menu, decided here and not in each button (#409). The menu's own open already empties the sheets, so it never trips this.
+  useEffect(() => {
+    if (flightsOpen || statusNetwork || isSearchOpen || selectedStation || selectedBusStop || selectedRenfeStation || activeBusLine) setIsSidebarOpen(false);
+  }, [flightsOpen, statusNetwork, isSearchOpen, selectedStation, selectedBusStop, selectedRenfeStation, activeBusLine]);
   // A link or bookmark with ?mode=flights on a device where the board is turned off: the parameter has no meaning, so it leaves the address (the others stay).
   useEffect(() => {
     if (flightBoardOn()) return;
@@ -1403,6 +1405,7 @@ function App() {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
+        onOpenPrivacy={() => { setIsFeedbackOpen(false); setIsAboutOpen(true); }} // the privacy text is in About until #407 has its own screen
       />
 
       {/* What's New Popout Modal */}

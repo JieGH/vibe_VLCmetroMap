@@ -134,7 +134,7 @@ describe('on Android', () => {
     await closeSidebar();
     expect(card()).toBeTruthy();
   });
-  it('Back closes the service status sheet first, then the sidebar, and only then leaves the app', async () => {
+  it('opening the service status sheet closes the sidebar (#409); Back closes the sheet, then a reopened sidebar, and only then leaves the app', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) })); // no update card: it is above the panel
     await renderApp();
@@ -142,8 +142,10 @@ describe('on Android', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
     expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
+    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     await back();
     expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
+    fireEvent.click(screen.getByText('toggle-sidebar'));
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
     await back();
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
