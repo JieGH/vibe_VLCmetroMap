@@ -309,7 +309,6 @@ export default {
     copyright: '© 2026 {{author}}. Tots els drets reservats.',
     loading: 'Carregant…',
     loadError: 'No s\'ha pogut carregar la llista.',
-    noLicenceText: 'Aquest paquet no inclou el text de la llicència. Llicència: {{license}}.',
     source: {
       osm: 'Dades del mapa',
       protomaps: 'Tessel·les del mapa',

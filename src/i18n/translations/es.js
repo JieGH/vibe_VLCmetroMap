@@ -309,7 +309,6 @@ export default {
     copyright: '© 2026 {{author}}. Todos los derechos reservados.',
     loading: 'Cargando…',
     loadError: 'No se pudo cargar la lista.',
-    noLicenceText: 'Este paquete no incluye el texto de su licencia. Licencia: {{license}}.',
     source: {
       osm: 'Datos del mapa',
       protomaps: 'Teselas del mapa',

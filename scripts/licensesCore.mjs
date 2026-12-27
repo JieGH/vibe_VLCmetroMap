@@ -15,6 +15,19 @@ function findPackageDir(name, from) {
 
 const licenseOf = (pkg) => (typeof pkg.license === 'string' ? pkg.license : pkg.license?.type) || (pkg.licenses || []).map((l) => l.type).join(' OR ') || 'unknown';
 
+// The package's own file, else the licence part of its README, else the publisher's file kept in scripts/licenses/.
+function textOf(dir, name) {
+  const files = fs.readdirSync(dir);
+  const own = files.find((f) => /^(licen[sc]e|copying)(\.|$)/i.test(f));
+  if (own) return read(path.join(dir, own)).trim();
+  const readme = files.find((f) => /^readme(\.|$)/i.test(f));
+  const part = readme && read(path.join(dir, readme)).match(/^#+ *licen[sc]e[^\n]*\n([\s\S]*?copyright[\s\S]*?)(?=\n#|(?![\s\S]))/im);
+  if (part) return part[1].trim();
+  const kept = new URL(`./licenses/${name.replace('/', '__')}.txt`, import.meta.url);
+  if (fs.existsSync(kept)) return fs.readFileSync(kept, 'utf8').trim();
+  throw new Error(`${name} has no licence text: add its publisher's file as scripts/licenses/${name.replace('/', '__')}.txt`);
+}
+
 /** @returns {{name: string, version: string, license: string, text: string}[]} sorted by name; a font file counts like a package */
 export function collectLicenses(root, fonts = []) {
   const out = new Map();
@@ -24,8 +37,7 @@ export function collectLicenses(root, fonts = []) {
     const pkg = JSON.parse(read(path.join(dir, 'package.json')));
     if (name.startsWith('@types/')) return; // type declarations: nothing of them is in the app
     if (out.has(`${pkg.name}@${pkg.version}`)) return;
-    const file = fs.readdirSync(dir).find((f) => /^(licen[sc]e|copying)(\.|$)/i.test(f));
-    out.set(`${pkg.name}@${pkg.version}`, { name: pkg.name, version: pkg.version, license: licenseOf(pkg), text: file ? read(path.join(dir, file)).trim() : '' });
+    out.set(`${pkg.name}@${pkg.version}`, { name: pkg.name, version: pkg.version, license: licenseOf(pkg), text: textOf(dir, pkg.name) });
     for (const dep of Object.keys(pkg.dependencies || {})) visit(dep, dir, false);
     for (const dep of Object.keys(pkg.optionalDependencies || {})) visit(dep, dir, true);
   };

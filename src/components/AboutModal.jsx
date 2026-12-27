@@ -57,7 +57,7 @@ const Packages = ({ t }) => {
             <span style={{ ...muted, fontWeight: 500, flexShrink: 0 }}>{p.license}</span>
           </summary>
           <pre style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: '0.72rem', lineHeight: 1.4, ...muted }}>
-            {p.text || t('aboutModal.noLicenceText', { license: p.license })}
+            {p.text}
           </pre>
         </details>
       ))}

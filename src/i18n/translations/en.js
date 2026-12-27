@@ -313,7 +313,6 @@ export default {
     copyright: '© 2026 {{author}}. All rights reserved.',
     loading: 'Loading…',
     loadError: 'The list could not be loaded.',
-    noLicenceText: 'This package ships no licence text. Licence: {{license}}.',
     source: {
       osm: 'Map data',
       protomaps: 'Map tiles',
