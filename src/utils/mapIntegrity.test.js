@@ -9,6 +9,7 @@ import gtfsData from '../data/gtfs_expanded.json';
 import { createRequire } from 'module';
 import { probeOfflineBasemap } from './basemapProbe';
 import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import renfeStations from '../data/renfe/stations.json';
 
 const require = createRequire(import.meta.url);
@@ -71,11 +72,18 @@ describe('MapLibre GL & Basemap Integrity', () => {
     for (const flavour of ['white', 'dark']) {
       const layers = buildVectorLabels(flavour, 'en');
       const [minor, major] = ['roads_labels_minor', 'roads_labels_major'].map((id) => layers.find((l) => l.id === id));
-      expect(minor.minzoom).toBe(15);
       expect(minor.paint['text-color']).toBe(major.paint['text-color']);
+      expect(minor.layout).toMatchObject({ 'text-size': ['interpolate', ['linear'], ['zoom'], 16, 10.5, 17, 12], 'text-padding': 0, 'text-max-angle': 60 });
     }
-    for (const poi of buildVectorLabels('dark', 'en').filter((l) => l.id.startsWith('pois'))) {
-      expect(JSON.stringify(poi.filter)).toContain('["<",["get","min_zoom"],15]');
+    const pois = buildVectorLabels('dark', 'en').filter((l) => l.id.startsWith('pois'));
+    expect(pois).toHaveLength(2);
+    for (const poi of pois) {
+      const { filter } = featureFilter(poi.filter, 'layers[0].filter');
+      const shown = (kind, min_zoom) => filter({ zoom: 17 }, { type: 1, properties: { kind, min_zoom, name: 'x' } });
+      expect(shown('park', 14)).toBe(true);
+      expect(shown('school', 14)).toBe(true);
+      expect(shown('school', 15)).toBe(false);
+      expect(shown('station', 15)).toBe(false);
     }
     expect(require('../../scripts/basemap_pin.json').maxzoom).toBeGreaterThanOrEqual(14); // below 14 the tiles hold no small streets
   });
