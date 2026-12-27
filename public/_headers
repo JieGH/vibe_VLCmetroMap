@@ -22,3 +22,6 @@
   Cache-Control: no-cache
 /privacy/*
   Cache-Control: no-cache
+# A meta tag cannot set frame-ancestors (scripts/csp.mjs holds the rest of the policy): no page may sit inside another site's frame.
+/*
+  Content-Security-Policy: frame-ancestors 'none'

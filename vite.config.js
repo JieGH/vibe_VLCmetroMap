@@ -9,6 +9,8 @@ import flights from './server/flights/flights.js'
 import { mapViewChunk } from './scripts/mapPreload.mjs'
 import { workerUrl } from './scripts/maplibreWorker.cjs'
 import { collectLicenses } from './scripts/licensesCore.mjs'
+import { buildCsp } from './scripts/csp.mjs'
+import { createHash } from 'node:crypto'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -67,6 +69,21 @@ export default defineConfig({
       transformIndexHtml(html, ctx) {
         if (!ctx.bundle) return; // dev server: modules load on demand
         return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${mapViewChunk(ctx.bundle)}` }, injectTo: 'head' }];
+      },
+    },
+    {
+      // The page's Content-Security-Policy (scripts/csp.mjs), as a meta tag so the website and both apps share it.
+      // Build only: the dev server needs inline scripts and a socket for hot reload.
+      name: 'content-security-policy',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, ctx) {
+          if (!ctx.bundle) return;
+          const scriptHashes = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+            .map((m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`);
+          const content = buildCsp({ scriptHashes, play: process.env.VITE_PLAY === '1' });
+          return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
+        },
       },
     },
     {
