@@ -118,12 +118,43 @@ describe('the top bar and the menu on a wide window', () => {
     expect(app().style.getPropertyValue('--top-bar-width')).toBe('340px');
   });
 
-  // #409: one place in App closes the menu when a board opens, so no button has to.
-  it.each([['Nord'], ['status']])('opening %s closes the open menu', async (name) => {
+  // #409: one function in App closes the menu where it would cover the panel (menuCoversPanel); wide windows keep it (ADR-0031).
+  const openMenu = async () => {
     await act0(async () => { render(<App />); });
     await act0(() => fireEvent.click(screen.getByText('toggle-sidebar')));
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
-    await act0(() => fireEvent.click(name === 'status' ? screen.getByText('status') : screen.getByLabelText(/Nord/)));
-    expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
+  };
+  const menuIsOpen = () => screen.getByTestId('sidebar').dataset.open === 'true';
+  const pick = { Nord: () => screen.getByLabelText(/Nord/), Airport: () => screen.getAllByLabelText(/Airport/i)[0], status: () => screen.getByText('status'), search: () => document.querySelector('.ss-search') };
+
+  describe('on a narrow window', () => {
+    const width = window.innerWidth;
+    beforeEach(() => { window.innerWidth = 500; });
+    afterEach(() => { window.innerWidth = width; });
+
+    it.each(['Nord', 'Airport', 'status', 'search'])('opening %s closes the open menu', async (name) => {
+      await openMenu();
+      await act0(() => fireEvent.click(pick[name]()));
+      expect(menuIsOpen()).toBe(false);
+    });
+
+    it('Airport again, with the Flight Board already open under the menu, closes the menu', async () => {
+      await act0(async () => { render(<App />); });
+      await act0(() => fireEvent.click(pick.Airport()));
+      expect(screen.getByTestId('board')).toBeTruthy();
+      await act0(() => fireEvent.click(screen.getByText('toggle-sidebar')));
+      expect(menuIsOpen()).toBe(true);
+      await act0(() => fireEvent.click(pick.Airport()));
+      expect(menuIsOpen()).toBe(false);
+    });
+  });
+
+  it('on a wide window opening a board keeps the menu open', async () => {
+    window.innerWidth = 1440;
+    await openMenu();
+    await act0(() => fireEvent.click(pick.Airport()));
+    await act0(() => fireEvent.click(pick.Nord()));
+    await act0(() => fireEvent.click(pick.status()));
+    expect(menuIsOpen()).toBe(true);
   });
 });

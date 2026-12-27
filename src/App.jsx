@@ -63,7 +63,7 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
-import { MOBILE_BREAKPOINT_PX } from './utils/layout';
+import { MOBILE_BREAKPOINT_PX, menuCoversPanel, currentWindow } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
@@ -973,8 +973,11 @@ function App() {
     if (opener?.isConnected) opener.focus();
     return undefined;
   }, [flightsOpen]);
+  // Where the menu would cover the panel (ADR-0031 keeps it open beside the panel on wide windows), an action that opens a board closes it (#409). Called by the action, so it also works when the board is already open.
+  const closeMenuOverPanel = () => { if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); };
   const openFlights = (e) => {
     setStatusNetwork(null); // the board and the status sheet are never open together
+    closeMenuOverPanel();
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
     flightBackingRef.current = false;
@@ -1008,12 +1011,9 @@ function App() {
       if (backStateRef.current.flightBoardOpen) closeFlights();
       flightOpenerRef.current = null; // the board's focus effect must not take the focus from the status sheet
     }
+    if (n) closeMenuOverPanel();
     setStatusNetwork(n);
   };
-  // Any board that opens closes the menu, decided here and not in each button (#409). The menu's own open already empties the sheets, so it never trips this.
-  useEffect(() => {
-    if (flightsOpen || statusNetwork || isSearchOpen || selectedStation || selectedBusStop || selectedRenfeStation || activeBusLine) setIsSidebarOpen(false);
-  }, [flightsOpen, statusNetwork, isSearchOpen, selectedStation, selectedBusStop, selectedRenfeStation, activeBusLine]);
   // A link or bookmark with ?mode=flights on a device where the board is turned off: the parameter has no meaning, so it leaves the address (the others stay).
   useEffect(() => {
     if (flightBoardOn()) return;
@@ -1206,7 +1206,7 @@ function App() {
         <button
           type="button"
           ref={searchBtnRef}
-          onClick={() => { setStatusNetwork(null); setIsSearchOpen((prev) => !prev); }}
+          onClick={() => { setStatusNetwork(null); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
           className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
           aria-label={t('searchBar.placeholder')}
@@ -1214,7 +1214,7 @@ function App() {
         >
           <Search size={22} aria-hidden="true" />
         </button>
-        <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation({ ...st, expanded: true }); })}>
+        <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); closeMenuOverPanel(); handleSelectRenfeStation({ ...st, expanded: true }); })}>
           {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={openStatus} />}
         </QuickAccess>
       </div>
