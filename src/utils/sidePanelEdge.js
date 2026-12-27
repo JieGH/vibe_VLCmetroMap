@@ -1,18 +1,16 @@
 export const SIDE_PANEL_GAP_PX = 12;
+const SHEET_GAP_PX = 12;
 const VAR = '--side-panel-right';
 
-/** The side panel that is really on top: the last one in the page that is not hidden. */
-const topSidePanel = (root) => {
-  const panels = [...root.querySelectorAll('.station-panel[data-landscape="true"]')];
-  return panels.reverse().find((el) => getComputedStyle(el).visibility !== 'hidden') || null;
-};
+/** The sheet that is really on top: the last one in the page that is not hidden (a station sheet stays mounted under the Flight Board). */
+const topPanel = (root, selector) => [...root.querySelectorAll(selector)].reverse().find((el) => getComputedStyle(el).visibility !== 'hidden') || null;
 
 /** Puts the stack's right edge 12px left of the top side panel's resting place, or clears it. Returns that panel.
  *  The value is set on the stack's parent, so what else floats beside the panel (the bus line card) reads the same number. */
 export const syncSidePanelEdge = (stack, root = document) => {
   if (!stack) return null; // the dashboard has no stack
   const host = stack.parentElement;
-  const el = topSidePanel(root);
+  const el = topPanel(root, '.station-panel[data-landscape="true"]');
   if (!el) {
     host.style.removeProperty(VAR);
     return null;
@@ -24,12 +22,9 @@ export const syncSidePanelEdge = (stack, root = document) => {
   return el;
 };
 
-/** The sheet that is really on top, side panel or bottom sheet: the last .station-panel that is not hidden (a station sheet stays mounted under the Flight Board). */
-const topSheet = (root) => [...root.querySelectorAll('.station-panel')].reverse().find((el) => getComputedStyle(el).visibility !== 'hidden') || null;
-
 /** Keeps the stack (a ref: it is not always mounted) beside the top side panel while it resizes, changes, appears late or goes. Returns the cleanup.
- *  With `sheet` ({ lift: refs, onBox }) the same watch also lifts those nodes over a bottom sheet with --sheet-lift (the locate button, the map credit)
- *  and reports { height, landscape } of the top sheet, or null, to onBox. A board that mounts late (a lazy chunk) is found by the same observer. */
+ *  With `sheet` ({ lift: refs, onSide }) the same watch also lifts those nodes over a bottom sheet with --sheet-lift (the locate button, the map credit)
+ *  and tells onSide where the top sheet stands: 'portrait' (bottom), 'landscape' (side) or 'none'. A board that mounts late (a lazy chunk) is found by the same observer. */
 export const watchSidePanelEdge = (stackRef, root = document, sheet = null) => {
   let panel = null;
   let top = null;
@@ -39,17 +34,17 @@ export const watchSidePanelEdge = (stackRef, root = document, sheet = null) => {
     const nodes = sheet?.lift.map((r) => r.current) ?? [];
     if (!top) {
       nodes.forEach((n) => n?.style.removeProperty('--sheet-lift'));
-      sheet?.onBox(null);
+      sheet?.onSide('none');
       return;
     }
     const height = top.getBoundingClientRect().height;
     const landscape = top.dataset.landscape === 'true';
-    nodes.forEach((n) => (landscape ? n?.style.removeProperty('--sheet-lift') : n?.style.setProperty('--sheet-lift', `${(height + 12).toFixed(1)}px`)));
-    sheet.onBox((prev) => (prev && prev.landscape === landscape ? prev : { height: Math.round(height), landscape }));
+    nodes.forEach((n) => (landscape ? n?.style.removeProperty('--sheet-lift') : n?.style.setProperty('--sheet-lift', `${(height + SHEET_GAP_PX).toFixed(1)}px`)));
+    sheet.onSide(landscape ? 'landscape' : 'portrait');
   }
   function sync() {
     const next = syncSidePanelEdge(stackRef.current, root);
-    const nextTop = sheet ? topSheet(root) : null;
+    const nextTop = sheet ? topPanel(root, '.station-panel') : null;
     if (next !== panel || nextTop !== top) {
       if (panel) ro?.unobserve(panel);
       if (top) ro?.unobserve(top);

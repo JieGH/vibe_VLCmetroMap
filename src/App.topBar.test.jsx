@@ -190,7 +190,7 @@ describe('the map credit', () => {
     await act0(() => vi.advanceTimersByTimeAsync(5000)); // nothing open: a retry loop would have given up by now
     const bus = board('bus-stop-board', 300);
     await act0(() => vi.advanceTimersByTimeAsync(50));
-    expect(lifts()).toEqual(['312px', '312px']);
+    expect(lifts()).toEqual(['312.0px', '312.0px']);
     const renfe = board('bus-stop-board', 420); // swap: the new sheet is on top
     bus.remove();
     await act0(() => vi.advanceTimersByTimeAsync(50));
@@ -206,6 +206,6 @@ describe('the map credit', () => {
     board('station-sheet-under', 500).style.visibility = 'hidden';
     board('flight-board', 380);
     await frames();
-    expect(lifts()).toEqual(['392px', '392px']);
+    expect(lifts()).toEqual(['392.0px', '392.0px']);
   });
 });

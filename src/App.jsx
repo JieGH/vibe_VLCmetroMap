@@ -242,7 +242,7 @@ function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   // Where the sheet sits, so the bottom-right stack can ride above (portrait)
   // or beside (landscape) it instead of overlapping.
-  const [sheetBox, setSheetBox] = useState(null);
+  const [sheetSide, setSheetSide] = useState('none'); // 'portrait' (bottom sheet), 'landscape' (side panel) or 'none'
   const bottomStackRef = useRef(null);
   const mapCreditRef = useRef(null); // lifted over the sheet by the same --sheet-lift as the bottom stack
   const autoLocatorRef = useRef(null);
@@ -892,7 +892,7 @@ function App() {
 
   // With a side panel (from 820 px, or a sideways phone from 769) the locate button stands 12px left of whichever one is on top.
   // Over a bottom sheet (any sheet, however late its board mounts) the locate button and the map credit lift above the one on top.
-  useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef], onBox: setSheetBox }), []);
+  useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef], onSide: setSheetSide }), []);
 
   // Android system back button: peel one layer per press, leave the app last.
   // The listener is registered once and reads the latest state from a ref.
@@ -1306,8 +1306,7 @@ function App() {
       <div
         ref={bottomStackRef}
         className="bottom-stack"
-        data-sheet={sheetBox ? (sheetBox.landscape ? 'landscape' : 'portrait') : 'none'}
-        style={sheetBox && !sheetBox.landscape ? { '--sheet-lift': `${sheetBox.height + 12}px` } : undefined}
+        data-sheet={sheetSide}
       >
         <ZoomButtons map={map} />
         <LocateButton
@@ -1318,7 +1317,7 @@ function App() {
         />
       </div>
 
-      <a ref={mapCreditRef} className="map-credit" style={sheetBox && !sheetBox.landscape ? { '--sheet-lift': `${sheetBox.height + 12}px` } : undefined} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
+      <a ref={mapCreditRef} className="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
         aria-label={t('mapCredit.label')}>{t('mapCredit.text')}</a>
 
       {/* Station Focus panel — right in landscape, bottom in portrait */}

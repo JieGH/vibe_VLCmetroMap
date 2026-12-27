@@ -1053,7 +1053,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0), bottom 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
 }
 body:has(.station-panel[data-dismissing='true']) .map-credit {
-  --sheet-lift: 0px !important;
+  --sheet-lift: 0px !important; /* over the inline value of watchSidePanelEdge */
   transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
 }
 .bottom-stack > * { pointer-events: auto; }
@@ -1078,7 +1078,7 @@ body:has(.station-panel[data-dismissing='true']) .map-credit {
   will-change: transform;
   transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.map-credit::after { content: ''; position: absolute; inset: -12px -6px; } /* 48px touch target */
+.map-credit::after { content: ''; position: absolute; inset: -12px -6px; } /* 48px touch target; not .hit-area, whose position: relative would undo the fixed corner */
 body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 /* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387).
    Only where the panel stands at the side (hasSidePanel in layout.js): lifted over a bottom sheet, the column would reach the top bar. */

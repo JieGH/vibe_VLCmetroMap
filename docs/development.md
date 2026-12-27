@@ -217,6 +217,10 @@ npm test               # confirm the network still looks sane
 - **The APK release path is new.** The GitHub APK is still debug-signed, so Android warns it is unverified; the Play Store route (signed `.aab`, R8 on) is described in [`docs/android/release-checklist.md`](android/release-checklist.md) and has not yet been through a Play pre-launch report. High-density screens log a missing `@2x` icon sheet (`basemap/sprites/dark@2x.json`, only 1x ships), so a few small map icons (park, university, marina) are absent; the map and trains are unaffected. On Android 7, "round" launcher icons show the square art rather than a circle crop.
 - **Markers sometimes never appear in `npm run dev`.** A `StrictMode` double-mount races MapLibre's `style.load` over shared marker refs, so the map can load with no stations and no trains at all. It looks exactly like broken data and it is not — it does not happen in a production build. Reload, or see [#8](https://github.com/JieGH/vib_metroValencia/issues/8). Check `vite preview` or `npm run serve` before believing a rendering bug is real.
 
+## Start language
+
+The app starts in the phone's first language when that is Spanish, Valencian or English, and in English otherwise (`src/i18n/I18nContext.jsx`, #433). Only a language picked in the app is stored, and it always wins.
+
 ## Text sizes
 
 Two things make text bigger. The app's own Font size sets `data-font-size` on the page. The phone's system text size makes Android's WebView enlarge every font while boxes in px stay as they are; `applyTextZoom` in `src/utils/fontSize.js` measures it.
