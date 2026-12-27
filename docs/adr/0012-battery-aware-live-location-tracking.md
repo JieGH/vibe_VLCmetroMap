@@ -22,7 +22,7 @@ Locating gave a single snapshot. Walking with the app open left the blue dot, th
 - **Camera.** While following, the camera eases to the dot only when it drifts more than 60 px from the middle, at the current zoom (#94). A manual pan or choosing a station/bus stop (#95) ends following; the locate button recentres and re-follows.
 - **When it starts.** After any successful locate, including the launch-time auto-locate (a frozen dot is worse than a tracked one); the 10-minute idle stop bounds the cost. Pressing locate while tracking does not stop it: it recentres, re-follows and re-seeds. Stopping is hold-to-hide, closing the hub or dismissing GPS mode.
 - **Hub refresh.** Past the 45 m anchor the "Where you're at" hub is rebuilt in place (same `buildGpsHub` as the first locate) only while the hub itself is showing; MapView skips its focus easing for such a refresh. A stop opened from the hub keeps its return context, and `resolveReturn` rebuilds the hub from the latest fix on return (#105).
-- **Errors.** Denied or unavailable ends tracking with the existing location notice. A timeout is ignored. There is no retry loop.
+- **Errors.** Denied, unavailable or services off ends tracking with the existing location notice. A timeout is ignored. There is no retry loop.
 - **Stop paths.** Anything that clears `userLocation` (hold-to-hide on the locate button, closing the hub, dismissing GPS mode, dropping a ping) stops tracking.
 - **Rate budget.** Movement never fetches arrivals. Bus arrivals stay on demand (ADR-0011); metro arrivals stay in local memory.
 
@@ -39,7 +39,7 @@ The rules above assumed `userLocation` is a GPS fix. A journey can start from a 
 - **Lifetime.** The tracker runs while the viewer's GPS fix owns the map or a journey screen is open. It stops, and the live fix channel clears, when neither holds. A Map Ping replacing `userLocation` mid-journey does not stop it.
 - **Start.** A journey that needs a fix takes one through `locate()` (permission prompt and Android rationale included). Only a located result starts the tracker, seeded with that fix, and only while the journey is still open. A result that arrives after close is ignored. If a GPS fix already owns the map, the tracker is restarted if it had rested or stopped.
 - **Navigating (on trip).** The position drives the trip steps, so the cadence changes: high accuracy, a fix at most every 2 s (`minimumUpdateInterval` 2000 on Android), 5 m minimum move (still widened for noisy fixes). No stationary downgrade and no idle stop, so a long wait for a bus keeps tracking. Leaving a trip restores the normal rules with a fresh stationary and idle period.
-- **Errors on a trip.** `denied` still stops tracking. `unavailable` (tunnel, underground station) does not: the watch restarts after 5 s, one pending retry at most.
+- **Errors on a trip.** `denied` still stops tracking. `unavailable` (tunnel, underground station) and `servicesOff` (Location switched off in the phone) do not on a trip: the watch restarts after 5 s, one pending retry at most.
 - **Close.** The static GPS dot behind the centre pin takes the last live fix, so it does not jump back to where the journey started.
 - **Unchanged.** Foreground only. No new arrival requests (ADR-0011).
 

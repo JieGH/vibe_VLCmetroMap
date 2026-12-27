@@ -51,6 +51,7 @@ export default {
     unavailableLabel: 'La ubicación no está disponible — toca para más detalles',
     hideHint: ' — mantén pulsado para ocultar tu ubicación',
     denied: 'La ubicación está desactivada para esta app. Actívala en Ajustes para encontrar tu estación más cercana.',
+    servicesOff: 'La ubicación está desactivada en este teléfono. Activa la ubicación en los ajustes del teléfono y vuelve a intentarlo.',
     unavailable: 'Los servicios de ubicación no están disponibles en este dispositivo ahora mismo.',
     timeout: 'No se pudo obtener tu ubicación. Inténtalo de nuevo en un lugar con mejor vista del cielo.',
     imprecise: 'Tu ubicación es demasiado imprecisa para elegir una estación.',

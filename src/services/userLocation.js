@@ -3,7 +3,7 @@
 // The one module that talks to the device's location. Everything the locate
 // button needs comes back from a single `locate()` call: the fix, how much to
 // trust it, the Nearest Station if there is one worth naming, and a sentence
-// explaining any of the four ways this ends without one.
+// explaining any of the ways this ends without one.
 //
 // The provider is an argument rather than an import so the failure paths — a
 // denial, services switched off, a fix that never arrives — are testable
@@ -109,6 +109,7 @@ export const defaultProvider = {
 const MESSAGES = {
   declined: 'Location was not turned on. Tap the locate button when you want to find your nearest station.',
   denied: 'Location is off for this app. Turn it on in Settings to find your nearest station.',
+  servicesOff: 'Location is off on this phone. Turn on Location in your phone\'s settings, then try again.',
   unavailable: 'Location services are unavailable on this device right now.',
   timeout: 'Could not get a location fix. Try again somewhere with a clearer view of the sky.',
   imprecise: 'Your location is too rough to pick a station from.',
@@ -145,6 +146,9 @@ export const classifyError = (error) => {
   if (error.code === 3) return 'timeout';
 
   const text = String(error.message || '').toLowerCase();
+  // The plugin's "Location services are not enabled." and, on Android, the person turning down the system's
+  // "turn on location" dialog ("Request to enable location was denied."): neither is a refusal of this app.
+  if (text.includes('not enabled') || text.includes('enable location')) return 'servicesOff';
   if (text.includes('denied') || text.includes('permission')) return 'denied';
   if (text.includes('timeout') || text.includes('timed out')) return 'timeout';
   return 'unavailable';
@@ -322,9 +326,9 @@ const buildLocatedResult = (reading, now) => {
 /**
  * Take one fix of the User Location and say what it is good for.
  *
- * Four statuses, because they are four different things to do about it:
- * 'located' (with or without a Nearest Station), 'denied' (change a setting),
- * 'unavailable' (nothing you can do here), 'timeout' (try again). A 'located'
+ * Five statuses, because they are five different things to do about it:
+ * 'located' (with or without a Nearest Station), 'denied' (change this app's setting),
+ * 'servicesOff' (turn Location on in the phone), 'unavailable' (nothing you can do here), 'timeout' (try again). A 'located'
  * result with no Nearest Station carries a `reason` — 'imprecise' when the fix
  * is too rough to choose, 'out-of-range' when there is genuinely nothing near —
  * because the map does the same thing in both cases and only the sentence
@@ -360,19 +364,15 @@ export const locate = async ({
       // sentence.
       permission = await provider.checkPermissions();
     } catch (error) {
-      if (!isMethodMissing(error)) return failure('unavailable');
+      if (!isMethodMissing(error)) return failure(classifyError(error));
     }
 
     coarseOnly = isCoarseOnly(permission);
-    if (permission && !hasAccess(permission) && permission.location === 'denied') {
-      // iOS will not re-prompt after a hard denial. Asking again burns a round
-      // trip to be told the same thing.
-      cachedPermission = 'denied';
-      return failure('denied');
-    }
-
     if (permission && !hasAccess(permission)) {
-      if (typeof beforePrompt === 'function') {
+      // A stored 'denied' is asked again: Android keeps it after the person picks "Ask every time" in Settings,
+      // and only the system knows whether it will show the prompt (it answers at once when it will not). The
+      // explanation was shown before the first refusal, so it is not repeated.
+      if (permission.location !== 'denied' && typeof beforePrompt === 'function') {
         let proceed = false;
         try {
           proceed = Boolean(await beforePrompt());
@@ -389,7 +389,7 @@ export const locate = async ({
         }
         coarseOnly = isCoarseOnly(requested);
       } catch (error) {
-        if (!isMethodMissing(error)) return failure('unavailable');
+        if (!isMethodMissing(error)) return failure(classifyError(error));
         // No way to ask up front, so the prompt — and any refusal of it — arrives
         // from getCurrentPosition below instead.
       }
@@ -514,7 +514,7 @@ export const MIN_WATCH_INTERVAL_MS = 2000;
  * @param {() => number} [options.now]
  * @param {object} [options.watchOptions] Provider watch options (live tracking lowers accuracy when stationary)
  * @param {number} [options.minIntervalMs] Fixes closer together than this are dropped
- * @param {(status: 'denied'|'unavailable'|'timeout') => void} [options.onError] Called for provider errors; the watch itself is left running
+ * @param {(status: 'denied'|'servicesOff'|'unavailable'|'timeout') => void} [options.onError] Called for provider errors; the watch itself is left running
  * @returns {() => void} stops the watch (safe to call twice, or before the watch has started)
  */
 export const watchLocation = ({

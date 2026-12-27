@@ -685,7 +685,7 @@ function App() {
     // opposite. Denied and unavailable are states of the device, not of the
     // attempt, so those persist until something changes.
     setLocateState(
-      ['located', 'timeout', 'declined'].includes(result.status) ? 'idle' : 'unavailable'
+      ['located', 'timeout', 'declined', 'servicesOff'].includes(result.status) ? 'idle' : 'unavailable'
     );
 
     if (result.status === 'located') {

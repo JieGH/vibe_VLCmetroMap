@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="sharedpref" path="." />
+    <!-- Capacitor's stored "denied" for a permission; a new phone starts with none. -->
+    <exclude domain="sharedpref" path="PluginPermStates.xml" />
 </full-backup-content>

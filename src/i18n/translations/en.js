@@ -55,6 +55,7 @@ export default {
     unavailableLabel: 'Location is unavailable — tap for details',
     hideHint: ' — hold to hide your location',
     denied: 'Location is off for this app. Turn it on in Settings to find your nearest station.',
+    servicesOff: 'Location is off on this phone. Turn on Location in your phone\'s settings, then try again.',
     unavailable: 'Location services are unavailable on this device right now.',
     timeout: 'Could not get a location fix. Try again somewhere with a clearer view of the sky.',
     imprecise: 'Your location is too rough to pick a station from.',

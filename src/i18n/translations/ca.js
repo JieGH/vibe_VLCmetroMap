@@ -51,6 +51,7 @@ export default {
     unavailableLabel: 'La ubicació no està disponible — toca per a més detalls',
     hideHint: ' — mantín premut per a ocultar la teua ubicació',
     denied: 'La ubicació està desactivada per a esta app. Activa-la en Configuració per a trobar l\'estació més pròxima.',
+    servicesOff: 'La ubicació està desactivada en este telèfon. Activa la ubicació en la configuració del telèfon i torna-ho a provar.',
     unavailable: 'Els serveis d\'ubicació no estan disponibles en este dispositiu ara mateix.',
     timeout: 'No s\'ha pogut obtindre la teua ubicació. Torna-ho a provar en un lloc amb millor vista del cel.',
     imprecise: 'La teua ubicació és massa imprecisa per a triar una estació.',

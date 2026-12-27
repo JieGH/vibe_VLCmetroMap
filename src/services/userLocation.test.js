@@ -148,21 +148,18 @@ describe('locate', () => {
     expect(result.reason).toBeNull();
   });
 
-  it('reports a denied permission without prompting again', async () => {
-    let prompted = false;
-    const provider = fakeProvider({ permission: 'denied' });
-    provider.requestPermissions = async () => {
-      prompted = true;
-      return { location: 'denied' };
-    };
+  it('asks again after a stored denial, and reports denied when the system still refuses', async () => {
+    // Android keeps a stored "denied" that also outlives a switch to "Ask every time" in Settings; only the
+    // system knows whether it will show the prompt, so it is asked.
+    const requestPermissions = vi.fn(async () => ({ location: 'denied' }));
+    const refused = await locate({ provider: { ...fakeProvider({ permission: 'denied' }), requestPermissions } });
+    expect(requestPermissions).toHaveBeenCalledTimes(1);
+    expect(refused.status).toBe('denied');
+    expect(refused.message).toMatch(/settings/i);
 
-    const result = await locate({ provider });
-
-    // iOS will not re-prompt after a hard denial; asking again just burns a
-    // round trip and returns the same answer.
-    expect(prompted).toBe(false);
-    expect(result.status).toBe('denied');
-    expect(result.message).toMatch(/settings/i);
+    resetPermissionCache();
+    const allowed = await locate({ provider: fakeProvider({ permission: 'denied', requested: 'granted' }) });
+    expect(allowed.status).toBe('located');
   });
 
   it('prompts once when permission has not been asked for yet', async () => {
@@ -181,16 +178,14 @@ describe('locate', () => {
     expect(result.status).toBe('denied');
   });
 
-  it('reports location services being off as unavailable, not denied', async () => {
-    // The plugin throws from checkPermissions when system location services are
-    // disabled. That is a different fix from "allow this app", so it gets a
-    // different sentence.
-    const result = await locate({
-      provider: fakeProvider({ checkThrows: new Error('Location services are not enabled') }),
-    });
-
-    expect(result.status).toBe('unavailable');
-    expect(result.message).toMatch(/location services/i);
+  it('reports location services being off as its own status, not unavailable and not denied', async () => {
+    // A different fix from "allow this app": the sentence says to turn Location on in the phone.
+    for (const message of ['Location services are not enabled.', 'Request to enable location was denied.']) {
+      resetPermissionCache();
+      const result = await locate({ provider: fakeProvider({ checkThrows: new Error(message) }) });
+      expect(result.status).toBe('servicesOff');
+      expect(result.message).toMatch(/turn on location/i);
+    }
   });
 
   it('maps the browser error codes onto the four statuses', async () => {
@@ -497,11 +492,11 @@ describe('locate rationale hook (beforePrompt)', () => {
     expect(provider.getCurrentPosition).not.toHaveBeenCalled();
   });
 
-  it('is not consulted when permission is already granted or hard-denied', async () => {
+  it('is not consulted when permission is already granted or denied (the explanation was shown before)', async () => {
     const beforePrompt = vi.fn(async () => true);
     await locate({ provider: fakeProvider({ permission: 'granted' }), beforePrompt });
     resetPermissionCache();
-    const denied = await locate({ provider: fakeProvider({ permission: 'denied' }), beforePrompt });
+    const denied = await locate({ provider: fakeProvider({ permission: 'denied', requested: 'denied' }), beforePrompt });
     expect(beforePrompt).not.toHaveBeenCalled();
     expect(denied.status).toBe('denied');
   });

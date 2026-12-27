@@ -77,7 +77,7 @@ export const createLiveFixChannel = () => {
  * @param {(fix: {coordinates: [number, number], accuracy: number|null, updatedAt: number}) => void} options.onFix Every reported fix (distance- and accuracy-gated): move the dot only.
  * @param {(fix: object) => void} [options.onAnchor] Called when the viewer has moved ANCHOR_RECOMPUTE_M from the last anchor: recompute dependants.
  * @param {(state: string) => void} [options.onStateChange] 'tracking' | 'paused' | 'resting' | 'stopped'
- * @param {(status: 'denied'|'unavailable') => void} [options.onError] Tracking has stopped for good. While navigating only 'denied' ends it; 'unavailable' retries.
+ * @param {(status: 'denied'|'servicesOff'|'unavailable') => void} [options.onError] Tracking has stopped for good. While navigating only 'denied' ends it; 'unavailable' retries.
  * @param {object} [options.provider]
  * @param {() => number} [options.now]
  * @param {Function} [options.setTimer]
@@ -142,7 +142,7 @@ export const createLiveTracker = ({
     // A timeout is the plugin saying "nothing yet", not a loss; the watch carries on. Denial and a dead GPS end
     // tracking quietly, with no retry loop.
     if (status === 'denied') fail(status);
-    else if (status === 'unavailable') {
+    else if (status === 'unavailable' || status === 'servicesOff') {
       if (!navigating) { fail(status); return; }
       // On a trip, a GPS outage is not the end. The watch stays up in case a fix arrives; restart it later.
       if (retryTimer !== null || state !== 'tracking') return;
