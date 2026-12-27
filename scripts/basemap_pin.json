@@ -1,8 +1,15 @@
 {
   "note": "The one basemap archive every build carries. fetch_basemap.cjs downloads exactly this file and refuses any other checksum. Change it only on purpose: run `node scripts/fetch_basemap.cjs --new`, upload the archive as a GitHub Release asset, then copy the printed values here. To keep the old parts for pages opened before a deploy, the printed pin carries `previous` for one release.",
-  "sha256": "c67468793a28e0154668b2221eb549c8515a48828a4f0dedbafed26dc27cee24",
-  "bytes": 19917947,
+  "sha256": "cd41e6d4cfbb4af5b22ae68a228851d0d3e40c0f9083abf91f7324107d8661e0",
+  "bytes": 40017547,
   "bbox": "-1.253,38.828,-0.002,40.039",
-  "maxzoom": 13,
-  "url": "https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-c67468793a28/valencia.pmtiles"
+  "maxzoom": 14,
+  "url": "https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-cd41e6d4cfbb/valencia.pmtiles",
+  "previous": {
+    "sha256": "c67468793a28e0154668b2221eb549c8515a48828a4f0dedbafed26dc27cee24",
+    "bytes": 19917947,
+    "url": "https://github.com/JieGH/vibe_VLCmetroMap/releases/download/basemap-c67468793a28/valencia.pmtiles",
+    "layout": "versioned",
+    "chunkSize": 65536
+  }
 }

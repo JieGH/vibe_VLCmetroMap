@@ -9,7 +9,7 @@
 // the whole file.
 //
 // Like the GTFS Feed (ADR-0003), this is refetchable input rather than
-// committed data: 20 MB of binary does not belong in git history. The app falls
+// committed data: 40 MB of binary does not belong in git history. The app falls
 // back to online raster tiles when it is absent, so a local clone that never ran
 // this still shows a map — just one that stops resolving past zoom 16. A deploy
 // never does that: a failed download here fails the build, so the old deploy stays live.
@@ -34,9 +34,9 @@ const PIN = require('./basemap_pin.json');
 // The basemap covers the Renfe Cercanias view (networkBbox: the drawn track plus 0.05 degrees, #212), which holds the Metro region.
 const BBOX = require('../src/data/map_region.json').networkBbox.join(',');
 
-// --new only. BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 13 gives a 20 MB archive and MapLibre
+// --new only. BASEMAP_MAXZOOM caps the archive's deepest zoom. Default 14 gives a 40 MB archive: 13 has no small streets or their names (#448), 15 is 84 MB. MapLibre
 // overzooms vector tiles cleanly past it without needing heavy building-level tile data.
-const MAXZOOM = Number(process.env.BASEMAP_MAXZOOM) || 13;
+const MAXZOOM = Number(process.env.BASEMAP_MAXZOOM) || 14;
 const MIN_BYTES = 2_000_000;
 
 const PMTILES_VERSION = '1.31.2';

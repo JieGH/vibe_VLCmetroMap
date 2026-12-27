@@ -93,12 +93,12 @@ setWorkerUrl(__MAPLIBRE_WORKER_URL__);
 
 // The offline basemap: one PMTiles archive of the Valencia region, read
 // straight off disk in the native app and by HTTP range request on the web, so
-// a visitor pulls the handful of tiles they look at rather than all 20 MB.
+// a visitor pulls the handful of tiles they look at rather than all 40 MB.
 //
 // Vector rather than raster because the complaint that started this was zoom:
 // every raster provider that needs no API key stops having real tiles around
 // zoom 16, and CARTO's keyless tiles come back stamped "API KEY REQUIRED".
-// Vector tiles have no such ceiling — the archive stops at zoom 15 and MapLibre
+// Vector tiles have no such ceiling — the archive stops at zoom 14 and MapLibre
 // renders it sharp at 20, because it is drawing geometry rather than stretching
 // pixels.
 // Absolute rather than root-relative: MapLibre rejects a relative sprite URL
