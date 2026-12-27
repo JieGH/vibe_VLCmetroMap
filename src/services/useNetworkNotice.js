@@ -28,7 +28,6 @@ export function useNetworkNotice() {
     const offs = [arrivalStore.subscribe(update), emtRefusal.subscribe(update), subscribeApiStatus(update)];
     return () => offs.forEach((off) => off());
   }, []);
-  useEffect(() => { if (!feeds.trainOk) refreshCountry(); }, [feeds.trainOk]);
-  useEffect(() => { if (!feeds.busOk) refreshCountry(); }, [feeds.busOk]);
+  useEffect(() => { if (!feeds.trainOk || !feeds.busOk) refreshCountry(); }, [feeds.trainOk, feeds.busOk]);
   return pickNetworkNotice({ outsideSpain, ...(devFeedsDown() ? { trainOk: false, busOk: false } : feeds) });
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { isOutsideSpain, fetchCountry } from './regionCheck';
+import { RESUME_AFTER_HIDDEN_MS } from './autoLocate';
 
 describe('isOutsideSpain', () => {
   it.each(['US', 'de', 'FR', 'T1'])('is true for %s', (c) => expect(isOutsideSpain(c)).toBe(true));
@@ -58,7 +59,7 @@ describe('asking /api/region only when it can have changed', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     setVisible('hidden');
-    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_HIDDEN_MS);
     setVisible('visible');
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -76,7 +77,7 @@ describe('asking /api/region only when it can have changed', () => {
   it('while the notice shows, re-asks slowly so a VPN switched off with no event clears it', async () => {
     const { m, fetchMock } = await openPage(['DE', 'ES']);
     expect(m.getOutsideSpain()).toBe(true);
-    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_HIDDEN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(m.getOutsideSpain()).toBe(false);
     await vi.advanceTimersByTimeAsync(10 * MIN);
@@ -85,9 +86,9 @@ describe('asking /api/region only when it can have changed', () => {
 
   it('keeps re-asking after a failed check while the notice shows', async () => {
     const { m, fetchMock } = await openPage(['DE', 'fail', 'ES']);
-    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_HIDDEN_MS);
     expect(m.getOutsideSpain()).toBe(true);
-    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_HIDDEN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(m.getOutsideSpain()).toBe(false);
   });
@@ -95,7 +96,7 @@ describe('asking /api/region only when it can have changed', () => {
   it('asks again after a first check that failed', async () => {
     const { m, fetchMock } = await openPage(['fail', 'DE']);
     expect(m.getOutsideSpain()).toBe(false);
-    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_HIDDEN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(m.getOutsideSpain()).toBe(true);
   });
@@ -103,7 +104,7 @@ describe('asking /api/region only when it can have changed', () => {
   it('does not ask in the background', async () => {
     const { m, fetchMock, setVisible } = await openPage(['DE']);
     setVisible('hidden');
-    await vi.advanceTimersByTimeAsync(2 * m.RESUME_AFTER_HIDDEN_MS);
+    await vi.advanceTimersByTimeAsync(2 * RESUME_AFTER_HIDDEN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

@@ -5,8 +5,6 @@ import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { RESUME_AFTER_HIDDEN_MS } from './autoLocate';
 
-export { RESUME_AFTER_HIDDEN_MS };
-
 // Cloudflare reports XX for an unknown country; anything else that is not ES (T1 is Tor) is outside Spain.
 export function isOutsideSpain(country) {
   return typeof country === 'string' && /^[A-Z]{2}$|^T1$/i.test(country) && !/^(ES|XX)$/i.test(country);
@@ -48,11 +46,9 @@ export async function refreshCountry() {
   const override = devOverride();
   const c = await (override ? Promise.resolve(override) : fetchCountry());
   // A failed lookup says nothing about the connection, so keep the last answer instead of clearing the notice.
-  if (c !== null || country === null) {
-    if (c !== country) {
-      country = c;
-      listeners.forEach((fn) => fn());
-    }
+  if (c !== null && c !== country) {
+    country = c;
+    listeners.forEach((fn) => fn());
   }
   scheduleSlowRecheck();
 }
