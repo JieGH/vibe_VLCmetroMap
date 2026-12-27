@@ -1,8 +1,11 @@
-// Which country the visitor's connection comes from, asked of our own /api/region on load and again every minute and on return to the tab. The FGV
+// Which country the visitor's connection comes from, asked of our own /api/region when the app opens, when it returns after a pause, when the network returns and, while the notice shows, every few minutes. The FGV
 // and EMT services can refuse addresses outside Spain, so a visitor on a VPN or abroad gets a heads-up before
 // they wonder why the trains and buses are missing. Only the country code travels; no IP is stored.
 import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { RESUME_AFTER_HIDDEN_MS } from './autoLocate';
+
+export { RESUME_AFTER_HIDDEN_MS };
 
 // Cloudflare reports XX for an unknown country; anything else that is not ES (T1 is Tor) is outside Spain.
 export function isOutsideSpain(country) {
@@ -31,28 +34,41 @@ function devOverride() {
   return new URLSearchParams(window.location.search).get('region');
 }
 
+// While the notice shows, a VPN switched off sends no event, so ask again at the pace of a return after a pause. In Spain nothing
+// is asked until an event says the connection may have changed (#431).
+let slowTimer = null;
+function scheduleSlowRecheck() {
+  clearTimeout(slowTimer);
+  if (!isOutsideSpain(country)) return;
+  slowTimer = setTimeout(() => (document.visibilityState === 'hidden' ? scheduleSlowRecheck() : refreshCountry()), RESUME_AFTER_HIDDEN_MS);
+}
+
 async function refreshCountry() {
   const override = devOverride();
   const c = await (override ? Promise.resolve(override) : fetchCountry());
   // A failed lookup says nothing about the connection, so keep the last answer instead of clearing the notice.
-  if (c === null && country !== null) return;
-  if (c === country) return;
-  country = c;
-  listeners.forEach((fn) => fn());
+  if (c !== null || country === null) {
+    if (c !== country) {
+      country = c;
+      listeners.forEach((fn) => fn());
+    }
+  }
+  scheduleSlowRecheck();
 }
-
-// How often an open page re-asks. A VPN switched on mid-session has to be noticed without a reload.
-export const RECHECK_MS = 60_000;
 
 export function startRegionCheck() {
   if (started || typeof window === 'undefined') return;
   started = true;
   refreshCountry();
-  setInterval(() => { if (document.visibilityState !== 'hidden') refreshCountry(); }, RECHECK_MS);
-  // Coming back to the tab or the network returning is when a VPN toggle is most likely to have happened.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshCountry(); });
+  // A VPN is most likely toggled while the app is away or the network changes, so only those moments ask again.
+  let hiddenAt = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    if (away >= RESUME_AFTER_HIDDEN_MS) refreshCountry();
+  });
   window.addEventListener('online', refreshCountry);
-  window.addEventListener('focus', refreshCountry);
 }
 
 const subscribe = (fn) => {

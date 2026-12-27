@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { isOutsideSpain, fetchCountry } from './regionCheck';
 
 describe('isOutsideSpain', () => {
@@ -19,40 +19,90 @@ describe('fetchCountry', () => {
   });
 });
 
-describe('re-checking while the page stays open', () => {
-  it('notices a VPN switched on after the first answer, and a return to Spain', async () => {
-    vi.resetModules();
-    vi.useFakeTimers();
-    vi.stubGlobal('window', { location: { search: '' }, addEventListener: () => {} });
-    vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => {} });
-    const answers = ['ES', 'DE', 'ES'];
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ country: answers.shift() }) })));
-    const m = await import('./regionCheck');
-    m.startRegionCheck();
+// A page with listeners we can fire, and a /api/region that answers from a list.
+async function openPage(answers) {
+  vi.resetModules();
+  vi.useFakeTimers();
+  const on = {};
+  const doc = { visibilityState: 'visible', addEventListener: (t, fn) => { on[t] = fn; } };
+  vi.stubGlobal('window', { location: { search: '' }, addEventListener: (t, fn) => { on[t] = fn; } });
+  vi.stubGlobal('document', doc);
+  const fetchMock = vi.fn(async () => {
+    const a = answers.length > 1 ? answers.shift() : answers[0];
+    if (a === 'fail') throw new Error('offline');
+    return { ok: true, json: async () => ({ country: a }) };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const m = await import('./regionCheck');
+  m.startRegionCheck();
+  await vi.advanceTimersByTimeAsync(0);
+  const setVisible = (v) => { doc.visibilityState = v; on.visibilitychange(); };
+  return { m, on, fetchMock, setVisible };
+}
+const MIN = 60_000;
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('asking /api/region only when it can have changed', () => {
+  it('asks once at start and not again while the app stays visible in Spain', async () => {
+    const { m, fetchMock } = await openPage(['ES']);
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(m.getOutsideSpain()).toBe(false);
+  });
+
+  it('asks again on return after a pause, but not after a short glance', async () => {
+    const { m, fetchMock, setVisible } = await openPage(['ES', 'DE']);
+    setVisible('hidden');
+    await vi.advanceTimersByTimeAsync(30_000);
+    setVisible('visible');
     await vi.advanceTimersByTimeAsync(0);
-    expect(m.getOutsideSpain()).toBe(false);
-    await vi.advanceTimersByTimeAsync(m.RECHECK_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    setVisible('hidden');
+    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    setVisible('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(m.getOutsideSpain()).toBe(true);
-    await vi.advanceTimersByTimeAsync(m.RECHECK_MS);
+  });
+
+  it('asks again when the network returns', async () => {
+    const { m, on, fetchMock } = await openPage(['ES', 'DE']);
+    on.online();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(m.getOutsideSpain()).toBe(true);
+  });
+
+  it('while the notice shows, re-asks slowly so a VPN switched off with no event clears it', async () => {
+    const { m, fetchMock } = await openPage(['DE', 'ES']);
+    expect(m.getOutsideSpain()).toBe(true);
+    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(m.getOutsideSpain()).toBe(false);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps re-asking after a failed check while the notice shows', async () => {
+    const { m, fetchMock } = await openPage(['DE', 'fail', 'ES']);
+    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    expect(m.getOutsideSpain()).toBe(true);
+    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(m.getOutsideSpain()).toBe(false);
+  });
+
+  it('does not ask in the background', async () => {
+    const { m, fetchMock, setVisible } = await openPage(['DE']);
+    setVisible('hidden');
+    await vi.advanceTimersByTimeAsync(2 * m.RESUME_AFTER_HIDDEN_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the last answer when a lookup fails', async () => {
-    vi.resetModules();
-    vi.useFakeTimers();
-    vi.stubGlobal('window', { location: { search: '' }, addEventListener: () => {} });
-    vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => {} });
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ country: 'DE' }) })
-      .mockRejectedValue(new Error('offline'));
-    vi.stubGlobal('fetch', fetchMock);
-    const m = await import('./regionCheck');
-    m.startRegionCheck();
-    await vi.advanceTimersByTimeAsync(m.RECHECK_MS);
+    const { m, on } = await openPage(['DE', 'fail']);
+    on.online();
+    await vi.advanceTimersByTimeAsync(0);
     expect(m.getOutsideSpain()).toBe(true);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 });
