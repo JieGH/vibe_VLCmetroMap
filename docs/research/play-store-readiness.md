@@ -62,7 +62,7 @@ What already passes: target API 36, 16 KB pages, no native libraries, HTTPS only
 - The first start is always Spanish, also on an English phone [device]. Follow the phone when it is English, Spanish or Valencian.
 - Touch areas below Google's 48 dp: settings buttons 35, close buttons 32, "Novedades" 20 [device]. Enlarge the invisible area only. S
 - A screen reader hears "m" for every metro station on the map [device]. Search covers the task. M
-- Unused parts: `FileProvider` with all external storage, `google-services` block. Remove. S
+- Unused parts: `FileProvider` with all external storage, `google-services` block. Removed in #436.
 - R8 optimised rules, `Content-Security-Policy`. S each
 
 ### Checked and not a fault
