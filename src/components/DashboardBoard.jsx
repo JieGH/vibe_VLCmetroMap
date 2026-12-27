@@ -90,6 +90,7 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
       display: 'flex', flexDirection: 'column',
       padding: 'clamp(16px, 3vw, 48px)',
       paddingTop: 'calc(clamp(16px, 3vw, 48px) + env(safe-area-inset-top, 0px))',
+      paddingBottom: 'calc(clamp(16px, 3vw, 48px) + env(safe-area-inset-bottom, 0px))', // a tablet's button bar
       fontFamily: 'var(--font-ui)',
     }}>
       <header style={{
