@@ -35,4 +35,8 @@ describe('first paint', () => {
   it('reads the same key before the app loads', () => {
     expect(html).toContain(THEME_MODE_STORAGE_KEY);
   });
+
+  it('has no English line on the page splash', () => {
+    expect(html).not.toMatch(/<p [^>]*>Live Map/);
+  });
 });

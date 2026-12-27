@@ -197,7 +197,7 @@ describe('Welcome screen splash styles and animation timings', () => {
     expect(splashMatch).toContain('position: fixed');
     expect(splashMatch).toContain('inset: 0');
     expect(splashMatch).toContain('z-index: 10000');
-    expect(splashMatch).toContain('background-color: #16161f');
+    expect(splashMatch).toContain('background-color: var(--bg-base)');
   });
 
   it('fades out smoothly with transition to hidden', () => {

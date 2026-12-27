@@ -1910,7 +1910,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background-color: #16161f;
+  background-color: var(--bg-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1960,7 +1960,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--text-primary);
   margin: 0 0 6px 0;
   font-family: var(--font-ui);
 }
@@ -1968,7 +1968,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
 .welcome-screen-subtitle {
   font-size: 14px;
   font-weight: 500;
-  color: #a0a0b0;
+  color: var(--text-secondary);
   margin: 0;
   letter-spacing: 0.01em;
   font-family: var(--font-ui);

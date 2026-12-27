@@ -3,5 +3,7 @@
     <!-- The map's page colour in each theme (bg-base in src/index.css). -->
     <color name="page_light">#f0f2f5</color>
     <color name="page_dark">#121212</color>
-    <color name="splash_background">#1D1D29</color>
+    <!-- System splash and window until the web app reports its theme: the phone's. -->
+    <color name="splash_background">@color/page_light</color>
+    <color name="splash_dot">#1D1D29</color>
 </resources>

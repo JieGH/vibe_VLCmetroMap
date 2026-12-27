@@ -7,5 +7,5 @@
     <path android:strokeColor="#00A862" android:strokeWidth="6.9" android:strokeLineCap="round" android:pathData="M62.94,62.94L73.35,73.35" />
     <path android:strokeColor="#FFD800" android:strokeWidth="6.9" android:strokeLineCap="round" android:pathData="M32.7,54L41.4,54" />
     <path android:strokeColor="#FFD800" android:strokeWidth="6.9" android:strokeLineCap="round" android:pathData="M66.6,54L75.3,54" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,48a6,6 0 1,0 0.01,0z" />
+    <path android:fillColor="@color/splash_dot" android:pathData="M54,48a6,6 0 1,0 0.01,0z" />
 </vector>

@@ -27,7 +27,7 @@
   </head>
   <body>
     <div id="root">
-      <div id="initial-splash" style="position:fixed;inset:0;background:#16161f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Overpass','Overpass Fallback',system-ui,-apple-system,'Segoe UI',sans-serif;color:#ffffff;z-index:9999;">
+      <div id="initial-splash" style="position:fixed;inset:0;background:var(--bg-base);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Overpass','Overpass Fallback',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text-primary);z-index:9999;">
         <div style="width:88px;height:88px;margin-bottom:20px;filter:drop-shadow(0 8px 24px rgba(0,0,0,0.4));">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="22 22 64 64" width="88" height="88" aria-hidden="true">
             <rect x="22" y="22" width="64" height="64" rx="18" fill="#1e1e2a" />
@@ -42,8 +42,7 @@
             <circle cx="54" cy="54" r="6" fill="#fff" />
           </svg>
         </div>
-        <h1 style="font-size:26px;font-weight:700;letter-spacing:-0.02em;color:#ffffff;margin:0 0 6px 0;">Xarxa</h1>
-        <p style="font-size:14px;font-weight:500;color:#a0a0b0;margin:0;letter-spacing:0.01em;">Live Map &amp; Real-time Arrivals</p>
+        <h1 style="font-size:26px;font-weight:700;letter-spacing:-0.02em;color:var(--text-primary);margin:0 0 6px 0;">Xarxa</h1>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
