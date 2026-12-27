@@ -47,8 +47,8 @@ export default function EndTripDialog({ onKeep, onEnd }) {
       >
         <h2 id="end-trip-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>{t('journey.endTripTitle')}</h2>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" data-autofocus onClick={onKeep} style={{ ...button, background: 'var(--bg-hover)', color: 'var(--text-primary)' }}>{t('journey.keepGoing')}</button>
-          <button type="button" onClick={onEnd} style={{ ...button, background: '#D32F2F', color: '#FFFFFF' }}>{t('journey.endTripConfirm')}</button>
+          <button type="button" className="hit-area" data-autofocus onClick={onKeep} style={{ ...button, background: 'var(--bg-hover)', color: 'var(--text-primary)' }}>{t('journey.keepGoing')}</button>
+          <button type="button" className="hit-area" onClick={onEnd} style={{ ...button, background: '#D32F2F', color: '#FFFFFF' }}>{t('journey.endTripConfirm')}</button>
         </div>
       </div>
     </div>,

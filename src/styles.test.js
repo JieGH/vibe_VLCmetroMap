@@ -305,7 +305,7 @@ describe('EMT zoomed-out dots and tight label (#108)', () => {
   });
 
   it('grows every small control to a 48px touch area with one rule (#434)', () => {
-    expect(css).toMatch(/\.hit-area::after[^{]*\{[^}]*calc\(\(100% - 48px\) \/ 2\)/);
+    expect(css).toMatch(/\.station-panel-close,[^{]*\.hit-area[^{]*\{\s*position: relative;\s*&::after \{[^}]*calc\(\(100% - 48px\) \/ 2\)/);
   });
 
   it('never targets the selected stop or metro stations with dot rules', () => {

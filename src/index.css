@@ -473,7 +473,7 @@ textarea {
 .sidebar-header { margin-bottom: 24px; }
 .sidebar-body { gap: 0; }
 .sidebar-body > * { flex-shrink: 0; } /* a row keeps its height; the menu scrolls */
-.sidebar-settings-row { margin: 6px 0 8px; } /* room for the 44px hit area above the groups */
+.sidebar-settings-row { margin: 6px 0 8px; } /* room for the touch area above the groups */
 
 .sidebar {
   position: absolute;
@@ -2296,7 +2296,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   .planning-train-run { animation: none; }
 }
 
-/* Header actions: Nav, minimise and close, 36px high, no wider in all than the 136px they had at 32px (70px without Nav). The ::after makes each 44px high without covering its neighbour. */
+/* Header actions: Nav, minimise and close, 36px high, no wider in all than the 136px they had at 32px (70px without Nav). Their touch area is 48px high (the end of this file). */
 .station-panel-expand, .station-panel-close, .sidebar-close-btn {
   position: relative; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -2446,14 +2446,18 @@ a:focus-visible,
 .airport-marker:focus-visible { outline: none; }
 .airport-marker:focus-visible .airport-marker-plate { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-/* Touch area of at least 48px (#434) with the look unchanged: an invisible ::after grows each side that is shorter than 48px and never shrinks one. --hit-t/-r/-b/-l set one side by hand where a neighbour is close, so the nearer control wins; a control in a box that scrolls or clips (overflow) loses the part outside it. */
-.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .hit-area { position: relative; }
-.about-round-btn::after, .size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after, .get-me-here::after, .station-panel-expand::after, .station-panel-close::after, .sidebar-close-btn::after, .feedback-modal-close::after, .app-banner-close::after, .whats-new-close-icon-btn::after, .whats-new-confirm-btn::after, .feedback-copy-btn::after, .feedback-github-btn::after, .feedback-privacy-link::after, .app-banner-link::after, .app-banner-done::after, .app-banner-download::after, .search-close-btn::after, .ss-tab::after, .ss-link::after, .hit-area::after {
-  content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));
-  inset: var(--hit-t, var(--hit)) var(--hit-r, var(--hit)) var(--hit-b, var(--hit)) var(--hit-l, var(--hit));
+/* Touch area of at least 48px, the look unchanged (#434): an invisible ::after grows each side that is shorter. --hit-t/-r/-b/-l set one side
+   by hand where a neighbour is close, so the nearer control wins. A box that scrolls or clips cuts off the part outside it. */
+.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .hit-area {
+  position: relative;
+  &::after {
+    content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));
+    inset: var(--hit-t, var(--hit)) var(--hit-r, var(--hit)) var(--hit-b, var(--hit)) var(--hit-l, var(--hit));
+  }
 }
 .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .ss-tab { --hit-l: 0px; --hit-r: 0px; } /* side by side, so only upwards and downwards */
 .get-me-here { --hit-r: -2px; }
+.search-close-btn { --hit-l: 0px; } /* the search field is beside it */
 .station-panel-expand { --hit-l: -2px; --hit-r: 0px; }
 .station-panel-close { --hit-l: 0px; --hit-r: -12px; } /* up to the edge of the sheet */
 .feedback-copy-btn { --hit-b: -7px; } .feedback-github-btn { --hit-t: -7px; } /* 15px apart */
