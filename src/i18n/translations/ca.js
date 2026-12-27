@@ -41,6 +41,10 @@ export default {
     emtTrunks: 'EMT troncals',
     busNetworkTrunks: 'Troncals de la xarxa de bus',
   },
+  mapCredit: {
+    text: '© OpenStreetMap',
+    label: 'Contribuïdors d\'OpenStreetMap: drets d\'autor i llicència',
+  },
   zoom: {
     in: 'Acosta el mapa',
     out: 'Allunya el mapa',

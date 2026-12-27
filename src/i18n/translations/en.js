@@ -45,6 +45,10 @@ export default {
     emtTrunks: 'EMT Trunks',
     busNetworkTrunks: 'Bus Network Trunks',
   },
+  mapCredit: {
+    text: '© OpenStreetMap',
+    label: 'OpenStreetMap contributors: copyright and licence',
+  },
   zoom: {
     in: 'Zoom in',
     out: 'Zoom out',

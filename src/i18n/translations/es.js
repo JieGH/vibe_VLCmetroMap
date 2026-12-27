@@ -41,6 +41,10 @@ export default {
     emtTrunks: 'EMT troncales',
     busNetworkTrunks: 'Troncales de la red de bus',
   },
+  mapCredit: {
+    text: '© OpenStreetMap',
+    label: 'Colaboradores de OpenStreetMap: derechos de autor y licencia',
+  },
   zoom: {
     in: 'Acercar el mapa',
     out: 'Alejar el mapa',

@@ -1353,6 +1353,9 @@ function App() {
         />
       </div>
 
+      <a className="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
+        aria-label={t('mapCredit.label')}>{t('mapCredit.text')}</a>
+
       {/* Station Focus panel — right in landscape, bottom in portrait */}
       {selectedStation && (
         <StationPanel
