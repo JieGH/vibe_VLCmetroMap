@@ -29,6 +29,11 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: t('whatsNew.itemMenuTitle'), desc: t('whatsNew.itemMenuDesc') },
+    { title: t('whatsNew.itemLanguageTitle'), desc: t('whatsNew.itemLanguageDesc') },
+    { title: t('whatsNew.itemThemeTitle'), desc: t('whatsNew.itemThemeDesc') },
+    { title: t('whatsNew.itemTripRestartTitle'), desc: t('whatsNew.itemTripRestartDesc') },
+    { title: t('whatsNew.itemTextSizeTitle'), desc: t('whatsNew.itemTextSizeDesc') },
     { title: t('whatsNew.itemWideTitle'), desc: t('whatsNew.itemWideDesc') },
     { title: t('whatsNew.itemSidewaysTitle'), desc: t('whatsNew.itemSidewaysDesc') },
     { title: t('whatsNew.itemRenfeNavTitle'), desc: t('whatsNew.itemRenfeNavDesc') },
@@ -83,7 +88,6 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
     { title: t('whatsNew.itemTimetable1Title'), desc: t('whatsNew.itemTimetable1Desc') },
     { title: t('whatsNew.itemTimetable2Title'), desc: t('whatsNew.itemTimetable2Desc') },
     { title: t('whatsNew.itemFluidMotionTitle'), desc: t('whatsNew.itemFluidMotionDesc') },
-    { title: t('whatsNew.itemAutoThemeTitle'), desc: t('whatsNew.itemAutoThemeDesc') },
     { title: t('whatsNew.itemZoomTitle'), desc: t('whatsNew.itemZoomDesc') },
     { title: t('whatsNew.itemNearTitle'), desc: t('whatsNew.itemNearDesc') },
     { title: t('whatsNew.itemFastBusTitle'), desc: t('whatsNew.itemFastBusDesc') },
