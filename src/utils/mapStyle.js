@@ -19,7 +19,7 @@ export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', OPERATOR
  * @returns {Array<object>} Style layers with libraries excluded from POIs
  */
 export const buildVectorLabels = (flavour, lang = 'en') =>
-  labels('protomaps', flavour, lang).flatMap((layer) => {
+  labels('protomaps', flavour, lang).flatMap((layer, _i, all) => {
     if (layer.id === 'pois' && Array.isArray(layer.filter)) {
       const cloned = JSON.parse(JSON.stringify(layer));
       // Our Renfe Station icon replaces the basemap's train icon (#281); the name stays, as does every other POI.
@@ -36,12 +36,22 @@ export const buildVectorLabels = (flavour, lang = 'en') =>
       } catch {
         /* fallback to explicit inequality check */
       }
+      // The zoom 14 tiles also hold small places (min_zoom 15: schools, Metro stations we draw ourselves); they stay off the map.
+      poi.filter = [...poi.filter, ['<', ['get', 'min_zoom'], 15]];
       // Joaquin Sorolla's name is drawn by our operator block from OPERATOR_BLOCK_ZOOM on (#282), so from there a copy of the layer leaves it out.
       // Two layers with min/maxzoom switch exactly at that zoom; a zoom expression in a paint property or layout would only switch at a whole zoom.
       return [
         { ...poi, maxzoom: OPERATOR_BLOCK_ZOOM },
         { ...poi, id: 'pois-with-block', minzoom: OPERATOR_BLOCK_ZOOM, filter: ['all', poi.filter, ['!=', ['coalesce', ['get', 'name'], ''], OPERATOR_BLOCK_BASEMAP_NAME]] },
       ];
+    }
+    if (layer.id === 'roads_labels_minor') {
+      // The grey of the big streets' names; smaller at first, because a name is drawn only where it fits its street.
+      return [{
+        ...layer,
+        layout: { ...layer.layout, 'text-size': ['interpolate', ['linear'], ['zoom'], 16, 10.5, 17, 12], 'text-padding': 0, 'text-max-angle': 60 },
+        paint: { ...layer.paint, 'text-color': all.find((l) => l.id === 'roads_labels_major').paint['text-color'] },
+      }];
     }
     return [layer];
   });

@@ -11,7 +11,8 @@ import { probeOfflineBasemap } from './basemapProbe';
 import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
 import renfeStations from '../data/renfe/stations.json';
 
-const { workerUrl } = createRequire(import.meta.url)('../../scripts/maplibreWorker.cjs');
+const require = createRequire(import.meta.url);
+const { workerUrl } = require('../../scripts/maplibreWorker.cjs');
 
 function hashFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
@@ -64,6 +65,19 @@ describe('MapLibre GL & Basemap Integrity', () => {
     expect(kinds).toContain('park');
     expect(kinds).toContain('garden');
     expect(kinds).toContain('forest');
+  });
+
+  it('writes the names of small streets in the grey of the big streets, and adds no new places from the zoom 14 tiles', () => {
+    for (const flavour of ['white', 'dark']) {
+      const layers = buildVectorLabels(flavour, 'en');
+      const [minor, major] = ['roads_labels_minor', 'roads_labels_major'].map((id) => layers.find((l) => l.id === id));
+      expect(minor.minzoom).toBe(15);
+      expect(minor.paint['text-color']).toBe(major.paint['text-color']);
+    }
+    for (const poi of buildVectorLabels('dark', 'en').filter((l) => l.id.startsWith('pois'))) {
+      expect(JSON.stringify(poi.filter)).toContain('["<",["get","min_zoom"],15]');
+    }
+    expect(require('../../scripts/basemap_pin.json').maxzoom).toBeGreaterThanOrEqual(14); // below 14 the tiles hold no small streets
   });
 
   it('draws no train icon for the Renfe stations the basemap carries, and keeps their names and every other place (#281)', () => {
