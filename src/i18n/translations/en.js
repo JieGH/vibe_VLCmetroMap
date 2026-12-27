@@ -308,7 +308,7 @@ export default {
       locationTitle: "Your location",
       locationText: "Your phone uses it to find the stations near you and to show you on the map, only while the app is open on screen. Your exact position is not sent to anyone.",
       asksTitle: "Who the app asks",
-      asksText: "For live times your phone asks FGV, EMT, MetroBus, Renfe and the city's bus service directly; on the website, FGV and Renfe go through our server. What you type in the search bar goes to CartoCiudad, to find addresses. These services see your IP address, not your location.",
+      asksText: "For live times your phone asks FGV, EMT, MetroBus, Renfe and the city's bus service directly; on the website, FGV and Renfe go through our server. What you type in the search bar or as a destination goes to CartoCiudad, to find addresses. The services your phone asks directly see your IP address, not your location.",
       policy: "Full privacy policy",
       contact: "Contact",
     },

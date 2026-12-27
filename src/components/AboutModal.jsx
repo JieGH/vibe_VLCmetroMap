@@ -16,7 +16,7 @@ const roundBtn = {
 const Row = ({ onClick, href, children }) => {
   const Tag = href ? 'a' : 'button';
   return (
-    <Tag {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : { type: 'button', onClick })} className="menu-row pressable" style={{ textDecoration: 'none' }}>
+    <Tag {...(href ? { href, ...(!href.startsWith('mailto:') && { target: '_blank', rel: 'noopener noreferrer' }) } : { type: 'button', onClick })} className="menu-row pressable" style={{ textDecoration: 'none' }}>
       <span style={{ flex: 1, minWidth: 0 }}>{children}</span>
       {href ? <ExternalLink size={14} style={muted} aria-hidden="true" /> : <ChevronRight size={16} style={muted} aria-hidden="true" />}
     </Tag>
@@ -72,20 +72,20 @@ const Privacy = ({ t, language }) => {
   return (
     <>
       <section>
-      <button
-        type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable"
-        style={{
-          marginTop: '12px', width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--radius-control)',
-          border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', fontWeight: 700, fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
-        }}
-      >
-        <span>{t('aboutModal.reportsLabel')}</span>
-        <span aria-hidden="true" style={{ position: 'relative', width: '42px', height: '24px', borderRadius: '12px', flexShrink: 0, background: reports ? 'var(--accent-ui)' : 'var(--bg-hover-active)', transition: 'background 0.2s ease' }}>
-          <span style={{ position: 'absolute', top: '3px', left: reports ? '21px' : '3px', width: '18px', height: '18px', borderRadius: '50%', background: reports ? 'var(--bg-panel-solid)' : 'var(--text-secondary)', transition: 'left 0.2s ease' }} />
-        </span>
-      </button>
-      <div id="about-reports-note" style={{ marginTop: '6px', ...muted, fontSize: '0.74rem', lineHeight: 1.4 }}>{t('aboutModal.reportsNote')}</div>
+        <button
+          type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable"
+          style={{
+            width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--radius-control)',
+            border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', fontWeight: 700, fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
+          }}
+        >
+          <span>{t('aboutModal.reportsLabel')}</span>
+          <span aria-hidden="true" style={{ position: 'relative', width: '42px', height: '24px', borderRadius: '12px', flexShrink: 0, background: reports ? 'var(--accent-ui)' : 'var(--bg-hover-active)', transition: 'background 0.2s ease' }}>
+            <span style={{ position: 'absolute', top: '3px', left: reports ? '21px' : '3px', width: '18px', height: '18px', borderRadius: '50%', background: reports ? 'var(--bg-panel-solid)' : 'var(--text-secondary)', transition: 'left 0.2s ease' }} />
+          </span>
+        </button>
+        <div id="about-reports-note" style={{ marginTop: '6px', ...muted, fontSize: '0.74rem', lineHeight: 1.4 }}>{t('aboutModal.reportsNote')}</div>
       </section>
       {PRIVACY_PARTS.map((part) => (
         <section key={part}>

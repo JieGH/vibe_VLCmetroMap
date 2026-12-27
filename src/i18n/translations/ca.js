@@ -304,7 +304,7 @@ export default {
       locationTitle: "La teua ubicació",
       locationText: "El teu mòbil l'usa per a trobar les estacions pròximes i mostrar-te en el mapa, només mentre l'app està oberta en pantalla. La teua posició exacta no s'envia a ningú.",
       asksTitle: "A qui consulta l'app",
-      asksText: "Per als temps en directe, el teu mòbil consulta directament FGV, EMT, MetroBus, Renfe i el servei d'autobusos de la ciutat; en el web, FGV i Renfe passen pel nostre servidor. El que escrius en el cercador va a CartoCiudad, per a trobar adreces. Estos serveis veuen la teua adreça IP, no la teua ubicació.",
+      asksText: "Per als temps en directe, el teu mòbil consulta directament FGV, EMT, MetroBus, Renfe i el servei d'autobusos de la ciutat; en el web, FGV i Renfe passen pel nostre servidor. El que escrius en el cercador o com a destinació va a CartoCiudad, per a trobar adreces. Els serveis que el teu mòbil consulta directament veuen la teua adreça IP, no la teua ubicació.",
       policy: "Política de privadesa completa",
       contact: "Contacte",
     },

@@ -105,7 +105,9 @@ describe('AboutModal', () => {
 
   it('Privacy: the contact row writes to the contact address', () => {
     open({ section: 'privacy' });
-    expect(screen.getByText(CONTACT_EMAIL).closest('a').getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    const link = screen.getByText(CONTACT_EMAIL).closest('a');
+    expect(link.getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(link.getAttribute('target')).toBe(null); // a new tab would stay empty
   });
 
   it.each([['en', en, /city/], ['es', es, /ciudad/], ['ca', ca, /ciutat/]])('Privacy texts in %s: every key is there, the log names the city, the services are named', (_l, dict, city) => {

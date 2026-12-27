@@ -304,7 +304,7 @@ export default {
       locationTitle: "Tu ubicación",
       locationText: "Tu móvil la usa para encontrar las estaciones cercanas y mostrarte en el mapa, solo mientras la app está abierta en pantalla. Tu posición exacta no se envía a nadie.",
       asksTitle: "A quién consulta la app",
-      asksText: "Para los tiempos en directo, tu móvil consulta directamente a FGV, EMT, MetroBus, Renfe y al servicio de autobuses de la ciudad; en la web, FGV y Renfe pasan por nuestro servidor. Lo que escribes en el buscador va a CartoCiudad, para encontrar direcciones. Estos servicios ven tu dirección IP, no tu ubicación.",
+      asksText: "Para los tiempos en directo, tu móvil consulta directamente a FGV, EMT, MetroBus, Renfe y al servicio de autobuses de la ciudad; en la web, FGV y Renfe pasan por nuestro servidor. Lo que escribes en el buscador o como destino va a CartoCiudad, para encontrar direcciones. Los servicios que tu móvil consulta directamente ven tu dirección IP, no tu ubicación.",
       policy: "Política de privacidad completa",
       contact: "Contacto",
     },

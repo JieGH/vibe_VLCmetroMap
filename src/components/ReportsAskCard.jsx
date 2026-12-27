@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslation } from '../i18n';
 import { policyUrl } from '../utils/contact';
 
-
 // Equal in size and weight on purpose: neither answer is nudged (#406).
 const buttonStyle = { flex: 1, minHeight: 48, borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)', background: 'var(--bg-hover-active)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' };
 
