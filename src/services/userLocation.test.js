@@ -125,6 +125,17 @@ describe('locate', () => {
     expect(result.message).toMatch(/not near any metro station/i);
   });
 
+  it('outside the map region: says so, gives no coordinates and asks no second fix (#429)', async () => {
+    const provider = fakeProvider({ position: fix([-3.7038, 40.4168]) }); // Madrid
+    provider.getCurrentPosition = vi.fn(provider.getCurrentPosition);
+    const result = await locate({ provider });
+
+    expect(result.status).toBe('outsideRegion');
+    expect(result.coordinates).toBeNull();
+    expect(result.nearestStation).toBeNull();
+    expect(provider.getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
   it('locates but names no Station when the fix is too rough to choose one', async () => {
     // Standing right on Benimaclet, but with a cell-tower fix. Half the gap to
     // the next Station is under 200 m network-wide, so a 900 m fix picks at

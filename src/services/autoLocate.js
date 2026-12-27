@@ -15,6 +15,7 @@ export const RESUME_AFTER_HIDDEN_MS = 5 * 60 * 1000;
 /**
  * @param {object} options
  * @param {(fix: object, run: number) => void} options.onFix `run` identifies the locate run, so a resume is told from a refinement. Called with a usable fix: located, with a Nearest Station. Never for a refusal, a timeout or a rough or distant fix, which at launch do nothing.
+ * @param {() => void} [options.onOutside] Called once, at the first fix outside the map's region (#429), never again at a later run.
  * @param {() => void} [options.onRun] Called when a locate run starts (launch or resume), before any fix.
  * @param {() => Promise<boolean>} [options.beforePrompt] Android's rationale dialog, awaited before the system prompt.
  * @param {boolean} options.isNative Resume handling is native only; a browser tab is never "returned to".
@@ -28,6 +29,7 @@ export const RESUME_AFTER_HIDDEN_MS = 5 * 60 * 1000;
 export const createAutoLocator = ({
   onFix,
   onRun,
+  onOutside,
   isNative,
   provider,
   storage,
@@ -45,6 +47,7 @@ export const createAutoLocator = ({
   let ready = false;
   let pending = null;
   let hiddenAt = null;
+  let toldOutside = false;
 
   const flush = () => {
     if (!ready || !pending) return;
@@ -55,6 +58,10 @@ export const createAutoLocator = ({
 
   const accept = (fix, gen) => {
     if (gen !== generation) return;
+    if (fix.status === 'outsideRegion' && !toldOutside) {
+      toldOutside = true;
+      onOutside?.();
+    }
     if (fix.status !== 'located' || !fix.nearestStation) return;
     pending = { fix, gen };
     flush();

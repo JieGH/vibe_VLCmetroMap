@@ -27,6 +27,8 @@ export function useJourneyTracking({ tracker, channel, journeyOpen, liveEligible
       channel.publish(fix);
       tracker.start({ coordinates: fix.coordinates, accuracy: fix.accuracy });
     }
+    // A restored trip whose first fix is outside the region still tracks: the watch takes the next fix inside it (#429).
+    if (openRef.current && result?.status === 'outsideRegion') tracker.start();
     return result;
   }, [locateFix, channel, tracker]);
 

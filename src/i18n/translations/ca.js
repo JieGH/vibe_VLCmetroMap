@@ -54,6 +54,7 @@ export default {
     unavailable: 'Els serveis d\'ubicació no estan disponibles en este dispositiu ara mateix.',
     timeout: 'No s\'ha pogut obtindre la teua ubicació. Torna-ho a provar en un lloc amb millor vista del cel.',
     imprecise: 'La teua ubicació és massa imprecisa per a triar una estació.',
+    outsideRegion: 'Estàs fora de la zona de Xarxa: València i voltants.',
     outOfRange: 'No estàs prop de cap estació de metro d\'esta xarxa.',
     insecure: "La ubicació només funciona en una pàgina segura. Obri l'adreça https:// d'este lloc.",
     nearestStation: '{{station}} · a {{distance}} m',

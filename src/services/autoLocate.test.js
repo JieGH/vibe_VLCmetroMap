@@ -71,6 +71,19 @@ describe('createAutoLocator', () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it('from outside the map region it tells once, and not again at a return (#429)', async () => {
+    const onOutside = vi.fn();
+    const locator = createAutoLocator({ provider: fakeProvider({ position: fix([-3.7038, 40.4168]) }), isNative: true, storage, doc, now: () => clock, onFix, onOutside });
+    locator.setReady();
+    locator.start();
+    await settle();
+    expect(onOutside).toHaveBeenCalledTimes(1);
+    expect(onFix).not.toHaveBeenCalled();
+    clock += 1; doc.set(true); clock += RESUME_AFTER_HIDDEN_MS; doc.set(false);
+    await settle();
+    expect(onOutside).toHaveBeenCalledTimes(1);
+  });
+
   it('granted: selects the Nearest Station once the map is ready', async () => {
     const locator = make(fakeProvider());
     locator.start();

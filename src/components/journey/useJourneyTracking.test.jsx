@@ -68,6 +68,16 @@ describe('useJourneyTracking (#183)', () => {
     expect(t.provider.watchPosition).not.toHaveBeenCalled();
   });
 
+  it('a first fix outside the map region still starts the watch, so a restored trip carries on (#429)', async () => {
+    t.rerender({ journeyOpen: true, liveEligible: false, onTrip: true });
+    let p;
+    act(() => { p = t.result.current(); });
+    t.resolve({ status: 'outsideRegion', coordinates: null });
+    await act(async () => { await p; });
+    await settle();
+    expect(t.active.size).toBe(1);
+  });
+
   it('closing the journey stops the watch and clears the channel', async () => {
     t.rerender({ journeyOpen: true, liveEligible: false, onTrip: false });
     let p;

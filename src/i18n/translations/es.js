@@ -54,6 +54,7 @@ export default {
     unavailable: 'Los servicios de ubicación no están disponibles en este dispositivo ahora mismo.',
     timeout: 'No se pudo obtener tu ubicación. Inténtalo de nuevo en un lugar con mejor vista del cielo.',
     imprecise: 'Tu ubicación es demasiado imprecisa para elegir una estación.',
+    outsideRegion: 'Estás fuera de la zona de Xarxa: València y alrededores.',
     outOfRange: 'No estás cerca de ninguna estación de metro de esta red.',
     insecure: 'La ubicación solo funciona en una página segura. Abre la dirección https:// de este sitio.',
     nearestStation: '{{station}} · a {{distance}} m',

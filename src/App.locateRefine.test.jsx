@@ -4,7 +4,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], eases: [], styleDelay: 20, onAnchor: null, interrupt: null }));
+const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], pub: [], eases: [], styleDelay: 20, onAnchor: null, interrupt: null }));
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('maplibre-gl', () => {
   class M {
@@ -58,7 +58,7 @@ vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: h.interrupt }; } }));
 vi.mock('./services/userLocation', () => ({ locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 2000 }));
-vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
+vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { h.pub.push(f); v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false, getStationArrivals() {} }, STATION_ID_MAP: {}, NETWORK_SYNC_INTERVAL_MS: 60000 }));
 vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [], renderState: new Map() } }));
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
@@ -80,7 +80,7 @@ const hubAt = () => h.sheet.station.geometry.coordinates;
 const near = (a, b) => Boolean(a) && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4;
 const start = async () => { render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50); expect(h.maps.length).toBeGreaterThan(0); await wait(120); /* style.load */ };
 
-beforeEach(() => { h.interrupt = vi.fn(); h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
+beforeEach(() => { h.interrupt = vi.fn(); h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.pub.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
 afterEach(cleanup);
 
 describe('the accurate fix after a rough one', () => {
@@ -244,4 +244,30 @@ describe('the exact fix and the viewer\'s hand', () => {
     for (let i = 0; i < 6; i += 1) await wait(300); // separate acts, so the new map's style.load is flushed in between
     expect(metres(vis(), hub)).toBeLessThan(15);
   }, 15000);
+  describe('outside the map region (#429)', () => {
+    const MADRID = [-3.7038, 40.4168];
+    const OUTSIDE = { status: 'outsideRegion', coordinates: null, nearestStation: null };
+    it('the button from Madrid: one notice, no dot, no hub, no camera move', async () => {
+      await start(); const n = h.eases.length;
+      fireEvent.click(screen.getByText('locate'));
+      await act0(() => h.locate.resolve(OUTSIDE)); await wait(300);
+      expect(screen.getAllByText(/outside the area Xarxa covers/i)).toHaveLength(1);
+      expect(dot()).toBeNull(); expect(h.sheet).toBeNull(); expect(h.eases.length).toBe(n);
+    });
+    it('at start the app tells once through onOutside, and moves nothing', async () => {
+      await start(); const n = h.eases.length;
+      await act0(() => h.auto.onOutside()); await wait(300);
+      expect(screen.getAllByText(/outside the area Xarxa covers/i)).toHaveLength(1);
+      expect(dot()).toBeNull(); expect(h.sheet).toBeNull(); expect(h.eases.length).toBe(n);
+    });
+    it('a live fix in Madrid does not move the dot or the camera; the next one inside does', async () => {
+      await start(); await rough(); await fine(); await wait(1000);
+      const at = dot(); h.eases.length = 0; h.pub.length = 0;
+      await act0(() => h.trk.onFix({ coordinates: MADRID, accuracy: 8, updatedAt: Date.now() })); await wait(300);
+      await act0(() => h.onAnchor({ coordinates: MADRID, accuracy: 8, updatedAt: Date.now() })); await wait(300);
+      expect(dot()).toEqual(at); expect(h.eases.length).toBe(0); expect(h.pub).toEqual([]);
+      await act0(() => h.trk.onFix({ coordinates: [-0.3720, 39.4699], accuracy: 8, updatedAt: Date.now() })); await wait(300);
+      expect(h.pub.length).toBe(1);
+    });
+  });
 });

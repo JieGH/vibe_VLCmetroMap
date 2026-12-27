@@ -10,6 +10,11 @@ export const MAP_REGION_BOUNDS = [
 
 /** [west, south, east, north] of the Renfe Cercanias view (#212): the drawn track plus 0.05 degrees, holding the Metro region. The basemap extract and the camera limits both use it. */
 export const NETWORK_BBOX = region.networkBbox;
+/** Is a [lng, lat] point inside the area the map can show (NETWORK_BBOX, the camera limit)? Outside it nothing of Xarxa can answer (#429). */
+export const isInNetworkRegion = ([lng, lat]) => {
+  const [west, south, east, north] = NETWORK_BBOX;
+  return lng >= west && lng <= east && lat >= south && lat <= north;
+};
 /** A [west, south, east, north] box as MapLibre `maxBounds`. */
 export const boundsOf = ([west, south, east, north]) => [[west, south], [east, north]];
 

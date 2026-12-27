@@ -30,6 +30,7 @@ import MovedNotice from './components/MovedNotice';
 import { locate, findNearestStation, NEAREST_STATION_RANGE_M } from './services/userLocation';
 import { createLiveTracker, createLiveFixChannel } from './services/liveTracking';
 import { createAutoLocator } from './services/autoLocate';
+import { isInNetworkRegion } from './utils/mapRegion';
 import { pendingTrip } from './utils/tripStore';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -689,7 +690,7 @@ function App() {
     // opposite. Denied and unavailable are states of the device, not of the
     // attempt, so those persist until something changes.
     setLocateState(
-      ['located', 'timeout', 'declined', 'servicesOff'].includes(result.status) ? 'idle' : 'unavailable'
+      ['located', 'timeout', 'declined', 'servicesOff', 'outsideRegion'].includes(result.status) ? 'idle' : 'unavailable'
     );
 
     if (result.status === 'located') {
@@ -699,6 +700,7 @@ function App() {
       setLocateNotice({
         text: describeLocateResult(result),
         _ts: Date.now(),
+        outside: result.status === 'outsideRegion',
         // The apps can send the viewer straight to this app's permission page; a browser cannot.
         action: Capacitor.isNativePlatform() && result.status === 'denied' ? 'open-settings' : null,
       });
@@ -725,6 +727,7 @@ function App() {
     const locator = createAutoLocator({
       isNative: Capacitor.isNativePlatform(),
       beforePrompt: android ? beforePrompt : undefined,
+      onOutside: () => setLocateNotice({ text: t('locate.outsideRegion'), _ts: Date.now(), outside: true }),
       onRun: () => centreGesture.setTouched(false), // launch and resume start untouched; a pan or tap then ends the run (interrupt), so no touched refinement arrives
       onFix: (fix, gen) => {
         // A new run (resume) keeps its predecessor's hub only while that hub is still showing.
@@ -776,10 +779,13 @@ function App() {
   describeRef.current = describeLocateResult;
   if (!liveTrackerRef.current) {
     liveTrackerRef.current = createLiveTracker({
+      // Outside the map's region the dot stays where it was and the camera is not pulled there; a trip keeps every fix (#429).
       onFix: (fix) => {
+        if (!onTripRef.current && !isInNetworkRegion(fix.coordinates)) return;
         liveFixChannelRef.current.publish(fix);
       },
       onAnchor: (fix) => {
+        if (!onTripRef.current && !isInNetworkRegion(fix.coordinates)) return;
         const nearest = findNearestStation(fix.coordinates);
         const inRange = nearest && nearest.distance <= NEAREST_STATION_RANGE_M;
         const prev = userLocationRef.current;
@@ -1301,7 +1307,7 @@ function App() {
           </button>
         )}
 
-        {networkNotice && !regionDismissed && (
+        {networkNotice && !regionDismissed && !locateNotice?.outside && ( // the answer to the viewer's own press first, so the two never stack
           <button
             className={`region-notice ${networkNotice === 'outsideSpain' ? '' : 'region-notice-network'}`}
             role="status"

@@ -14,6 +14,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import metroData from '../data/metro_lines.json';
 import gtfsData from '../data/gtfs_expanded.json';
 import { getDistance } from '../utils/geoUtils';
+import { isInNetworkRegion } from '../utils/mapRegion';
 
 // Beyond this, there is no Nearest Station worth naming — only a far one. Set
 // at walking distance rather than anything the network implies: the question
@@ -114,6 +115,7 @@ const MESSAGES = {
   timeout: 'Could not get a location fix. Try again somewhere with a clearer view of the sky.',
   imprecise: 'Your location is too rough to pick a station from.',
   'out-of-range': 'You are not near any metro station on this network.',
+  outsideRegion: 'You are outside the area Xarxa covers: Valencia and around.',
   insecure: 'Location only works on a secure page. Open the https:// address of this site.',
 };
 
@@ -291,6 +293,8 @@ const buildLocatedResult = (reading, now) => {
   if (!reading || !reading.coords) return null;
 
   const coordinates = [reading.coords.longitude, reading.coords.latitude];
+  // Outside the map's region no station, board or circle can answer: the fix is not passed on at all (#429).
+  if (!isInNetworkRegion(coordinates)) return failure('outsideRegion');
   const accuracy = Number.isFinite(reading.coords.accuracy)
     ? reading.coords.accuracy
     : null;
@@ -434,6 +438,7 @@ export const locate = async ({
   if (stage1Reading && stage1Reading !== TIMED_OUT && stage1Reading.coords) {
     cacheGranted();
     stage1Result = buildLocatedResult(stage1Reading, now);
+    if (stage1Result?.status === 'outsideRegion') return stage1Result; // a second, exact fix would change nothing
     if (stage1Result) {
       if (typeof onProgressiveFix === 'function') {
         onProgressiveFix(stage1Result);

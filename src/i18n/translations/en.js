@@ -58,6 +58,7 @@ export default {
     unavailable: 'Location services are unavailable on this device right now.',
     timeout: 'Could not get a location fix. Try again somewhere with a clearer view of the sky.',
     imprecise: 'Your location is too rough to pick a station from.',
+    outsideRegion: 'You are outside the area Xarxa covers: Valencia and around.',
     outOfRange: 'You are not near any metro station on this network.',
     insecure: 'Location only works on a secure page. Open the https:// address of this site.',
     nearestStation: '{{station}} · {{distance}} m away',
