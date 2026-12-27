@@ -9,8 +9,7 @@ import flights from './server/flights/flights.js'
 import { mapViewChunk } from './scripts/mapPreload.mjs'
 import { workerUrl } from './scripts/maplibreWorker.cjs'
 import { collectLicenses } from './scripts/licensesCore.mjs'
-import { buildCsp } from './scripts/csp.mjs'
-import { createHash } from 'node:crypto'
+import { buildCsp, inlineScriptHashes } from './scripts/csp.mjs'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -79,9 +78,7 @@ export default defineConfig({
         order: 'post',
         handler(html, ctx) {
           if (!ctx.bundle) return;
-          const scriptHashes = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-            .map((m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`);
-          const content = buildCsp({ scriptHashes, play: process.env.VITE_PLAY === '1' });
+          const content = buildCsp({ scriptHashes: inlineScriptHashes(html), play: process.env.VITE_PLAY === '1' });
           return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
         },
       },

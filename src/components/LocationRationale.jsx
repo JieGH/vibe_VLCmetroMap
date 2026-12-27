@@ -3,7 +3,7 @@ import { useTranslation } from '../i18n';
 
 /**
  * Material-style dialog shown on Android before the first system location
- * prompt. Its `md-` classes are styled in index.css.
+ * prompt.
  */
 const LocationRationale = ({ onAllow, onDecline }) => {
   const { t } = useTranslation();

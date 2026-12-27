@@ -12,6 +12,7 @@ const source = walk('src').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const hosts = new Set([...source.matchAll(/(?:https?|wss?):\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/g)].map((m) => m[1]));
 
 // Hosts that src only shows as a link or a credit (an <a href> the system opens), so a policy does not need them.
+// Never add one that is fetched. Only addresses written out in full are found, not ones put together from parts.
 const LINK_ONLY = new Set([
   'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es', 'metgovalencia.com', 'grupo.renfe.com', 'www.aena.es',
   'www.w3.org', // an XML namespace name, never fetched

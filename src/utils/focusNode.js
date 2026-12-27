@@ -10,7 +10,6 @@ import { escapeHtml } from './escapeHtml';
 import { METROBUS_COLOR } from './metrobusColor';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 
-
 /**
  * Shortens a station or bus stop name to ~5-6 characters for compact map popups.
  * Strips street/place prefixes (Carrer, Pl., Av., Estació, etc.) and secondary subtitles.
