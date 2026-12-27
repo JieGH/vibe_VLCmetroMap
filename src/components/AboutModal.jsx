@@ -1,19 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import { X, ShieldCheck, FileText, Database, Activity } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, ShieldCheck, FileText, Database } from 'lucide-react';
 import { getLegalInfo } from '../utils/legalInfo';
 import { useTranslation } from '../i18n';
 import { updatesFromGitHub } from '../utils/platform';
 import { reportsOn, setReportsOn } from '../utils/reportsSwitch';
 import AppBadge, { VersionPill } from './AppBadge';
+import { AUTHOR_NAME } from '../utils/contact';
 
 /**
  * Native-feeling About & Legal / Licenses modal.
  * Displays formal copyright, license terms, and third-party
  * attributions cleanly without exposing raw developer repository links.
  */
-const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } }) => {
+const AboutModal = ({ isOpen, onClose, section = null, onOpenWhatsNew }) => {
   const { t, language } = useTranslation();
   const [reports, setReports] = useState(reportsOn);
+  const privacyRef = useRef(null);
   const toggleReports = () => { setReportsOn(!reports); setReports(!reports); };
   useEffect(() => {
     if (!isOpen) return;
@@ -28,6 +30,11 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
+
+  // The menu's Privacy row opens About at its privacy part.
+  useEffect(() => {
+    if (isOpen && section === 'privacy') privacyRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [isOpen, section]);
 
   if (!isOpen) return null;
 
@@ -93,7 +100,8 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                 {legalInfo.subtitle}
               </div>
-              <VersionPill style={{ marginTop: '6px' }} />
+              <VersionPill style={{ marginTop: '6px' }} onClick={onOpenWhatsNew} />
+              {onOpenWhatsNew && <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '4px' }}>{t('aboutModal.versionHint')}</div>}
             </div>
           </div>
 
@@ -144,55 +152,6 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
             </p>
           </section>
 
-          {/* Live Network Status Section */}
-          <section
-            style={{
-              padding: '14px',
-              borderRadius: '12px',
-              background: 'var(--bg-hover)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontWeight: 700,
-                fontSize: '0.88rem',
-                color: 'var(--text-primary)',
-                marginBottom: '10px',
-              }}
-            >
-              <Activity size={16} color="#4CAF50" />
-              <span>{t('sidebar.liveNetwork')}</span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <div style={{
-                flex: 1, padding: '10px 12px', borderRadius: '10px',
-                background: 'rgba(0, 0, 0, 0.15)', textAlign: 'center',
-              }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#4CAF50', lineHeight: 1 }}>
-                  {trainStats.live}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                  {t('sidebar.liveTrains')}
-                </div>
-              </div>
-              <div style={{
-                flex: 1, padding: '10px 12px', borderRadius: '10px',
-                background: 'rgba(0, 0, 0, 0.15)', textAlign: 'center',
-              }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFD100', lineHeight: 1 }}>
-                  {trainStats.confirmed}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                  {t('sidebar.confirmed')}
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* Copyright & License Section */}
           <section
             style={{
@@ -221,9 +180,6 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
             </p>
             <p style={{ margin: '0 0 8px 0', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
               {legalInfo.licenseSummary}
-            </p>
-            <p style={{ margin: '0 0 8px 0', fontWeight: 600, fontSize: '0.78rem', color: 'var(--text-primary)' }}>
-              {t('aboutModal.unofficial')}
             </p>
             <div
               style={{
@@ -280,6 +236,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
 
           {/* Privacy & Device Data */}
           <section
+            ref={privacyRef}
             style={{
               padding: '14px',
               borderRadius: '12px',
@@ -339,6 +296,10 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               {t('aboutModal.reportsNote')}
             </div>
           </section>
+          <div className="sidebar-signature">
+            <span className="sidebar-signature-by">{t('sidebar.madeBy')}</span>
+            <span className="sidebar-signature-name">{AUTHOR_NAME}</span>
+          </div>
         </div>
 
         {/* Footer */}

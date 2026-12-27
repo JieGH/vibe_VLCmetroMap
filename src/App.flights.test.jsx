@@ -34,7 +34,6 @@ vi.mock('./components/Sidebar', () => ({
   default: (p) => (
     <div data-testid="sidebar" data-open={String(p.isOpen)}>
       <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
-      {p.onOpenFlights && <button onClick={p.onOpenFlights}>menu-flights</button>}
     </div>
   ),
 }));
@@ -101,7 +100,7 @@ describe('the ways in', () => {
     open('?lang=ca');
     await renderApp();
     expect(board()).toBeNull();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     expect(board()).not.toBeNull();
     expect(window.location.search).toBe('?lang=ca&mode=flights');
   });
@@ -109,7 +108,7 @@ describe('the ways in', () => {
   it('closes with Back and the address loses only mode, and forward opens it again', async () => {
     open('?lang=ca');
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
     expect(window.location.search).toBe('?lang=ca');
@@ -128,7 +127,7 @@ describe('the ways in', () => {
 
   it('the Nav button on the board closes it and opens the metro station Aeroport with the journey asked for', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Navigate' })));
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
@@ -152,7 +151,7 @@ describe('the ways in', () => {
 
   it('closes with Android Back before the menu or the sheets', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => h.back());
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(board()).toBeNull();
@@ -160,7 +159,7 @@ describe('the ways in', () => {
 
   it('goes back once when Back is pressed twice before the first close has landed', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     const back = vi.spyOn(window.history, 'back');
     await act0(async () => { h.back(); h.back(); await new Promise((r) => setTimeout(r, 20)); });
     expect(back).toHaveBeenCalledTimes(1);
@@ -170,7 +169,7 @@ describe('the ways in', () => {
 
   it('lets the board use an Android Back press for its own layers, and closes only when it did not', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     const layer = (e) => e.preventDefault();
     window.addEventListener(FLIGHT_BACK, layer);
     await act0(() => h.back());
@@ -184,7 +183,7 @@ describe('the ways in', () => {
   it('with a flight open, Android Back closes the flight first (App asks the board), and the next press closes the board', async () => {
     open('?lang=ca');
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => fireEvent.click(screen.getByText('open-flight')));
     await act0(() => h.back());
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -200,12 +199,12 @@ describe('the ways in', () => {
   it('a close that never landed does not stop the next opening from going back', async () => {
     await renderApp();
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {}); // the history step never happens
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => h.back());
     expect(back).toHaveBeenCalledTimes(1);
     await act0(() => h.back());
     expect(back).toHaveBeenCalledTimes(1); // still on its way: a second press does not go back again
-    await act0(() => fireEvent.click(screen.getByText('menu-flights'))); // opened again: a new step, a new chance
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]'))); // opened again: a new step, a new chance
     await act0(() => h.back());
     expect(back).toHaveBeenCalledTimes(2);
     back.mockRestore();
@@ -232,7 +231,7 @@ describe('the ways in', () => {
     const trip = { journey: { id: 'j1' }, view: 'trip', onTrip: true };
     await act0(() => { h.sheet.onJourneyOpenChange(true); h.sheet.onJourneyOverlayChange(trip); });
     expect(h.map.journeyOverlay).toBe(trip);
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     expect(board()).not.toBeNull();
     await act0(() => h.back()); // Android Back: closes the board, does not ask to end the trip
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -240,7 +239,7 @@ describe('the ways in', () => {
     expect(h.map.journeyOverlay).toBe(trip);
     expect(screen.queryByText(/end your trip/i)).toBeNull();
     expect(h.sheetMounts).toBe(1);
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await closeBoard();
     await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(h.map.journeyOverlay).toBe(trip);
@@ -261,8 +260,8 @@ describe('the board is a sheet over a usable map', () => {
   it('opening it twice pushes one history entry', async () => {
     await renderApp();
     const push = vi.spyOn(window.history, 'pushState');
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     expect(push).toHaveBeenCalledTimes(1);
     push.mockRestore();
     expect(board()).not.toBeNull();
@@ -271,7 +270,7 @@ describe('the board is a sheet over a usable map', () => {
   it('closes when a station is picked, and takes its parameter out of the address', async () => {
     open('?lang=ca');
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
     await settle();
     expect(board()).toBeNull();
@@ -281,7 +280,7 @@ describe('the board is a sheet over a usable map', () => {
 
   it('closes when the locate button is pressed', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => fireEvent.click(screen.getByText('locate')));
     await settle();
     expect(board()).toBeNull();
@@ -289,7 +288,7 @@ describe('the board is a sheet over a usable map', () => {
 
   it('stays open when the centre pin republishes its own position', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     await act0(() => h.map.onSelectStation(AEROPORT, { centrePin: true }, undefined));
     await settle();
     expect(board()).not.toBeNull();
@@ -302,7 +301,7 @@ describe('the board is a sheet over a usable map', () => {
       await renderApp();
       await act0(() => fireEvent.click(screen.getByText('toggle-sidebar')));
       expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
-      await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+      await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
       expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     } finally { window.innerWidth = width; }
   });
@@ -351,13 +350,9 @@ describe('the quick buttons replace the sheet on screen', () => {
   const airportBtn = () => document.querySelector('.quick-access button[aria-label="Airport flights"]');
   const trip = { journey: { id: 'j1' }, view: 'trip', onTrip: true };
 
-  it('the Airport button closes an open station sheet, the menu row and the map marker leave it', async () => {
+  it('the Airport button closes an open station sheet', async () => {
     await renderApp();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
-    expect(board()).not.toBeNull();
-    expect(screen.getByTestId('station-sheet')).toBeTruthy();
-    await closeBoard();
     await act0(() => fireEvent.click(airportBtn()));
     expect(board()).not.toBeNull();
     expect(screen.queryByTestId('station-sheet')).toBeNull();
@@ -419,11 +414,11 @@ describe('the Renfe quick buttons in the top bar', () => {
 });
 
 describe('the switches', () => {
-  it('?flightBoard=0 removes both ways in and ?mode=flights does not open the board', async () => {
+  it('?flightBoard=0 removes the quick button and ?mode=flights does not open the board', async () => {
     open('?flightBoard=0&mode=flights');
     await renderApp();
     expect(board()).toBeNull();
-    expect(screen.queryByText('menu-flights')).toBeNull();
+    expect(document.querySelector('.quick-access button[aria-label="Airport flights"]')).toBeNull();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
     expect(screen.queryByText('panel-flights')).toBeNull();
   });
@@ -441,10 +436,11 @@ describe('the switches', () => {
     expect(window.location.search).toBe('?lang=ca');
   });
 
-  it("the server's off switch hides both ways in", async () => {
+  it("the server's off switch hides the quick button", async () => {
+    const button = () => document.querySelector('.quick-access button[aria-label="Airport flights"]');
     await renderApp();
-    expect(screen.queryByText('menu-flights')).not.toBeNull();
+    expect(button()).not.toBeNull();
     await act0(() => setFlightBoardOff(true));
-    expect(screen.queryByText('menu-flights')).toBeNull();
+    expect(button()).toBeNull();
   });
 });

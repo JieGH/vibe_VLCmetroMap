@@ -50,18 +50,16 @@ describe('AboutModal component', () => {
     expect(containsRepoUrls(html)).toBe(false);
   });
 
-  it('states plainly that the app is unofficial', () => {
+  it('has no unofficial line and no live train counts, and shows the author', () => {
     const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(html).toContain('not affiliated with or endorsed by FGV/Metrovalencia');
+    expect(html).not.toContain('not affiliated with or endorsed by FGV/Metrovalencia');
+    expect(html).not.toContain('Live Network');
+    expect(html).toContain('Made in Valencia by');
   });
 
-  it('renders live network train stats within About & Legal modal', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} trainStats={{ live: 8, confirmed: 5 }} />);
-    expect(html).toContain('Live Network');
-    expect(html).toContain('8');
-    expect(html).toContain('Live trains');
-    expect(html).toContain('5');
-    expect(html).toContain('Confirmed');
+  it('opens What\'s New from the version, when it can', () => {
+    expect(renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />)).not.toContain('Tap the version');
+    expect(renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} onOpenWhatsNew={() => {}} />)).toContain('Tap the version to see what is new');
   });
 
   it('mentions the GitHub update check only in the GitHub APK', () => {

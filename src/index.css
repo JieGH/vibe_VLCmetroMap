@@ -1743,9 +1743,10 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
     right: 12px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    /* Seven tenths of the screen: room for every setting, the live counts and the author's signature. */
-    height: 70vh;
-    height: 70dvh;
+    /* As tall as its rows, at most seven tenths of the screen, then it scrolls. */
+    height: auto;
+    max-height: 70vh;
+    max-height: 70dvh;
     border-radius: var(--radius);
     transform: translateY(0);
   }
@@ -2154,7 +2155,7 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after { content: ''; position: absolute; inset: -5px 0; } /* 44px hit area */
+.size-stepper-btn::after, .theme-icon-btn::after, .lang-icon-btn::after { content: ''; position: absolute; inset: -7px 0; } /* 48px hit area, same look (#408) */
 .size-stepper-btn:hover:not(:disabled), .theme-icon-btn:hover, .lang-icon-btn:hover { color: var(--text-primary); background: var(--bg-hover-active, var(--bg-hover)); }
 .size-stepper-btn:disabled { opacity: 0.35; cursor: default; }
 .theme-icon-btn.active, .lang-icon-btn.active { background: var(--accent-ui); color: var(--bg-panel-solid); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
@@ -2174,8 +2175,8 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  flex-wrap: nowrap;
+  gap: 14px 6px;
+  flex-wrap: wrap; /* the three groups stack when they do not fit, e.g. at 200% text (#408) */
 }
 .sidebar-settings-row .sidebar-font-size-section,
 .sidebar-settings-row .sidebar-appearance-section,
@@ -2192,6 +2193,9 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   display: flex;
   justify-content: space-between;
 }
+.sidebar-settings-row .sidebar-font-size-section,
+.sidebar-settings-row .sidebar-appearance-section,
+.sidebar-settings-row .sidebar-language-section { flex: 1 1 5.5rem; }
 .sidebar-settings-row .size-stepper-btn,
 .sidebar-settings-row .theme-icon-btn,
 .sidebar-settings-row .lang-icon-btn {

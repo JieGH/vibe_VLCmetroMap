@@ -130,32 +130,22 @@ describe('Sidebar settings row', () => {
   });
 });
 
-describe('Sidebar contact and signature', () => {
-  it('renders Contact Author button, author first name only, and excludes raw email from first layer', async () => {
-    const { renderToStaticMarkup } = await import('react-dom/server');
-    const SidebarMod = (await import('./Sidebar')).default;
-    const html = renderToStaticMarkup(
-      <SidebarMod isOpen onToggleSidebar={() => {}} onOpenWhatsNew={() => {}} />
-    );
-    expect(html).toContain('sidebar-contact-btn');
-    expect(html).toContain('Contact Author');
-    expect(html).toContain('sidebar-whats-new-btn');
-    expect(html).toContain("What&#x27;s New");
-    expect(html).toContain('Made in Valencia by');
-    expect(html).toContain('Jie');
-    expect(html).not.toContain('Jie Lei');
-    // Raw email is not exposed in the first-layer menu
-    expect(html).not.toContain('contact@xarxa.net');
-    expect(html).not.toContain('mailto:');
-    // Network train stats were moved to About/Legal modal
-    expect(html).not.toContain('sidebar.liveNetwork');
-    expect(html).not.toContain('Live Network');
+describe('Sidebar rows', () => {
+  const markup = (props) => renderToStaticMarkup(<Sidebar isOpen onToggleSidebar={() => {}} {...props} />);
+
+  it('has Contact, Privacy and About rows, the version and the new subtitle, and nothing of the old footer', () => {
+    const html = markup({ onOpenFeedback: () => {}, onOpenAbout: () => {} });
+    for (const text of ['Contact', 'Privacy', 'About Xarxa', 'All of València&#x27;s transport in one app']) expect(html).toContain(text);
+    expect(html).toMatch(/Version \d+\.\d+\.\d+/);
+    for (const gone of ['Made in Valencia by', "What&#x27;s New", 'sidebar-whats-new-btn', 'sidebar-signature', 'Airport flights', 'Live trains', 'FGV', 'Unofficial', 'Capacitor']) {
+      expect(html).not.toContain(gone);
+    }
+    expect(html).not.toContain('Jie');
   });
 
-  it('has a Flight Board row under the departures board row, only when it is offered', () => {
-    const rows = (props) => renderToStaticMarkup(<Sidebar isOpen onToggleSidebar={() => {}} {...props} />);
-    const html = rows({ onOpenDashboard: () => {}, onOpenFlights: () => {} });
-    expect(html.indexOf('Airport flights')).toBeGreaterThan(html.indexOf('Departures board'));
-    expect(rows({ onOpenDashboard: () => {} })).not.toContain('Airport flights');
+  it('names the Android app row without the word Capacitor', () => {
+    const html = markup({});
+    expect(html).toContain('Android app');
+    expect(html).not.toContain('Capacitor');
   });
 });

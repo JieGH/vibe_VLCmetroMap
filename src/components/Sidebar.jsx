@@ -1,14 +1,13 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Info, LayoutDashboard, Plane, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, Sparkles, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
 import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation, SUPPORTED_LANGUAGES, languageCode } from '../i18n';
 import { isAndroid } from '../utils/platform';
 import { Capacitor } from '@capacitor/core';
-import AppBadge, { VersionPill } from './AppBadge';
-import { AUTHOR_NAME } from '../utils/contact';
+import AppBadge from './AppBadge';
 import { AndroidIcon, AppDownloadSheet } from './AppDownloadBanner';
 import { isIosDevice } from '../utils/appDownload';
 
@@ -35,7 +34,7 @@ const useIsMobile = () => {
   return isMobile;
 };
 
-const MenuRow = ({ onClick, title, icon, label }) => (
+const MenuRow = ({ onClick, title, icon, label, chevron }) => (
   <button
     type="button"
     onClick={onClick}
@@ -43,7 +42,8 @@ const MenuRow = ({ onClick, title, icon, label }) => (
     title={title}
   >
     <span className="menu-row-icon">{icon}</span>
-    {label}
+    <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+    {chevron && <ChevronRight size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />}
   </button>
 );
 
@@ -51,12 +51,9 @@ const Sidebar = ({
   isOpen,
   onToggleSidebar,
   onClose,
-  _trainStats = { live: 0, confirmed: 0 },
   onOpenAbout,
   onOpenFeedback,
-  onOpenWhatsNew,
   onOpenDashboard,
-  onOpenFlights,
   onOpenAppDownload,
   update,
   fontSize = 'default',
@@ -66,7 +63,6 @@ const Sidebar = ({
 }) => {
   const isMobile = useIsMobile();
   const [internalDownloadOpen, setInternalDownloadOpen] = useState(false);
-  const devTapCountRef = useRef(0);
 
   const handleClose = useCallback(() => {
     if (onClose) {
@@ -76,15 +72,6 @@ const Sidebar = ({
     }
   }, [onClose, onToggleSidebar]);
 
-  const handleDevTap = () => {
-    devTapCountRef.current += 1;
-    if (devTapCountRef.current >= 3) {
-      try {
-        window.localStorage?.setItem('xarxa_dev_mode', '1');
-      } catch {}
-      devTapCountRef.current = 0;
-    }
-  };
   const offerable = typeof navigator !== 'undefined' && !Capacitor.isNativePlatform() && !isAndroid();
   const ios = typeof navigator !== 'undefined' && isIosDevice(navigator.userAgent, navigator.maxTouchPoints);
 
@@ -263,11 +250,9 @@ const Sidebar = ({
             </div>
           </div>
 
-          {onOpenDashboard && (
+          {onOpenDashboard && !isMobile && (
             <MenuRow onClick={onOpenDashboard} title={t('app.dashboardModeTitle')} icon={<LayoutDashboard size={16} aria-hidden="true" />} label={t('sidebar.dashboard')} />
           )}
-
-          {onOpenFlights && <MenuRow onClick={onOpenFlights} icon={<Plane size={16} aria-hidden="true" />} label={t('sidebar.flights')} />}
 
           {offerable && (
             <button
@@ -297,90 +282,31 @@ const Sidebar = ({
             document.body
           )}
 
-          {/* Footer controls & info */}
-          <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '4px 8px', fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '4px' }}>
-              <span>{t('sidebar.systemLabel')}</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <VersionPill onClick={onOpenWhatsNew} style={{ cursor: onOpenWhatsNew ? 'pointer' : undefined }} title={t('sidebar.whatsNew')} />
-                {onOpenWhatsNew && (
-                  <button
-                    type="button"
-                    onClick={onOpenWhatsNew}
-                    className="sidebar-whats-new-btn"
-                    aria-label={t('sidebar.whatsNew')}
-                    title={t('sidebar.whatsNew')}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-control)',
-                      background: 'rgba(0, 122, 255, 0.12)',
-                      color: 'var(--accent-blue, #007AFF)',
-                      border: '1px solid rgba(0, 122, 255, 0.25)',
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <Sparkles size={11} />
-                    <span>{t('sidebar.whatsNew')}</span>
-                  </button>
-                )}
-              </div>
-            </div>
+          <MenuRow onClick={onOpenFeedback} icon={<MessageSquare size={16} color="var(--accent-blue, #007AFF)" aria-hidden="true" />} label={t('sidebar.contact')} chevron />
+          <MenuRow onClick={() => onOpenAbout('privacy')} icon={<ShieldCheck size={16} aria-hidden="true" />} label={t('sidebar.privacy')} chevron />
+          <MenuRow onClick={() => onOpenAbout()} icon={<Info size={16} aria-hidden="true" />} label={t('sidebar.about')} chevron />
 
-            {update && (
-              <button
-                type="button"
-                onClick={update.status === 'update' ? update.openCard : update.checkNow}
-                className="menu-row sidebar-update-btn pressable"
-              >
-                <span className="menu-row-icon"><RefreshCw size={16} aria-hidden="true" /></span>
-                <span aria-live="polite">
-                  {{
-                    checking: t('appUpdate.checking'),
-                    current: t('appUpdate.current', { installed: update.installed }),
-                    error: t('appUpdate.error'),
-                    update: t('appUpdate.updateTo', { version: update.version }),
-                  }[update.status] || t('appUpdate.check')}
-                </span>
-                {update.status === 'update' && <span className="update-dot" role="img" aria-label={t('appUpdate.dotAria')} />}
-              </button>
-            )}
-
+          {update && (
             <button
               type="button"
-              onClick={onOpenAbout}
-              aria-label={t('sidebar.aboutLegalAria')}
-              className="menu-row about-legal-btn sidebar-about-btn pressable"
+              onClick={update.status === 'update' ? update.openCard : update.checkNow}
+              className="menu-row sidebar-update-btn pressable"
             >
-              <span className="menu-row-icon"><Info size={16} /></span>
-              <span>{t('sidebar.aboutLegalButton')}</span>
+              <span className="menu-row-icon"><RefreshCw size={16} aria-hidden="true" /></span>
+              <span aria-live="polite">
+                {{
+                  checking: t('appUpdate.checking'),
+                  current: t('appUpdate.current', { installed: update.installed }),
+                  error: t('appUpdate.error'),
+                  update: t('appUpdate.updateTo', { version: update.version }),
+                }[update.status] || t('appUpdate.check')}
+              </span>
+              {update.status === 'update' && <span className="update-dot" role="img" aria-label={t('appUpdate.dotAria')} />}
             </button>
+          )}
 
-            <button
-              type="button"
-              onClick={onOpenFeedback}
-              aria-label={t('sidebar.contactAuthor')}
-              className="menu-row sidebar-contact-btn pressable"
-            >
-              <span className="menu-row-icon"><MessageSquare size={16} color="var(--accent-blue, #007AFF)" /></span>
-              <span>{t('sidebar.contactAuthor')}</span>
-            </button>
-
-            {/* The author's signature and location (tap 3x to toggle dev mode) */}
-            <div
-              className="sidebar-signature"
-              style={{ marginTop: '12px', cursor: 'pointer', userSelect: 'none' }}
-              onClick={handleDevTap}
-            >
-              <span className="sidebar-signature-by">{t('sidebar.madeBy')}</span>
-              <span className="sidebar-signature-name">{AUTHOR_NAME}</span>
-            </div>
+          <div style={{ marginTop: '4px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+            {t('sidebar.version', { version: typeof __APP_RELEASE__ !== 'undefined' ? __APP_RELEASE__ : '' })}
           </div>
 
         </div>

@@ -14,6 +14,9 @@ import { workerUrl } from './scripts/maplibreWorker.cjs'
 // compile time — no manual version bump needed.
 const buildDate = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
 
+// The release number the owner bumps (android/version.properties), shown in the menu and About: one source for web, iPhone and Android.
+const releaseVersion = fs.readFileSync('android/version.properties', 'utf8').match(/^versionName=(.+)$/m)[1].trim();
+
 // The commit this build was made from, short: shown beside the version so a tester can tell which build is
 // running. Hosts that build from a tarball set the commit in the environment; otherwise ask git.
 const gitSha = (() => {
@@ -43,6 +46,7 @@ const renfeDevProxy = (target) => ({
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(buildDate),
+    __APP_RELEASE__: JSON.stringify(releaseVersion),
     __GIT_SHA__: JSON.stringify(gitSha),
     __MAPLIBRE_WORKER_URL__: JSON.stringify(workerUrl()),
   },

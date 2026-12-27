@@ -43,7 +43,6 @@ import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { getStoredThemeMode, setStoredThemeMode } from './utils/themeMode';
 import { openAppSettings, setBarsTheme } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
-import trainPositionEngine from './services/trainPositionEngine';
 import { getWindowScreenPreset, getPresetFontSize } from './utils/screenPreset';
 import { getStoredFontSize, setStoredFontSize, applyFontSize } from './utils/fontSize';
 import { useTranslation } from './i18n';
@@ -104,8 +103,9 @@ const AEROPORT = gtfsData.features.find((f) => f.properties?.stop_id === '182' &
 
 // Dashboard mode is bookmarkable so an unattended tablet can boot straight into
 // it, and reachable from a button so it is discoverable from the map.
+// Only in a wide window: the board's names are cut on a phone (#413), so the menu does not offer it there and nor does the address.
 const readMode = () =>
-  new URLSearchParams(window.location.search).get('mode') === 'dashboard' ? 'dashboard' : 'map';
+  window.innerWidth > MOBILE_BREAKPOINT_PX && new URLSearchParams(window.location.search).get('mode') === 'dashboard' ? 'dashboard' : 'map';
 
 // The Flight Board opens over the map, so it is not a `mode`: the map, the journey and the open sheet stay where they are (#303).
 const readFlights = () => flightBoardOn() && new URLSearchParams(window.location.search).get('mode') === 'flights';
@@ -165,6 +165,7 @@ function App() {
     });
   }, [isSearchOpen]);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [aboutSection, setAboutSection] = useState(null); // 'privacy' scrolls About to its privacy part
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isAppDownloadOpen, setIsAppDownloadOpen] = useState(false);
@@ -245,21 +246,6 @@ function App() {
     pickSeqRef.current += 1;
     lineTokenRef.current += 1; // a MetroBus line still loading must not replace what was picked since
   };
-
-  // Live train counts for the sidebar stats panel. Recomputed on every
-  // arrivalStore notification so the numbers stay in sync with the map.
-  const [trainStats, setTrainStats] = useState({ live: 0, confirmed: 0 });
-  useEffect(() => {
-    const computeStats = () => {
-      const vehicles = trainPositionEngine.getLiveVehiclesFromMemory(Date.now());
-      const live = vehicles.length;
-      const confirmed = vehicles.filter(v => v.sightingCount > 1).length;
-      // Same numbers: hand React the same object so it skips the commit.
-      setTrainStats(prev => (prev.live === live && prev.confirmed === confirmed ? prev : { live, confirmed }));
-    };
-    computeStats();
-    return arrivalStore.subscribe(computeStats);
-  }, []);
 
   // The train API refusing this network (VPN, blocked IP) after repeated
   // evidence, #123. Dismissing hides it until a good answer clears the state and
@@ -1145,7 +1131,7 @@ function App() {
         <DashboardBoard
           theme={theme}
           onExit={() => selectMode('map')}
-          onOpenAbout={() => setIsAboutOpen(true)}
+          onOpenAbout={() => { setAboutSection(null); setIsAboutOpen(true); }}
         />
         <AboutModal
           isOpen={isAboutOpen}
@@ -1191,12 +1177,9 @@ function App() {
         isOpen={isSidebarOpen}
         onToggleSidebar={handleToggleSidebar}
         onClose={() => setIsSidebarOpen(false)}
-        trainStats={trainStats}
-        onOpenAbout={() => setIsAboutOpen(true)}
+        onOpenAbout={(section = null) => { setAboutSection(section); setIsAboutOpen(true); }}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
-        onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
         onOpenDashboard={guarded('ui', () => { reportUsage('feature_open', { feature: 'dashboard' }); selectMode('dashboard'); })}
-        onOpenFlights={onOpenFlights}
         onOpenAppDownload={() => setIsAppDownloadOpen(true)}
         update={update}
         fontSize={fontSize}
@@ -1426,7 +1409,7 @@ function App() {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
-        onOpenPrivacy={() => { setIsFeedbackOpen(false); setIsAboutOpen(true); }} // the privacy text is in About until #407 has its own screen
+        onOpenPrivacy={() => { setIsFeedbackOpen(false); setAboutSection('privacy'); setIsAboutOpen(true); }} // the privacy text is in About until #407 has its own screen
       />
 
       {/* What's New Popout Modal */}
@@ -1482,7 +1465,8 @@ function App() {
       <AboutModal
         isOpen={isAboutOpen}
         onClose={() => setIsAboutOpen(false)}
-        trainStats={trainStats}
+        section={aboutSection}
+        onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
       />
     </div>
   );

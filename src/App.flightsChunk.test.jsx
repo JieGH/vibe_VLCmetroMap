@@ -20,7 +20,6 @@ vi.mock('./components/Sidebar', () => ({
   default: (p) => (
     <div data-testid="sidebar">
       <button onClick={p.onToggleSidebar}>toggle-sidebar</button>
-      {p.onOpenFlights && <button onClick={p.onOpenFlights}>menu-flights</button>}
     </div>
   ),
 }));
@@ -67,7 +66,7 @@ afterEach(cleanup);
 
 it('says it could not load and closes, with the app still up', async () => {
   await renderApp();
-  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(screen.getByText('The flight board could not load. Check your connection and try again.')).toBeTruthy();
   expect(screen.getByTestId('map')).toBeTruthy();
@@ -80,7 +79,7 @@ it('says it could not load and closes, with the app still up', async () => {
 
 it('makes a fresh attempt when Forward comes back to ?mode=flights after a failure', async () => {
   await renderApp();
-  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   const first = h.loads;
   await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
@@ -91,13 +90,13 @@ it('makes a fresh attempt when Forward comes back to ?mode=flights after a failu
 
 it('makes a fresh attempt when the button opens it again after a failure', async () => {
   await renderApp();
-  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   const first = h.loads;
   await act0(() => fireEvent.click(screen.getByRole('button', { name: 'Close the flight board' })));
   await settle();
   expect(sheet()).toBeNull();
-  await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+  await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
   await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
   expect(h.loads).toBeGreaterThan(first);
 });

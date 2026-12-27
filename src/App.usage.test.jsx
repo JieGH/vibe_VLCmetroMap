@@ -20,7 +20,6 @@ vi.mock('./components/Sidebar', () => ({
   default: (p) => (
     <div>
       <button onClick={p.onOpenDashboard}>open-dashboard</button>
-      {p.onOpenFlights && <button onClick={p.onOpenFlights}>menu-flights</button>}
     </div>
   ),
 }));
@@ -125,9 +124,9 @@ describe('feature opens from a tap', () => {
 
   it('the Flight Board, from a button, once however it is opened again', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     expect(calls()).toEqual([['feature_open', 'flight_board', null]]);
-    await act0(() => fireEvent.click(screen.getByText('menu-flights'))); // already open: nothing new
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]'))); // already open: nothing new
     expect(h.usage).toHaveBeenCalledTimes(1);
   });
 });
@@ -146,7 +145,7 @@ describe('automatic opens send nothing', () => {
 
   it('Back and forward between the board and the map', async () => {
     await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('menu-flights')));
+    await act0(() => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]')));
     h.usage.mockClear();
     await act0(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)); });
     await act0(async () => { window.history.forward(); await new Promise((r) => setTimeout(r, 20)); });

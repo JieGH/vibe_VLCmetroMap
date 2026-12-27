@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from '../i18n';
 
 // The launcher icon (same mark as the Capacitor apps) on its dark tile, for the
 // sidebar and About headers.
@@ -27,9 +26,7 @@ const AppBadge = ({ size = 40, bare = false, className = '', style = {} }) => (
   </svg>
 );
 
-export const VersionPill = ({ style, onClick, title, ...props }) => {
-  const { t } = useTranslation();
-  return (
+export const VersionPill = ({ style, onClick, title, ...props }) => (
   <span
     className="version-pill"
     onClick={onClick}
@@ -49,14 +46,8 @@ export const VersionPill = ({ style, onClick, title, ...props }) => {
     }}
     {...props}
   >
-    v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'build'}
-    {typeof __GIT_SHA__ !== 'undefined' && __GIT_SHA__ && (
-      <span style={{ opacity: 0.6, fontWeight: 600, marginLeft: '6px' }} title={t('common.gitCommit')}>
-        {__GIT_SHA__}
-      </span>
-    )}
+    v{typeof __APP_RELEASE__ !== 'undefined' ? __APP_RELEASE__ : 'build'}
   </span>
-  );
-};
+);
 
 export default AppBadge;

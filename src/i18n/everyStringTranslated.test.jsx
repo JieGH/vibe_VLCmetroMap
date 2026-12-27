@@ -18,7 +18,7 @@ import { arrivalStore, ARRIVAL_ERRORS } from '../services/arrivalStore';
 // Keys added when every user-visible string was moved into the dictionaries.
 const NEW_KEYS = [
   'common.all', 'common.metro', 'common.bus', 'common.accessible', 'common.trains', 'common.station', 'common.stations',
-  'common.close', 'common.accessible', 'common.accessibleBus', 'common.minWalk', 'common.gitCommit',
+  'common.close', 'common.accessible', 'common.accessibleBus', 'common.minWalk',
   'app.outsideSpainNotice', 'app.noLiveOutsideNotice',
   'app.transitModeAria', 'app.emtTrunks', 'app.busNetworkTrunks',
   'hub.whereYoureAt', 'hub.mapPing',
@@ -38,7 +38,7 @@ const NEW_KEYS = [
 
 // Words that really are identical in all three languages.
 const SAME_IN_ALL = new Set([
-  'common.metro', 'common.bus', 'common.accessible', 'bus.stopFallback', 'bus.stopTooltip', 'bus.searchQuery', 'common.gitCommit',
+  'common.metro', 'common.bus', 'common.accessible', 'bus.stopFallback', 'bus.stopTooltip', 'bus.searchQuery',
   'prototype.variant', 'prototype.variantUpper', 'prototype.badge', 'prototype.counter',
 ]);
 
@@ -149,10 +149,9 @@ describe('components follow the language', () => {
     expect(html).not.toContain('València Bus Lines');
   });
 
-  it('WhatsNewModal close button and VersionPill commit title are translated', () => {
+  it('WhatsNewModal close button and VersionPill are translated', () => {
     const es = withLanguage('es', <WhatsNewModal isOpen onClose={() => {}} />);
     expect(es).toContain(`aria-label="${translate('es', 'common.close')}"`);
-    expect(translate('es', 'common.gitCommit')).toBeTruthy();
     expect(renderToStaticMarkup(<VersionPill />)).toBeTruthy();
   });
 });

@@ -645,30 +645,6 @@ html.android .sidebar [style*='text-align: center'] {
   border-radius: var(--md-shape-card) !important;
 }
 
-html.android .sidebar-about-btn {
-  min-height: 56px;
-  padding: 0 16px !important;
-  gap: 12px !important;
-  justify-content: flex-start !important;
-  border: none !important;
-  border-radius: 28px !important;
-  background: transparent !important;
-  color: var(--md-on-surface-variant) !important;
-  font-size: calc(14px * var(--font-scale, 1)) !important;
-  line-height: calc(20px * var(--font-scale, 1));
-  font-weight: 500 !important;
-  letter-spacing: 0.1px;
-}
-
-html.android .sidebar-about-btn:hover {
-  background: var(--md-state-hover) !important;
-}
-
-html.android .sidebar-about-btn svg {
-  width: 24px;
-  height: 24px;
-}
-
 /* ── About as a full-screen dialog with a top app bar ────────────────────── */
 
 html.android .about-modal-backdrop {
