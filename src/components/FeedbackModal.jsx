@@ -6,6 +6,7 @@ import { CONTACT_EMAIL } from '../utils/contact';
 import { getClientDiagnostics } from '../utils/diagnostics';
 import { getSessionId, isDeveloperClient } from '../utils/telemetry';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
+import { trapFocus } from '../utils/trapFocus';
 
 const isNativeApp = () => typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform?.();
 
@@ -161,6 +162,8 @@ const FeedbackModal = ({ isOpen, onClose, onOpenPrivacy }) => {
     >
       <div
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="feedback-modal-title"
         className="glass-panel feedback-modal-content"

@@ -16,6 +16,7 @@ const FADED_OPACITY = 0.4;
 const buildElement = () => {
   const el = document.createElement('div');
   el.className = 'renfe-train-marker';
+  el.setAttribute('aria-hidden', 'true');
   el.style.cssText = 'width:28px;height:28px;overflow:visible;pointer-events:none;z-index:900;';
   el.innerHTML = '<div class="ml-vehicle-marker-inner renfe-train-disc" style="width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-size:calc(10px / var(--text-zoom, 1));font-weight:800;box-sizing:border-box;position:relative"><span class="renfe-train-label"></span><span class="renfe-train-badge" hidden style="position:absolute;top:-9px;right:-14px;background:#D62828;color:#fff;border-radius:8px;padding:0 4px;font-size:calc(9px / var(--text-zoom, 1));line-height:14px"></span></div>';
   const disc = el.firstChild;

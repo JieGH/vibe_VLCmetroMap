@@ -9,6 +9,7 @@ import { METROBUS_COLOR } from './metrobusColor';
 import { stopLinesMarkup } from './emtStopLines';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 import { hideOffscreen } from './offscreenMarker';
+import { asMapButton, asDecorative } from './mapMarkerA11y';
 import { escapeHtml } from './escapeHtml';
 
 const ROUTE_SOURCE_ID = 'bus-routes-source';
@@ -208,6 +209,7 @@ export const createLiveBusMarker = (map, bus, onSelect, lang = FALLBACK_LANGUAGE
   // the Text Size zoom (.live-bus-pill in index.css) never touches the map transform.
   const el = document.createElement('div');
   el.className = 'live-bus-marker';
+  asDecorative(el);
   const pill = document.createElement('div');
   pill.className = 'live-bus-pill';
   el.style.cssText = 'z-index: 25;';
@@ -308,6 +310,7 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     code: stop.stopCode || stop.code || '',
     name: stop.stopName || stop.name || translate(lang, 'bus.stopFallback'),
   });
+  asMapButton(wrapper, wrapper.title, onSelect && (() => onSelect(stop)));
 
   wrapper.addEventListener('mouseenter', () => {
     if (!inner.classList.contains('is-selected')) {

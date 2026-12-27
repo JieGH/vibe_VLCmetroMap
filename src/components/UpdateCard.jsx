@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { APK_URL, RELEASE_URL } from '../utils/appDownload';
+import { trapFocus } from '../utils/trapFocus';
 
 /**
  * "Update available" card (Android app only). Same look as the app download sheet. Both links are plain
@@ -29,6 +30,8 @@ const UpdateCard = ({ version, installed, onClose }) => {
     <div className="app-banner-backdrop" onClick={onClose}>
       <div
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="update-card-title"
         className="glass-panel app-banner-sheet"

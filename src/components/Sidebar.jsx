@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
@@ -83,10 +83,26 @@ const Sidebar = ({
       setInternalDownloadOpen(true);
     }
   };
-  // On Android the sidebar is a modal navigation drawer; say so to TalkBack.
-  const drawerAria = isAndroid()
-    ? { role: 'dialog', 'aria-modal': isOpen ? 'true' : undefined, 'aria-label': 'Xarxa', 'aria-hidden': isOpen ? undefined : 'true' }
-    : {};
+  // On Android the open sidebar is a modal navigation drawer; say so to TalkBack. Closed, it is no dialog: a hidden one would still stop Escape from closing the sheets (they skip while any dialog exists).
+  const drawerAria = isAndroid() && isOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xarxa' } : {};
+  // Opening moves the focus into the menu, closing gives it back to what opened it (the menu button), unless the focus went elsewhere on purpose.
+  const sideRef = useRef(null);
+  const openerRef = useRef(null);
+  const wasOpen = useRef(isOpen);
+  useEffect(() => {
+    if (isOpen === wasOpen.current) return;
+    wasOpen.current = isOpen;
+    const side = sideRef.current;
+    if (isOpen) {
+      openerRef.current = document.activeElement;
+      side?.focus({ preventScroll: true });
+      return;
+    }
+    const opener = openerRef.current;
+    openerRef.current = null;
+    const at = document.activeElement;
+    if (opener?.isConnected && opener !== document.body && (!at || at === document.body || side?.contains(at))) opener.focus({ preventScroll: true });
+  }, [isOpen]);
   const { t, language, setLanguage } = useTranslation();
   const { handleProps, cardStyle: dragStyle, isDismissing, isDragging } = useDragToDismiss({
     onDismiss: handleClose,
@@ -100,7 +116,7 @@ const Sidebar = ({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]:not(.sidebar)')) return;
         handleClose();
       }
     };
@@ -120,6 +136,9 @@ const Sidebar = ({
 
       {/* Sidebar Container */}
       <div 
+        ref={sideRef}
+        tabIndex={-1}
+        inert={!isOpen}
         className={`sidebar glass-panel ${!isOpen ? 'collapsed' : ''}`} 
         data-dismissing={isDismissing ? 'true' : 'false'}
         data-dragging={isDragging ? 'true' : 'false'}

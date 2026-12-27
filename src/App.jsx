@@ -70,6 +70,7 @@ import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
 import gtfsData from './data/gtfs_expanded.json';
 import { AirportMark } from './components/ModeMarks';
+import { trapFocus } from './utils/trapFocus';
 // The first paint never loads these; a failure shows a small card above the map.
 const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
 const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), PartFailed);
@@ -1230,7 +1231,7 @@ function App() {
 
       {/* Search Overlay Modal */}
       {isSearchOpen && (
-        <div className={`search-overlay ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`} role="dialog" aria-modal="true" aria-label={t('searchBar.ariaLabel')}>
+        <div className={`search-overlay ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`} role="dialog" ref={trapFocus} tabIndex={-1} aria-modal="true" aria-label={t('searchBar.ariaLabel')}>
           <div className="search-backdrop" onClick={() => setIsSearchOpen(false)} />
           <div
             className="search-bar-container glass-panel"

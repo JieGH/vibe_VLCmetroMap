@@ -6,6 +6,7 @@ import { reportsOn, setReportsOn } from '../utils/reportsSwitch';
 import { ABOUT_BACK } from '../utils/androidBack';
 import AppBadge, { VersionPill } from './AppBadge';
 import { AUTHOR_NAME, CONTACT_EMAIL, policyUrl } from '../utils/contact';
+import { trapFocus } from '../utils/trapFocus';
 
 const muted = { color: 'var(--text-secondary)' };
 const roundBtn = {
@@ -130,7 +131,7 @@ const AboutSheet = ({ onClose, section, onOpenWhatsNew }) => {
       }}
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby="about-modal-title" className="glass-panel about-modal-content" onClick={(e) => e.stopPropagation()}
+        role="dialog" ref={trapFocus} tabIndex={-1} aria-modal="true" aria-labelledby="about-modal-title" className="glass-panel about-modal-content" onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(480px, 100%)', maxHeight: 'calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
           display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 'var(--radius)', backgroundColor: 'var(--bg-panel-solid)',

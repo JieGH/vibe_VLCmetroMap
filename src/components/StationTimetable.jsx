@@ -10,6 +10,7 @@ import RenfeLineBadge from './RenfeLineBadge';
 import { isRegionalTrip } from '../services/renfeBoard';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable, loadRenfeTimetable } from '../services/stationTimetableData';
+import { trapFocus } from '../utils/trapFocus';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
@@ -214,7 +215,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const sheet = draft && host?.parentElement && createPortal(
     <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: host.offsetTop, zIndex: 5, overflow: 'hidden' }}>
       <div onClick={() => setDraft(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.45)' }} />
-      <div role="dialog" aria-label={t('stationPanel.ttPickAria')} style={{
+      <div role="dialog" ref={trapFocus} tabIndex={-1} aria-label={t('stationPanel.ttPickAria')} style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%', overflowY: 'auto', padding: 12,
         display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg-panel-solid)',
         borderTop: '1px solid var(--border-color)', borderRadius: 'var(--radius) var(--radius) 0 0', animation: 'tt-sheet-up .2s ease-out',

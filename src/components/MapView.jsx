@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { asMapButton, asDecorative } from '../utils/mapMarkerA11y';
 import { Map as MapLibreMap, Marker, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import { Protocol, PMTiles } from 'pmtiles';
 import { addAirportMarker } from '../utils/airportMarker';
@@ -933,6 +934,7 @@ const MapView = ({
       inner.innerHTML = '<span style="transform: translateY(-0.5px); line-height: 1;">m</span>';
       wrapper.appendChild(inner);
       wrapper.title = st.properties.name;
+      asMapButton(wrapper, st.properties.name, () => selectStRef.current(st));
       stInnerElemsRef.current.push(inner);
 
       wrapper.onmouseenter = () => {
@@ -1065,6 +1067,7 @@ const MapView = ({
       wrapper.appendChild(inner);
 
       wrapper.title = describeVehicle(v);
+      asDecorative(wrapper);
 
       const marker = new Marker({ element: wrapper, anchor: 'center' })
         .setLngLat(v.coordinates)
@@ -1539,6 +1542,7 @@ const MapView = ({
     if (!isPinTarget) {
       const element = document.createElement('div');
       element.className = 'station-focus-node';
+      asDecorative(element);
       // A visual anchor only — no countdowns to tick, so it's rendered once per
       // selection rather than on an interval. Arrivals live in the Station panel.
       element.innerHTML = renderStationHighlight(selectedStation.properties, themeRef.current, true);
@@ -1611,6 +1615,7 @@ const MapView = ({
     let marker = null;
     const element = document.createElement('div');
     element.className = 'bus-focus-node';
+    asDecorative(element);
     element.innerHTML = renderBusStopHighlight(selectedBusStop, themeRef.current, true, languageRef.current);
     marker = new Marker({ element, anchor: 'center', offset: [0, 0] })
       .setLngLat(highlightCoords)

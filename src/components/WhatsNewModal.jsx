@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { X, MessageSquare, Check } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import AppBadge, { VersionPill } from './AppBadge';
+import { trapFocus } from '../utils/trapFocus';
 
 /**
  * Native-feeling "What's New" modal dialog.
@@ -121,6 +122,8 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
     >
       <div
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="whats-new-modal-title"
         className="glass-panel whats-new-modal-content"

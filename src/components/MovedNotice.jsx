@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { useTranslation } from '../i18n';
 import { newAddressFor, MOVED_REMIND_MS } from '../utils/movedNotice';
+import { trapFocus } from '../utils/trapFocus';
 
 /**
  * On a retired address: say the site has moved and link to the same page on the new one. It opens on every
@@ -37,6 +38,8 @@ const MovedNotice = () => {
     <div className="app-banner-backdrop" onClick={later}>
       <div
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="moved-notice-title"
         className="glass-panel app-banner-sheet"

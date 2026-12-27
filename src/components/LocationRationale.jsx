@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from '../i18n';
+import { trapFocus } from '../utils/trapFocus';
 
 /**
  * Material-style dialog shown on Android before the first system location
@@ -25,6 +26,8 @@ const LocationRationale = ({ onAllow, onDecline }) => {
       <div
         className="md-dialog"
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="md-location-rationale-title"
         aria-describedby="md-location-rationale-body"
@@ -38,7 +41,7 @@ const LocationRationale = ({ onAllow, onDecline }) => {
           <button type="button" className="md-button md-button-text" onClick={onDecline}>
             {t('locate.rationaleDecline')}
           </button>
-          <button type="button" className="md-button md-button-filled" onClick={onAllow} autoFocus>
+          <button type="button" className="md-button md-button-filled" onClick={onAllow} data-autofocus>
             {t('locate.rationaleAllow')}
           </button>
         </div>

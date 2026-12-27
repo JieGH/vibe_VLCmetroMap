@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { useTranslation } from '../i18n';
 import { isAndroid } from '../utils/platform';
 import { APK_URL, RELEASE_URL, isIosDevice } from '../utils/appDownload';
+import { trapFocus } from '../utils/trapFocus';
 
 /** The Android robot's head, in Android green: the icon the top-bar button wears. */
 export const AndroidIcon = ({ size = 20 }) => (
@@ -42,6 +43,8 @@ export const AppDownloadSheet = ({ onClose, ios = false }) => {
     <div className="app-banner-backdrop" onClick={onClose}>
       <div
         role="dialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="app-banner-title"
         className="glass-panel app-banner-sheet"

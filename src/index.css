@@ -487,6 +487,9 @@ textarea {
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
 }
 
+/* A dialog or the menu takes the focus itself when it opens; the ring belongs on the controls inside, not on the whole panel. */
+.sidebar:focus, [role="dialog"][tabindex="-1"]:focus { outline: none; }
+
 .sidebar.collapsed {
   transform: translateX(calc(-1 * (var(--sidebar-width) + 40px)));
   pointer-events: none;
