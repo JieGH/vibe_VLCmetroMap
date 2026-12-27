@@ -11,6 +11,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** Opens this app's page in system Settings (used to re-enable denied location), and sets the system bars to the app's theme. */
 @CapacitorPlugin(name = "AppSettings")
 public class AppSettingsPlugin extends Plugin {
+    static final String PREFS = "app_theme";
+    static final String KEY_DARK = "dark";
+
     @PluginMethod
     public void open(PluginCall call) {
         try {
@@ -26,7 +29,9 @@ public class AppSettingsPlugin extends Plugin {
 
     @PluginMethod
     public void setTheme(PluginCall call) {
-        ((MainActivity) getActivity()).applyBars(call.getBoolean("dark", true));
+        boolean dark = call.getBoolean("dark", true);
+        getContext().getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_DARK, dark).apply(); // read by MainActivity at the next cold start
+        ((MainActivity) getActivity()).applyBars(dark);
         call.resolve();
     }
 }

@@ -18,6 +18,14 @@ public class MainActivity extends BridgeActivity {
         // Transparent system bars; icon colour follows the system night mode until the web app sets its own.
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        // Paint the window and the WebView in the stored theme (else the phone's) so no white frame shows before the page.
+        var prefs = getSharedPreferences(AppSettingsPlugin.PREFS, MODE_PRIVATE);
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = prefs.getBoolean(AppSettingsPlugin.KEY_DARK, night);
+        int page = getColor(dark ? R.color.page_dark : R.color.page_light);
+        getWindow().getDecorView().setBackgroundColor(page);
+        getBridge().getWebView().setBackgroundColor(page);
+        if (prefs.contains(AppSettingsPlugin.KEY_DARK)) applyBars(dark);
     }
 
     // uiMode is handled in the manifest, so the activity is not recreated on a live light/dark switch, and
