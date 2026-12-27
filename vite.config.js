@@ -213,6 +213,8 @@ export default defineConfig({
     },
   },
   server: {
+    // The dev server hands out project files, so keep the Play key's passwords from it. The rest is Vite's own default list, which this replaces.
+    fs: { deny: ['keystore.properties', '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**'] },
     // FGV's CORS policy admits only FGV's own sites, so a browser has to reach
     // its live feed through this same-origin proxy. The native iOS app calls
     // FGV directly — see arrivalStore.js. In production
