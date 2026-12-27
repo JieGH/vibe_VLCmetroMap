@@ -2,14 +2,21 @@ package com.jielei.Xarxa;
 
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.Lifecycle;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
     // The app's own theme once the web app has reported it; null until then.
     private Boolean appDark;
+    // Static: it must outlive the activity it restarts.
+    private static final RestartLimit RESTARTS = new RestartLimit(3, 60_000);
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -26,6 +33,23 @@ public class MainActivity extends BridgeActivity {
         getWindow().getDecorView().setBackgroundColor(page);
         getBridge().getWebView().setBackgroundColor(page);
         if (prefs.contains(AppSettingsPlugin.KEY_DARK)) applyBars(dark);
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                return onPageGone();
+            }
+        });
+    }
+
+    // Android can end the WebView's process to save memory, or it crashes. Unhandled, that ends the whole app; a WebView
+    // cannot be used again, so the screen is built anew (#432): now if the person sees it, else when they open the app
+    // again. After repeated failures it closes. A trip in progress comes back by itself (tripStore.js).
+    private boolean onPageGone() {
+        if (isDestroyed()) return true; // the replaced screen hears it too, and its finish() would close the new one
+        boolean visible = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+        if (visible && RESTARTS.allow(SystemClock.elapsedRealtime())) recreate();
+        else finish();
+        return true;
     }
 
     // uiMode and fontScale are handled in the manifest, so the activity is not recreated and an open board or trip stays.
