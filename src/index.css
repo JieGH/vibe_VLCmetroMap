@@ -203,6 +203,13 @@ textarea {
   height: 100%;
 }
 
+/* Phones 360px wide: during a trip the header pill keeps its words and drops its arrow, so a one-word name (Aeroport, Benimaclet) is not broken in two. */
+@media (max-width: 374px) {
+  .station-panel-header { gap: 8px !important; }
+  .get-me-here { padding: 0 8px !important; }
+  .get-me-here[data-mode='onTrip'] svg { display: none; }
+}
+
 /* The Flight Board and the status sheet take the place of the other sheets, which stay mounted so a running Journey or the Aeroport panel is there again on close. */
 .app-container:has(:is(.flight-board, .status-sheet)) :is(.station-panel, .bus-line-inspector):not(.flight-board, .status-sheet) { visibility: hidden; }
 
