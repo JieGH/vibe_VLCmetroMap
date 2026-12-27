@@ -3,6 +3,7 @@
 /**
  * A station or stop mark is a button for a screen reader (TalkBack reaches it by touch). tabindex -1: it gets focus from a tap or a script,
  * but Tab skips the ~1,300 marks, because search is the keyboard way to a station. Enter and Space select it where it has focus.
+ * Give it the inner element: that is the one the zoom hides, and a hidden mark must be silent too.
  */
 export const asMapButton = (el, label, onSelect) => {
   el.setAttribute('role', 'button');

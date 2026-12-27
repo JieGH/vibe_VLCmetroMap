@@ -1,14 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '../../i18n';
 import { END_TRIP_BACK } from '../../utils/androidBack';
+import { trapFocus } from '../../utils/trapFocus';
 
 /** Asks before an On trip ends. Portalled to body so a dragged or transformed sheet cannot offset it. */
 export default function EndTripDialog({ onKeep, onEnd }) {
   const { t } = useTranslation();
-  const keepRef = useRef(null);
   useEffect(() => {
-    keepRef.current?.focus();
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -34,6 +33,8 @@ export default function EndTripDialog({ onKeep, onEnd }) {
     >
       <div
         role="alertdialog"
+        ref={trapFocus}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="end-trip-title"
         className="glass-panel"
@@ -46,7 +47,7 @@ export default function EndTripDialog({ onKeep, onEnd }) {
       >
         <h2 id="end-trip-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>{t('journey.endTripTitle')}</h2>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" ref={keepRef} onClick={onKeep} style={{ ...button, background: 'var(--bg-hover)', color: 'var(--text-primary)' }}>{t('journey.keepGoing')}</button>
+          <button type="button" data-autofocus onClick={onKeep} style={{ ...button, background: 'var(--bg-hover)', color: 'var(--text-primary)' }}>{t('journey.keepGoing')}</button>
           <button type="button" onClick={onEnd} style={{ ...button, background: '#D32F2F', color: '#FFFFFF' }}>{t('journey.endTripConfirm')}</button>
         </div>
       </div>

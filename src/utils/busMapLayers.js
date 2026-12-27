@@ -310,7 +310,7 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
     code: stop.stopCode || stop.code || '',
     name: stop.stopName || stop.name || translate(lang, 'bus.stopFallback'),
   });
-  asMapButton(wrapper, wrapper.title, onSelect && (() => onSelect(stop)));
+  asMapButton(inner, wrapper.title, onSelect && (() => onSelect(stop)));
 
   wrapper.addEventListener('mouseenter', () => {
     if (!inner.classList.contains('is-selected')) {

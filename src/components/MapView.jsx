@@ -934,7 +934,7 @@ const MapView = ({
       inner.innerHTML = '<span style="transform: translateY(-0.5px); line-height: 1;">m</span>';
       wrapper.appendChild(inner);
       wrapper.title = st.properties.name;
-      asMapButton(wrapper, st.properties.name, () => selectStRef.current(st));
+      asMapButton(inner, st.properties.name, () => selectStRef.current(st));
       stInnerElemsRef.current.push(inner);
 
       wrapper.onmouseenter = () => {
