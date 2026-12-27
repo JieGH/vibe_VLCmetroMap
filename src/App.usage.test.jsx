@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, inspector: null, renfe: null, usage: null, visit: null }));
 
+vi.mock('./utils/webgl2', () => ({ webgl2Supported: () => true })); // jsdom has no WebGL2
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn(), minimizeApp: vi.fn() } }));
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Línea 1' }] }));

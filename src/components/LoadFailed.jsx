@@ -10,7 +10,7 @@ export default function LoadFailed({ textKey, onRetryLoad, onClose, style }) {
     <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', color: 'var(--text-primary)', ...style }}>
       <p style={{ margin: 0, fontSize: '.9rem', color: 'var(--text-secondary)' }}>{t(textKey)}</p>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" style={button} onClick={onRetryLoad}>{t('loadFailed.retry')}</button>
+        {onRetryLoad && <button type="button" style={button} onClick={onRetryLoad}>{t('loadFailed.retry')}</button>}
         {onClose && <button type="button" style={button} onClick={onClose}>{t('common.close')}</button>}
       </div>
     </div>

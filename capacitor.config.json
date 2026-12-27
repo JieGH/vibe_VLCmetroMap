@@ -11,5 +11,11 @@
       "style": "DEFAULT",
       "initialViewportFitValueHint": "cover"
     }
+  },
+  "server": {
+    "errorPath": "webview.html"
+  },
+  "android": {
+    "minWebViewVersion": 111
   }
 }

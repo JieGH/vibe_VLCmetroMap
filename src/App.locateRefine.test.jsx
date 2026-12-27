@@ -5,6 +5,7 @@ import { render, screen, act, fireEvent, cleanup } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ maps: [], sheet: null, auto: null, locate: null, tracker: [], pub: [], eases: [], styleDelay: 20, onAnchor: null, interrupt: null }));
+vi.mock('./utils/webgl2', () => ({ webgl2Supported: () => true })); // jsdom has no WebGL2
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('maplibre-gl', () => {
   class M {

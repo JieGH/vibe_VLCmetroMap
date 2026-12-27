@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, platform: 'android', sidebar: null, statusOn: false }));
 
+vi.mock('./utils/webgl2', () => ({ webgl2Supported: () => true })); // jsdom has no WebGL2
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => h.platform } }));
 vi.mock('@capacitor/app', () => ({
   App: {

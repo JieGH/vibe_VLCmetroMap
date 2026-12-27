@@ -2,13 +2,16 @@ import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense, us
 import { flushSync } from 'react-dom';
 import { lazyPart } from './components/lazyPart';
 import LoadFailed from './components/LoadFailed';
+import { webgl2Supported } from './utils/webgl2';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
 const mapViewPromise = import('./components/MapView');
 mapViewPromise.catch(() => {}); // the failure is handled when the map renders; this only keeps it from being reported as unhandled
 // The first load uses the early preload; a retry imports again.
 let loadMapView = () => { loadMapView = () => import('./components/MapView'); return mapViewPromise; };
+// Without WebGL2 the map cannot start: the same Failed place says so, without a retry, and search and boards keep working (#417).
+const NoMap = () => <LoadFailed textKey="loadFailed.noWebgl" style={{ position: 'absolute', inset: 0, justifyContent: 'center', background: 'var(--bg-canvas)' }} />;
 const MapView = lazyPart(
-  () => loadMapView(),
+  () => (webgl2Supported() ? loadMapView() : Promise.resolve({ default: NoMap })),
   (p) => <LoadFailed {...p} textKey="loadFailed.map" style={{ position: 'absolute', inset: 0, justifyContent: 'center', background: 'var(--bg-canvas)' }} />,
   <div className="map-loading-placeholder" style={{ position: 'absolute', inset: 0, background: 'var(--bg-canvas)' }} />,
 );

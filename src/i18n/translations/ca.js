@@ -3,6 +3,7 @@
 export default {
   loadFailed: {
     map: 'No s\'ha pogut carregar el mapa. Comprova la teua connexió i torna-ho a provar.',
+    noWebgl: 'Este telèfon no pot dibuixar el mapa (necessita WebGL2). La cerca i els panells continuen funcionant.',
     part: 'No s\'ha pogut carregar esta part. Comprova la teua connexió i torna-ho a provar.',
     retry: 'Torna-ho a provar',
   },

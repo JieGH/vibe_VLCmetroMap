@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, act, cleanup } from '@testing-library/react';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+vi.mock('./utils/webgl2', () => ({ webgl2Supported: () => true })); // jsdom has no WebGL2
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
   App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn(), minimizeApp: vi.fn() },

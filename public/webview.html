@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Shown by the Android app when its WebView (the browser engine inside Android) is older than android.minWebViewVersion
+     in capacitor.config.json (#417). Plain ES5 and CSS, no files from outside: it must work in WebView 53 itself.
+     The same text in three languages; the script keeps only the phone's language and, if it cannot run, all three show. -->
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xarxa</title>
+<style>
+  html, body { margin: 0; background: #121212; color: #f2f3f5; font-family: sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 30em; margin: 0 auto; padding: 2em 1.25em; line-height: 1.5; }
+  h1 { font-size: 1.6em; margin: 0 0 .75em; }
+  h2 { font-size: 1.1em; margin: 0 0 .4em; }
+  p { margin: 0 0 1em; color: #b7bdc8; }
+  section { margin-bottom: 2em; }
+  a { display: inline-block; padding: .75em 1.25em; border-radius: 8px; background: #8fc9ee; color: #121212; font-weight: bold; text-decoration: none; }
+  @media (prefers-color-scheme: light) {
+    html, body { background: #f0f2f5; color: #121212; }
+    p { color: #525a68; }
+    a { background: #185b87; color: #fff; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Xarxa</h1>
+<section lang="es">
+<h2>Actualiza Android System WebView</h2>
+<p>La versión de Android System WebView de este teléfono es demasiado antigua para Xarxa. Actualízala en Google Play y abre Xarxa de nuevo.</p>
+<a href="https://play.google.com/store/apps/details?id=com.google.android.webview">Abrir Android System WebView en Google Play</a>
+</section>
+<section lang="ca">
+<h2>Actualitza Android System WebView</h2>
+<p>La versió d'Android System WebView d'este telèfon és massa antiga per a Xarxa. Actualitza-la a Google Play i obri Xarxa de nou.</p>
+<a href="https://play.google.com/store/apps/details?id=com.google.android.webview">Obri Android System WebView a Google Play</a>
+</section>
+<section lang="en">
+<h2>Update Android System WebView</h2>
+<p>The Android System WebView on this phone is too old for Xarxa. Update it in Google Play, then open Xarxa again.</p>
+<a href="https://play.google.com/store/apps/details?id=com.google.android.webview">Open Android System WebView in Google Play</a>
+</section>
+</main>
+<script>
+(function () {
+  var l = ((navigator.language || 'en') + '').toLowerCase().slice(0, 2);
+  if (l !== 'es' && l !== 'ca') l = 'en';
+  var s = document.getElementsByTagName('section');
+  for (var i = 0; i < s.length; i++) if (s[i].getAttribute('lang') !== l) s[i].style.display = 'none';
+})();
+</script>
+</body>
+</html>

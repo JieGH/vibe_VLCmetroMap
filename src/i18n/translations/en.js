@@ -7,6 +7,7 @@
 export default {
   loadFailed: {
     map: 'The map could not load. Check your connection and try again.',
+    noWebgl: 'This phone cannot draw the map (it needs WebGL2). Search and the boards still work.',
     part: 'This part could not load. Check your connection and try again.',
     retry: 'Try again',
   },
