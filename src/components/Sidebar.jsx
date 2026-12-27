@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
-import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
+import { MOBILE_BREAKPOINT_PX, currentWindow, fitsDashboard } from '../utils/layout';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation, SUPPORTED_LANGUAGES, languageCode } from '../i18n';
 import { isAndroid } from '../utils/platform';
@@ -250,7 +250,7 @@ const Sidebar = ({
             </div>
           </div>
 
-          {onOpenDashboard && !isMobile && (
+          {onOpenDashboard && fitsDashboard(...currentWindow()) && (
             <MenuRow onClick={onOpenDashboard} title={t('app.dashboardModeTitle')} icon={<LayoutDashboard size={16} aria-hidden="true" />} label={t('sidebar.dashboard')} />
           )}
 

@@ -9,6 +9,8 @@ export const MOBILE_BREAKPOINT_PX = 768;
 // numbers in `@media (min-width: 769px) and (max-height: 500px)` (a test in layout.test.js ties them).
 export const SIDEWAYS_MAX_HEIGHT_PX = 500;
 export const isSidewaysPhone = (w, h) => w > MOBILE_BREAKPOINT_PX && h <= SIDEWAYS_MAX_HEIGHT_PX;
+/** The departures board needs a tablet or a desktop window: on a phone, upright or sideways, it would cut names (#413). */
+export const fitsDashboard = (w, h) => w > MOBILE_BREAKPOINT_PX && !isSidewaysPhone(w, h);
 /** The side panel is used from 820 px wide, and on a sideways phone from 769 px. */
 export const hasSidePanel = (w, h) => w >= LANDSCAPE_BREAKPOINT_PX || isSidewaysPhone(w, h);
 /** 'sideways', 'side' (the panel on the right) or 'sheet' (at the bottom). */

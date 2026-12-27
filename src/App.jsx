@@ -65,7 +65,7 @@ import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
-import { MOBILE_BREAKPOINT_PX, menuCoversPanel, currentWindow } from './utils/layout';
+import { MOBILE_BREAKPOINT_PX, fitsDashboard, menuCoversPanel, currentWindow } from './utils/layout';
 import { useFlightBoardOff } from './services/flightBoardOff';
 import BoardSheet from './components/BoardSheet';
 import GetMeHereButton from './components/journey/GetMeHereButton';
@@ -105,7 +105,7 @@ const AEROPORT = gtfsData.features.find((f) => f.properties?.stop_id === '182' &
 // it, and reachable from a button so it is discoverable from the map.
 // Only in a wide window: the board's names are cut on a phone (#413), so the menu does not offer it there and nor does the address.
 const readMode = () =>
-  window.innerWidth > MOBILE_BREAKPOINT_PX && new URLSearchParams(window.location.search).get('mode') === 'dashboard' ? 'dashboard' : 'map';
+  fitsDashboard(...currentWindow()) && new URLSearchParams(window.location.search).get('mode') === 'dashboard' ? 'dashboard' : 'map';
 
 // The Flight Board opens over the map, so it is not a `mode`: the map, the journey and the open sheet stay where they are (#303).
 const readFlights = () => flightBoardOn() && new URLSearchParams(window.location.search).get('mode') === 'flights';
@@ -173,6 +173,12 @@ function App() {
   const handleCloseWhatsNew = () => {
     markWhatsNewSeen();
     setIsWhatsNewOpen(false);
+  };
+
+  // One dialog at a time: both lie on the same layer.
+  const openWhatsNewFromAbout = () => {
+    setIsAboutOpen(false);
+    setIsWhatsNewOpen(true);
   };
 
   const handleContactAuthorFromWhatsNew = () => {
@@ -1136,7 +1142,9 @@ function App() {
         <AboutModal
           isOpen={isAboutOpen}
           onClose={() => setIsAboutOpen(false)}
+          onOpenWhatsNew={openWhatsNewFromAbout}
         />
+        <WhatsNewModal isOpen={isWhatsNewOpen} onClose={handleCloseWhatsNew} />
       </div>
     );
   }
@@ -1466,7 +1474,7 @@ function App() {
         isOpen={isAboutOpen}
         onClose={() => setIsAboutOpen(false)}
         section={aboutSection}
-        onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
+        onOpenWhatsNew={openWhatsNewFromAbout}
       />
     </div>
   );
