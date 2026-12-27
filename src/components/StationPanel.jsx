@@ -72,7 +72,7 @@ export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, met
 export const SPLIT_SHEET_BOTTOM = 'calc(4px + env(safe-area-inset-bottom, 0px))';
 export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px)';
 export const EXPANDED_SHEET_HEIGHT =
-  'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px))';
+  'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px))';
 
 const PILL_BUTTON_PADDING = '7px 0';
 

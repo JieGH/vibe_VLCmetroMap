@@ -75,7 +75,7 @@ const Privacy = ({ t, language }) => {
         <button
           type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable"
           style={{
-            width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--radius-control)',
+            width: '100%', minHeight: '44px', padding: '8px 16px', borderRadius: 'var(--switch-radius, var(--radius-control))',
             border: '1px solid var(--border-color)', background: 'var(--bg-hover)', color: 'var(--text-primary)',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', fontWeight: 700, fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
           }}
