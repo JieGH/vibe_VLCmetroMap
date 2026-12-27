@@ -71,4 +71,23 @@ describe('a trip in progress on the phone', () => {
     other.clearTrip();
     expect(localStorage.getItem('xarxa_trip')).not.toBeNull();
   });
+
+  it('of a closed tab is removed by the next start once it is too old', async () => {
+    store.saveTrip(trip());
+    sessionStorage.clear();
+    vi.resetModules();
+    expect((await import('./tripStore')).pendingTrip(NOW + (40 + 120 + 1) * 60000)).toBeNull();
+    expect(localStorage.getItem('xarxa_trip')).toBeNull();
+  });
+
+  it('is dropped after a crash only when the page started from it', async () => {
+    store.saveTrip(trip());
+    store.dropRestoredTrip(); // a crash in the page that started the trip
+    expect(localStorage.getItem('xarxa_trip')).not.toBeNull();
+    vi.resetModules();
+    const fresh = await import('./tripStore');
+    fresh.pendingTrip(NOW);
+    fresh.dropRestoredTrip();
+    expect(localStorage.getItem('xarxa_trip')).toBeNull();
+  });
 });

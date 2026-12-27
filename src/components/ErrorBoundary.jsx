@@ -1,5 +1,6 @@
 import React from 'react';
 import { reportIncident } from '../utils/telemetry';
+import { dropRestoredTrip } from '../utils/tripStore';
 import { translate, getStoredLanguage } from '../i18n';
 
 /**
@@ -20,6 +21,7 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('Unhandled React Error:', error, errorInfo);
+    dropRestoredTrip();
     try {
       reportIncident({
         error: error?.message || 'React Uncaught Error',

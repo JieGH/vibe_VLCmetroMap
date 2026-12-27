@@ -27,6 +27,7 @@ const read = () => { try { return JSON.parse(store()?.getItem(TRIP_KEY) ?? 'null
 const wellFormed = (r) => r?.v === SHAPE && typeof r.tab === 'string' && r.sheet?.kind && r.sheet.object && r.destination && typeof r.journeyId === 'string'
   && typeof r.plannedAtWallMs === 'number' && Array.isArray(r.plan?.journeys) && r.plan.journeys.some((j) => j.id === r.journeyId && Array.isArray(j.legs));
 
+let restored = false; // this page started from a stored trip
 let pending; // undefined: not read yet; null: nothing to restore (or already taken)
 
 export function saveTrip(record) {
@@ -48,13 +49,21 @@ export function pendingTrip(now = Date.now()) {
   if (record === null) return null;
   const journey = wellFormed(record) && record.plan.journeys.find((j) => j.id === record.journeyId);
   if (journey) {
-    if (record.tab !== tabId()) return null; // another tab's trip stays where it is
     const arriveMs = record.plannedAtWallMs + (journey.arriveMin - record.plan.plannedAtMin) * 60000;
-    if (now <= arriveMs + TRIP_MARGIN_MS) return (pending = record);
+    if (now <= arriveMs + TRIP_MARGIN_MS) {
+      if (record.tab !== tabId()) return null; // another tab's trip stays where it is, until it is too old: a closed tab cannot remove it
+      restored = true;
+      return (pending = record);
+    }
   }
   try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ }
   return null;
 }
 
+/** After a crash: a trip this page started from may be the cause (a record an update no longer understands), so the reload starts without it. */
+export function dropRestoredTrip() {
+  if (restored) try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ }
+}
+
 /** For tests: forget what was read, as a restart of the app does. */
-export const resetTripStore = () => { pending = undefined; };
+export const resetTripStore = () => { pending = undefined; restored = false; };
