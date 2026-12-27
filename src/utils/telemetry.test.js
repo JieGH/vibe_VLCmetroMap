@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { APP_RELEASE } from './appRelease';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   isNormalUserEnvironment,
@@ -390,6 +391,22 @@ describe('Usage events (ADR-0029)', () => {
     expect(body(1)).toMatchObject({ type: 'feature_open', feature: 'flight_board', name: null });
     expect(body(0).session).toBe(body(1).session);
     expect(window.sessionStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('sends the release number with the commit beside it, and names the Google Play build', async () => {
+    await t.reportUsage('feature_open', { feature: 'bus_stop', name: 'Colón' });
+    const sha = typeof __GIT_SHA__ !== 'undefined' ? __GIT_SHA__ : '';
+    expect(body(0).appVersion).toBe(sha ? `${APP_RELEASE} (${sha})` : APP_RELEASE);
+    expect(body(0).appVersion.length).toBeLessThanOrEqual(40);
+    vi.stubEnv('VITE_PLAY', '1');
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    await t.reportUsage('feature_open', { feature: 'flight_board' });
+    await t.reportApiTrouble({ api: 'bus', kind: 'blocked' });
+    expect(body(1).platform).toBe('Android Play');
+    expect(body(2).platform).toBe('Android Play');
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it('sends a feature and name once per Session, and again in the next Session', async () => {

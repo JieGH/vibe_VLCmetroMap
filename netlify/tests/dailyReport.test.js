@@ -46,6 +46,14 @@ describe('readDay', () => {
     expect(n.average).toBe(1); // 3 Sessions in 3 days
     expect(n.platforms).toEqual([{ name: 'Web Desktop', n: 4 }, { name: 'iOS', n: 1 }].map((x) => expect.objectContaining(x)));
   });
+  it('lists Android Play and Android Native as platforms of their own', async () => {
+    const db = memoryD1();
+    await insert(db, { type: 'user_visit', session: 'p1', platform: 'Android Play' });
+    await insert(db, { type: 'user_visit', session: 'p2', platform: 'Android Play' });
+    await insert(db, { type: 'user_visit', session: 'a1', platform: 'Android Native' });
+    const n = await readDay(db, DAY);
+    expect(n.platforms).toEqual([{ name: 'Android Play', n: 2 }, { name: 'Android Native', n: 1 }].map((x) => expect.objectContaining(x)));
+  });
   it('counts places, routes, features and Unmet Needs per Session, keeping events without a Session', async () => {
     const n = await readDay(await sampleDb(), DAY);
     expect(n.places.map((p) => [p.name, p.n])).toEqual([['Xàtiva', 2], ['Colón', 1], ['Joaquín Sorolla', 1], ['Àngel Guimerà', 1]]);

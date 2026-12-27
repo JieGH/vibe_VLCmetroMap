@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { Capacitor } from '@capacitor/core';
 import { getClientDiagnostics } from './diagnostics';
+import { APP_RELEASE } from './appRelease';
 
 describe('getClientDiagnostics', () => {
   const originalNavigator = globalThis.navigator;
@@ -70,5 +72,15 @@ describe('#144 request counter', () => {
     expect(getRecentRequestCount('train', 10_000, base + 63_000)).toBe(1);
     expect(getRecentRequestCount('train', 60_000, base + 63_000)).toBe(2);
     expect(getRecentRequestCount('bus', 60_000, base + 63_000)).toBe(0);
+  });
+
+  it('reports the release number, and Android Play for the Google Play build only', () => {
+    expect(getClientDiagnostics().appVersion).toBe(APP_RELEASE);
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    expect(getClientDiagnostics().platform).toBe('Android Native App');
+    vi.stubEnv('VITE_PLAY', '1');
+    expect(getClientDiagnostics().platform).toBe('Android Play');
+    vi.unstubAllEnvs();
   });
 });

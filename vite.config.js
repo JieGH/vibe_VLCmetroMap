@@ -11,11 +11,6 @@ import { workerUrl } from './scripts/maplibreWorker.cjs'
 import { collectLicenses } from './scripts/licensesCore.mjs'
 import { buildCsp, inlineScriptHashes } from './scripts/csp.mjs'
 
-// Build-time date-stamp injected as a global constant so the running app can
-// always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
-// compile time — no manual version bump needed.
-const buildDate = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
-
 // The release number the owner bumps (android/version.properties), shown in the menu and About: one source for web, iPhone and Android.
 const releaseVersion = fs.readFileSync('android/version.properties', 'utf8').match(/^versionName=(.+)$/m)[1].trim();
 
@@ -47,7 +42,6 @@ const renfeDevProxy = (target) => ({
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(buildDate),
     __APP_RELEASE__: JSON.stringify(releaseVersion),
     __GIT_SHA__: JSON.stringify(gitSha),
     __MAPLIBRE_WORKER_URL__: JSON.stringify(workerUrl()),

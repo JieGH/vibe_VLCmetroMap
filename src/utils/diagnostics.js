@@ -1,4 +1,6 @@
 import { Capacitor } from '@capacitor/core';
+import { isPlayBuild } from './platform';
+import { APP_RELEASE } from './appRelease';
 
 // Last failed request per API, so a screenshot or bug report shows "blocked
 // (403)" rather than "fetch failed" (#123). Class, status and time only: never
@@ -70,7 +72,7 @@ export function getClientDiagnostics(language) {
   let platform = 'Web Browser';
   try {
     if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform?.()) {
-      platform = Capacitor.getPlatform?.() === 'ios' ? 'iOS Native App' : 'Android Native App';
+      platform = Capacitor.getPlatform?.() === 'ios' ? 'iOS Native App' : isPlayBuild() ? 'Android Play' : 'Android Native App';
     } else if (
       typeof window !== 'undefined' &&
       (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone)
@@ -109,7 +111,7 @@ export function getClientDiagnostics(language) {
     language: language || (typeof navigator !== 'undefined' ? navigator.language : 'es'),
     timezone,
     screen: screenInfo,
-    appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
+    appVersion: APP_RELEASE,
     gitSha: typeof __GIT_SHA__ !== 'undefined' ? __GIT_SHA__ : '',
     userAgent,
     apiFailures: describeApiFailures(),

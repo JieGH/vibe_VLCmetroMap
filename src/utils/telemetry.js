@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
-import { isAndroid } from './platform';
+import { isAndroid, nativePlatformName } from './platform';
+import { APP_RELEASE } from './appRelease';
 import { isIosDevice } from './appDownload';
 import { isChunkLoadError, isOpaqueScriptError } from './chunkReload';
 import { reportsOn } from './reportsSwitch';
@@ -85,7 +86,7 @@ export function isDeveloperClient() {
 }
 
 const getPlatform = () => {
-  if (Capacitor.isNativePlatform()) return isAndroid() ? 'Android Native' : 'iOS Native';
+  if (Capacitor.isNativePlatform()) return nativePlatformName();
   if (isIosDevice(navigator.userAgent, navigator.maxTouchPoints)) return 'iOS Safari (Web)';
   return isAndroid() ? 'Android Chrome (Web)' : 'Web Desktop';
 };
@@ -142,7 +143,7 @@ const postTelemetry = (payload) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       language: typeof navigator !== 'undefined' ? navigator.language : undefined,
-      appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
+      appVersion: typeof __GIT_SHA__ !== 'undefined' && __GIT_SHA__ ? `${APP_RELEASE} (${__GIT_SHA__})` : APP_RELEASE,
       ...payload,
       // The owner's own device stays out of the Usage Log; Telegram is filtered separately by the server.
       ...(isDeveloperClient() && { noLog: true }),
@@ -349,8 +350,7 @@ export async function reportIncident(incidentData) {
 export async function reportApiTrouble(alert) {
   if (typeof window === 'undefined') return;
   try {
-    let platform = 'Web';
-    if (Capacitor.isNativePlatform()) platform = isAndroid() ? 'Android Native' : 'iOS Native';
+    const platform = Capacitor.isNativePlatform() ? nativePlatformName() : 'Web';
     await postTelemetry({
       type: 'api_trouble',
       ...alert,

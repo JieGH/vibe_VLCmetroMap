@@ -14,4 +14,8 @@ export const isAndroid = () => {
 };
 
 /** The GitHub APK offers its own updates. The Google Play build (VITE_PLAY=1) must not: Play updates it. */
-export const updatesFromGitHub = () => isAndroid() && import.meta.env.VITE_PLAY !== '1';
+export const isPlayBuild = () => import.meta.env.VITE_PLAY === '1';
+export const updatesFromGitHub = () => isAndroid() && !isPlayBuild();
+
+/** The name a native app reports to the Usage Log and to feedback; the Play build and the GitHub APK differ. */
+export const nativePlatformName = () => (isAndroid() ? (isPlayBuild() ? 'Android Play' : 'Android Native') : 'iOS Native');

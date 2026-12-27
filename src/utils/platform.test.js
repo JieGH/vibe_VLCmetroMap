@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 const bridge = vi.hoisted(() => ({ getPlatform: () => 'web' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => bridge.getPlatform() } }));
 
-import { isAndroid, updatesFromGitHub } from './platform';
+import { isAndroid, updatesFromGitHub, nativePlatformName } from './platform';
 
 describe('isAndroid', () => {
   it('is true only on the native Android platform', () => {
@@ -32,5 +32,18 @@ describe('updatesFromGitHub', () => {
     vi.unstubAllEnvs();
     bridge.getPlatform = () => 'web';
     expect(updatesFromGitHub()).toBe(false);
+  });
+});
+
+describe('nativePlatformName', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('tells the Google Play build from the GitHub APK, and names iOS', () => {
+    bridge.getPlatform = () => 'android';
+    expect(nativePlatformName()).toBe('Android Native');
+    vi.stubEnv('VITE_PLAY', '1');
+    expect(nativePlatformName()).toBe('Android Play');
+    bridge.getPlatform = () => 'ios';
+    expect(nativePlatformName()).toBe('iOS Native');
   });
 });
