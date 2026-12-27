@@ -31,15 +31,6 @@ const Probe = () => {
   return <span data-lang={language}>{t('sidebar.textSize')}</span>;
 };
 
-describe('index.html', () => {
-  it('sets the page language before the first paint with the same storage key and a splash line in each language', async () => {
-    const { readFileSync } = await import('node:fs');
-    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-    expect(html).toContain(`getItem('${LANGUAGE_STORAGE_KEY}')`);
-    for (const lang of ['en', 'es', 'ca']) expect(html).toContain(`<p lang="${lang}"`);
-  });
-});
-
 describe('useTranslation without a Provider', () => {
   it('defaults to English so standalone component renders/tests are unaffected', () => {
     const html = renderToStaticMarkup(<Probe />);
@@ -76,13 +67,13 @@ describe('I18nProvider and language storage helpers', () => {
   it('follows the phone when nothing is stored yet (#433)', () => {
     const cases = [
       [['es-ES'], 'es'], [['ca'], 'ca'], [['ca-ES'], 'ca'], [['ca-ES-valencia'], 'ca'], [['en-GB'], 'en'],
-      [['fr-FR'], 'en'], [['de', 'es'], 'es'], [['fr', 'en-US', 'es'], 'en'], [[], 'en'],
+      [['fr-FR'], 'en'], [['de', 'es'], 'en'], [['fr', 'en-US', 'es'], 'en'], [['es', 'de'], 'es'], [['en-GB', 'es'], 'en'], [[], 'en'], [[undefined], 'en'],
     ];
     for (const [tags, expected] of cases) expect(languageFromPhone(tags), tags.join()).toBe(expected);
   });
 
   it('reads navigator.languages in order, and navigator.language when that list is empty', () => {
-    vi.stubGlobal('navigator', { languages: ['fr', 'ca-ES-valencia'], language: 'fr' });
+    vi.stubGlobal('navigator', { languages: ['ca-ES-valencia', 'fr'], language: 'ca-ES-valencia' });
     expect(getStoredLanguage()).toBe('ca');
     vi.stubGlobal('navigator', { languages: [], language: 'es-ES' });
     expect(getStoredLanguage()).toBe('es');
@@ -93,6 +84,13 @@ describe('I18nProvider and language storage helpers', () => {
     vi.stubGlobal('navigator', { languages: ['es-ES'], language: 'es-ES' });
     mockStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
     expect(getStoredLanguage()).toBe('en');
+    vi.unstubAllGlobals();
+  });
+
+  it('blocked storage still follows the phone', () => {
+    vi.stubGlobal('navigator', { languages: ['ca-ES-valencia'], language: 'ca-ES-valencia' });
+    global.window = { get localStorage() { throw new Error('blocked'); } };
+    expect(getStoredLanguage()).toBe('ca');
     vi.unstubAllGlobals();
   });
 

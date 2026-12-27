@@ -6,13 +6,13 @@ export const LANGUAGE_STORAGE_KEY = 'metro_valencia_language';
 export const isValidLanguage = (lang) => SUPPORTED_LANGUAGES.includes(lang);
 
 /**
- * The start language of a phone that has not chosen yet (#433): the first of its languages, in order, that the app
- * has (es, ca, en; 'ca-ES-valencia' counts as Valencian), else English. index.html repeats these rules to set the
- * page language before the first paint.
+ * The start language of a phone that has not chosen yet (#433): the phone's first language decides. Spanish, Valencian
+ * ('ca', 'ca-ES-valencia') and English start in their own language; any other first language starts in English, even
+ * when a later one is Spanish. The <html lang> follows through the Provider effect below.
  */
 export const languageFromPhone = (tags = typeof navigator === 'undefined' ? [] : (navigator.languages?.length ? navigator.languages : [navigator.language])) => {
-  const found = tags.map((tag) => String(tag).toLowerCase().split('-')[0]).find(isValidLanguage);
-  return found || FALLBACK_LANGUAGE;
+  const first = String(tags[0] ?? '').toLowerCase().split('-')[0];
+  return isValidLanguage(first) ? first : FALLBACK_LANGUAGE;
 };
 
 /**
