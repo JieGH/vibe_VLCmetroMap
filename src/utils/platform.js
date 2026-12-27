@@ -13,8 +13,10 @@ export const isAndroid = () => {
   }
 };
 
-/** The GitHub APK offers its own updates. The Google Play build (VITE_PLAY=1) must not: Play updates it. */
+/** The Google Play build (scripts/build-play-aab.sh), not the GitHub APK. */
 export const isPlayBuild = () => import.meta.env.VITE_PLAY === '1';
+
+/** The GitHub APK offers its own updates. The Google Play build must not: Play updates it. */
 export const updatesFromGitHub = () => isAndroid() && !isPlayBuild();
 
 /** The name a native app reports to the Usage Log and to feedback; the Play build and the GitHub APK differ. */
