@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { Capacitor } from '@capacitor/core';
 import FeedbackModal from './FeedbackModal';
 import { CONTACT_EMAIL } from '../utils/contact';
 
@@ -24,6 +25,14 @@ describe('FeedbackModal component', () => {
     expect(html).toContain('https://github.com/JieGH/vib_metroValencia/issues/new');
   });
 
+  it('has no GitHub Issues link inside the apps (#412)', () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
+    vi.restoreAllMocks();
+    expect(html).not.toContain('issues/new');
+    expect(html).not.toContain('Report on GitHub Issues');
+  });
+
   it('stops typing at 1000 characters, the length the server keeps (#342)', () => {
     const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
     expect(html).toMatch(/<textarea[^>]*maxLength="1000"/);
@@ -37,10 +46,11 @@ describe('FeedbackModal component', () => {
     expect(html).toContain('id="feedback-email"');
   });
 
-  it('includes privacy and open-source reassurance', () => {
+  it('says where the message goes and links to Privacy, with no open-source claim', () => {
     const html = renderToStaticMarkup(<FeedbackModal isOpen={true} onClose={() => {}} />);
 
-    expect(html).toContain('Xarxa is an independent, ad-free, open-source project');
+    expect(html).not.toContain('open-source');
+    expect(html).toContain('feedback-privacy-link');
     expect(html).toContain('stored as you write it, in the developer');
     expect(html).toContain('goes to Telegram only');
   });

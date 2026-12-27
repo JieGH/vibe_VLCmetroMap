@@ -7,12 +7,14 @@ import { getClientDiagnostics } from '../utils/diagnostics';
 import { getSessionId, isDeveloperClient } from '../utils/telemetry';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 
+const isNativeApp = () => typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform?.();
+
 /**
  * In-app Feedback & Support Modal.
  * Sends user feedback and bug reports directly to the backend (/api/feedback),
  * eliminating the need to open an external mail client.
  */
-const FeedbackModal = ({ isOpen, onClose }) => {
+const FeedbackModal = ({ isOpen, onClose, onOpenPrivacy }) => {
   const { t, language } = useTranslation();
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
@@ -86,8 +88,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
 
     try {
       const metadata = getClientDiagnostics(language);
-      const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform?.();
-      const endpoints = isNative
+      const endpoints = isNativeApp()
         ? ['https://xarxa.net/api/feedback', 'https://vibe-vlcmetromap.jie-lei-contact.workers.dev/api/feedback']
         : ['/api/feedback'];
 
@@ -345,7 +346,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                   </div>
                 </div>
 
-                <a
+                {!isNativeApp() && <a
                   href="https://github.com/JieGH/vib_metroValencia/issues/new"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -353,11 +354,12 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                 >
                   <ExternalLink size={14} />
                   <span>{t('feedback.githubIssues')}</span>
-                </a>
+                </a>}
               </div>
 
               <p className="feedback-privacy-note">
-                {t('feedback.privacyNote')}
+                {t('feedback.privacyNote')}{' '}
+                <button type="button" className="feedback-privacy-link" onClick={onOpenPrivacy}>{t('feedback.privacyLink')}</button>
               </p>
             </>
           )}

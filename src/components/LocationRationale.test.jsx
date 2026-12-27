@@ -9,7 +9,7 @@ describe('LocationRationale', () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain('md-dialog');
-    expect(html).toContain('rounded to about 100 m');
+    expect(html).toContain('rounded to about 100 m');
     expect(html).toContain('Continue');
     expect(html).toContain('Not now');
   });
