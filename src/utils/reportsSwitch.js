@@ -4,27 +4,21 @@
 // It is read at each send, so a change takes effect at once. Feedback does not use it.
 const KEY = 'xarxa_reports';
 const ANSWERED = 'xarxa_reports_answered';
-let memory = { on: false, answered: false }; // used when storage is blocked, so the answer holds until the page closes
+let unsaved = null; // the last answer, when the browser refused to save it: it holds until the page closes
 
-const read = (key) => { try { return localStorage.getItem(key); } catch { return undefined; } };
+const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 /** True once the person has answered, or had switched reports off before the card existed. */
-export const reportsAnswered = () => {
-  const stored = read(KEY);
-  if (stored === undefined) return memory.answered;
-  return stored === '0' || read(ANSWERED) === '1';
-};
+export const reportsAnswered = () => unsaved !== null || read(KEY) === '0' || read(ANSWERED) === '1';
 
-export const reportsOn = () => {
-  const stored = read(KEY);
-  if (stored === undefined) return memory.on;
-  return stored === '1' && read(ANSWERED) === '1';
-};
+export const reportsOn = () => unsaved ?? (read(KEY) === '1' && read(ANSWERED) === '1');
 
 export const setReportsOn = (on) => {
-  memory = { on, answered: true };
   try {
     localStorage.setItem(KEY, on ? '1' : '0');
     localStorage.setItem(ANSWERED, '1');
-  } catch { /* storage blocked: the answer holds for this page only */ }
+    unsaved = null;
+  } catch {
+    unsaved = on;
+  }
 };
