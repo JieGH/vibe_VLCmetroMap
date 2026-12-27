@@ -244,6 +244,7 @@ function App() {
   // or beside (landscape) it instead of overlapping.
   const [sheetBox, setSheetBox] = useState(null);
   const bottomStackRef = useRef(null);
+  const mapCreditRef = useRef(null); // lifted over the sheet by the same --sheet-lift as the bottom stack
   const autoLocatorRef = useRef(null);
   // The hub object a locate (auto or press) opened itself, so its own refinement may update it while
   // anything the viewer picked, or a hub they closed, may not (#189 N5).
@@ -889,22 +890,25 @@ function App() {
     return setupInputScrollDragPrevention();
   }, []);
 
-  // Measure the open sheet so the bottom stack never overlaps it.
+  // Measure the open sheet (metro, Renfe or bus stop) so the bottom stack and the map credit never overlap it.
   useEffect(() => {
-    if (!selectedStation) {
+    if (!selectedStation && !selectedBusStop && !selectedRenfeStation) {
       bottomStackRef.current?.style.removeProperty('--sheet-lift');
+      mapCreditRef.current?.style.removeProperty('--sheet-lift');
       setSheetBox(null);
       return undefined;
     }
     let observer = null;
-    const frame = requestAnimationFrame(() => {
+    let frame = 0;
+    let tries = 0;
+    const find = () => {
       const el = document.querySelector('.station-panel');
-      if (!el) return;
+      if (!el) { if (++tries < 60) frame = requestAnimationFrame(find); return; } // a Renfe or bus board mounts a few frames later
       const measure = () => {
         const rect = el.getBoundingClientRect();
         const isLandscape = el.dataset.landscape === 'true';
-        if (bottomStackRef.current && !isLandscape) {
-          bottomStackRef.current.style.setProperty('--sheet-lift', `${(rect.height + 12).toFixed(1)}px`);
+        if (!isLandscape) {
+          for (const n of [bottomStackRef.current, mapCreditRef.current]) n?.style.setProperty('--sheet-lift', `${(rect.height + 12).toFixed(1)}px`);
         }
         setSheetBox((prev) => {
           if (prev && prev.landscape === isLandscape) return prev;
@@ -919,12 +923,13 @@ function App() {
         observer = new ResizeObserver(measure);
         observer.observe(el);
       }
-    });
+    };
+    frame = requestAnimationFrame(find);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };
-  }, [selectedStation]);
+  }, [selectedStation, selectedBusStop, selectedRenfeStation]);
 
   // With a side panel (from 820 px, or a sideways phone from 769) the locate button stands 12px left of whichever one is on top.
   useEffect(() => watchSidePanelEdge(bottomStackRef), []);
@@ -1353,7 +1358,7 @@ function App() {
         />
       </div>
 
-      <a className="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
+      <a ref={mapCreditRef} className="map-credit" style={sheetBox && !sheetBox.landscape ? { '--sheet-lift': `${sheetBox.height + 12}px` } : undefined} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
         aria-label={t('mapCredit.label')}>{t('mapCredit.text')}</a>
 
       {/* Station Focus panel — right in landscape, bottom in portrait */}

@@ -1042,7 +1042,8 @@ button:active {
 }
 .bottom-stack[data-sheet='portrait'],
 .bottom-stack[data-dragging='true'],
-body:has(.station-panel[data-dragging='true']) .bottom-stack {
+body:has(.station-panel[data-dragging='true']) .bottom-stack,
+body:has(.station-panel[data-dragging='true']) .map-credit {
   transition: none !important;
 }
 .bottom-stack[data-dismissing='true'],
@@ -1051,12 +1052,16 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important;
   transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0), bottom 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
 }
+body:has(.station-panel[data-dismissing='true']) .map-credit {
+  --sheet-lift: 0px !important;
+  transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
+}
 .bottom-stack > * { pointer-events: auto; }
 /* Portrait with a Station open: the locate button sits on the walking box's row, 10px above the sheet, inside its right edge. */
 .bottom-stack[data-sheet='portrait'] {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
-/* OpenStreetMap credit (#411): bottom left, where nothing else stands. It waits while the menu or a bottom sheet covers that corner. */
+/* OpenStreetMap credit (#411): bottom left, lifted over a bottom sheet by the same --sheet-lift as .bottom-stack. It waits while the menu covers that corner. */
 .map-credit {
   position: fixed;
   z-index: 25;
@@ -1069,10 +1074,12 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   color: var(--text-secondary);
   font-size: 0.7rem;
   text-decoration: none;
+  transform: translateY(calc(-1 * var(--sheet-lift, 0px)));
+  will-change: transform;
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .map-credit::after { content: ''; position: absolute; inset: -12px -6px; } /* 48px touch target */
-body:has(.sidebar:not(.collapsed)) .map-credit,
-body:has(.station-panel[data-landscape='false']) .map-credit { visibility: hidden; }
+body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 /* Zoom buttons: only for a precise pointer that can hover, so a touch device never shows or focuses them (#387).
    Only where the panel stands at the side (hasSidePanel in layout.js): lifted over a bottom sheet, the column would reach the top bar. */
 .zoom-buttons { display: none; }
