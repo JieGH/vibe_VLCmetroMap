@@ -13,7 +13,6 @@ import { SOURCES } from './utils/sources';
 const root = resolve(__dirname, '..');
 const FONT = join(root, 'public/fonts/Overpass-subset.woff2');
 const css = readFileSync(resolve(__dirname, 'index.css'), 'utf-8');
-const androidCss = readFileSync(resolve(__dirname, 'android.css'), 'utf-8');
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf-8');
 
 // WOFF2's table directory names its common tables by index (spec section 5.1); only the order matters here.
@@ -169,9 +168,7 @@ describe('Overpass wiring', () => {
     expect(css).not.toMatch(/font-family:\s*inherit/);
   });
 
-  it('points the Android type token and the welcome screen at the same token', () => {
-    expect(androidCss).toMatch(/--md-font:\s*var\(--font-ui\)/);
-    expect(androidCss).not.toMatch(/Roboto/);
+  it('points the welcome screen at the type token', () => {
     expect(css.match(/\.welcome-screen-title\s*\{([^}]*)\}/)?.[1]).toContain('font-family: var(--font-ui)');
     expect(css.match(/\.welcome-screen-subtitle\s*\{([^}]*)\}/)?.[1]).toContain('font-family: var(--font-ui)');
   });

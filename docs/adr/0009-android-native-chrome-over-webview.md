@@ -12,7 +12,7 @@ The Android app is the same React build as the website and the iOS app, in a Cap
 
 ## Decision
 
-Keep the Capacitor WebView. Add Android-specific behaviour in the web layer, gated by `Capacitor.getPlatform() === 'android'` (`src/utils/platform.js`), so the website and iOS are unchanged: Material 3 chrome in `android.css`, `md-` prefixed components, the back-button priority in `androidBack.js`, system theme following, and a location rationale dialog. Native code stays small (the activity, manifest, signing, R8, and a one-method settings plugin). Since v1.34.0 (#418, #421) the settings plugin has a second method, `setTheme`: the bars' icons and the window colour follow the app's theme, and a chosen Light or Dark is kept natively (`app_theme`) so a cold start does not flash the phone's colour.
+Keep the Capacitor WebView. Add Android-specific behaviour in the web layer, gated by `Capacitor.getPlatform() === 'android'` (`src/utils/platform.js`), so the website and iOS are unchanged: Material 3 chrome (since removed, see the addendum), `md-` prefixed components, the back-button priority in `androidBack.js`, system theme following, and a location rationale dialog. Native code stays small (the activity, manifest, signing, R8, and a one-method settings plugin). Since v1.34.0 (#418, #421) the settings plugin has a second method, `setTheme`: the bars' icons and the window colour follow the app's theme, and a chosen Light or Dark is kept natively (`app_theme`) so a cold start does not flash the phone's colour.
 
 A Kotlin rewrite is rejected for now because:
 
@@ -24,7 +24,7 @@ A Kotlin rewrite is rejected for now because:
 ## Consequences
 
 - One codebase for three targets; a fix to the engine or map ships everywhere.
-- The Android feel depends on CSS and the WebView; scrolling, text rendering and the keyboard are the WebView's, not Compose's. This is accepted and is why chrome details are done carefully in `android.css`.
+- The Android feel depends on CSS and the WebView; scrolling, text rendering and the keyboard are the WebView's, not Compose's. This is accepted.
 - Any Android-only code must stay behind `isAndroid()`, and web/iOS behaviour is covered by the existing tests.
 - Revisit if the WebView proves unable to meet a Play policy or a performance bar on target devices, or if the map moves to MapLibre Native for other reasons.
 
@@ -32,6 +32,6 @@ A Kotlin rewrite is rejected for now because:
 
 The separate native Kotlin app (`android-native/`) was removed from `main` in 1.8.1; its source stays, frozen, on the branch `native/kotlin-app` (commit 308e47c). It had fallen behind the web app, and everything it did could be had by packaging the website with Capacitor, which this ADR had already chosen to keep. The APK on GitHub releases is now built from `android/` (`scripts/release-apk.sh`) and is named `Xarxa-capacitor.apk`. The Android behaviours above (back button, system theme, location rationale, Material 3 chrome) are unchanged and still gated by `isAndroid()`.
 
-The Material 3 skin (`src/android.css`) is also switched off: the Capacitor app draws the same interface as the website and the iOS app, and defaults to the dark theme like them. The website is the reference; the other platforms follow it. The back button, the location rationale and the settings shortcut remain Android-only behaviour. `android.css` is kept in the repository, unused, for anyone who wants the skin back (re-import it from `main.jsx` and add the `android` class to the root).
+The Material 3 skin (`src/android.css`) is switched off: the Capacitor app draws the same interface as the website and the iOS app, and defaults to the dark theme like them. The website is the reference; the other platforms follow it. The back button, the location rationale and the settings shortcut remain Android-only behaviour. `src/android.css` and its tests were deleted in v1.34.0 (#436); git history has the skin.
 
 > Note, 2026-12-25 (#359): the apps no longer carry `valencia.pmtiles`; they read the basemap in 64 KiB parts through its manifest, so the range workaround above is not used on a device. The text above is left as it was written.

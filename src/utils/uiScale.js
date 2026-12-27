@@ -1,6 +1,5 @@
 // How large the app draws its interface. Android used to shrink everything
-// with CSS `zoom` (0.88); its Material 3 design (android.css) sizes things in
-// real density-independent pixels instead, so the zoom is retired and every
+// with CSS `zoom` (0.88); the zoom is retired and every
 // platform draws at full size. The index.css `.ui-zoomed` rules stay for any
 // platform that ever needs a factor again.
 export const ANDROID_UI_ZOOM = 1;

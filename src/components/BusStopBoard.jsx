@@ -374,7 +374,7 @@ export const BusStopBoard = ({
             />
           ) : (
           <EmtMark
-            // Own class (not station-header-icon) so android.css keeps the logo rectangle, not a circle.
+            // Own class (not station-header-icon) so the logo stays a rectangle, not a circle.
             className="bus-stop-header-emblem"
             data-testid="station-header-icon"
             {...expandMark}

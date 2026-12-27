@@ -13,7 +13,7 @@ applyUiZoom(Capacitor.getPlatform())
 if (isAndroid()) document.documentElement.classList.add('android')
 
 // The Capacitor app draws the same interface as the website and the iOS app. The Material 3 skin
-// (src/android.css, ADR-0009) is no longer loaded or applied; the Android-only behaviour (back button,
+// of ADR-0009 is gone; the Android-only behaviour (back button,
 // location rationale, settings shortcut) stays, gated by isAndroid() where it is used.
 const render = () => createRoot(document.getElementById('root')).render(
   <StrictMode>

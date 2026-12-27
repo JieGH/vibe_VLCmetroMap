@@ -3,8 +3,7 @@ import { useTranslation } from '../i18n';
 
 /**
  * Material-style dialog shown on Android before the first system location
- * prompt. Class names carry the `md-` prefix so android.css can style them; the
- * inline styles are only the minimum to be usable unstyled.
+ * prompt. Its `md-` classes are styled in index.css.
  */
 const LocationRationale = ({ onAllow, onDecline }) => {
   const { t } = useTranslation();
