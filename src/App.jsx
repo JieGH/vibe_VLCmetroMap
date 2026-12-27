@@ -1291,7 +1291,7 @@ function App() {
             <span className="md-snackbar-text">{locateNotice.text}</span>
             <button
               type="button"
-              className="md-snackbar-action"
+              className="md-snackbar-action hit-area"
               onClick={() => {
                 setLocateNotice(null);
                 openAppSettings();
