@@ -29,6 +29,18 @@ describe('a trip in progress on the phone', () => {
     });
   });
 
+  it.each([
+    ['a null journey', { plan: { ...trip().plan, journeys: [null] } }],
+    ['a null journey beside the right one', { plan: { ...trip().plan, journeys: [null, trip().plan.journeys[0]] } }, true],
+    ['a destination without a place', { destination: { kind: 'station', id: '70', name: 'Colón' } }],
+  ])('a damaged record never stops the start: %s', async (_, over, kept = false) => {
+    store.saveTrip(trip(over));
+    vi.resetModules();
+    const fresh = await import('./tripStore');
+    expect(Boolean(fresh.pendingTrip(NOW))).toBe(kept);
+    expect(localStorage.getItem('xarxa_trip') !== null).toBe(kept);
+  });
+
   it('is too old once the journey is over by more than the margin', async () => {
     store.saveTrip(trip()); // arrives at minute 640: 40 min after it was planned
     vi.resetModules();

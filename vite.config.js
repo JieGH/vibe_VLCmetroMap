@@ -73,7 +73,11 @@ export default defineConfig({
         handler(html, ctx) {
           if (!ctx.bundle) return;
           const content = buildCsp({ scriptHashes: inlineScriptHashes(html), play: process.env.VITE_PLAY === '1' });
-          return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
+          // The charset goes first: a browser looks for it only in the first 1024 bytes, and the policy is almost that long.
+          return {
+            html: html.replace(/<meta charset="UTF-8"\s*\/?>\s*/, ''),
+            tags: [{ charset: 'UTF-8' }, { 'http-equiv': 'Content-Security-Policy', content }].map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head-prepend' })),
+          };
         },
       },
     },

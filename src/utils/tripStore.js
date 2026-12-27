@@ -25,8 +25,8 @@ const tabId = () => {
 
 const remove = () => { try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ } };
 const read = () => { try { return JSON.parse(store()?.getItem(TRIP_KEY) ?? 'null'); } catch { return undefined; } };
-const wellFormed = (r) => r?.v === SHAPE && typeof r.tab === 'string' && r.sheet?.kind && r.sheet.object && r.destination && typeof r.journeyId === 'string'
-  && typeof r.plannedAtWallMs === 'number' && Array.isArray(r.plan?.journeys) && r.plan.journeys.some((j) => j.id === r.journeyId && Array.isArray(j.legs));
+const wellFormed = (r) => r?.v === SHAPE && typeof r.tab === 'string' && r.sheet?.kind && r.sheet.object && Array.isArray(r.destination?.coordinates) && typeof r.journeyId === 'string'
+  && typeof r.plannedAtWallMs === 'number' && Array.isArray(r.plan?.journeys) && r.plan.journeys.some((j) => j?.id === r.journeyId && Array.isArray(j.legs));
 
 let restored = false; // this page started from a stored trip
 let pending; // undefined: not read yet; null: nothing to restore (or already taken)
@@ -48,7 +48,7 @@ export function pendingTrip(now = Date.now()) {
   pending = null;
   const record = read();
   if (record === null) return null;
-  const journey = wellFormed(record) && record.plan.journeys.find((j) => j.id === record.journeyId);
+  const journey = wellFormed(record) && record.plan.journeys.find((j) => j?.id === record.journeyId);
   if (journey) {
     const arriveMs = record.plannedAtWallMs + (journey.arriveMin - record.plan.plannedAtMin) * 60000;
     if (now <= arriveMs + TRIP_MARGIN_MS) {
