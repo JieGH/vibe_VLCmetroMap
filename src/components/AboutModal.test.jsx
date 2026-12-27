@@ -1,74 +1,88 @@
+// @vitest-environment jsdom
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import AboutModal from './AboutModal';
 import { updatesFromGitHub } from '../utils/platform';
-
-vi.mock('../utils/platform', () => ({ updatesFromGitHub: vi.fn(() => false) }));
+import { ABOUT_BACK } from '../utils/androidBack';
 import { containsRepoUrls } from '../utils/legalInfo';
 
-describe('AboutModal component', () => {
-  it('renders nothing when isOpen is false', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={false} onClose={() => {}} />);
-    expect(html).toBe('');
+vi.mock('../utils/platform', () => ({ updatesFromGitHub: vi.fn(() => false) }));
+afterEach(cleanup);
+
+const open = (props = {}) => render(<AboutModal isOpen onClose={props.onClose || (() => {})} {...props} />);
+const androidBack = () => { let stepped; act(() => { stepped = !window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true })); }); return stepped; }; // true: About stepped back itself
+
+describe('AboutModal', () => {
+  it('renders nothing when closed', () => {
+    expect(render(<AboutModal isOpen={false} onClose={() => {}} />).container.innerHTML).toBe('');
   });
 
-  it('shows the reports switch, off until the person answers, with its note', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"/);
-    expect(html).toContain('Send usage and error reports');
-    expect(html).toContain('Feedback you write is still sent.');
+  it('says what Xarxa is, names no company, has no "unofficial", and shows the author', () => {
+    open();
+    const text = document.body.textContent;
+    expect(text).toContain("Xarxa brings all of València's transport into one app");
+    expect(text).toContain('© 2026 Jie. All rights reserved.');
+    expect(text).toContain('Made in Valencia by');
+    expect(text).not.toMatch(/FGV|EMT|Renfe|Aena|unofficial|not official/i);
+    expect(containsRepoUrls(document.body.innerHTML)).toBe(false);
   });
 
-  it('renders legal, copyright, and attributions when isOpen is true', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(html).toBeTruthy();
-
-    // App identity and branding
-    expect(html).toContain('Xarxa');
-    expect(html).toContain('Real-Time Transit Tracker');
-
-    // Copyright and all-rights-reserved license terms
-    expect(html).toContain('© 2026 Jie');
-    expect(html).toContain('All rights reserved');
-
-    // Third-party legal attributions
-    expect(html).toContain('Ferrocarrils de la Generalitat Valenciana (FGV)');
-    expect(html).toContain('OpenStreetMap contributors');
-    expect(html).toContain('ODbL');
-    expect(html).toContain('Protomaps');
-    expect(html).toContain('MapLibre GL');
-
-    // Privacy disclosures
-    expect(html).toContain('Privacy &amp; Device Data');
-    expect(html).toContain('Telegram');
-    expect(html).toContain('No accounts, ads or cookies.');
+  it("opens What's New from the version, when it can", () => {
+    expect(document.body.textContent).not.toContain('Tap the version');
+    const onOpenWhatsNew = vi.fn();
+    open({ onOpenWhatsNew });
+    expect(screen.getByText('Tap the version to see what is new')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^v\d/ }));
+    expect(onOpenWhatsNew).toHaveBeenCalled();
   });
 
-  it('strictly excludes raw developer repository links from client markup', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(containsRepoUrls(html)).toBe(false);
+  it('lists every source with its link, and the credit the licence asks for', () => {
+    open();
+    fireEvent.click(screen.getByText('Sources and licences'));
+    for (const name of ['OpenStreetMap', 'Protomaps', 'Metrovalencia (FGV)', 'EMT València', 'MetroBus', 'Renfe', 'Adif', 'Aena', 'CartoCiudad (IGN)']) expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.getByText('© OpenStreetMap contributors, ODbL')).toBeTruthy();
+    expect(screen.getByText('Origen de los datos: Renfe Operadora')).toBeTruthy();
+    expect(screen.getByText('The data belongs to each company and body. Xarxa does not belong to any of them.')).toBeTruthy();
+    expect(screen.getByText('Renfe').closest('a').getAttribute('href')).toMatch(/^https:\/\//);
   });
 
-  it('has no unofficial line and no live train counts, and shows the author', () => {
-    const html = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(html).not.toContain('not affiliated with or endorsed by FGV/Metrovalencia');
-    expect(html).not.toContain('Live Network');
-    expect(html).toContain('Made in Valencia by');
+  it('opens the packages and their licence texts only from the row, one back step at a time', async () => {
+    const onClose = vi.fn();
+    open({ onClose });
+    expect(document.body.textContent).not.toContain('MapLibre');
+    fireEvent.click(screen.getByText('Sources and licences'));
+    fireEvent.click(screen.getByText('Open source packages and fonts'));
+    await waitFor(() => expect(screen.getByText(/^maplibre-gl /)).toBeTruthy());
+    expect(screen.getByText(/^react /)).toBeTruthy();
+    expect(screen.getByText(/^Overpass \(font\)/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('vitest'); // dev tools stay out
+    expect(document.body.textContent).toContain('Permission is hereby granted'); // a licence text is there
+    fireEvent.keyDown(window, { key: 'Escape' }); // packages -> sources
+    expect(screen.getByText('The data belongs to each company and body. Xarxa does not belong to any of them.')).toBeTruthy();
+    expect(androidBack()).toBe(true); // sources -> About
+    expect(screen.getByText('Made in Valencia by')).toBeTruthy();
+    expect(androidBack()).toBe(false); // About: App.jsx closes it
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('opens What\'s New from the version, when it can', () => {
-    expect(renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />)).not.toContain('Tap the version');
-    expect(renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} onOpenWhatsNew={() => {}} />)).toContain('Tap the version to see what is new');
+  it('keeps the Privacy view with its reports switch, off until answered, and one step back closes', () => {
+    const onClose = vi.fn();
+    open({ section: 'privacy', onClose });
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+    expect(document.body.textContent).toContain('Feedback you write is still sent.');
+    expect(document.body.textContent).toContain('Telegram');
+    expect(document.body.textContent).not.toContain('asks GitHub');
+    expect(androidBack()).toBe(false);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('mentions the GitHub update check only in the GitHub APK', () => {
-    const web = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
-    expect(web).not.toContain('asks GitHub');
     updatesFromGitHub.mockReturnValue(true);
-    const android = renderToStaticMarkup(<AboutModal isOpen={true} onClose={() => {}} />);
+    open({ section: 'privacy' });
     updatesFromGitHub.mockReturnValue(false);
-    expect(android).toContain('asks GitHub for the newest version at most once a day');
-    expect(android).toContain('GitHub can see your IP address');
+    expect(document.body.textContent).toContain('asks GitHub for the newest version at most once a day');
   });
 });

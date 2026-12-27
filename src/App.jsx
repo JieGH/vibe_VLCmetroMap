@@ -38,7 +38,7 @@ import { reportsAnswered, setReportsOn } from './utils/reportsSwitch';
 import { isAndroid, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
-import { resolveBackAction, JOURNEY_BACK, END_TRIP_BACK } from './utils/androidBack';
+import { resolveBackAction, JOURNEY_BACK, END_TRIP_BACK, ABOUT_BACK } from './utils/androidBack';
 import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { getStoredThemeMode, setStoredThemeMode } from './utils/themeMode';
 import { openAppSettings, setBarsTheme } from './services/openSettings';
@@ -1067,7 +1067,7 @@ function App() {
         case 'close-whats-new': handleCloseWhatsNew(); break;
         case 'close-update': st.closeUpdate(); break;
         case 'close-download': setIsAppDownloadOpen(false); break;
-        case 'close-about': setIsAboutOpen(false); break;
+        case 'close-about': if (window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true }))) setIsAboutOpen(false); break;
         case 'dismiss-welcome': setShowWelcome(false); break;
         case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
         case 'exit-dashboard': selectModeRef.current('map'); break;

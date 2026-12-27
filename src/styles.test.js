@@ -226,17 +226,9 @@ describe('Station dismiss backdrop', () => {
 describe('Map attribution control', () => {
   const mapView = readFileSync(resolve(__dirname, 'components/MapView.jsx'), 'utf8');
 
-  it('is switched off: the credits live in About & Legal, not in an (i) button on the map', () => {
+  it('is switched off: the credits live in About, not in an (i) button on the map', () => {
     expect(mapView).toContain('attributionControl: false');
     expect(css).not.toContain('maplibregl-ctrl-attrib');
-  });
-
-  it('still credits OpenStreetMap, Protomaps and MapLibre in the legal info', async () => {
-    const { APP_LEGAL_INFO } = await import('./utils/legalInfo');
-    const text = JSON.stringify(APP_LEGAL_INFO.attributions);
-    expect(text).toContain('OpenStreetMap');
-    expect(text).toContain('Protomaps');
-    expect(text).toContain('MapLibre');
   });
 });
 

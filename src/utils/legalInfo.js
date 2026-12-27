@@ -1,58 +1,6 @@
-// Copyright, licensing, and third-party legal metadata for Metro Valencia.
-// In accordance with App Store release preparation, client-facing surfaces
-// display full legal provenance and third-party attributions without exposing
-// raw internal developer repository URLs.
+// What the app sends and to whom (the Privacy view), in each language. The sources and licences are in sources.js, the packages in virtual:licenses (#410).
 
 export const APP_LEGAL_INFO = {
-  name: 'Xarxa',
-  subtitle: 'Real-Time Transit Tracker',
-  author: 'Jie',
-  year: '2026',
-  copyright: '© 2026 Jie',
-  licenseSpdx: 'LicenseRef-Xarxa-All-Rights-Reserved',
-  licenseName: 'All Rights Reserved (source-available)',
-  licenseSummary:
-    'All rights reserved. You may use the official app as published. The source code is viewable, but you may not copy, modify, or distribute this application or its code, commercially or non-commercially, without prior written permission from the author.',
-  disclaimer:
-    'This software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.',
-  attributions: {
-    operator: {
-      title: 'Metrovalencia / FGV',
-      text: 'Metrovalencia is a registered brand of Ferrocarrils de la Generalitat Valenciana (FGV). Network lines, line designations, brand colors, and scheduled timetables are the property of FGV. This independent application is not affiliated with, maintained by, or endorsed by FGV.',
-    },
-    arrivals: {
-      title: 'Real-Time Arrivals',
-      text: 'Live arrival predictions come from the real-time feed of Ferrocarrils de la Generalitat Valenciana (FGV), operator of Metrovalencia. Countdowns and train positions are estimated by this app from those predictions.',
-    },
-    notices: {
-      title: 'Service notices',
-      text: 'Service notices come from FGV (its incident feed), Metrovalencia (its home page and notices page), EMT València (its status page), Met Go (MetroBus notices), Renfe (Cercanías alerts and notice pages) and Aena (the notices on the airport page). The texts belong to each operator and are shown as published, not translated.',
-    },
-    flights: {
-      title: "Flights",
-      text: "The flight board shows the departures and arrivals of Valencia Airport as Aena publishes them. The flights belong to Aena and the times are not official: check with your airline or on Aena's page. This independent application is not affiliated with Aena.",
-    },
-    airlineLogos: {
-      title: "Airline logos",
-      text: "The airline logos on the flight board are trademarks of their airlines. They come from the public image server of Google Flights and are stored in the app, so your device does not contact Google to show them.",
-    },
-    osm: {
-      title: 'OpenStreetMap Contributors',
-      text: 'Street basemap, railway track geometry and landmark names and locations © OpenStreetMap contributors, licensed under the Open Database License (ODbL).',
-    },
-    protomaps: {
-      title: 'Protomaps Vector Tiles',
-      text: 'Offline vector basemap extracts powered by Protomaps PMTiles technology.',
-    },
-    maplibre: {
-      title: 'MapLibre GL JS',
-      text: 'Interactive web and vector map rendering powered by the open-source MapLibre GL engine (BSD 3-Clause License).',
-    },
-    overpass: {
-      title: 'Overpass',
-      text: 'Overpass typeface, Copyright 2021 The Overpass Project Authors, used under the SIL Open Font License, Version 1.1.',
-    },
-  },
   privacy: {
     title: 'Privacy & Device Data',
     points: [
@@ -73,55 +21,6 @@ export const APP_LEGAL_INFO = {
 // Spanish (Spain) translation of the same legal metadata, mirroring
 // APP_LEGAL_INFO's shape exactly so AboutModal can pick either by language.
 export const APP_LEGAL_INFO_ES = {
-  name: 'Xarxa',
-  subtitle: 'Seguimiento en tiempo real',
-  author: 'Jie',
-  year: '2026',
-  copyright: '© 2026 Jie',
-  licenseSpdx: 'LicenseRef-Xarxa-All-Rights-Reserved',
-  licenseName: 'Todos los derechos reservados (código disponible)',
-  licenseSummary:
-    'Todos los derechos reservados. Puedes usar la app oficial tal como se publica. El código fuente es visible, pero no puedes copiar, modificar ni distribuir esta aplicación ni su código, ni con fines comerciales ni no comerciales, sin permiso previo y por escrito del autor.',
-  disclaimer:
-    'Este software se distribuye "TAL CUAL", SIN GARANTÍAS NI CONDICIONES DE NINGÚN TIPO, ni expresas ni implícitas.',
-  attributions: {
-    operator: {
-      title: 'Metrovalencia / FGV',
-      text: 'Metrovalencia es una marca registrada de Ferrocarrils de la Generalitat Valenciana (FGV). Las líneas de la red, sus denominaciones, los colores de marca y los horarios programados son propiedad de FGV. Esta aplicación independiente no está afiliada, mantenida ni respaldada por FGV.',
-    },
-    arrivals: {
-      title: 'Llegadas en tiempo real',
-      text: 'Las predicciones de llegada en directo proceden del servicio en tiempo real de Ferrocarrils de la Generalitat Valenciana (FGV), operadora de Metrovalencia. Las cuentas atrás y las posiciones de los trenes las estima esta aplicación a partir de esas predicciones.',
-    },
-    notices: {
-      title: 'Avisos de servicio',
-      text: 'Los avisos de servicio proceden de FGV (su feed de incidencias), Metrovalencia (su página de inicio y su página de avisos), EMT València (su página de estado del servicio), Met Go (avisos de MetroBus), Renfe (alertas de Cercanías y páginas de avisos) y Aena (los avisos de la página del aeropuerto). Los textos son de cada operador y se muestran tal como los publica, sin traducir.',
-    },
-    flights: {
-      title: "Vuelos",
-      text: "El panel de vuelos muestra las salidas y llegadas del Aeropuerto de València tal como las publica Aena. Los vuelos son de Aena y las horas no son oficiales: consúltalas con tu aerolínea o en la página de Aena. Esta aplicación independiente no está afiliada a Aena.",
-    },
-    airlineLogos: {
-      title: "Logotipos de aerolíneas",
-      text: "Los logotipos de las aerolíneas del panel de vuelos son marcas de sus aerolíneas. Vienen del servidor público de imágenes de Google Flights y están guardados en la app, así que tu dispositivo no contacta con Google para mostrarlos.",
-    },
-    osm: {
-      title: 'Colaboradores de OpenStreetMap',
-      text: 'El mapa base de calles, la geometría de las vías y los nombres y ubicaciones de los lugares © colaboradores de OpenStreetMap, con licencia Open Database License (ODbL).',
-    },
-    protomaps: {
-      title: 'Mosaicos vectoriales de Protomaps',
-      text: 'Extractos de mapa base vectorial sin conexión impulsados por la tecnología PMTiles de Protomaps.',
-    },
-    maplibre: {
-      title: 'MapLibre GL JS',
-      text: 'Renderizado de mapas web y vectoriales interactivos impulsado por el motor de código abierto MapLibre GL (licencia BSD de 3 cláusulas).',
-    },
-    overpass: {
-      title: 'Overpass',
-      text: 'Tipografía Overpass, Copyright 2021 The Overpass Project Authors, usada bajo la SIL Open Font License, Version 1.1.',
-    },
-  },
   privacy: {
     title: 'Privacidad y datos del dispositivo',
     points: [
@@ -141,55 +40,6 @@ export const APP_LEGAL_INFO_ES = {
 
 // Valencian translation of the same legal metadata, same shape as APP_LEGAL_INFO.
 export const APP_LEGAL_INFO_CA = {
-  name: 'Xarxa',
-  subtitle: 'Seguiment en temps real',
-  author: 'Jie',
-  year: '2026',
-  copyright: '© 2026 Jie',
-  licenseSpdx: 'LicenseRef-Xarxa-All-Rights-Reserved',
-  licenseName: 'Tots els drets reservats (codi disponible)',
-  licenseSummary:
-    'Tots els drets reservats. Pots usar l\'app oficial tal com es publica. El codi font és visible, però no pots copiar, modificar ni distribuir esta aplicació ni el seu codi, ni amb fins comercials ni no comercials, sense permís previ i per escrit de l\'autor.',
-  disclaimer:
-    'Este programari es distribuïx "TAL QUAL", SENSE GARANTIES NI CONDICIONS DE CAP MENA, ni expresses ni implícites.',
-  attributions: {
-    operator: {
-      title: 'Metrovalencia / FGV',
-      text: 'Metrovalencia és una marca registrada de Ferrocarrils de la Generalitat Valenciana (FGV). Les línies de la xarxa, les seues denominacions, els colors de marca i els horaris programats són propietat de FGV. Esta aplicació independent no està afiliada, mantinguda ni avalada per FGV.',
-    },
-    arrivals: {
-      title: 'Arribades en temps real',
-      text: 'Les prediccions d\'arribada en directe procedixen del servici en temps real de Ferrocarrils de la Generalitat Valenciana (FGV), operadora de Metrovalencia. Els comptes enrere i les posicions dels trens els estima esta aplicació a partir d\'eixes prediccions.',
-    },
-    notices: {
-      title: 'Avisos de servei',
-      text: "Els avisos de servei provenen de FGV (el seu feed d'incidències), Metrovalencia (la seua pàgina d'inici i la pàgina d'avisos), EMT València (la seua pàgina d'estat del servei), Met Go (avisos de MetroBus), Renfe (alertes de Rodalies i pàgines d'avisos) i Aena (els avisos de la pàgina de l'aeroport). Els textos són de cada operador i es mostren tal com els publica, sense traduir.",
-    },
-    flights: {
-      title: "Vols",
-      text: "El panell de vols mostra les eixides i arribades de l'Aeroport de València tal com les publica Aena. Els vols són d'Aena i les hores no són oficials: consulta-les amb la teua aerolínia o en la pàgina d'Aena. Esta aplicació independent no està afiliada a Aena.",
-    },
-    airlineLogos: {
-      title: "Logotips de companyies aèries",
-      text: "Els logotips de les companyies aèries del panell de vols són marques de les seues companyies. Vénen del servidor públic d'imatges de Google Flights i estan guardats en l'app, així que el teu dispositiu no contacta amb Google per a mostrar-los.",
-    },
-    osm: {
-      title: 'Col·laboradors d\'OpenStreetMap',
-      text: 'El mapa base de carrers, la geometria de les vies i els noms i ubicacions dels llocs © col·laboradors d\'OpenStreetMap, amb llicència Open Database License (ODbL).',
-    },
-    protomaps: {
-      title: 'Mosaics vectorials de Protomaps',
-      text: 'Extractes de mapa base vectorial sense connexió impulsats per la tecnologia PMTiles de Protomaps.',
-    },
-    maplibre: {
-      title: 'MapLibre GL JS',
-      text: 'Renderitzat de mapes web i vectorials interactius impulsat pel motor de codi obert MapLibre GL (llicència BSD de 3 clàusules).',
-    },
-    overpass: {
-      title: 'Overpass',
-      text: 'Tipografia Overpass, Copyright 2021 The Overpass Project Authors, usada baix la SIL Open Font License, Version 1.1.',
-    },
-  },
   privacy: {
     title: 'Privacitat i dades del dispositiu',
     points: [
@@ -245,30 +95,4 @@ export function hasRawRepoLinks(obj) {
     return Object.values(obj).some((val) => hasRawRepoLinks(val));
   }
   return false;
-}
-
-/**
- * Validates legal metadata completeness and ensures no repository links leak to client surfaces.
- * @returns {{ isValid: boolean, violations: string[] }}
- */
-export function validateLegalMetadata() {
-  const violations = [];
-  if (!APP_LEGAL_INFO.copyright) violations.push('Missing copyright');
-  if (!APP_LEGAL_INFO.licenseSpdx) violations.push('Missing license SPDX');
-  if (!APP_LEGAL_INFO.attributions?.operator) violations.push('Missing operator attribution');
-  if (!APP_LEGAL_INFO.attributions?.osm) violations.push('Missing OSM attribution');
-  if (!APP_LEGAL_INFO.attributions?.protomaps) violations.push('Missing Protomaps attribution');
-  if (!APP_LEGAL_INFO.attributions?.maplibre) violations.push('Missing MapLibre attribution');
-
-  if (hasRawRepoLinks(APP_LEGAL_INFO)) {
-    violations.push('Legal metadata contains raw repository links');
-  }
-  if (hasRawRepoLinks(APP_LEGAL_INFO_ES)) {
-    violations.push('Spanish legal metadata contains raw repository links');
-  }
-
-  return {
-    isValid: violations.length === 0,
-    violations,
-  };
 }

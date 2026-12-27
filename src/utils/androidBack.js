@@ -26,6 +26,9 @@ export const BACK_PRIORITY = [
   ['lineFilterActive', 'clear-filter'],
 ];
 
+/** Android Back asks About to go one step back first (packages, sources, About); a cancelled event means it did, so it stays open. */
+export const ABOUT_BACK = 'about:back';
+
 /** Android Back asks the journey planner (list, detail, trip) to go one step first: a cancelled event means it did, so the sheet stays open. */
 export const JOURNEY_BACK = 'journey:back';
 

@@ -8,6 +8,7 @@ import serviceStatus from './netlify/functions/service-status.js'
 import flights from './server/flights/flights.js'
 import { mapViewChunk } from './scripts/mapPreload.mjs'
 import { workerUrl } from './scripts/maplibreWorker.cjs'
+import { collectLicenses } from './scripts/licensesCore.mjs'
 
 // Build-time date-stamp injected as a global constant so the running app can
 // always report which build it is. Format: YYYY.MM.DD (UTC). Baked in at
@@ -52,6 +53,14 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      // The open source list of About (#410), made from the installed packages. Imported only when its row opens, so it is a chunk of its own.
+      name: 'licenses',
+      resolveId: (id) => (id === 'virtual:licenses' ? '\0virtual:licenses' : undefined),
+      load: (id) => (id === '\0virtual:licenses'
+        ? `export default ${JSON.stringify(collectLicenses(process.cwd(), [{ name: 'Overpass (font)', license: 'OFL-1.1', file: 'public/fonts/OFL.txt' }]))}`
+        : undefined),
+    },
     {
       name: 'preload-map-chunk',
       // No preload for the map worker: measured, it delays the first visit by 0.1 s to 0.8 s (#357).

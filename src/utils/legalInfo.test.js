@@ -5,76 +5,9 @@ import {
   APP_LEGAL_INFO_ES,
   containsRepoUrls,
   hasRawRepoLinks,
-  validateLegalMetadata,
 } from './legalInfo';
 
 describe('APP_LEGAL_INFO metadata', () => {
-  it('has correct copyright owner and current year', () => {
-    expect(APP_LEGAL_INFO.copyright).toBe('© 2026 Jie');
-    expect(APP_LEGAL_INFO.author).toBe('Jie');
-    expect(APP_LEGAL_INFO.year).toBe('2026');
-  });
-
-  it('specifies the all-rights-reserved source-available license', () => {
-    expect(APP_LEGAL_INFO.licenseSpdx).toBe('LicenseRef-Xarxa-All-Rights-Reserved');
-    expect(APP_LEGAL_INFO.licenseName).toBe('All Rights Reserved (source-available)');
-    expect(APP_LEGAL_INFO.licenseSummary).toContain('All rights reserved');
-  });
-
-  it('includes required third-party legal attributions', () => {
-    const { attributions } = APP_LEGAL_INFO;
-    expect(attributions).toBeDefined();
-
-    // FGV / Metrovalencia operator & trademark notice
-    expect(attributions.operator.title).toContain('FGV');
-    expect(attributions.operator.text).toContain('Ferrocarrils de la Generalitat Valenciana');
-    expect(attributions.operator.text).toContain('Metrovalencia');
-
-    // OpenStreetMap
-    expect(attributions.osm.title).toContain('OpenStreetMap');
-    expect(attributions.osm.text).toContain('OpenStreetMap contributors');
-    expect(attributions.osm.text).toContain('ODbL');
-
-    // Protomaps
-    expect(attributions.protomaps.title).toContain('Protomaps');
-    expect(attributions.protomaps.text).toContain('Protomaps');
-
-    // MapLibre
-    expect(attributions.maplibre.title).toContain('MapLibre');
-    expect(attributions.maplibre.text).toContain('MapLibre GL');
-
-    // Live arrival feed
-    expect(attributions.arrivals.title).toContain('Arrivals');
-  });
-
-  // Live Arrivals come straight from FGV's own feed (ADR-0005); crediting a
-  // relay, or calling the feed GTFS-RT, would misstate where they come from.
-  it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES]])(
-    'credits FGV for live arrivals in %s, naming no third-party API',
-    (_lang, info) => {
-      const { text } = info.attributions.arrivals;
-      expect(text).toContain('Ferrocarrils de la Generalitat Valenciana');
-      expect(text).not.toMatch(/alexbadi|GTFS-RT|https?:\/\//i);
-    },
-  );
-
-  // #131: the typeface is Overpass under the SIL Open Font License, which asks for the notice to travel with it.
-  it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
-    'credits the Overpass typeface and its SIL Open Font License in %s',
-    (_lang, info) => {
-      expect(info.attributions.overpass.title).toContain('Overpass');
-      expect(info.attributions.overpass.text).toContain('SIL Open Font License');
-      expect(info.attributions.overpass.text).toContain('The Overpass Project Authors');
-    },
-  );
-
-  it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
-    'names the sources of the service notices in %s',
-    (_lang, info) => {
-      for (const name of ['FGV', 'EMT', 'Met Go', 'Renfe']) expect(info.attributions.notices.text).toContain(name);
-    },
-  );
-
   it.each([['en', APP_LEGAL_INFO], ['es', APP_LEGAL_INFO_ES], ['ca', APP_LEGAL_INFO_CA]])(
     'discloses what is sent in %s',
     (_lang, info) => {
@@ -109,10 +42,7 @@ describe('Legal metadata sanitation (no raw developer repository links)', () => 
   });
 
   it('ensures no raw developer repository links exist in any client-facing legal metadata', () => {
-    expect(hasRawRepoLinks(APP_LEGAL_INFO)).toBe(false);
-    const validation = validateLegalMetadata();
-    expect(validation.isValid).toBe(true);
-    expect(validation.violations).toEqual([]);
+    for (const info of [APP_LEGAL_INFO, APP_LEGAL_INFO_ES, APP_LEGAL_INFO_CA]) expect(hasRawRepoLinks(info)).toBe(false);
   });
 
   // ADR-0027, decisions 19 and 20: Aena is named, our server asks it and not the phone, no personal data goes, the times are not official; no aircraft source is named.
@@ -123,7 +53,6 @@ describe('Legal metadata sanitation (no raw developer repository links)', () => 
     (_lang, info, server, phone, noData, official) => {
       const point = info.privacy.points.find((p) => p.includes('Aena'));
       [server, phone, noData, official].forEach((re) => expect(point).toMatch(re));
-      expect(info.attributions.flights.text).toMatch(official);
       expect(JSON.stringify(info)).not.toMatch(/adsb/i);
     },
   );
