@@ -12,7 +12,7 @@ The Android app is the same React build as the website and the iOS app, in a Cap
 
 ## Decision
 
-Keep the Capacitor WebView. Add Android-specific behaviour in the web layer, gated by `Capacitor.getPlatform() === 'android'` (`src/utils/platform.js`), so the website and iOS are unchanged: Material 3 chrome (since removed, see the addendum), `md-` prefixed components, the back-button priority in `androidBack.js`, system theme following, and a location rationale dialog. Native code stays small (the activity, manifest, signing, R8, and a one-method settings plugin). Since v1.34.0 (#418, #421) the settings plugin has a second method, `setTheme`: the bars' icons and the window colour follow the app's theme, and a chosen Light or Dark is kept natively (`app_theme`) so a cold start does not flash the phone's colour.
+Keep the Capacitor WebView. Add Android-specific behaviour in the web layer, gated by `Capacitor.getPlatform() === 'android'` (`src/utils/platform.js`), so the website and iOS are unchanged: Material 3 chrome (since removed, see the addendum), `md-` prefixed components, the back-button priority in `androidBack.js`, system theme following, and a location rationale dialog. Native code stays small (the activity, manifest, signing, R8, and a one-method settings plugin). Since v1.34.0 (#418, #421) the settings plugin has a second method, `setTheme`: the bars' icons and the window colour follow the app's theme, and a chosen Light or Dark is kept natively (`app_theme`) so a cold start does not flash the phone's colour. The activity also builds the screen anew when Android ends the WebView's process (#432), and passes on a new system text size without a restart (#426).
 
 A Kotlin rewrite is rejected for now because:
 

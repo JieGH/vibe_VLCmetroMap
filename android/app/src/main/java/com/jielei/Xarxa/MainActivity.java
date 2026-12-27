@@ -42,8 +42,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     // Android can end the WebView's process to save memory, or it crashes. Unhandled, that ends the whole app; a WebView
-    // cannot be used again, so the screen is built anew (#432): now if the person sees it, else when they open the app
-    // again. After repeated failures it closes. A trip in progress comes back by itself (tripStore.js).
+    // cannot be used again, so the screen is built anew (#432). A trip in progress comes back by itself (tripStore.js).
     private boolean onPageGone() {
         if (isDestroyed()) return true; // the replaced screen hears it too, and its finish() would close the new one
         boolean visible = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);

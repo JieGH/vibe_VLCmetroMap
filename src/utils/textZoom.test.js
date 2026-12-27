@@ -36,20 +36,23 @@ describe('applyTextZoom', () => {
   });
 });
 
-it('watchTextZoom follows a system change while the app is open, until it is stopped (#426)', () => {
-  let changed; const disconnect = vi.fn();
-  vi.stubGlobal('ResizeObserver', class { constructor(fn) { changed = fn; } observe() {} disconnect() { disconnect(); } });
-  const stop = watchTextZoom('default');
-  expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
-  const zoomed = withSystemZoom(2);
-  changed();
-  expect(document.documentElement.getAttribute('data-text-zoom')).toBe('big');
-  zoomed.mockRestore();
-  changed();
-  expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
-  const nodes = document.body.childElementCount;
-  stop();
-  expect(disconnect).toHaveBeenCalled();
-  expect(document.body.childElementCount).toBe(nodes - 1);
-  vi.unstubAllGlobals();
+describe('watchTextZoom', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('follows a system change while the app is open, until it is stopped (#426)', () => {
+    let changed; const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { constructor(fn) { changed = fn; } observe() {} disconnect() { disconnect(); } });
+    const stop = watchTextZoom('default');
+    expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
+    const zoomed = withSystemZoom(2);
+    changed();
+    expect(document.documentElement.getAttribute('data-text-zoom')).toBe('big');
+    zoomed.mockRestore();
+    changed();
+    expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
+    const nodes = document.body.childElementCount;
+    stop();
+    expect(disconnect).toHaveBeenCalled();
+    expect(document.body.childElementCount).toBe(nodes - 1);
+  });
 });
