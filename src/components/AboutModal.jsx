@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { getLegalInfo } from '../utils/legalInfo';
 import { SOURCES } from '../utils/sources';
 import { useTranslation } from '../i18n';
-import { updatesFromGitHub } from '../utils/platform';
 import { reportsOn, setReportsOn } from '../utils/reportsSwitch';
 import { ABOUT_BACK } from '../utils/androidBack';
 import AppBadge, { VersionPill } from './AppBadge';
-import { AUTHOR_NAME } from '../utils/contact';
+import { AUTHOR_NAME, CONTACT_EMAIL, policyUrl } from '../utils/contact';
 
 const muted = { color: 'var(--text-secondary)' };
 const roundBtn = {
@@ -65,17 +63,15 @@ const Packages = ({ t }) => {
   );
 };
 
-// Privacy stays here until #407 gives it a screen of its own.
+const PRIVACY_PARTS = ['sent', 'where', 'location', 'asks'];
+
+// The switch first, then four short parts; the long explanations are in the policy (#407).
 const Privacy = ({ t, language }) => {
   const [reports, setReports] = useState(reportsOn);
-  const { privacy, privacyAndroid } = getLegalInfo(language);
   const toggleReports = () => { setReportsOn(!reports); setReports(!reports); };
   return (
-    <section>
-      <ul style={{ margin: 0, paddingLeft: '18px', ...muted, fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {privacy.points.map((point, idx) => <li key={idx} style={{ lineHeight: 1.45 }}>{point}</li>)}
-        {updatesFromGitHub() && <li style={{ lineHeight: 1.45 }}>{privacyAndroid}</li>}
-      </ul>
+    <>
+      <section>
       <button
         type="button" role="switch" aria-checked={reports} aria-describedby="about-reports-note" onClick={toggleReports} className="pressable"
         style={{
@@ -90,7 +86,21 @@ const Privacy = ({ t, language }) => {
         </span>
       </button>
       <div id="about-reports-note" style={{ marginTop: '6px', ...muted, fontSize: '0.74rem', lineHeight: 1.4 }}>{t('aboutModal.reportsNote')}</div>
-    </section>
+      </section>
+      {PRIVACY_PARTS.map((part) => (
+        <section key={part}>
+          <h3 style={{ margin: '0 0 4px', fontSize: '0.9rem', fontWeight: 800 }}>{t(`aboutModal.privacy.${part}Title`)}</h3>
+          <p style={{ margin: 0, ...muted }}>{t(`aboutModal.privacy.${part}Text`)}</p>
+        </section>
+      ))}
+      <section style={{ margin: '-8px 0' }}>
+        <Row href={policyUrl(language)}>{t('aboutModal.privacy.policy')}</Row>
+        <Row href={`mailto:${CONTACT_EMAIL}`}>
+          <div>{t('aboutModal.privacy.contact')}</div>
+          <div style={{ ...muted, fontSize: '0.74rem', fontWeight: 500 }}>{CONTACT_EMAIL}</div>
+        </Row>
+      </section>
+    </>
   );
 };
 
@@ -109,7 +119,7 @@ const AboutSheet = ({ onClose, section, onOpenWhatsNew }) => {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(ABOUT_BACK, onAndroidBack); };
   });
 
-  const title = { about: t('sidebar.about'), sources: t('aboutModal.sources'), packages: t('aboutModal.packagesTitle'), privacy: getLegalInfo(language).privacy.title }[page];
+  const title = { about: t('sidebar.about'), sources: t('aboutModal.sources'), packages: t('aboutModal.packagesTitle'), privacy: t('sidebar.privacy') }[page];
 
   return (
     <div
@@ -161,7 +171,7 @@ const AboutSheet = ({ onClose, section, onOpenWhatsNew }) => {
   );
 };
 
-/** About: the app, its sources and licences, and the open source list; also the Privacy view (until #407) when opened with section 'privacy'. */
+/** About: the app, its sources and licences, and the open source list; also the Privacy screen, when opened with section 'privacy'. */
 const AboutModal = ({ isOpen, ...props }) => (isOpen ? <AboutSheet {...props} /> : null);
 
 export default AboutModal;

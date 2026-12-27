@@ -3,12 +3,15 @@ import React from 'react';
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import AboutModal from './AboutModal';
-import { updatesFromGitHub } from '../utils/platform';
 import { ABOUT_BACK } from '../utils/androidBack';
-import { containsRepoUrls } from '../utils/legalInfo';
+import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
+import en from '../i18n/translations/en';
+import es from '../i18n/translations/es';
+import ca from '../i18n/translations/ca';
+import { CONTACT_EMAIL } from '../utils/contact';
+import { reportsOn } from '../utils/reportsSwitch';
 
-vi.mock('../utils/platform', () => ({ updatesFromGitHub: vi.fn(() => false) }));
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 const open = (props = {}) => render(<AboutModal isOpen onClose={props.onClose || (() => {})} {...props} />);
 const androidBack = () => { let stepped; act(() => { stepped = !window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true })); }); return stepped; }; // true: About stepped back itself
@@ -25,7 +28,7 @@ describe('AboutModal', () => {
     expect(text).toContain('© 2026 Jie. All rights reserved.');
     expect(text).toContain('Made in Valencia by');
     expect(text).not.toMatch(/FGV|EMT|Renfe|Aena|unofficial|not official/i);
-    expect(containsRepoUrls(document.body.innerHTML)).toBe(false);
+    expect(document.body.innerHTML).not.toMatch(/github\.com|\.git\b/i);
   });
 
   it("opens What's New from the version, when it can", () => {
@@ -67,22 +70,49 @@ describe('AboutModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the Privacy view with its reports switch, off until answered, and one step back closes', () => {
+  const openPrivacy = (lang) => { localStorage.setItem(LANGUAGE_STORAGE_KEY, lang); return render(<I18nProvider><AboutModal isOpen section="privacy" onClose={() => {}} /></I18nProvider>); };
+
+  it('Privacy: the switch comes first, then the four short parts, then the policy and contact rows; one step back closes', () => {
     const onClose = vi.fn();
     open({ section: 'privacy', onClose });
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+    const sw = screen.getByRole('switch');
+    expect(sw.getAttribute('aria-checked')).toBe('false');
     expect(document.body.textContent).toContain('Feedback you write is still sent.');
-    expect(document.body.textContent).toContain('Telegram');
-    expect(document.body.textContent).not.toContain('asks GitHub');
+    const order = ['What is sent', 'Where it goes', 'Your location', 'Who the app asks', 'Full privacy policy', CONTACT_EMAIL];
+    const positions = order.map((x) => document.body.textContent.indexOf(x));
+    expect(positions.every((p) => p > 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(sw.compareDocumentPosition(screen.getByText('What is sent')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(androidBack()).toBe(false);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('mentions the GitHub update check only in the GitHub APK', () => {
-    updatesFromGitHub.mockReturnValue(true);
+  it('Privacy: the switch still turns reports on and off', () => {
     open({ section: 'privacy' });
-    updatesFromGitHub.mockReturnValue(false);
-    expect(document.body.textContent).toContain('asks GitHub for the newest version at most once a day');
+    fireEvent.click(screen.getByRole('switch'));
+    expect(reportsOn()).toBe(true);
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('switch'));
+    expect(reportsOn()).toBe(false);
+  });
+
+  it.each([['en', 'https://xarxa.net/privacy/en'], ['es', 'https://xarxa.net/privacy'], ['ca', 'https://xarxa.net/privacy']])('Privacy: the policy link in %s', (lang, url) => {
+    openPrivacy(lang);
+    const link = screen.getAllByRole('link').find((a) => a.getAttribute('href') === url);
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('Privacy: the contact row writes to the contact address', () => {
+    open({ section: 'privacy' });
+    expect(screen.getByText(CONTACT_EMAIL).closest('a').getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+  });
+
+  it.each([['en', en, /city/], ['es', es, /ciudad/], ['ca', ca, /ciutat/]])('Privacy texts in %s: every key is there, the log names the city, the services are named', (_l, dict, city) => {
+    const keys = Object.keys(en.aboutModal.privacy);
+    expect(Object.keys(dict.aboutModal.privacy)).toEqual(keys);
+    keys.forEach((k) => expect(dict.aboutModal.privacy[k]).toBeTruthy());
+    expect(dict.aboutModal.privacy.whereText).toMatch(city);
+    for (const name of ['CartoCiudad', 'FGV', 'EMT', 'MetroBus', 'Renfe']) expect(dict.aboutModal.privacy.asksText).toContain(name);
   });
 });

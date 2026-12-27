@@ -296,6 +296,18 @@ export default {
     policy: 'Política de privadesa',
   },
   aboutModal: {
+    privacy: {
+      sentTitle: "Què s'envia",
+      sentText: "Només si l'interruptor està activat: les estacions, parades, línies i trens que obris, les funcions que uses i els errors. Quan l'app et localitza, el nom de l'estació més pròxima. Dels marcadors i les rutes, punts arredonits a uns 100 m. Mai el text que busques ni la teua posició exacta.",
+      whereTitle: "On va i quant de temps es guarda",
+      whereText: "Al desenvolupador: un xat privat de Telegram, on els missatges es queden fins que s'esborren a mà, i un registre en servidors de la UE, que els esborra als 90 dies. Els dos guarden el teu lloc aproximat (com la ciutat i el país), calculat a partir de la teua connexió. Cap dels dos guarda la teua adreça IP.",
+      locationTitle: "La teua ubicació",
+      locationText: "El teu mòbil l'usa per a trobar les estacions pròximes i mostrar-te en el mapa, només mentre l'app està oberta en pantalla. La teua posició exacta no s'envia a ningú.",
+      asksTitle: "A qui consulta l'app",
+      asksText: "Per als temps en directe, el teu mòbil consulta directament FGV, EMT, MetroBus, Renfe i el servei d'autobusos de la ciutat; en el web, FGV i Renfe passen pel nostre servidor. El que escrius en el cercador va a CartoCiudad, per a trobar adreces. Estos serveis veuen la teua adreça IP, no la teua ubicació.",
+      policy: "Política de privadesa completa",
+      contact: "Contacte",
+    },
     closeAria: 'Tanca Quant a Xarxa',
     versionHint: 'Toca la versió per a veure les novetats',
     reportsLabel: "Envia informes d'ús i d'errors",

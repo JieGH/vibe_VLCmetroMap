@@ -300,6 +300,18 @@ export default {
     policy: 'Privacy policy',
   },
   aboutModal: {
+    privacy: {
+      sentTitle: "What is sent",
+      sentText: "Only if the switch is on: the stations, stops, lines and trains you open, the features you use, and errors. When the app locates you, the name of the nearest station. For pins and routes, points rounded to about 100 m. Never the text you search or your exact position.",
+      whereTitle: "Where it goes and how long it stays",
+      whereText: "To the developer: a private Telegram chat, where messages stay until they are deleted by hand, and a log on servers in the EU, which deletes them after 90 days. Both keep your approximate place (such as the city and country), worked out from your connection. Neither keeps your IP address.",
+      locationTitle: "Your location",
+      locationText: "Your phone uses it to find the stations near you and to show you on the map, only while the app is open on screen. Your exact position is not sent to anyone.",
+      asksTitle: "Who the app asks",
+      asksText: "For live times your phone asks FGV, EMT, MetroBus, Renfe and the city's bus service directly; on the website, FGV and Renfe go through our server. What you type in the search bar goes to CartoCiudad, to find addresses. These services see your IP address, not your location.",
+      policy: "Full privacy policy",
+      contact: "Contact",
+    },
     closeAria: 'Close About Xarxa',
     versionHint: 'Tap the version to see what is new',
     reportsLabel: 'Send usage and error reports',

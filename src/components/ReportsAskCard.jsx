@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from '../i18n';
+import { policyUrl } from '../utils/contact';
 
-const POLICY = { en: 'https://xarxa.net/privacy/en' }; // the other languages read the Spanish page first
 
 // Equal in size and weight on purpose: neither answer is nudged (#406).
 const buttonStyle = { flex: 1, minHeight: 48, borderRadius: 'var(--radius-control)', border: '1px solid var(--border-color)', background: 'var(--bg-hover-active)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' };
@@ -37,7 +37,7 @@ const ReportsAskCard = ({ onAnswer, onClose }) => {
           <button type="button" className="pressable" style={buttonStyle} onClick={() => onAnswer(false)}>{t('reportsAsk.no')}</button>
           <button type="button" className="pressable" style={buttonStyle} onClick={() => onAnswer(true)}>{t('reportsAsk.yes')}</button>
         </div>
-        <a href={POLICY[language] || 'https://xarxa.net/privacy'} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 4, fontSize: '0.76rem', fontWeight: 600, color: 'var(--accent-ui)' }}>
+        <a href={policyUrl(language)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 4, fontSize: '0.76rem', fontWeight: 600, color: 'var(--accent-ui)' }}>
           {t('reportsAsk.policy')}
         </a>
       </div>

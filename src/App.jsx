@@ -165,7 +165,7 @@ function App() {
     });
   }, [isSearchOpen]);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [aboutSection, setAboutSection] = useState(null); // 'privacy' scrolls About to its privacy part
+  const [aboutSection, setAboutSection] = useState(null); // 'privacy' opens About on its Privacy screen
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isAppDownloadOpen, setIsAppDownloadOpen] = useState(false);
@@ -1417,7 +1417,7 @@ function App() {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
-        onOpenPrivacy={() => { setIsFeedbackOpen(false); setAboutSection('privacy'); setIsAboutOpen(true); }} // the privacy text is in About until #407 has its own screen
+        onOpenPrivacy={() => { setIsFeedbackOpen(false); setAboutSection('privacy'); setIsAboutOpen(true); }}
       />
 
       {/* What's New Popout Modal */}

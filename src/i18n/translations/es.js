@@ -296,6 +296,18 @@ export default {
     policy: 'Política de privacidad',
   },
   aboutModal: {
+    privacy: {
+      sentTitle: "Qué se envía",
+      sentText: "Solo si el interruptor está activado: las estaciones, paradas, líneas y trenes que abres, las funciones que usas y los errores. Cuando la app te localiza, el nombre de la estación más cercana. De los marcadores y las rutas, puntos redondeados a unos 100 m. Nunca el texto que buscas ni tu posición exacta.",
+      whereTitle: "Adónde va y cuánto tiempo se guarda",
+      whereText: "Al desarrollador: un chat privado de Telegram, donde los mensajes se quedan hasta que se borran a mano, y un registro en servidores de la UE, que los borra a los 90 días. Los dos guardan tu lugar aproximado (como la ciudad y el país), calculado a partir de tu conexión. Ninguno guarda tu dirección IP.",
+      locationTitle: "Tu ubicación",
+      locationText: "Tu móvil la usa para encontrar las estaciones cercanas y mostrarte en el mapa, solo mientras la app está abierta en pantalla. Tu posición exacta no se envía a nadie.",
+      asksTitle: "A quién consulta la app",
+      asksText: "Para los tiempos en directo, tu móvil consulta directamente a FGV, EMT, MetroBus, Renfe y al servicio de autobuses de la ciudad; en la web, FGV y Renfe pasan por nuestro servidor. Lo que escribes en el buscador va a CartoCiudad, para encontrar direcciones. Estos servicios ven tu dirección IP, no tu ubicación.",
+      policy: "Política de privacidad completa",
+      contact: "Contacto",
+    },
     closeAria: 'Cerrar Acerca de Xarxa',
     versionHint: 'Toca la versión para ver las novedades',
     reportsLabel: 'Enviar informes de uso y de errores',

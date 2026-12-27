@@ -6,7 +6,6 @@ import en from './i18n/translations/en';
 import es from './i18n/translations/es';
 import ca from './i18n/translations/ca';
 import { SOURCES } from './utils/sources';
-import { APP_LEGAL_INFO, APP_LEGAL_INFO_ES, APP_LEGAL_INFO_CA } from './utils/legalInfo';
 
 // #131: Overpass is the app typeface, self-hosted. These tests read the shipped woff2 itself, so the font file, the
 // character set it carries and the CSS that points at it cannot drift apart.
@@ -118,9 +117,9 @@ describe('Overpass font file', () => {
     expect(tags).toContain('pnum');
   });
 
-  it('covers every character in the en/es/ca dictionaries and the legal text', () => {
+  it('covers every character in the en/es/ca dictionaries and the sources', () => {
     const missing = new Set();
-    [en, es, ca, APP_LEGAL_INFO, APP_LEGAL_INFO_ES, APP_LEGAL_INFO_CA, SOURCES].forEach((src) => {
+    [en, es, ca, SOURCES].forEach((src) => {
       collectStrings(src).forEach((text) => {
         for (const ch of text) {
           const cp = ch.codePointAt(0);
