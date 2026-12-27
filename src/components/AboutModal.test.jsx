@@ -76,7 +76,7 @@ describe('AboutModal', () => {
     const onClose = vi.fn();
     open({ section: 'privacy', onClose });
     const sw = screen.getByRole('switch');
-    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(sw.getAttribute('aria-checked')).toBe('true'); // on at a fresh start (#406)
     expect(document.body.textContent).toContain('Feedback you write is still sent.');
     const order = ['What is sent', 'Where it goes', 'Your location', 'Who the app asks', 'Full privacy policy', CONTACT_EMAIL];
     const positions = order.map((x) => document.body.textContent.indexOf(x));
@@ -91,10 +91,10 @@ describe('AboutModal', () => {
   it('Privacy: the switch still turns reports on and off', () => {
     open({ section: 'privacy' });
     fireEvent.click(screen.getByRole('switch'));
-    expect(reportsOn()).toBe(true);
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('switch'));
     expect(reportsOn()).toBe(false);
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByRole('switch'));
+    expect(reportsOn()).toBe(true);
   });
 
   it.each([['en', 'https://xarxa.net/privacy/en'], ['es', 'https://xarxa.net/privacy'], ['ca', 'https://xarxa.net/privacy']])('Privacy: the policy link in %s', (lang, url) => {

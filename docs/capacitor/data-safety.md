@@ -2,7 +2,7 @@
 
 Answers for the Data safety section, for the one Android app Play distributes: the Capacitor app built by `npm run aab` under the package id `com.jielei.xarxa.nativeapp`. The native Kotlin app was removed in 1.8.1. Rules re-read on 2026-12-27 at https://support.google.com/googleplay/android-developer/answer/10787469. They match the app's behaviour as built; re-check them whenever a dependency, permission or network call is added.
 
-**Updated 23 December 2026 (#325):** the app sends usage events to the developer's Telegram chat and to a Usage Log in a Cloudflare database restricted to the EU, deleted after 90 days (see the [privacy policy](https://xarxa.net/privacy)). The earlier "No data collected" answers no longer apply. From v1.34.0 (#406) the app asks once, before it sends anything, whether it may send usage, error and API trouble reports, and sends nothing until the person allows it; they can change the answer in Privacy. Feedback is separate and goes only when the person sends it. Google's page says "optional" includes the ability to opt in, and that you may declare optional collection only if every user can opt in or out, so the report data types below are declared as optional. Re-check this after v1.34.0 ships. Check the classifications below against Google's definitions before you submit the form; they have not been checked by a professional.
+**Updated 23 December 2026 (#325):** the app sends usage events to the developer's Telegram chat and to a Usage Log in a Cloudflare database restricted to the EU, deleted after 90 days (see the [privacy policy](https://xarxa.net/privacy)). The earlier "No data collected" answers no longer apply. From v1.34.0 (#406) the reports are optional: on by default, with a switch under Privacy that turns them off at once. The app does not ask at the first start. Feedback is separate and goes only when the person sends it. Google's page says "optional" includes the ability to opt in, and that you may declare optional collection only if every user can opt in or out, so the report data types below are declared as optional. Re-check this after v1.34.0 ships. Check the classifications below against Google's definitions before you submit the form; they have not been checked by a professional.
 
 **Filed in Play Console on 26 December 2026** (saved, not yet sent for review) before the question above existed. Re-file it for v1.34.0 with the answers below: approximate location stays required, because the server derives it from the IP address of any request to `xarxa.net`, including a feedback message; usage and error data are optional.
 
@@ -26,7 +26,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 
 ## What the app sends
 
-- Usage events, error reports and API trouble to the developer, through `xarxa.net` (Cloudflare), into Telegram and the Usage Log, as listed in the privacy policy. They are off until the person allows them and can be turned off again in Privacy.
+- Usage events, error reports and API trouble to the developer, through `xarxa.net` (Cloudflare), into Telegram and the Usage Log, as listed in the privacy policy. They are on by default and the person can turn them off in Privacy.
 - Feedback (text, and an email address if the user gives one) only when the user sends it. The text is stored as written in Telegram and in the Usage Log; the email goes to Telegram only.
 - Search text never reaches our server, but the app sends it to the CartoCiudad geocoder. Google counts data sent to a third party, so the form declares it as collected and shared, optional, for app functionality.
 - Requests to FGV's, EMT València's, MetroBus's (`api.softoursistemas.com`) and Renfe's public arrivals services, and to the city of València's bus position service (`geoportal.valencia.es`, one line at a time, every 30 seconds while a journey shows the bus the person waits for; it names the line, never the location). They name a station or stop and carry no account, advertising ID or device ID. As with any HTTPS request, those servers see the phone's IP address. Android calls `https://www.fgv.es/...` directly.
@@ -41,15 +41,15 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 | Personal info (email address, only in feedback the user sends) | Yes, optional | No |
 | Messages: other in-app messages (feedback text, only when the user sends it) | Yes, optional | No |
 | Financial info, health, photos, audio, files | No | No |
-| App activity: app interactions (stations, stops, lines, features, pins, routes) | Yes, optional (reports off until allowed) | No |
+| App activity: app interactions (stations, stops, lines, features, pins, routes) | Yes, optional (on by default, the person can turn them off) | No |
 | App activity: in-app search history | Yes, optional (sent to CartoCiudad, not to us) | Yes |
 | Web browsing | No | No |
-| App info and performance (crash logs, diagnostics, API trouble) | Yes, optional (reports off until allowed) | No |
+| App info and performance (crash logs, diagnostics, API trouble) | Yes, optional (on by default, the person can turn them off) | No |
 | Device or other IDs | No (no advertising or device ID; the Session id is random, lives only in memory and is not a device ID, which the owner should confirm; the IP address is seen by the server and not stored in the log; Telegram gets the browser string with errors and feedback) | No |
 
 ## Local storage
 
-The app keeps preferences on the phone only: language, text size, the answer to the reports question, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data is also kept locally. These stored items are not uploaded.
+The app keeps preferences on the phone only: language, text size, the choice on the reports switch, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data is also kept locally. These stored items are not uploaded.
 
 ## Security practices section
 

@@ -89,7 +89,6 @@ const closeBoard = () => act0(async () => { fireEvent.click(screen.getByRole('bu
 beforeEach(() => {
   h.map = null; h.sheet = null; h.back = null; h.mounts = 0; h.sheetMounts = 0; h.stationEscapes = 0;
   localStorage.clear();
-  localStorage.setItem('xarxa_reports', '0'); // answered before: the first-start card (#406) stays out of the way
   open('');
   act(() => setFlightBoardOff(false));
 });

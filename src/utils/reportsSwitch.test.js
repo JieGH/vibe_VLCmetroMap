@@ -5,17 +5,23 @@ let sw;
 beforeEach(async () => { localStorage.clear(); vi.resetModules(); sw = await import('./reportsSwitch'); });
 afterEach(() => vi.restoreAllMocks());
 
-describe('an answer that the browser refuses to save (#406)', () => {
+describe('the switch for automatic reports (#406)', () => {
   const refuseWrites = () => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
 
-  it.each([['nothing stored', null], ['"on" stored before the card existed', '1']])('holds until the page closes: %s', (_, before) => {
-    if (before) localStorage.setItem('xarxa_reports', before);
+  it('is on at a fresh start, and a choice that cannot be saved holds until the page closes', () => {
     refuseWrites();
-    expect([sw.reportsAnswered(), sw.reportsOn()]).toEqual([false, false]);
-    sw.setReportsOn(true);
-    expect([sw.reportsAnswered(), sw.reportsOn()]).toEqual([true, true]);
+    expect(sw.reportsOn()).toBe(true);
     sw.setReportsOn(false);
-    expect([sw.reportsAnswered(), sw.reportsOn()]).toEqual([true, false]);
+    expect(sw.reportsOn()).toBe(false);
+    sw.setReportsOn(true);
+    expect(sw.reportsOn()).toBe(true);
+  });
+
+  it('a stored "off" stays off, a stored "on" is on', () => {
+    localStorage.setItem('xarxa_reports', '0');
+    expect(sw.reportsOn()).toBe(false);
+    localStorage.setItem('xarxa_reports', '1');
+    expect(sw.reportsOn()).toBe(true);
   });
 
   it('switching off counts at once, also when an "on" answer is already saved', () => {

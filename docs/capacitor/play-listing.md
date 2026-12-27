@@ -35,7 +35,7 @@ A TU GUSTO
 - El mapa base va dentro de la app. Los datos en directo necesitan conexión.
 
 PRIVACIDAD
-Sin cuentas, sin anuncios y sin cookies. La app te pregunta una vez si puede enviar al desarrollador datos de uso e informes de errores, y no envía nada hasta que lo permites; puedes cambiarlo en Privacidad. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. El texto que escribes en un buscador se envía al geocodificador de CartoCiudad para encontrar direcciones. Más detalles en la política de privacidad.
+Sin cuentas, sin anuncios y sin cookies. La app envía al desarrollador datos de uso e informes de errores, y puedes apagarlo en Privacidad. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. El texto que escribes en un buscador se envía al geocodificador de CartoCiudad para encontrar direcciones. Más detalles en la política de privacidad.
 
 DE DÓNDE SALEN LOS DATOS
 - Metrovalencia (FGV): https://www.fgv.es y https://www.metrovalencia.es
@@ -81,7 +81,7 @@ YOUR WAY
 - The base map is inside the app. Live data needs a connection.
 
 PRIVACY
-No accounts, no ads and no cookies. The app asks you once whether it may send usage data and error reports to the developer, and sends nothing until you allow it; you can change this in Privacy. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. The text you type in a search field is sent to the CartoCiudad geocoder to find addresses. See the privacy policy for details.
+No accounts, no ads and no cookies. The app sends usage data and error reports to the developer, and you can turn this off in Privacy. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. The text you type in a search field is sent to the CartoCiudad geocoder to find addresses. See the privacy policy for details.
 
 WHERE THE DATA COMES FROM
 - Metrovalencia (FGV): https://www.fgv.es and https://www.metrovalencia.es
@@ -127,7 +127,7 @@ AL TEU GUST
 - El mapa base va dins de l'app. Les dades en directe necessiten connexió.
 
 PRIVACITAT
-Sense comptes, sense anuncis i sense galetes. L'app et pregunta una vegada si pot enviar al desenvolupador dades d'ús i informes d'errors, i no envia res fins que ho permetes; pots canviar-ho en Privacitat. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. El text que escrius en un cercador s'envia al geocodificador de CartoCiudad per a trobar adreces. Més detalls en la política de privacitat.
+Sense comptes, sense anuncis i sense galetes. L'app envia al desenvolupador dades d'ús i informes d'errors, i pots apagar-ho en Privacitat. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. El text que escrius en un cercador s'envia al geocodificador de CartoCiudad per a trobar adreces. Més detalls en la política de privacitat.
 
 D'ON IXEN LES DADES
 - Metrovalencia (FGV): https://www.fgv.es i https://www.metrovalencia.es

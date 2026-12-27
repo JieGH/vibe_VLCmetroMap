@@ -80,7 +80,7 @@ const hubAt = () => h.sheet.station.geometry.coordinates;
 const near = (a, b) => Boolean(a) && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4;
 const start = async () => { render(<App />); for (let i = 0; i < 100 && !h.maps.length; i += 1) await wait(50); expect(h.maps.length).toBeGreaterThan(0); await wait(120); /* style.load */ };
 
-beforeEach(() => { localStorage.setItem('xarxa_reports', '0'); /* answered before: no first-start card (#406) */ h.interrupt = vi.fn(); h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
+beforeEach(() => { h.interrupt = vi.fn(); h.maps.length = 0; h.eases.length = 0; h.styleDelay = 20; h.tracker.length = 0; h.sheet = null; window.history.replaceState({}, '', '/'); });
 afterEach(cleanup);
 
 describe('the accurate fix after a rough one', () => {

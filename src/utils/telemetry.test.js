@@ -11,10 +11,6 @@ import {
   reportApiTrouble,
   getSessionId,
 } from './telemetry';
-import { setReportsOn } from './reportsSwitch';
-
-// Nothing is sent before the person answers (ADR-0029), so these tests start as someone who allowed reports.
-beforeEach(() => setReportsOn(true));
 
 describe('telemetry utility', () => {
   let mockSessionStore;
@@ -382,7 +378,6 @@ describe('Usage events (ADR-0029)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.resetModules(); // each test starts with an empty Session and an empty memory of what was sent
     t = await import('./telemetry');
-    (await import('./reportsSwitch')).setReportsOn(true); // the module was reloaded: its memory is new
     stubs();
     at(0);
   });
@@ -512,33 +507,31 @@ describe('Usage events (ADR-0029)', () => {
       );
     });
 
-    it('sends nothing before the person has answered, also when an older switch was stored on', async () => {
-      const store = {};
+    it('is on at a fresh start: no stored answer, every sender sends (#406)', async () => {
+      vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+      expect(sw.reportsOn()).toBe(true);
+      await everySender();
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+    });
+
+    it('a stored "off" stays off, and a stored "on" is on', async () => {
+      const store = { xarxa_reports: '0' };
       vi.stubGlobal('localStorage', { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } });
-      expect(sw.reportsAnswered()).toBe(false);
-      await everySender();
-      expect(fetchMock).not.toHaveBeenCalled();
-      store.xarxa_reports = '1'; // stored before the card existed: not an answer
-      expect(sw.reportsAnswered()).toBe(false);
       expect(sw.reportsOn()).toBe(false);
       await everySender();
       expect(fetchMock).not.toHaveBeenCalled();
+      store.xarxa_reports = '1';
+      expect(sw.reportsOn()).toBe(true);
     });
 
-    it('keeps an older "off" as an answer, so that person is not asked', () => {
-      vi.stubGlobal('localStorage', { getItem: (k) => (k === 'xarxa_reports' ? '0' : null), setItem: () => {} });
-      expect(sw.reportsAnswered()).toBe(true);
-      expect(sw.reportsOn()).toBe(false);
-    });
-
-    it('does not break when storage is blocked', () => {
+    it('does not break when storage is blocked: on by default, and a choice holds for the page', async () => {
       const blocked = () => { throw new Error('blocked'); };
       vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
-      sw.setReportsOn(false);
-      expect(sw.reportsOn()).toBe(false); // holds for this page
-      sw.setReportsOn(true);
       expect(sw.reportsOn()).toBe(true);
-      expect(sw.reportsAnswered()).toBe(true);
+      sw.setReportsOn(false);
+      expect(sw.reportsOn()).toBe(false);
+      await everySender();
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

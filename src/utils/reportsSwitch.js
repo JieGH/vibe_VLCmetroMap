@@ -1,22 +1,17 @@
-// The person's answer on automatic reports (ADR-0029 decision 15): usage events, error reports and API trouble.
-// Nothing goes out until the person has answered the first-start card: an unanswered question counts as off.
-// A switch stored before the card existed is no answer, except "off", which stays off and is not asked again.
-// It is read at each send, so a change takes effect at once. Feedback does not use it.
+// The person's switch for automatic reports (ADR-0029 decision 15): usage events, error reports and API trouble.
+// On by default, with no first-start question (#406). A stored "0" stays off, "1" is on. It is read at each send, so
+// turning it off takes effect at once. Feedback does not use it.
 const KEY = 'xarxa_reports';
-const ANSWERED = 'xarxa_reports_answered';
-let unsaved = null; // the last answer, when the browser refused to save it: it holds until the page closes
+let unsaved = null; // the last choice, when the browser refused to save it: it holds until the page closes
 
-const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-
-/** True once the person has answered, or had switched reports off before the card existed. */
-export const reportsAnswered = () => unsaved !== null || read(KEY) === '0' || read(ANSWERED) === '1';
-
-export const reportsOn = () => unsaved ?? (read(KEY) === '1' && read(ANSWERED) === '1');
+export const reportsOn = () => {
+  if (unsaved !== null) return unsaved;
+  try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } // storage blocked: on by default
+};
 
 export const setReportsOn = (on) => {
   try {
     localStorage.setItem(KEY, on ? '1' : '0');
-    localStorage.setItem(ANSWERED, '1');
     unsaved = null;
   } catch {
     unsaved = on;

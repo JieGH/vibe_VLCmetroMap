@@ -288,13 +288,6 @@ export default {
     linesCheckBoard: 'Línies {{lines}} · Consulta el panell de l\'estació',
     regularSchedule: 'Horari habitual en vigor',
   },
-  reportsAsk: {
-    title: "Enviar informes d'ús?",
-    body: "Ens diuen què s'usa i què falla a Xarxa. Sense el teu nom ni la teua posició exacta. Pots canviar-ho a Privadesa.",
-    no: 'No, gràcies',
-    yes: 'Permetre',
-    policy: 'Política de privadesa',
-  },
   aboutModal: {
     privacy: {
       sentTitle: "Què s'envia",

@@ -33,8 +33,6 @@ import { createAutoLocator } from './services/autoLocate';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import LocationRationale from './components/LocationRationale';
-import ReportsAskCard from './components/ReportsAskCard';
-import { reportsAnswered, setReportsOn } from './utils/reportsSwitch';
 import { isAndroid, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
@@ -123,9 +121,6 @@ function App() {
   const [themeMode, setThemeMode] = useState(getStoredThemeMode);
   const [theme, setTheme] = useState(() => (themeMode === 'system' ? initialTheme(true) : themeMode));
   const [rationale, setRationale] = useState(null);
-  // The first-start question on automatic reports (#406). It comes after the welcome and before the location question, and
-  // nothing is sent and no location is taken until it is closed. Closing it with Back or Escape is no answer: asked again next start.
-  const [reportsAsk, setReportsAsk] = useState(() => !reportsAnswered());
   const [mode, setMode] = useState(readMode);
   const [flightsOpen, setFlightsOpen] = useState(readFlights);
   const flightsOff = useFlightBoardOff();
@@ -713,7 +708,7 @@ function App() {
   // which is an ambient display with nobody to locate.
   const dashboardMode = mode === 'dashboard';
   useEffect(() => {
-    if (dashboardMode || reportsAsk) return undefined;
+    if (dashboardMode) return undefined;
     ownGenRef.current = 0; // A new locator counts generations from 1 again
     const locator = createAutoLocator({
       isNative: Capacitor.isNativePlatform(),
@@ -749,7 +744,7 @@ function App() {
       autoLocatorRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dashboardMode, reportsAsk]);
+  }, [dashboardMode]);
 
   useEffect(() => {
     if (mapReady) autoLocatorRef.current?.setReady();
@@ -921,7 +916,7 @@ function App() {
   // does not count: the app opens with it.
   const update = useAppUpdate({
     enabled: updatesFromGitHub(),
-    idle: mapReady && !showWelcome && !reportsAsk && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
+    idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
       && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
       && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
   });
@@ -929,7 +924,6 @@ function App() {
   backStateRef.current = {
     onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
-    reportsAskOpen: reportsAsk && !showWelcome && mode !== 'dashboard',
     closeUpdate: () => update?.closeCard(),
     searchOpen: isSearchOpen,
     feedbackOpen: isFeedbackOpen,
@@ -1061,7 +1055,6 @@ function App() {
       if (!st.rationale && !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) return; // an open End your trip? answers first
       const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused });
       switch (action) {
-        case 'close-reports-ask': setReportsAsk(false); break;
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
         case 'close-feedback': setIsFeedbackOpen(false); break;
         case 'close-whats-new': handleCloseWhatsNew(); break;
@@ -1397,13 +1390,6 @@ function App() {
       {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} />}
       {selectedRenfeStation && (
         <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} />
-      )}
-
-      {reportsAsk && !showWelcome && mode !== 'dashboard' && (
-        <ReportsAskCard
-          onAnswer={(on) => { setReportsOn(on); setReportsAsk(false); }}
-          onClose={() => setReportsAsk(false)}
-        />
       )}
 
       {rationale && (

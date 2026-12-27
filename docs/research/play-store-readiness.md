@@ -128,6 +128,8 @@ Contact form: remove "Abrir incidencia en GitHub" from the apps and the long not
 
 ### First-start question (A1), proposed text
 
+_Not built. On 2026-12-27 the owner decided there is no first-start question: reports are on by default with a switch under Privacy (#406, ADR-0029 decision 15a)._
+
 > **¿Nos ayudas a mejorar Xarxa?**
 > Si quieres, la app envía qué estaciones y funciones usas y los errores. Sin nombre, sin cuenta y sin tu posición exacta. Puedes cambiarlo en Privacidad.
 > [ No, gracias ]  [ Permitir ]  · Política de privacidad
@@ -148,7 +150,7 @@ Each phase is one release with the usual checks, including the 21-minute speed c
 
 **Phase 1, v1.34.0: ready for review**
 1. Merge `feat/play-store-build` into `main` (A10).
-2. Privacy: policy page, first-start question, new privacy screen (A1 to A3).
+2. Privacy: policy page, new privacy screen (A1 to A3; no first-start question, see the decision table).
 3. The new menu and About page (A4, A5, A9, B1, B3, B5, B12).
 4. Neutral marks for airlines and metro (A6).
 5. Android shell: WebView check, status bar, Back, window colour (A7, A8, B4).
@@ -165,7 +167,7 @@ English and Valencian listings, tablet screenshots, the production form, then a 
 
 | # | Question | Advice |
 |---|---|---|
-| 1 | Ask before sending usage reports? | **Decided 2026-12-27: yes, on all platforms** (#406) |
+| 1 | Ask before sending usage reports? | **Decided 2026-12-27: no question; the switch is on by default and sits under Privacy** (#406, reversed the same day). Whether EU or Spanish rules require consent has not been checked by a professional (#403) |
 | 2 | Remove the airline logos and the "m"? | Yes, everywhere, so the website stays the reference |
 | 3 | The new menu, with Flights and the board gone on phones? | Yes. Build a prototype first and look at it on your phone |
 | 4 | Keep asking for location at first start? | Keep it (ADR-0008), but be ready to move it to the locate button if Google objects |

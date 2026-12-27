@@ -292,13 +292,6 @@ export default {
     linesCheckBoard: 'Lines {{lines}} · Check station board',
     regularSchedule: 'Regular schedule active',
   },
-  reportsAsk: {
-    title: 'Send usage reports?',
-    body: 'They tell us what is used and what fails in Xarxa. No name and no exact position. You can change this in Privacy.',
-    no: 'No, thanks',
-    yes: 'Allow',
-    policy: 'Privacy policy',
-  },
   aboutModal: {
     privacy: {
       sentTitle: "What is sent",

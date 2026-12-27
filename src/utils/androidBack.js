@@ -2,7 +2,6 @@
 // open layer wins, top-most first, so back peels the interface one layer at a
 // time and only sends the app to the background when nothing is left to close.
 export const BACK_PRIORITY = [
-  ['reportsAskOpen', 'close-reports-ask'], // no answer: asked again next start
   ['rationaleOpen', 'decline-rationale'], // z-index 3000
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
