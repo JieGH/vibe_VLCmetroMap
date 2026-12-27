@@ -456,6 +456,17 @@ describe('a trip in a Renfe board, and a late MetroBus line (#333)', () => {
     await act0(() => h.map.onSelectStation(PIN, { userLocation: pinLoc() }));
     expect(sheets().line).toBe(true);
   });
+  it('Back on End your trip? from a pick keeps the trip and drops the pick', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(STATION));
+    await startTrip();
+    await act0(() => fireEvent.click(screen.getByText('open-dashboard')));
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    await back();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sheets().station).toBe(true); // the trip goes on
+    expect(screen.queryByTestId('dashboard')).toBeNull(); // the pick is dropped
+  });
   it('End your trip? ends the trip when the pick is the station it runs in', async () => {
     await renderApp();
     const nord = () => screen.getByRole('button', { name: /nord/i });

@@ -923,7 +923,7 @@ function App() {
   });
   const backStateRef = useRef({});
   backStateRef.current = {
-    endTripOpen: Boolean(backCloseAsk),
+    endTripOpen: Boolean(backCloseAsk || pickAsk),
     onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
     closeUpdate: () => update?.closeCard(),
@@ -1068,7 +1068,7 @@ function App() {
         case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
         case 'close-status-panel': setStatusNetwork(null); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
-        case 'keep-trip': setBackCloseAsk(null); break;
+        case 'keep-trip': setBackCloseAsk(null); setPickAsk(null); break; // the same as the Keep going button of either dialog
         case 'close-bus-stop': case 'close-station': case 'close-renfe':
           if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
