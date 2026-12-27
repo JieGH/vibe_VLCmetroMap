@@ -8,7 +8,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Opens this app's page in system Settings (used to re-enable denied location). */
+/** Opens this app's page in system Settings (used to re-enable denied location), and sets the system bars to the app's theme. */
 @CapacitorPlugin(name = "AppSettings")
 public class AppSettingsPlugin extends Plugin {
     @PluginMethod
@@ -22,5 +22,11 @@ public class AppSettingsPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Unable to open app settings", e);
         }
+    }
+
+    @PluginMethod
+    public void setTheme(PluginCall call) {
+        ((MainActivity) getActivity()).applyBars(call.getBoolean("dark", true));
+        call.resolve();
     }
 }

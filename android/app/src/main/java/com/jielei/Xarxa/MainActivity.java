@@ -8,23 +8,35 @@ import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    // The app's own theme once the web app has reported it; null until then.
+    private Boolean appDark;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppSettingsPlugin.class);
         SplashScreen.installSplashScreen(this);
-        // Transparent system bars; icon colour follows the system night mode.
+        // Transparent system bars; icon colour follows the system night mode until the web app sets its own.
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
     }
 
-    // uiMode is handled in the manifest, so the activity is not recreated on a
-    // live light/dark switch: flip the bar icon colour by hand.
+    // uiMode is handled in the manifest, so the activity is not recreated on a live light/dark switch, and
+    // Capacitor's SystemBars plugin then resets the bars to the phone's theme: put the app's theme back.
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         boolean night = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        var controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(!night);
-        controller.setAppearanceLightNavigationBars(!night);
+        applyBars(appDark != null ? appDark : night);
+    }
+
+    /** Icons of the system bars, and the window colour behind them on a WebView older than 140, follow the app's theme. */
+    void applyBars(boolean dark) {
+        appDark = dark;
+        runOnUiThread(() -> {
+            var controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            controller.setAppearanceLightStatusBars(!dark);
+            controller.setAppearanceLightNavigationBars(!dark);
+            getWindow().getDecorView().setBackgroundColor(getColor(dark ? R.color.page_dark : R.color.page_light));
+        });
     }
 }

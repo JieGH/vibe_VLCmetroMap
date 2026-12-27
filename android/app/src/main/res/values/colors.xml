@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The map's page colour in each theme (bg-base in src/index.css). -->
+    <color name="page_light">#f0f2f5</color>
+    <color name="page_dark">#121212</color>
     <color name="splash_background">#1D1D29</color>
 </resources>

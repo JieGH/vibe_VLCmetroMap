@@ -14,9 +14,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#1D1D29" />
     <script>
-      // Set the OS theme before first paint so a light-mode phone never flashes the dark UI.
+      // Set the theme before first paint: the saved Light or Dark, else the phone's setting (key: src/utils/themeMode.js).
       try {
-        if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+        var mode = localStorage.getItem('metro_valencia_theme_mode');
+        if (mode === 'light' || (mode !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches)) {
           document.documentElement.setAttribute('data-theme', 'light');
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f0f2f5');
         }

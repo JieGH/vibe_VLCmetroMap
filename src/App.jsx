@@ -38,7 +38,8 @@ import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
 import { resolveBackAction, JOURNEY_BACK, END_TRIP_BACK } from './utils/androidBack';
 import { initialTheme, watchSystemTheme } from './utils/systemTheme';
-import { openAppSettings } from './services/openSettings';
+import { getStoredThemeMode, setStoredThemeMode } from './utils/themeMode';
+import { openAppSettings, setBarsTheme } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
 import trainPositionEngine from './services/trainPositionEngine';
 import { getWindowScreenPreset, getPresetFontSize } from './utils/screenPreset';
@@ -117,8 +118,8 @@ function App() {
   const [mapReady, setMapReady] = useState(false);
   const [map, setMap] = useState(null); // for the zoom buttons
   // Same default on every platform: Auto, following the OS dark/light setting until the viewer picks Light or Dark.
-  const [theme, setTheme] = useState(() => initialTheme(true));
-  const [themeMode, setThemeMode] = useState('system');
+  const [themeMode, setThemeMode] = useState(getStoredThemeMode);
+  const [theme, setTheme] = useState(() => (themeMode === 'system' ? initialTheme(true) : themeMode));
   const [rationale, setRationale] = useState(null);
   const [mode, setMode] = useState(readMode);
   const [flightsOpen, setFlightsOpen] = useState(readFlights);
@@ -430,8 +431,14 @@ function App() {
     };
   }, [themeMode]);
 
+  // Status bar icons follow the app's theme, not the phone's (Android and iPhone).
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) setBarsTheme(theme === 'dark');
+  }, [theme]);
+
   const handleSelectTheme = (mode) => {
     setThemeMode(mode);
+    setStoredThemeMode(mode);
     if (mode !== 'system') applyTheme(mode);
   };
 

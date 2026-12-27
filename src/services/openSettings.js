@@ -3,7 +3,7 @@
 // launches ACTION_APPLICATION_DETAILS_SETTINGS for the app's package; see
 // docs/capacitor/permissions-rationale.md. Resolves false when the plugin is not
 // there, so the snackbar can simply stay on screen.
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 let plugin = null;
 const get = () => {
@@ -17,5 +17,16 @@ export const openAppSettings = async () => {
     return true;
   } catch {
     return false;
+  }
+};
+
+// Light or Dark chosen in the app, not the phone's: the status bar icons must follow it or they vanish on the map.
+// Android: AppSettings.setTheme (MainActivity.applyBars). iPhone: Capacitor's own SystemBars.
+export const setBarsTheme = async (dark) => {
+  try {
+    if (Capacitor.getPlatform() === 'android') await get().setTheme({ dark });
+    else await SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+  } catch {
+    // No native shell (web) or an old build without the plugin method: the bars keep the phone's look.
   }
 };
