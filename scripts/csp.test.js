@@ -34,6 +34,14 @@ describe('Content-Security-Policy', () => {
     expect(unused).toEqual([]);
   });
 
+  it.each(['public/privacy.html', 'public/privacy/en.html'])('names only servers that %s tells people about', (file) => {
+    const policy = fs.readFileSync(file, 'utf8');
+    const connect = csp.match(/connect-src[^;]*/)[0];
+    const named = (h) => policy.includes(h.endsWith('workers.dev') ? 'workers.dev' : h.replace('*.', '')); // our second address is named by its domain only
+    const silent = policyHosts.filter((h) => connect.includes(h) && !named(h));
+    expect(silent).toEqual([]);
+  });
+
   it('has no unsafe-eval and no inline scripts without a hash', () => {
     expect(csp).not.toContain('unsafe-eval');
     expect(csp.match(/script-src[^;]*/)[0]).not.toContain('unsafe-inline');

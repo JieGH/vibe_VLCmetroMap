@@ -1,9 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
 /**
- * True only inside the native Capacitor app (Capacitor's Android shell). The web
- * build, including a phone's Chrome, and the iOS app answer false, so the
- * Material 3 design stays exclusive to the Capacitor app.
+ * True only inside the Android app (Capacitor's Android shell). The website,
+ * also in a phone's Chrome, and the iOS app answer false.
  */
 export const isAndroid = () => {
   try {

@@ -29,7 +29,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 - Usage events, error reports and API trouble to the developer, through `xarxa.net` (Cloudflare), into Telegram and the Usage Log, as listed in the privacy policy. They are on by default and the person can turn them off in Privacy.
 - Feedback (text, and an email address if the user gives one) only when the user sends it. The text is stored as written in Telegram and in the Usage Log; the email goes to Telegram only.
 - Search text never reaches our server, but the app sends it to the CartoCiudad geocoder. Google counts data sent to a third party, so the form declares it as collected and shared, optional, for app functionality.
-- Requests to FGV's, EMT València's, MetroBus's (`api.softoursistemas.com`) and Renfe's public arrivals services, and to the city of València's bus position service (`geoportal.valencia.es`, one line at a time, every 30 seconds while a journey shows the bus the person waits for; it names the line, never the location). They name a station or stop and carry no account, advertising ID or device ID. As with any HTTPS request, those servers see the phone's IP address. Android calls `https://www.fgv.es/...` directly.
+- Requests to FGV's, EMT València's, MetroBus's (`api.softoursistemas.com`) and Renfe's public arrivals services, to Adif's station boards (`info.adif.es`, València Nord and Joaquín Sorolla), and to the city of València's bus position service (`geoportal.valencia.es`, one line at a time, every 30 seconds while a journey shows the bus the person waits for; it names the line, never the location). They name a station or stop and carry no account, advertising ID or device ID. As with any HTTPS request, those servers see the phone's IP address. Android calls `https://www.fgv.es/...` directly.
 - Fallback map servers: the map is bundled, and only when it cannot be used the app asks CARTO (`*.basemaps.cartocdn.com`) or Esri (`server.arcgisonline.com`) for tiles, and `protomaps.github.io` for the letter shapes. A tile request names a map square, not the person, and those servers see the IP address.
 - No analytics, advertising or attribution SDKs. No cookies.
 
@@ -49,7 +49,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 
 ## Local storage
 
-The app keeps preferences on the phone only: language, text size, the choice on the reports switch, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data is also kept locally. A trip in progress (its start and destination, planned stops and times) is kept locally until the user ends it or it is long over (2 hours after its planned arrival), so that it survives a restart. These stored items are not uploaded.
+The app keeps preferences on the phone only: language, light or dark theme, text size, the choice on the reports switch, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data is also kept locally. A trip in progress (its start and destination, planned stops and times) is kept locally until the user ends it or it is long over (2 hours after its planned arrival), so that it survives a restart. These stored items are not uploaded.
 
 ## Security practices section
 

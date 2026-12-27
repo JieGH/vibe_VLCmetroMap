@@ -61,7 +61,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.getAllByText('Euromed')[0].closest('.station-line-badge')).toBeTruthy();
     expect(within(screen.getByTestId('adif-table')).getAllByRole('cell').some((c) => /^Platform \d/.test(c.textContent))).toBe(true);
     expect(screen.getByText(/Delayed \+15 min/)).toBeTruthy();
-    expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures: Adif station boards (unofficial)');
+    expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures: Adif station boards');
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
 
