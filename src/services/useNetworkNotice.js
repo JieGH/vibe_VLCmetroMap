@@ -5,7 +5,7 @@ import { emtRefusal } from './emtArrivalService';
 import { getApiHealth, subscribeApiStatus } from '../utils/diagnostics';
 import { computeServiceStatus } from '../utils/serviceStatus';
 import { pickNetworkNotice } from '../utils/networkNotice';
-import { useOutsideSpain } from './regionCheck';
+import { refreshCountry, useOutsideSpain } from './regionCheck';
 
 const readFeeds = () => {
   const status = computeServiceStatus({
@@ -28,5 +28,7 @@ export function useNetworkNotice() {
     const offs = [arrivalStore.subscribe(update), emtRefusal.subscribe(update), subscribeApiStatus(update)];
     return () => offs.forEach((off) => off());
   }, []);
+  useEffect(() => { if (!feeds.trainOk) refreshCountry(); }, [feeds.trainOk]);
+  useEffect(() => { if (!feeds.busOk) refreshCountry(); }, [feeds.busOk]);
   return pickNetworkNotice({ outsideSpain, ...(devFeedsDown() ? { trainOk: false, busOk: false } : feeds) });
 }

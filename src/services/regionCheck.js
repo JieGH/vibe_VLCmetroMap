@@ -1,4 +1,4 @@
-// Which country the visitor's connection comes from, asked of our own /api/region when the app opens, when it returns after a pause, when the network returns and, while the notice shows, every few minutes. The FGV
+// Which country the visitor's connection comes from, asked of our own /api/region only when it can have changed. The FGV
 // and EMT services can refuse addresses outside Spain, so a visitor on a VPN or abroad gets a heads-up before
 // they wonder why the trains and buses are missing. Only the country code travels; no IP is stored.
 import { useSyncExternalStore } from 'react';
@@ -34,16 +34,17 @@ function devOverride() {
   return new URLSearchParams(window.location.search).get('region');
 }
 
-// While the notice shows, a VPN switched off sends no event, so ask again at the pace of a return after a pause. In Spain nothing
-// is asked until an event says the connection may have changed (#431).
+// Outside Spain a VPN switched off sends no event, and a first check that failed may get none either, so ask again at the pace
+// of a return after a pause. In Spain nothing is asked until something says the connection may have changed (#431).
 let slowTimer = null;
 function scheduleSlowRecheck() {
   clearTimeout(slowTimer);
-  if (!isOutsideSpain(country)) return;
+  if (country !== null && !isOutsideSpain(country)) return;
   slowTimer = setTimeout(() => (document.visibilityState === 'hidden' ? scheduleSlowRecheck() : refreshCountry()), RESUME_AFTER_HIDDEN_MS);
 }
 
-async function refreshCountry() {
+/** Ask now. Also for a live service that stops answering: a VPN switched on during a visit sends no event. */
+export async function refreshCountry() {
   const override = devOverride();
   const c = await (override ? Promise.resolve(override) : fetchCountry());
   // A failed lookup says nothing about the connection, so keep the last answer instead of clearing the notice.

@@ -92,6 +92,14 @@ describe('asking /api/region only when it can have changed', () => {
     expect(m.getOutsideSpain()).toBe(false);
   });
 
+  it('asks again after a first check that failed', async () => {
+    const { m, fetchMock } = await openPage(['fail', 'DE']);
+    expect(m.getOutsideSpain()).toBe(false);
+    await vi.advanceTimersByTimeAsync(m.RESUME_AFTER_HIDDEN_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(m.getOutsideSpain()).toBe(true);
+  });
+
   it('does not ask in the background', async () => {
     const { m, fetchMock, setVisible } = await openPage(['DE']);
     setVisible('hidden');
