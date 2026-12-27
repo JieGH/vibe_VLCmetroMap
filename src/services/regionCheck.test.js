@@ -102,7 +102,7 @@ describe('asking /api/region only when it can have changed', () => {
   });
 
   it('does not ask in the background', async () => {
-    const { m, fetchMock, setVisible } = await openPage(['DE']);
+    const { fetchMock, setVisible } = await openPage(['DE']);
     setVisible('hidden');
     await vi.advanceTimersByTimeAsync(2 * RESUME_AFTER_HIDDEN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
