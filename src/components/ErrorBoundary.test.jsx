@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import ErrorBoundary from './ErrorBoundary';
 
 describe('ErrorBoundary component', () => {
@@ -16,6 +16,7 @@ describe('ErrorBoundary component', () => {
   });
 
   it('renders recovery screen when state has error', () => {
+    vi.stubGlobal('navigator', { languages: ['es-ES'], language: 'es-ES' });
     const boundary = new ErrorBoundary({ children: <div>Child</div> });
     boundary.state = { hasError: true, error: new Error('Simulated failure') };
 
@@ -23,10 +24,11 @@ describe('ErrorBoundary component', () => {
     const html = renderToStaticMarkup(rendered);
 
     expect(html).toContain('role="alert"');
-    // Outside the I18nProvider, so it reads the saved language: Spanish when nothing is saved yet.
+    // Outside the I18nProvider, so it reads the saved language, else the phone's (a Spanish phone here).
     expect(html).toContain('Ha ocurrido un error inesperado');
     expect(html).toContain('Reiniciar la app');
     expect(html).toContain('Reintentar');
+    vi.unstubAllGlobals();
   });
 
   it('updates state via getDerivedStateFromError', () => {

@@ -3,20 +3,21 @@ import { translate, SUPPORTED_LANGUAGES, FALLBACK_LANGUAGE } from './translate';
 
 export const LANGUAGE_STORAGE_KEY = 'metro_valencia_language';
 
-// The language a first-time visitor sees before ever touching the language
-// switcher. Deliberately Spanish (this is a Valencia metro app) rather than
-// FALLBACK_LANGUAGE, which stays English — that constant is the *translation*
-// fallback (what a missing es key falls back to) and the no-Provider default
-// every existing component test renders against; changing it to Spanish
-// would flip every one of those tests rather than just the app's first run.
-export const INITIAL_LANGUAGE = 'es';
-
 export const isValidLanguage = (lang) => SUPPORTED_LANGUAGES.includes(lang);
 
 /**
- * Reads the persisted UI language from localStorage, defaulting to Spanish
- * when nothing is stored yet or storage is unavailable — a viewer can always
- * switch to English from the sidebar, and that choice then persists.
+ * The start language of a phone that has not chosen yet (#433): the first of its languages, in order, that the app
+ * has (es, ca, en; 'ca-ES-valencia' counts as Valencian), else English. index.html repeats these rules to set the
+ * page language before the first paint.
+ */
+export const languageFromPhone = (tags = typeof navigator === 'undefined' ? [] : (navigator.languages?.length ? navigator.languages : [navigator.language])) => {
+  const found = tags.map((tag) => String(tag).toLowerCase().split('-')[0]).find(isValidLanguage);
+  return found || FALLBACK_LANGUAGE;
+};
+
+/**
+ * Reads the persisted UI language from localStorage. A stored choice always wins; with none (or no storage) the
+ * language follows the phone.
  */
 export const getStoredLanguage = () => {
   try {
@@ -27,7 +28,7 @@ export const getStoredLanguage = () => {
   } catch {
     // Ignore storage quota / access exceptions in sandboxed environments
   }
-  return INITIAL_LANGUAGE;
+  return languageFromPhone();
 };
 
 export const setStoredLanguage = (lang) => {

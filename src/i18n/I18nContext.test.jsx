@@ -1,13 +1,13 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import {
   I18nProvider,
   useTranslation,
   getStoredLanguage,
   setStoredLanguage,
   LANGUAGE_STORAGE_KEY,
-  INITIAL_LANGUAGE,
+  languageFromPhone,
   isValidLanguage,
 } from './I18nContext';
 
@@ -30,6 +30,15 @@ const Probe = () => {
   const { language, t } = useTranslation();
   return <span data-lang={language}>{t('sidebar.textSize')}</span>;
 };
+
+describe('index.html', () => {
+  it('sets the page language before the first paint with the same storage key and a splash line in each language', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    expect(html).toContain(`getItem('${LANGUAGE_STORAGE_KEY}')`);
+    for (const lang of ['en', 'es', 'ca']) expect(html).toContain(`<p lang="${lang}"`);
+  });
+});
 
 describe('useTranslation without a Provider', () => {
   it('defaults to English so standalone component renders/tests are unaffected', () => {
@@ -64,9 +73,27 @@ describe('I18nProvider and language storage helpers', () => {
     expect(getStoredLanguage()).toBe('es');
   });
 
-  it('defaults to Spanish when nothing is stored yet', () => {
-    expect(INITIAL_LANGUAGE).toBe('es');
+  it('follows the phone when nothing is stored yet (#433)', () => {
+    const cases = [
+      [['es-ES'], 'es'], [['ca'], 'ca'], [['ca-ES'], 'ca'], [['ca-ES-valencia'], 'ca'], [['en-GB'], 'en'],
+      [['fr-FR'], 'en'], [['de', 'es'], 'es'], [['fr', 'en-US', 'es'], 'en'], [[], 'en'],
+    ];
+    for (const [tags, expected] of cases) expect(languageFromPhone(tags), tags.join()).toBe(expected);
+  });
+
+  it('reads navigator.languages in order, and navigator.language when that list is empty', () => {
+    vi.stubGlobal('navigator', { languages: ['fr', 'ca-ES-valencia'], language: 'fr' });
+    expect(getStoredLanguage()).toBe('ca');
+    vi.stubGlobal('navigator', { languages: [], language: 'es-ES' });
     expect(getStoredLanguage()).toBe('es');
+    vi.unstubAllGlobals();
+  });
+
+  it('a stored choice wins over the phone', () => {
+    vi.stubGlobal('navigator', { languages: ['es-ES'], language: 'es-ES' });
+    mockStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+    expect(getStoredLanguage()).toBe('en');
+    vi.unstubAllGlobals();
   });
 
   it('falls back to English for an invalid language', () => {
@@ -85,7 +112,8 @@ describe('I18nProvider and language storage helpers', () => {
     expect(html).toContain('Tamaño de texto');
   });
 
-  it('provider defaults to Spanish for a first-time visitor with nothing stored', () => {
+  it('provider starts in the phone language for a first-time visitor with nothing stored', () => {
+    vi.stubGlobal('navigator', { languages: ['es-ES'], language: 'es-ES' });
     const html = renderToStaticMarkup(
       <I18nProvider>
         <Probe />
@@ -93,6 +121,7 @@ describe('I18nProvider and language storage helpers', () => {
     );
     expect(html).toContain('data-lang="es"');
     expect(html).toContain('Tamaño de texto');
+    vi.unstubAllGlobals();
   });
 
   it('provider respects an explicit stored English preference', () => {
