@@ -6,7 +6,7 @@ import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
-  App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn() },
+  App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn(), minimizeApp: vi.fn() },
 }));
 vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
 vi.mock('./components/MapView', () => { throw new TypeError('Failed to fetch dynamically imported module'); });

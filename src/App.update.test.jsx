@@ -11,7 +11,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, 
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: vi.fn(async (name, fn) => { if (name === 'backButton') h.back = fn; return { remove() {} }; }),
-    exitApp: vi.fn(),
+    exitApp: vi.fn(), minimizeApp: vi.fn(),
     getInfo: vi.fn(async () => ({ version: '1.14.0' })),
   },
 }));
@@ -83,7 +83,7 @@ beforeEach(() => {
   fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => RELEASE }));
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); CapApp.exitApp.mockClear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); CapApp.minimizeApp.mockClear(); CapApp.exitApp.mockClear(); });
 
 const renderApp = async ({ ready = true } = {}) => {
   await act0(async () => { render(<App />); });
@@ -147,7 +147,7 @@ describe('on Android', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
     await back();
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
-    expect(CapApp.exitApp).not.toHaveBeenCalled();
+    expect(CapApp.minimizeApp).not.toHaveBeenCalled();
   });
   it('waits while the service status sheet is open and shows once it is closed', async () => {
     h.statusOn = true;
@@ -248,7 +248,7 @@ describe('on Android', () => {
     expect(card()).toBeTruthy();
     await back();
     expect(card()).toBeNull();
-    expect(CapApp.exitApp).not.toHaveBeenCalled();
+    expect(CapApp.minimizeApp).not.toHaveBeenCalled();
     // The dot stays on the menu row after the card is gone.
     expect(screen.getByTestId('row').textContent).toBe('update');
     expect(document.querySelector('.sidebar-toggle-btn .update-dot')).toBeTruthy();

@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, b
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
-  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn() },
+  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn(), minimizeApp: vi.fn() },
 }));
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
@@ -129,7 +129,7 @@ describe('Android Back is the X (N2, N8)', () => {
     await back();
     expect(sheets()).toEqual({ station: true, stop: false, line: false });
   });
-  it('Back closes the line inspector instead of exiting', async () => {
+  it('Back closes the line inspector instead of leaving', async () => {
     const { App: CapApp } = await import('@capacitor/app');
     await renderApp();
     await act0(() => h.map.onSelectBusStop(STOP));
@@ -139,6 +139,9 @@ describe('Android Back is the X (N2, N8)', () => {
     expect(sheets()).toEqual({ station: false, stop: false, line: true });
     await back();
     expect(sheets().line).toBe(false);
+    expect(CapApp.minimizeApp).not.toHaveBeenCalled();
+    await back(); // nothing left to close: the app goes to the background, it does not end
+    expect(CapApp.minimizeApp).toHaveBeenCalledTimes(1);
     expect(CapApp.exitApp).not.toHaveBeenCalled();
   });
 });

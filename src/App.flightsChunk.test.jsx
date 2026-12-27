@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({ map: null, back: null, loads: 0 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({
-  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn() },
+  App: { addListener: vi.fn(async (_, fn) => { h.back = fn; return { remove() {} }; }), exitApp: vi.fn(), minimizeApp: vi.fn() },
 }));
 vi.mock('./utils/platform', async (orig) => ({ ...(await orig()), isAndroid: () => true }));
 vi.mock('./components/MapView', () => {

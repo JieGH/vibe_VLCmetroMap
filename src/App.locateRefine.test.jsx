@@ -43,7 +43,7 @@ vi.mock('maplibre-gl', () => {
   return { Map: M, Marker, LngLatBounds, addProtocol() {}, setWorkerUrl() {} };
 });
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
-vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn() } }));
+vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn(async () => ({ remove() {} })), exitApp: vi.fn(), minimizeApp: vi.fn() } }));
 vi.mock('./services/trainTracker', () => ({ startTrainTracker: () => () => {} }));
 vi.mock('./components/journey/useJourneyMapOverlay', () => ({ useJourneyMapOverlay: () => {} }));
 vi.mock('./components/StationPanel', () => ({ default: (p) => { h.sheet = p; return <div data-testid="station-sheet"><button onClick={p.onClose}>x-station</button></div>; } }));

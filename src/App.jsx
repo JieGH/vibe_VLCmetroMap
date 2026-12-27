@@ -1076,7 +1076,7 @@ function App() {
         case 'close-renfe-train': setSelectedRenfeTrain(null); break;
         case 'close-bus-line': setActiveBusLine(null); break;
         case 'clear-filter': setActiveLineFilter([]); break;
-        default: CapApp.exitApp();
+        default: CapApp.minimizeApp(); // not exitApp: the app stays alive, so the next start shows the same map
       }
     }).then((h) => {
       if (cancelled) h.remove();
