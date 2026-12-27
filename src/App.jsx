@@ -778,14 +778,15 @@ function App() {
   const describeRef = useRef(null);
   describeRef.current = describeLocateResult;
   if (!liveTrackerRef.current) {
+    // Outside the map's region the dot stays where it was and the camera is not pulled there; a trip keeps every fix (#429).
+    const outside = (fix) => !onTripRef.current && !isInNetworkRegion(fix.coordinates);
     liveTrackerRef.current = createLiveTracker({
-      // Outside the map's region the dot stays where it was and the camera is not pulled there; a trip keeps every fix (#429).
       onFix: (fix) => {
-        if (!onTripRef.current && !isInNetworkRegion(fix.coordinates)) return;
+        if (outside(fix)) return;
         liveFixChannelRef.current.publish(fix);
       },
       onAnchor: (fix) => {
-        if (!onTripRef.current && !isInNetworkRegion(fix.coordinates)) return;
+        if (outside(fix)) return;
         const nearest = findNearestStation(fix.coordinates);
         const inRange = nearest && nearest.distance <= NEAREST_STATION_RANGE_M;
         const prev = userLocationRef.current;
