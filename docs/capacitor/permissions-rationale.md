@@ -5,7 +5,7 @@ Declared in `android/app/src/main/AndroidManifest.xml` (Capacitor), which declar
 | Permission | Why | Required to use the app? |
 |---|---|---|
 | `INTERNET` | Fetch live departures from FGV's public API. | Yes, for live data. |
-| `ACCESS_COARSE_LOCATION` | Find the nearest station when the viewer uses the locate button (or already allowed it). | No. |
+| `ACCESS_COARSE_LOCATION` | Find the nearest station when the viewer answers the first-start question, uses the locate button, or already allowed it. | No. |
 | `ACCESS_FINE_LOCATION` | Same, with enough precision to choose between stations a few hundred metres apart. | No. |
 
 Play policy, read 2026-12-27. The background location form (https://support.google.com/googleplay/android-developer/answer/9799150) is tied to `ACCESS_BACKGROUND_LOCATION`, which the app does not request, so it does not apply. A separate declaration for precise location does apply (see below). The Location policy (https://support.google.com/googleplay/android-developer/answer/9888170) asks for the least scope necessary (coarse over fine, foreground over background), no use once no longer needed, and never for advertising or analytics. We request both coarse and fine so Android 12+ users can grant either; the app also works on an approximate fix only when it is accurate enough, otherwise it says the location is too rough.
