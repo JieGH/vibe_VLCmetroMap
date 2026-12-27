@@ -23,6 +23,7 @@ const tabId = () => {
   } catch { return 'tab'; }
 };
 
+const remove = () => { try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ } };
 const read = () => { try { return JSON.parse(store()?.getItem(TRIP_KEY) ?? 'null'); } catch { return undefined; } };
 const wellFormed = (r) => r?.v === SHAPE && typeof r.tab === 'string' && r.sheet?.kind && r.sheet.object && r.destination && typeof r.journeyId === 'string'
   && typeof r.plannedAtWallMs === 'number' && Array.isArray(r.plan?.journeys) && r.plan.journeys.some((j) => j.id === r.journeyId && Array.isArray(j.legs));
@@ -38,10 +39,10 @@ export function saveTrip(record) {
 export function clearTrip() {
   pending = null;
   const stored = read();
-  if (!stored || stored.tab === tabId()) try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ }
+  if (!stored || stored.tab === tabId()) remove();
 }
 
-/** The trip to restore at start-up, read once: null when there is none, it is another tab's, too old, or broken (then removed). */
+/** The trip to restore at start-up, read once (App's first render reads it, the sheet and JourneyUI get the same answer): null when there is none, it is another tab's, too old, or broken (then removed). */
 export function pendingTrip(now = Date.now()) {
   if (pending !== undefined) return pending;
   pending = null;
@@ -56,13 +57,13 @@ export function pendingTrip(now = Date.now()) {
       return (pending = record);
     }
   }
-  try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ }
+  remove();
   return null;
 }
 
 /** After a crash: a trip this page started from may be the cause (a record an update no longer understands), so the reload starts without it. */
 export function dropRestoredTrip() {
-  if (restored) try { store()?.removeItem(TRIP_KEY); } catch { /* nothing to remove */ }
+  if (restored) remove();
 }
 
 /** For tests: forget what was read, as a restart of the app does. */

@@ -50,3 +50,11 @@ Moving is now one fix per 3 s with an 8 m gate (it was 4 s and 10 m): at walking
 ## Addendum (2026-12-24): Approximate location on Android (#335)
 
 With Approximate chosen, only the coarse permission is held. Every watch and resume fix then uses `enableHighAccuracy: false`, whatever `liveTracking.js` asks for, because `true` raises the permission prompt again. `userLocation.js` reads the permission at each such call, so a Precise grant made later counts from the next locate or watch. Fixes worse than `MAX_USABLE_ACCURACY_M` are still dropped, so the dot may not move.
+
+## Addendum (2026-12-27): a trip survives a restart (#437)
+
+Android can close the app in the background, and the trip was then gone. `src/utils/tripStore.js` keeps it in localStorage, written once at the start: the sheet it was started from, the Destination, the planned Journey and the chosen departure. Position, step and live times are worked out again. It is never sent.
+
+- Removed when the trip ends, or at the next start later than 2 hours after the planned arrival (room for a missed hourly bus). A record of another shape is dropped, and so is one whose page crashed.
+- On the website it belongs to its tab, so two tabs do not end or restore each other's trip.
+- The screen is not kept on during a trip: the owner decided against it, because of the battery.

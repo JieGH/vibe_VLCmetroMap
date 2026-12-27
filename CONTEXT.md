@@ -300,7 +300,7 @@ Leaving one Ride Leg and boarding the next, possibly across modes (Metro to bus)
 _Avoid_: Change, connection, interchange
 
 **Live Journey**:
-A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes. Not navigation, but on a trip it infers boarding and alighting from the User Location (good fixes moving along the Ride Leg's Line, or on it at its second stop or further, whatever the timetable says; or at its get-off stop) and falls back to the timetable when there is no good fix.
+A Journey that keeps itself current while the user looks at it: the walk is re-timed from each new User Location at the user's own measured walking pace, and Ride Legs from live Arrivals at their boarding stops. Ends when its sheet closes; one that is on a trip comes back after a restart of the app (ADR-0012). Not navigation, but on a trip it infers boarding and alighting from the User Location (good fixes moving along the Ride Leg's Line, or on it at its second stop or further, whatever the timetable says; or at its get-off stop) and falls back to the timetable when there is no good fix.
 _Avoid_: Trip mode, GO mode, navigation
 
 **Catchable Departure**:
