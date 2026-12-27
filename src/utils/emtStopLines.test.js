@@ -45,4 +45,9 @@ describe('stopLinesMarkup', () => {
     expect(html).toContain('metrobus-chip');
     expect(html.indexOf('>31<')).toBeLessThan(html.indexOf('>150<'));
   });
+
+  it('writes a line name as text, never as HTML (#436)', () => {
+    const html = stopLinesMarkup(['<img src=x onerror=alert(1)>'], ['"><img src=x onerror=alert(1)>']);
+    expect(html).not.toContain('<img');
+  });
 });

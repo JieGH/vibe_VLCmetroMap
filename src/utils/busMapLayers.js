@@ -9,6 +9,7 @@ import { METROBUS_COLOR } from './metrobusColor';
 import { stopLinesMarkup } from './emtStopLines';
 import { translate, FALLBACK_LANGUAGE } from '../i18n/translate';
 import { hideOffscreen } from './offscreenMarker';
+import { escapeHtml } from './escapeHtml';
 
 const ROUTE_SOURCE_ID = 'bus-routes-source';
 const ROUTE_CASING_LAYER = 'bus-routes-casing';
@@ -231,7 +232,7 @@ export const createLiveBusMarker = (map, bus, onSelect, lang = FALLBACK_LANGUAGE
   el.title = `${bus.line} (${bus.destination}) • ${bus.speedKmh} km/h • ${translate(lang, 'bus.nextStop', { stop: bus.nextStop })}`;
   pill.innerHTML = `
     <span style="font-size:calc(8px / var(--text-zoom, 1));font-weight:900;background:#ffffff;color:#D62828;padding:1px 2px;border-radius:2px;line-height:1">EMT</span>
-    <span>${bus.line}</span>
+    <span>${escapeHtml(bus.line)}</span>
     <span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#4CAF50;box-shadow:0 0 5px #4CAF50"></span>
   `;
 

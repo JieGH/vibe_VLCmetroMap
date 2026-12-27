@@ -83,6 +83,12 @@ describe('busMapLayers marker creators', () => {
     expect(el.style.cssText).toContain('z-index: 50');
   });
 
+  it('sets a line from the live feed as text, never as HTML (#436)', () => {
+    const bus = { line: '<img src=x onerror=alert(1)>', destination: '<img src=x onerror=alert(1)>', speedKmh: 10, nextStop: 'Y', coordinates: [-0.375, 39.469] };
+    const el = createLiveBusMarker({ isStyleLoaded: () => true }, bus, () => {}).getElement();
+    expect(el.appendChild.mock.calls[0][0].innerHTML).not.toContain('<img');
+  });
+
   it('wraps the live bus pill so Text Size scaling never touches the map-positioned marker element', () => {
     const mockMap = { isStyleLoaded: () => true };
     const bus = { line: '7', destination: 'X', speedKmh: 10, nextStop: 'Y', coordinates: [-0.375, 39.469] };

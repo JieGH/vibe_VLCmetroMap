@@ -7,6 +7,7 @@ import { Badges } from '../components/journey/journeyParts';
 import { EntrySign, ExitSign, TransferSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
+import { escapeHtml } from './escapeHtml';
 import { OPEN_MENU } from './layout';
 import { DISC_GROUP_PX, placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
 
@@ -58,7 +59,6 @@ export const setNetworkHidden = (map, hidden) => {
 };
 
 const html = (node) => renderToStaticMarkup(node);
-const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // What sits over the map, by the edge it pushes: the bar on top, the sidebar on the left, the locate button above the sheet.
 const FIXED_UI = { bar: '.sidebar-toggle-btn, .search-field, .quick-access', sidebar: OPEN_MENU, locate: '.locate-button' };

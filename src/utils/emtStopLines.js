@@ -1,6 +1,8 @@
 // Line-number chips drawn on EMT stop markers at street zoom (#116).
 // Data comes from emt_stops.json `lines`: no network, no arrival fetch (ADR-0011).
 
+import { escapeHtml } from './escapeHtml';
+
 /** Most chips on one marker, the +N overflow chip included. */
 export const MAX_STOP_LINE_CHIPS = 6;
 
@@ -22,7 +24,7 @@ export const capStopLines = (lines) => {
 export const stopLinesMarkup = (lines, metrobusLines = []) => {
   const chipsFor = (list, cls) => {
     const { shown, extra } = capStopLines(list);
-    const chips = shown.map((l) => `<span class="emt-stop-chip${cls}">${l}</span>`);
+    const chips = shown.map((l) => `<span class="emt-stop-chip${cls}">${escapeHtml(l)}</span>`);
     if (extra > 0) chips.push(`<span class="emt-stop-chip emt-stop-chip-more${cls}">+${extra}</span>`);
     return chips;
   };

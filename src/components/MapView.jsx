@@ -62,6 +62,7 @@ import { startRenfeTrains } from '../utils/renfeTrainLayer';
 import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, RENFE_OPERATORS_LAYER, RENFE_STATIONS_HS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import { hideOffscreen } from '../utils/offscreenMarker';
+import { escapeHtml } from '../utils/escapeHtml';
 import { mergeMetrobusStops } from '../data/metrobusData';
 import { useMetrobus } from '../data/useMetrobus';
 import { getStationBusFeeders, getAllBusStops, getStopDisplayCoordinates } from '../data/emtData';
@@ -1046,7 +1047,7 @@ const MapView = ({
       
       const isPulsing = vehicleShouldPulse(v, selectedStationRef.current);
       inner.className = `ml-vehicle-marker-inner${isPulsing ? ' pulsing' : ''}`;
-      inner.innerHTML = `<span style="pointer-events:none">L${v.line}</span>`;
+      inner.innerHTML = `<span style="pointer-events:none">L${escapeHtml(v.line)}</span>`;
       inner.style.cssText = `
         width:28px; height:28px; border-radius:50%;
         background:${color};
