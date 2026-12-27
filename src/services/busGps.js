@@ -9,8 +9,6 @@ import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal'
 import { sameTerminus } from './journeyPlanner/terminusName';
 import { madridOffsetMs } from '../utils/madridTime';
 
-export { madridOffsetMs };
-
 const TTL_MS = 30000;
 const SLACK_MS = 1000; // the 30 s poll timer may run a few ms early: it must not be skipped (F5)
 const TIMEOUT_MS = 4500;

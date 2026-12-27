@@ -1,6 +1,6 @@
 // Adif station-board client (ADR-0024): one shared SignalR-JSON WebSocket to the
 // station-screen hub, no key. Own client; the protocol is only the framing below.
-import { madridOffsetMs } from './busGps';
+import { madridOffsetMs } from '../utils/madridTime';
 
 const URL = 'wss://info.adif.es/InfoStation';
 const RS = '\x1e';
