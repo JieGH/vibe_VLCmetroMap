@@ -1,6 +1,6 @@
 # Play Store readiness: findings, menu advice and plan
 
-Date: 2026-12-27. Tracking issue: #391. Status: **nothing here is implemented.** The work is in the sub-issues of #391: #392 owner, #393 menu, #394 v1.34.0, #395 v1.35.0, #396 production. Where the two differ, the issues win.
+Date: 2026-12-27. Tracking issue: #391. Status: the review as it was on that day. What was decided and done since is in #391 and its sub-issues; where the two differ, the issues win.
 
 **How it was checked.** Four read-only audits (Play policy, Android quality standards, app code, privacy and rights), then the real Play bundle `Xarxa-v1.33.0-play.aab` ran on emulators with Android 7, 9, 16 and 17 (17 with 16 KB memory pages). Marks: **[device]** seen on an emulator, **[code]** traced in the code, **[policy]** read on Google's page, **[judgement]** our reading, not legal advice.
 
