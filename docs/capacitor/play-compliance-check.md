@@ -1,5 +1,7 @@
 # Google Play compliance check
 
+> Round 3 (2026-12-27) is at the end of this file and replaces the older rows where they differ.
+
 > The native Kotlin app this check also covered was removed in 1.8.1; read only the Capacitor (CAP) column.
 
 Date: 2026-10-25. Covers the Capacitor wrapper (`android/`, `com.jielei.Xarxa`, "CAP") and the native Kotlin app (`android-native/`, `com.jielei.xarxa.nativeapp`, "NAT"). Every rule below was read from the official page on this date (fetched through a summarising tool, so quoted wording is paraphrase; re-read the linked page for anything you stake a decision on). PASS = verified in the repo or the build. OWNER = needs a Play Console or legal action only the owner can take. WATCH = verified rule, but judgement or a future date applies.
@@ -65,3 +67,20 @@ Re-checked NAT against the repo; rules from round 1 were not re-fetched.
 - **Done:** About now has a "Read the full privacy policy" button (`PRIVACY_URL` points at the GitHub copy of `privacy-policy.md` on `main`; it resolves once `dev` is merged and pushed; swap in your own hosted URL if you prefer).
 - **Done:** `privacy-policy.md` library wording now matches what About shows.
 - The sideload APK once attached to v1.3.1 predated both fixes; v1.4.0 replaces it (`tools/release-apk.sh`). It uses a separate key, so it cannot be mixed with the Play build.
+
+## Round 3 (2026-12-27, #422)
+
+Each rule was read on Google's own page on this date; the link is in the row. Scope: the Capacitor app only (package id `com.jielei.xarxa.nativeapp` on Play).
+
+| # | Requirement | Status | What it says and what to do | Source |
+|---|---|---|---|---|
+| 25 | Precise location declaration | OWNER, due 2027-01-27 | Every app that requests `ACCESS_FINE_LOCATION` declares which features need it and why coarse location is not enough. Available from December 2026; 60-day self extensions. Foreground-only use is not exempt. Details in [permissions-rationale.md](permissions-rationale.md). This corrects row 10, which said foreground-only location needs no form: that holds only for the background location form. | https://support.google.com/googleplay/android-developer/answer/17033915 |
+| 26 | Trader status | OWNER, existing accounts by 2027-02-01 | Every active developer account declares trader or non-trader. A trader is anyone "acting for purposes relating to their trade, business, craft or profession". Missing the date can lead to "app update blocks and removal from the Play Store globally"; a false answer can lead to account suspension. The owner decides and answers; a free app without ads may be a non-trader, which is not legal advice. | https://support.google.com/googleplay/android-developer/answer/17594752 |
+| 27 | Health apps form | OWNER | Every developer with an app on any track, closed testing included, completes it, also with no health features (then certify that there are none). Under App content, Health Apps. | https://support.google.com/googleplay/android-developer/answer/14738291 |
+| 28 | Developer verification | OWNER | Protections began on 2026-09-30 in Brazil, Indonesia, Singapore and Thailand, and widen worldwide in 2027. Play registers most Play apps by itself; an app outside Play, like the GitHub APK `com.jielei.Xarxa`, is registered by hand in the Play Console. | https://developer.android.com/developer-verification |
+| 29 | Services' terms | WATCH | Device and Network Abuse lists "Apps that access or use a service or API in a manner that violates its terms of service" as a violation. Xarxa uses the public endpoints of FGV, EMT València, MetroBus, Renfe, Aena and the city of València. The owner asks each for permission or its terms (see readiness note, phase 0, step 6). | https://support.google.com/googleplay/android-developer/answer/9888379 |
+| 30 | Logos | WATCH, owner's decision | The Intellectual Property policy says "Don't use another party's trademarks, such as logos or brand names without permission". The airline logos and the metro "m" stay in the app (decision of 2026-12-27, #415), so this risk stays open and the owner carries it. | https://support.google.com/googleplay/android-developer/answer/9888072 |
+| 31 | First release | PASS | Staged rollouts exist only for updates, so the first production release goes to everyone. See [release-checklist.md](release-checklist.md). | https://support.google.com/googleplay/android-developer/answer/6346149 |
+| 32 | Data safety and reports | OWNER | From v1.34.0 the app asks before it sends usage reports (#406), so reports are optional and off until allowed. See [data-safety.md](data-safety.md). | https://support.google.com/googleplay/android-developer/answer/10787469 |
+
+Not verified: the impersonation policy page (row 18 links answer 9888077, which was not re-read; answer 9888072 is the Intellectual Property policy), the content rating page, and whether Google accepts the reason given for precise location.

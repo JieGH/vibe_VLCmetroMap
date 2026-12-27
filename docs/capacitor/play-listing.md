@@ -15,7 +15,7 @@ Limits: title 30 characters, short description 80, full description 4000. No emo
 ```
 Xarxa es un mapa independiente y no oficial del transporte público de Valencia. No está afiliada, respaldada ni operada por Metrovalencia (FGV), EMT València, MetroBus, Renfe ni Aena, y no representa a ninguna entidad pública.
 
-QUÉ VIENE
+QUÉ INCLUYE
 - Los trenes de metro y tranvía se mueven en el mapa y cada estación muestra sus próximas salidas.
 - Autobuses EMT y MetroBus: toca una parada para ver los próximos autobuses.
 - Renfe Cercanías: salidas con vía, hora y retraso cuando Renfe los publica.
@@ -35,14 +35,16 @@ A TU GUSTO
 - El mapa base va dentro de la app. Los datos en directo necesitan conexión.
 
 PRIVACIDAD
-Sin cuentas, sin anuncios y sin cookies. La app envía al desarrollador datos de uso e informes de errores; puedes desactivarlos en la información legal de la app. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. Más detalles en la política de privacidad.
+Sin cuentas, sin anuncios y sin cookies. La app te pregunta una vez si puede enviar al desarrollador datos de uso e informes de errores, y no envía nada hasta que lo permites; puedes cambiarlo en Privacidad. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. El texto que escribes en un buscador se envía al geocodificador de CartoCiudad para encontrar direcciones. Más detalles en la política de privacidad.
 
 DE DÓNDE SALEN LOS DATOS
 - Metrovalencia (FGV): https://www.fgv.es y https://www.metrovalencia.es
 - EMT València: https://www.emtvalencia.es
+- MetroBus (Met Go): https://metgovalencia.com
 - Renfe: https://www.renfe.com
 - Adif: https://www.adif.es
 - Aena: https://www.aena.es
+- Direcciones: CartoCiudad, Instituto Geográfico Nacional, https://www.cartociudad.es
 - Mapa: colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright
 
 La posición de los trenes es una estimación a partir de las predicciones de los operadores. Los datos pueden llegar tarde, faltar o ser incorrectos: si es importante, consulta al operador.
@@ -59,7 +61,7 @@ La posición de los trenes es una estimación a partir de las predicciones de lo
 ```
 Xarxa is an independent, unofficial map of public transport in Valencia. It is not affiliated with, endorsed by or operated by Metrovalencia (FGV), EMT València, MetroBus, Renfe or Aena, and it does not represent any government entity.
 
-WHAT IS COMING
+WHAT YOU GET
 - Metro and tram trains move on the map, and every station shows its next departures.
 - EMT and MetroBus buses: tap a stop to see the next buses.
 - Renfe Cercanías: departures with platform, time and delay when Renfe publishes them.
@@ -79,20 +81,22 @@ YOUR WAY
 - The base map is inside the app. Live data needs a connection.
 
 PRIVACY
-No accounts, no ads and no cookies. The app sends usage data and error reports to the developer; you can turn them off in the legal information of the app. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. See the privacy policy for details.
+No accounts, no ads and no cookies. The app asks you once whether it may send usage data and error reports to the developer, and sends nothing until you allow it; you can change this in Privacy. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. The text you type in a search field is sent to the CartoCiudad geocoder to find addresses. See the privacy policy for details.
 
 WHERE THE DATA COMES FROM
 - Metrovalencia (FGV): https://www.fgv.es and https://www.metrovalencia.es
 - EMT València: https://www.emtvalencia.es
+- MetroBus (Met Go): https://metgovalencia.com
 - Renfe: https://www.renfe.com
 - Adif: https://www.adif.es
 - Aena: https://www.aena.es
+- Addresses: CartoCiudad, Instituto Geográfico Nacional, https://www.cartociudad.es
 - Map: OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 
 Train positions are estimated from the operators' predictions. Data can be late, missing or wrong, so check with the operator when it matters.
 ```
 
-## Català (ca)
+## Valencià (Play language: Català, ca)
 
 **Title:** Xarxa: Transport Valencia
 
@@ -103,7 +107,7 @@ Train positions are estimated from the operators' predictions. Data can be late,
 ```
 Xarxa és un mapa independent i no oficial del transport públic de València. No està afiliada, avalada ni operada per Metrovalencia (FGV), EMT València, MetroBus, Renfe ni Aena, i no representa cap entitat pública.
 
-QUÈ VE
+QUÈ INCLOU
 - Els trens de metro i tramvia es mouen en el mapa i cada estació mostra les pròximes eixides.
 - Autobusos EMT i MetroBus: toca una parada per a veure els pròxims autobusos.
 - Renfe Rodalia: eixides amb via, hora i retard quan Renfe els publica.
@@ -123,14 +127,16 @@ AL TEU GUST
 - El mapa base va dins de l'app. Les dades en directe necessiten connexió.
 
 PRIVACITAT
-Sense comptes, sense anuncis i sense galetes. L'app envia al desenvolupador dades d'ús i informes d'errors; pots desactivar-los en la informació legal de l'app. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. Més detalls en la política de privacitat.
+Sense comptes, sense anuncis i sense galetes. L'app et pregunta una vegada si pot enviar al desenvolupador dades d'ús i informes d'errors, i no envia res fins que ho permetes; pots canviar-ho en Privacitat. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. El text que escrius en un cercador s'envia al geocodificador de CartoCiudad per a trobar adreces. Més detalls en la política de privacitat.
 
 D'ON IXEN LES DADES
 - Metrovalencia (FGV): https://www.fgv.es i https://www.metrovalencia.es
 - EMT València: https://www.emtvalencia.es
+- MetroBus (Met Go): https://metgovalencia.com
 - Renfe: https://www.renfe.com
 - Adif: https://www.adif.es
 - Aena: https://www.aena.es
+- Adreces: CartoCiudad, Instituto Geográfico Nacional, https://www.cartociudad.es
 - Mapa: col·laboradors d'OpenStreetMap, https://www.openstreetmap.org/copyright
 
 La posició dels trens és una estimació a partir de les prediccions dels operadors. Les dades poden arribar tard, faltar o ser incorrectes: si és important, consulta l'operador.
@@ -145,7 +151,7 @@ La posició dels trens és una estimació a partir de les prediccions dels opera
 | Phone screenshots | Minimum 2, maximum 8 per device type; JPEG or 24-bit PNG (no alpha); each side 320 to 3840 px; the longer side at most twice the shorter (1080 x 1920 and 1080 x 2400 both fit). For recommendation surfaces Google suggests 4 or more at 1080 px minimum. |
 | 7-inch and 10-inch tablet screenshots | Optional, but needed to be featured on tablets. Same format rules; large-screen shots 1080 to 7680 px; 4 or more recommended for tablets and Chromebooks. All specs: https://support.google.com/googleplay/android-developer/answer/9866151 |
 
-Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made from v1.33.0 on 2026-12-26).
+Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made from v1.33.0 on 2026-12-26). They show the Spanish app, so they belong to the Spanish listing only; the English and Valencian listings need their own sets before production.
 
 ## Content rating and declarations
 
