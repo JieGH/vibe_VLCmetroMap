@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
 import { MOBILE_BREAKPOINT_PX, currentWindow, fitsDashboard } from '../utils/layout';
+import { APP_RELEASE } from '../utils/appRelease';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation, SUPPORTED_LANGUAGES, languageCode } from '../i18n';
 import { isAndroid } from '../utils/platform';
@@ -306,7 +307,7 @@ const Sidebar = ({
           )}
 
           <div style={{ marginTop: '4px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-            {t('sidebar.version', { version: typeof __APP_RELEASE__ !== 'undefined' ? __APP_RELEASE__ : '' })}
+            {t('sidebar.version', { version: APP_RELEASE })}
           </div>
 
         </div>

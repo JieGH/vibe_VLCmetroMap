@@ -1,4 +1,5 @@
 import React from 'react';
+import { APP_RELEASE } from '../utils/appRelease';
 
 // The launcher icon (same mark as the Capacitor apps) on its dark tile, for the
 // sidebar and About headers.
@@ -46,7 +47,7 @@ export const VersionPill = ({ style, onClick, title, ...props }) => (
     }}
     {...props}
   >
-    v{typeof __APP_RELEASE__ !== 'undefined' ? __APP_RELEASE__ : 'build'}
+    v{APP_RELEASE}
   </span>
 );
 

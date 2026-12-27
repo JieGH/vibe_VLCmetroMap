@@ -2118,17 +2118,6 @@ body:has(.station-panel[data-dismissing='true']) .bottom-stack {
   line-height: 1.2;
   color: var(--text-primary);
 }
-.sidebar-signature-mail {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  margin-top: 2px;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-.sidebar-signature-mail:hover { color: var(--text-primary); text-decoration: underline; }
 
 /* ── Sidebar compact rows: text size stepper and theme icons ───────────── */
 .sidebar-compact-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
