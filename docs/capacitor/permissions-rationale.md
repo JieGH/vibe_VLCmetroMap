@@ -8,7 +8,8 @@ Declared in `android/app/src/main/AndroidManifest.xml` (Capacitor), which declar
 | `ACCESS_COARSE_LOCATION` | Find the nearest station when the viewer uses the locate button (or already allowed it). | No. |
 | `ACCESS_FINE_LOCATION` | Same, with enough precision to choose between stations a few hundred metres apart. | No. |
 
-Play policy, read 2026-12-27. The background location form (https://support.google.com/googleplay/android-developer/answer/9799150) is tied to `ACCESS_BACKGROUND_LOCATION`, which the app does not request, so it does not apply. A separate declaration for precise location does apply (see below). The Location policy (https://support.google.com/googleplay/android-developer/answer/9888170) asks for the least scope necessary (coarse over fine, foreground over background), no use once no longer needed, and never for advertising or analytics. We request both coarse and fine so Android 12+ users can grant either; the app also works on an approximate fix only when it is accurate enough, otherwise it says the location is too rough. 
+Play policy, read 2026-12-27. The background location form (https://support.google.com/googleplay/android-developer/answer/9799150) is tied to `ACCESS_BACKGROUND_LOCATION`, which the app does not request, so it does not apply. A separate declaration for precise location does apply (see below). The Location policy (https://support.google.com/googleplay/android-developer/answer/9888170) asks for the least scope necessary (coarse over fine, foreground over background), no use once no longer needed, and never for advertising or analytics. We request both coarse and fine so Android 12+ users can grant either; the app also works on an approximate fix only when it is accurate enough, otherwise it says the location is too rough.
+
 ## Precise location declaration (due 27 January 2027)
 
 Google's page (https://support.google.com/googleplay/android-developer/answer/17033915) says "All apps requesting precise location (`ACCESS_FINE_LOCATION`) must complete a declaration in the Play Console." It becomes available in December 2026, apps in scope are subject to enforcement from 27 January 2027, and 60-day self extensions are offered. The page does not exempt foreground-only use. The form asks which user-facing features need `ACCESS_FINE_LOCATION` (a list that includes navigation and live tracking, or "Other") and why `ACCESS_COARSE_LOCATION` or the location button is not enough. Fill it in the Play Console before the date; the owner does this. Give the live position during a trip while the app is open as the reason. "Nearest station" alone is a weak reason. The location button (Android 17+) is the page's required method for one-time use; do not rely on it for the live trip.
@@ -23,7 +24,7 @@ Not requested: background location, notifications, contacts, storage, camera, mi
 
 ## Native piece the web code expects (Capacitor app only)
 
-`AppSettings.open()` must exist as a Capacitor plugin registered on Android (name `AppSettings`) that starts `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` with `package:com.jielei.Xarxa`. If it is missing, the snackbar still shows but the button does nothing. The native app uses Compose and opens settings directly.
+`AppSettings.open()` must exist as a Capacitor plugin registered on Android (name `AppSettings`) that starts `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` with `package:` and the id of the installed app. If it is missing, the snackbar still shows but the button does nothing. The native app uses Compose and opens settings directly.
 
 ## Play Console text for the permissions declaration
 

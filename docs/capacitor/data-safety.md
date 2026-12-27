@@ -30,7 +30,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 - Feedback (text, and an email address if the user gives one) only when the user sends it. The text is stored as written in Telegram and in the Usage Log; the email goes to Telegram only.
 - Search text never reaches our server, but the app sends it to the CartoCiudad geocoder. Google counts data sent to a third party, so the form declares it as collected and shared, optional, for app functionality.
 - Requests to FGV's, EMT València's, MetroBus's (`api.softoursistemas.com`) and Renfe's public arrivals services, and to the city of València's bus position service (`geoportal.valencia.es`, one line at a time, every 30 seconds while a journey shows the bus the person waits for; it names the line, never the location). They name a station or stop and carry no account, advertising ID or device ID. As with any HTTPS request, those servers see the phone's IP address. Android calls `https://www.fgv.es/...` directly.
-- Fallback map servers: the map is bundled, and only when it cannot be used the app asks CARTO (`*.basemaps.cartocdn.com`) or Esri (`server.arcgisonline.com`) for tiles. A tile request names a map square, not the person, and those servers see the IP address.
+- Fallback map servers: the map is bundled, and only when it cannot be used the app asks CARTO (`*.basemaps.cartocdn.com`) or Esri (`server.arcgisonline.com`) for tiles, and `protomaps.github.io` for the letter shapes. A tile request names a map square, not the person, and those servers see the IP address.
 - No analytics, advertising or attribution SDKs. No cookies.
 
 ## Data types, one by one
@@ -53,7 +53,7 @@ The app keeps preferences on the phone only: language, text size, the answer to 
 
 ## Security practices section
 
-- Data is encrypted in transit: yes (HTTPS only; both apps set `usesCleartextTraffic=false` and a network security config; Play advises TLS/HTTPS).
+- Data is encrypted in transit: yes (HTTPS only; the app sets `usesCleartextTraffic=false` and a network security config; Play advises TLS/HTTPS).
 - Data deletion request: by email (see the privacy policy). Events in the Usage Log are deleted after 90 days (an event can stay up to two days longer); Telegram messages stay until the developer deletes them. Because events hold no name, email address or IP address, a request may need help from the user, such as the time and the stops opened. Uninstalling removes everything the app stores on the phone.
 - Committed to follow the Play Families Policy: no, the app is not directed at children. Target audience in Play Console: choose 18 and over, or 13 and over; do not select any group under 13 (https://support.google.com/googleplay/android-developer/answer/9285070).
 - Ads declaration: "No ads". Advertising ID declaration: the app does not use it and neither manifest declares `com.google.android.gms.permission.AD_ID`; answer "No" (https://support.google.com/googleplay/android-developer/answer/6048248).

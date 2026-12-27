@@ -8,7 +8,7 @@ Limits: title 30 characters, short description 80, full description 4000. No emo
 
 **Title:** Xarxa: Transport Valencia
 
-**Short description:** Mapa no oficial: metro, autobús y trenes de Valencia en directo.
+**Short description:** Metro, autobuses, trenes y vuelos de Valencia en directo. App no oficial.
 
 **Full description:**
 
@@ -100,7 +100,7 @@ Train positions are estimated from the operators' predictions. Data can be late,
 
 **Title:** Xarxa: Transport Valencia
 
-**Short description:** Mapa no oficial: metro, autobús i trens de València en directe.
+**Short description:** Metro, autobusos, trens i vols de València en directe. App no oficial.
 
 **Full description:**
 
