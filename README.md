@@ -45,7 +45,7 @@
 
 ## Good to know
 
-Xarxa is an independent project. FGV, EMT València, MetroBus, Renfe and Aena do not run, endorse or support it. Train positions are estimated from the operators' live predictions, and live data can be late, wrong or missing, so check the operator when it matters. Bus times are fetched only when you tap a stop. The app sends usage and error reports unless you switch them off; see the [privacy policy](docs/capacitor/privacy-policy.md). Something wrong or missing? [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the app menu.
+Xarxa is an independent project. FGV, EMT València, MetroBus, Renfe and Aena do not run, endorse or support it. Train positions are estimated from the operators' live predictions, and live data can be late, wrong or missing, so check the operator when it matters. Bus times are fetched only when you tap a stop. The app sends usage and error reports unless you switch them off; see the [privacy policy](https://xarxa.net/privacy). Something wrong or missing? [Open an issue](https://github.com/JieGH/vibe_VLCmetroMap/issues), or write to the author from the app menu.
 
 ## For developers
 

@@ -23,7 +23,7 @@
 <h2>Usage and error reports: only if you allow them</h2>
 <p>The first time the app opens, it asks whether it may send these reports. If you do not agree, it sends nothing from this list. We use them to see how the app is used, find faults and learn which features people need.</p>
 <ul>
-<li><strong>Usage:</strong> visits; the Metro, EMT, MetroBus and Renfe stations and stops you open (including the nearest station when you tap the locate button); bus lines and Renfe trains; and when you use the airport flights, service status, search, locate, the timetable or the departure board. These carry names, such as a station, stop or line, and never the text you typed.</li>
+<li><strong>Usage:</strong> visits; the Metro, EMT, MetroBus and Renfe stations and stops you open (including the nearest station when the app locates you); bus lines and Renfe trains; and when you use the airport flights, service status, search, locate, the timetable or the departure board. These carry names, such as a station, stop or line, and never the text you typed.</li>
 <li><strong>Pins and routes:</strong> the pins you drop by tapping the map and the routes you open or start. Your device rounds positions to about 100 m before it sends them. A route carries its stops, lines, walking distance and journey time. A pin, an address or your own place is never named.</li>
 <li><strong>Unmet needs:</strong> that "No journey found" was shown (with its reason) or that a search found nothing. The text you typed is not sent.</li>
 <li><strong>Errors and live API trouble:</strong> the error text and where it happened, the page address without its query string and, if the live bus or train service refuses or fails, which one, how, and how many requests were made. We remove email addresses, IP addresses and coordinates from error texts, but a text could still hold something we did not expect.</li>
@@ -48,27 +48,28 @@
 </ul>
 
 <h2>Earlier versions</h2>
-<p>Version 1.34.0 is the first that asks before it sends. Versions 1.27.0 to 1.33.x send the reports from the start and have a switch under About that turns them off. Versions before 1.27.0 send errors, API trouble and feedback and have no switch. Update the app to get the question. A website tab opened before the update keeps the old behaviour until you reload it; the server rounds its positions to about 100 m and removes names before it stores or forwards them.</p>
+<p>Version 1.34.0 is the first that asks before it sends. Versions 1.27.0 to 1.33.x send the reports from the start and have a switch under About that turns them off. Versions before 1.27.0 have no switch and send errors, API trouble, feedback and also visits, stations opened, pins and routes (with exact positions of pins and route ends). Update the app to get the question. A website tab opened before the update keeps the old behaviour until you reload it; the server rounds its positions to about 100 m and removes names before it stores or forwards them.</p>
 
 <h2>Feedback</h2>
-<p>When you send feedback from the app, we receive your message, your email if you give one, and device details (platform, model, screen, time zone, language and version). This does not depend on the reports question, because you are the one sending it. The message and the approximate place go to Telegram and to the Usage Log; the email goes to Telegram only. The text is stored as you wrote it, so do not write anything you do not want us to keep.</p>
+<p>When you send feedback from the app, we receive your message, your email if you give one, and device details (platform, model, screen, time zone, language and version). This does not depend on the reports question, because you are the one sending it. If our server does not answer, the apps try a second address of ours (<code>workers.dev</code>, on Cloudflare). The message and the approximate place go to Telegram and to the Usage Log; the email goes to Telegram only. The text is stored as you wrote it, so do not write anything you do not want us to keep.</p>
 
 <h2>What the app asks for even if you do not allow reports</h2>
 <p>To work, the app makes these requests to <code>xarxa.net</code> over an encrypted (HTTPS) connection. They carry no location, account or other identifier of you or your device, and they are not stored in the Usage Log. The server sees your IP address, as any server does.</p>
 <ul>
-<li><strong>Service status</strong> of the networks (notices of FGV and Metrovalencia, EMT València, Met Go and Renfe): when the app opens, when you return to it and every 5 minutes while it is on screen. Our server reads the notices from those operators, so they see our server and not you.</li>
+<li><strong>Service status</strong> of the networks (notices of FGV and Metrovalencia, EMT València, Met Go, which runs MetroBus, Renfe and Aena): when the app opens, when you return to it and every 5 minutes while it is on screen. Our server reads the notices from those operators, so they see our server and not you.</li>
 <li><strong>Airport flights</strong> of València: while the flight board is open, when you open it, every 30 seconds while the screen is visible and when you return. Our server asks Aena and shares the answer between visitors, so Aena sees neither your phone nor your IP address. The text you type in the board's search stays on your phone. The flights belong to Aena and the times are not official.</li>
 <li><strong>The country of your connection</strong>, when the app opens, every minute while you use it and when you return, because FGV and EMT can refuse connections from outside Spain. Only the country code comes back, and it is not stored.</li>
+<li><strong>The website only:</strong> live FGV metro and tram arrivals and Renfe data, which our server asks for you, so FGV and Renfe see our server and not you. The installed apps ask them directly (see below).</li>
 <li><strong>The map</strong> comes with the app or from <code>xarxa.net</code>.</li>
 </ul>
 
 <h2>Your location</h2>
-<p>If you use the locate button, the app asks the system for your location. It uses it on your phone to find the nearest stations and stops and to draw a dot on the map. After that it keeps following your position, but only while the app is open on screen; it never tracks you in the background, and it reads your position less often while you stand still to save battery. Your exact position is not sent to the developer. If you allow reports, what is sent is the name of the nearest station when you locate yourself and, if you open or start a route from or to your location, that point rounded to about 100 m. A pin you place yourself is also rounded to about 100 m on your device before it is sent. You can refuse the permission and still use the whole app; only the locate button needs it. You can withdraw it in the system settings.</p>
+<p>The installed apps ask the system for your location the first time they start, and the locate button asks too. If you allowed it, they also locate you when they open and when you come back after 5 minutes or more away. The location is used on your phone to find the nearest stations and stops and to draw a dot on the map. The app then follows your position only while it is open on screen; it never tracks you in the background, and it reads your position less often while you stand still to save battery. Your exact position is not sent to the developer. If you allow reports, what is sent is the name of the nearest station each time the app locates you and, if you open or start a route from or to your location, that point rounded to about 100 m. A pin you place yourself is also rounded to about 100 m on your device before it is sent. You can refuse the permission and still use the whole app, but the app cannot show where you are. You can withdraw it in the system settings.</p>
 
 <h2>Services of other organisations</h2>
-<p>The app asks these services directly from your device, over HTTPS, when it needs to. No request carries your location, an account, an advertising identifier or any other identifier of you or your device, but, as with any internet connection, those servers see your IP address. Each one's own privacy policy applies.</p>
+<p>The app asks these services directly from your device (the website goes through <code>xarxa.net</code> for FGV and Renfe, as above), over HTTPS, when it needs to. No request carries your location, an account, an advertising identifier or any other identifier of you or your device, but, as with any internet connection, those servers see your IP address. Each one's own privacy policy applies.</p>
 <ul>
-<li><strong>FGV</strong> (<code>www.fgv.es</code>): live metro and tram arrivals; the request names a station.</li>
+<li><strong>FGV</strong> (<code>www.fgv.es</code>): live metro and tram arrivals, asked directly by the installed apps only; the request names a station.</li>
 <li><strong>EMT València</strong> (<code>geoportal.emtvalencia.es</code>): live bus arrivals; the request names a stop, and only when you open a stop, a pin, your location or a journey.</li>
 <li><strong>MetroBus</strong> (<code>api.softoursistemas.com</code>): MetroBus arrivals, on the same occasions.</li>
 <li><strong>City of València</strong> (<code>geoportal.valencia.es</code>): the positions of the buses of one line, every 30 seconds, only while a journey shows the bus you are waiting for and the app is on screen; the request names the line.</li>
@@ -79,7 +80,7 @@
 </ul>
 
 <h2>What is stored on your phone</h2>
-<p>The app stores your preferences (language, text size, your answer about reports, feature switches, and whether it has already explained location, shown an install banner or shown what is new), when it last looked for an update, a mark on the developer's own devices and recently fetched arrival times, so that it works faster. Until you close it, it also remembers which errors it has already reported. All of this stays on your phone and is removed when you uninstall the app or clear its data.</p>
+<p>The app stores your preferences (language, text size, your answer about reports, feature switches, and whether it has already explained location, shown an install banner or shown what is new), when it last looked for an update, a mark on the developer's own devices and recently fetched arrival times, so that it works faster. It also remembers which errors it has already reported, in the browser until you close the tab; in the apps it can last longer. All of this stays on your phone and is removed when you uninstall the app or clear its data.</p>
 
 <h2>Legal basis</h2>
 <p>For usage and error reports, the basis is your consent (Article 6(1)(a) of the GDPR), which you can withdraw under Privacy. For feedback, it is handling the message you chose to send us.</p>
@@ -98,8 +99,8 @@
 <p>If this policy changes, the new version will be published at this address with a new date.</p>
 
 <h2>Contact</h2>
-<p>Open an issue at <a href="https://github.com/JieGH/vib_metroValencia/issues">github.com/JieGH/vib_metroValencia/issues</a> or write to <a href="mailto:jieleicn@gmail.com">jieleicn@gmail.com</a>.</p>
-<p class="meta">Xarxa is not affiliated with, endorsed by or operated by FGV, Metrovalencia or EMT València.</p>
+<p>Write to <a href="mailto:contact@xarxa.net">contact@xarxa.net</a> or open an issue at <a href="https://github.com/JieGH/vib_metroValencia/issues">github.com/JieGH/vib_metroValencia/issues</a>.</p>
+<p class="meta">Xarxa is not affiliated with, endorsed by or operated by FGV, Metrovalencia, EMT València, MetroBus (Met Go), Renfe or Aena.</p>
 </main>
 </body>
 </html>

@@ -23,7 +23,7 @@
 <h2>Informes de uso y de errores: solo si los permites</h2>
 <p>La primera vez que se abre la app, te pregunta si puede enviar estos informes. Si no aceptas, no envía nada de esta lista. Los usamos para ver cómo se usa la app, encontrar fallos y saber qué funciones hacen falta.</p>
 <ul>
-<li><strong>Uso:</strong> las visitas; las estaciones y paradas de Metro, EMT, MetroBus y Renfe que abres (también la estación más cercana cuando pulsas el botón de ubicación); las líneas de bus y los trenes de Renfe; y cuándo usas los vuelos del aeropuerto, el estado del servicio, la búsqueda, la ubicación, los horarios o el tablón de salidas. Llevan nombres, como el de una estación, una parada o una línea, y nunca el texto que escribiste.</li>
+<li><strong>Uso:</strong> las visitas; las estaciones y paradas de Metro, EMT, MetroBus y Renfe que abres (también la estación más cercana cuando la app te localiza); las líneas de bus y los trenes de Renfe; y cuándo usas los vuelos del aeropuerto, el estado del servicio, la búsqueda, la ubicación, los horarios o el tablón de salidas. Llevan nombres, como el de una estación, una parada o una línea, y nunca el texto que escribiste.</li>
 <li><strong>Pines y rutas:</strong> los pines que sueltas al tocar el mapa y las rutas que abres o inicias. Tu dispositivo redondea las posiciones a unos 100 m antes de enviarlas. Una ruta lleva sus paradas, líneas, metros a pie y minutos de viaje. Un pin, una dirección o tu propio lugar nunca llevan nombre.</li>
 <li><strong>Necesidades sin cubrir:</strong> que se mostró «No se encontró ningún trayecto» (con el motivo) o que una búsqueda no dio resultados. El texto que escribiste no se envía.</li>
 <li><strong>Errores y fallos de las APIs en directo:</strong> el texto del error y dónde ocurrió, la dirección de la página sin su parte de consulta y, si el servicio de buses o de trenes rechaza o falla, cuál, cómo y cuántas peticiones se hicieron. Quitamos de los textos las direcciones de correo, las IP y las coordenadas, pero un texto podría contener algo que no esperábamos.</li>
@@ -48,27 +48,28 @@
 </ul>
 
 <h2>Versiones anteriores</h2>
-<p>La versión 1.34.0 es la primera que pregunta antes de enviar. Las versiones 1.27.0 a 1.33.x envían los informes desde el principio, y tienen un interruptor en Acerca de que los apaga. Las anteriores a la 1.27.0 envían errores, fallos de API y comentarios, y no tienen interruptor. Actualiza la app para tener la pregunta. Una pestaña web abierta antes de actualizar sigue con el comportamiento antiguo hasta que la recargues; el servidor redondea sus posiciones a unos 100 m y quita los nombres antes de guardarlas o reenviarlas.</p>
+<p>La versión 1.34.0 es la primera que pregunta antes de enviar. Las versiones 1.27.0 a 1.33.x envían los informes desde el principio, y tienen un interruptor en Acerca de que los apaga. Las anteriores a la 1.27.0 no tienen interruptor y envían errores, fallos de API, comentarios y también visitas, estaciones abiertas, pines y rutas (con las posiciones exactas de pines y extremos de rutas). Actualiza la app para tener la pregunta. Una pestaña web abierta antes de actualizar sigue con el comportamiento antiguo hasta que la recargues; el servidor redondea sus posiciones a unos 100 m y quita los nombres antes de guardarlas o reenviarlas.</p>
 
 <h2>Comentarios</h2>
-<p>Cuando envías un comentario desde la app, enviamos tu mensaje, tu correo si lo escribes, y datos del dispositivo (plataforma, modelo, pantalla, zona horaria, idioma y versión). Esto no depende de la pregunta de los informes, porque lo envías tú. El mensaje y el lugar aproximado llegan a Telegram y al Registro de uso; el correo llega solo a Telegram. El texto se guarda tal como lo escribiste, así que no escribas nada que no quieras que guardemos.</p>
+<p>Cuando envías un comentario desde la app, enviamos tu mensaje, tu correo si lo escribes, y datos del dispositivo (plataforma, modelo, pantalla, zona horaria, idioma y versión). Esto no depende de la pregunta de los informes, porque lo envías tú. Si nuestro servidor no responde, las apps prueban una segunda dirección nuestra (<code>workers.dev</code>, en Cloudflare). El mensaje y el lugar aproximado llegan a Telegram y al Registro de uso; el correo llega solo a Telegram. El texto se guarda tal como lo escribiste, así que no escribas nada que no quieras que guardemos.</p>
 
 <h2>Lo que la app pide aunque no permitas los informes</h2>
 <p>Para funcionar, la app hace estas peticiones a <code>xarxa.net</code> por una conexión cifrada (HTTPS). No llevan tu ubicación, ni cuenta, ni ningún identificador tuyo o de tu dispositivo, y no se guardan en el Registro de uso. El servidor ve tu dirección IP, como cualquier servidor.</p>
 <ul>
-<li><strong>Estado del servicio</strong> de las redes (avisos de FGV y Metrovalencia, EMT València, Met Go y Renfe): al abrir la app, al volver a ella y cada 5 minutos mientras está en pantalla. Nuestro servidor lee los avisos de esos operadores, así que ellos ven a nuestro servidor y no a ti.</li>
+<li><strong>Estado del servicio</strong> de las redes (avisos de FGV y Metrovalencia, EMT València, Met Go, que gestiona MetroBus, Renfe y Aena): al abrir la app, al volver a ella y cada 5 minutos mientras está en pantalla. Nuestro servidor lee los avisos de esos operadores, así que ellos ven a nuestro servidor y no a ti.</li>
 <li><strong>Vuelos del aeropuerto</strong> de València: mientras el panel de vuelos está abierto, al abrirlo, cada 30 segundos con la pantalla visible y al volver. Nuestro servidor pregunta a Aena y comparte la respuesta entre los visitantes, así que Aena no ve tu móvil ni tu IP. El texto que escribes en la búsqueda del panel se queda en tu móvil. Los vuelos son de Aena y las horas no son oficiales.</li>
 <li><strong>País de tu conexión</strong>, al abrir la app, cada minuto mientras la usas y al volver, porque FGV y EMT pueden rechazar conexiones desde fuera de España. Solo vuelve el código del país y no se guarda.</li>
+<li><strong>Solo en la web:</strong> las llegadas en directo de metro y tranvía de FGV y los datos de Renfe, que nuestro servidor pide por ti, así que FGV y Renfe ven a nuestro servidor y no a ti. Las apps instaladas les preguntan directamente (ver abajo).</li>
 <li><strong>El mapa</strong> viene con la app o de <code>xarxa.net</code>.</li>
 </ul>
 
 <h2>Tu ubicación</h2>
-<p>Si usas el botón de ubicación, la app pide tu ubicación al sistema. La usa en tu móvil para saber qué estaciones y paradas tienes más cerca y para dibujar un punto en el mapa. Después sigue tu posición, pero solo mientras la app está abierta en pantalla; nunca te sigue en segundo plano, y lee tu posición con menos frecuencia cuando estás quieto para ahorrar batería. Tu posición exacta no se envía al desarrollador. Si permites los informes, se envía el nombre de la estación más cercana cuando te localizas y, si abres o inicias una ruta desde o hacia tu ubicación, ese punto redondeado a unos 100 m. Un pin que sueltas tú también se redondea a unos 100 m en tu dispositivo antes de enviarlo. Puedes rechazar el permiso y usar toda la app; solo el botón de ubicación lo necesita. Puedes retirarlo en los ajustes del sistema.</p>
+<p>Las apps instaladas piden tu ubicación al sistema la primera vez que arrancan, y el botón de ubicación también la pide. Si lo has permitido, además te localizan al abrirse y al volver tras 5 minutos o más fuera. La ubicación se usa en tu móvil para saber qué estaciones y paradas tienes más cerca y para dibujar un punto en el mapa. Después la app sigue tu posición solo mientras está abierta en pantalla; nunca te sigue en segundo plano, y lee tu posición con menos frecuencia cuando estás quieto para ahorrar batería. Tu posición exacta no se envía al desarrollador. Si permites los informes, se envía el nombre de la estación más cercana cada vez que la app te localiza y, si abres o inicias una ruta desde o hacia tu ubicación, ese punto redondeado a unos 100 m. Un pin que sueltas tú también se redondea a unos 100 m en tu dispositivo antes de enviarlo. Puedes rechazar el permiso y usar toda la app, pero no podrá mostrar dónde estás. Puedes retirarlo en los ajustes del sistema.</p>
 
 <h2>Servicios de otras entidades</h2>
-<p>La app consulta estos servicios directamente desde tu dispositivo, por HTTPS, cuando hace falta. Ninguna petición lleva tu ubicación, una cuenta, un identificador publicitario ni otro identificador tuyo o de tu dispositivo, pero, como en cualquier conexión a internet, esos servidores ven tu dirección IP. Se aplica la política de privacidad de cada uno.</p>
+<p>La app consulta estos servicios directamente desde tu dispositivo (la web pasa por <code>xarxa.net</code> para FGV y Renfe, como se explica arriba), por HTTPS, cuando hace falta. Ninguna petición lleva tu ubicación, una cuenta, un identificador publicitario ni otro identificador tuyo o de tu dispositivo, pero, como en cualquier conexión a internet, esos servidores ven tu dirección IP. Se aplica la política de privacidad de cada uno.</p>
 <ul>
-<li><strong>FGV</strong> (<code>www.fgv.es</code>): llegadas de metro y tranvía en directo; la petición nombra una estación.</li>
+<li><strong>FGV</strong> (<code>www.fgv.es</code>): llegadas de metro y tranvía en directo, que solo piden directamente las apps instaladas; la petición nombra una estación.</li>
 <li><strong>EMT València</strong> (<code>geoportal.emtvalencia.es</code>): llegadas de bus en directo; la petición nombra una parada, y solo cuando abres una parada, un pin, tu ubicación o un trayecto.</li>
 <li><strong>MetroBus</strong> (<code>api.softoursistemas.com</code>): llegadas de MetroBus, en las mismas ocasiones.</li>
 <li><strong>Ayuntamiento de València</strong> (<code>geoportal.valencia.es</code>): posición de los buses de una línea, cada 30 segundos, solo mientras un trayecto muestra el bus que esperas y la app está en pantalla; la petición nombra la línea.</li>
@@ -79,7 +80,7 @@
 </ul>
 
 <h2>Lo que se guarda en tu móvil</h2>
-<p>La app guarda tus preferencias (idioma, tamaño del texto, tu respuesta sobre los informes, los interruptores de funciones y si ya mostró la explicación de la ubicación, un aviso de instalación o las novedades), cuándo buscó una actualización, una marca en los dispositivos del desarrollador y las horas de llegada recientes, para ir más rápido. Hasta que la cierras, también recuerda qué errores ya informó. Todo esto se queda en tu móvil y se borra al desinstalar la app o borrar sus datos.</p>
+<p>La app guarda tus preferencias (idioma, tamaño del texto, tu respuesta sobre los informes, los interruptores de funciones y si ya mostró la explicación de la ubicación, un aviso de instalación o las novedades), cuándo buscó una actualización, una marca en los dispositivos del desarrollador y las horas de llegada recientes, para ir más rápido. También recuerda qué errores ya informó, en el navegador hasta que cierras la pestaña; en las apps puede durar más. Todo esto se queda en tu móvil y se borra al desinstalar la app o borrar sus datos.</p>
 
 <h2>Base legal</h2>
 <p>Para los informes de uso y de errores, la base es tu consentimiento (artículo 6.1.a del RGPD), que puedes retirar en Privacidad. Para los comentarios, es tratar el mensaje que decidiste enviarnos.</p>
@@ -98,8 +99,8 @@
 <p>Si esta política cambia, la nueva versión se publicará en esta dirección con una fecha nueva.</p>
 
 <h2>Contacto</h2>
-<p>Abre una incidencia en <a href="https://github.com/JieGH/vib_metroValencia/issues">github.com/JieGH/vib_metroValencia/issues</a> o escribe a <a href="mailto:jieleicn@gmail.com">jieleicn@gmail.com</a>.</p>
-<p class="meta">Xarxa no está afiliada, respaldada ni gestionada por FGV, Metrovalencia ni EMT València.</p>
+<p>Escribe a <a href="mailto:contact@xarxa.net">contact@xarxa.net</a> o abre una incidencia en <a href="https://github.com/JieGH/vib_metroValencia/issues">github.com/JieGH/vib_metroValencia/issues</a>.</p>
+<p class="meta">Xarxa no está afiliada, respaldada ni gestionada por FGV, Metrovalencia, EMT València, MetroBus (Met Go), Renfe ni Aena.</p>
 </main>
 </body>
 </html>

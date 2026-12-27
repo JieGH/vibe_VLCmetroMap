@@ -64,7 +64,7 @@ Re-checked NAT against the repo; rules from round 1 were not re-fetched.
 - **Fixed: `lintDebug` failed** on `windowLayoutInDisplayCutoutMode` (`values/` and `values-night/themes.xml`); the attribute is ignored on older systems, so `tools:targetApi="o_mr1"` is the right fix. Lint and unit tests now pass.
 - Merged release manifest: INTERNET, ACCESS_NETWORK_STATE, FINE/COARSE_LOCATION, ACCESS_WIFI_STATE (MapLibre), a signature-level `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No AD_ID, no background location. Unchanged from round 1.
 - New About "Source code" button opens the canonical repo (`JieGH/vibe_VLCmetroMap`) in the browser; it sends nothing, so Data safety answers are unchanged.
-- **Done:** About now has a "Read the full privacy policy" button (`PRIVACY_URL` points at the GitHub copy of `privacy-policy.md` on `main`; it resolves once `dev` is merged and pushed; swap in your own hosted URL if you prefer).
+- **Changed:** About had a "Read the full privacy policy" button (this was `PRIVACY_URL`, which no longer exists in `src`; the policy is now the static pages `public/privacy.html` and `public/privacy/en.html` at https://xarxa.net/privacy, and About shows its own Privacy text).
 - **Done:** `privacy-policy.md` library wording now matches what About shows.
 - The sideload APK once attached to v1.3.1 predated both fixes; v1.4.0 replaces it (`tools/release-apk.sh`). It uses a separate key, so it cannot be mixed with the Play build.
 

@@ -7,7 +7,7 @@ Everything below is run from `android/` (the Capacitor project, `com.jielei.Xarx
 1. The Play upload key exists since 2026-12-26 (alias `xarxa-play-upload`); the first one was lost, and Google accepts this one from 2026-12-28 21:42. Do not create another. It lives outside the repository, with a README, and needs an offline backup. If it is lost: Play Console, App signing, Upload key, Request reset (the wait was two days).
 2. `keystore.properties` (gitignored, see `keystore.properties.example`) names the key file, alias and passwords.
 3. Play App Signing: new apps are enrolled by default; the key above is the upload key and Google holds the app signing key (https://support.google.com/googleplay/android-developer/answer/9842756). Apps must be published as Android App Bundles, `.aab` (https://developer.android.com/guide/app-bundle).
-4. Complete the store listing ([play-listing.md](play-listing.md)), the Data safety form ([data-safety.md](data-safety.md)), the privacy policy URL ([privacy-policy.md](privacy-policy.md)) and the content rating.
+4. Complete the store listing ([play-listing.md](play-listing.md)), the Data safety form ([data-safety.md](data-safety.md)), the privacy policy URL (https://xarxa.net/privacy) and the content rating.
 5. Complete the declarations in [play-compliance-check.md](play-compliance-check.md) (trader status, Health apps form, precise location form) and register `com.jielei.Xarxa`, the GitHub APK, for Android developer verification.
 
 ## Every release
@@ -33,4 +33,4 @@ Every release carries the Capacitor APK: `scripts/release-apk.sh [tag]` builds t
 
 - Screenshots and listing text still match the UI.
 - Data safety answers still match the code (no new SDKs, permissions or network calls).
-- `docs/capacitor/privacy-policy.md` is live at the URL entered in Play Console.
+- https://xarxa.net/privacy is live and is the URL entered in Play Console. Set the date in `public/privacy.html` and `public/privacy/en.html` to the release date.
