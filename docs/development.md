@@ -223,7 +223,7 @@ Two things make text bigger. The app's own Font size sets `data-font-size` on th
 - `--text-zoom` is the system part alone (1 at normal size). Divide by it where a text must stay inside a fixed box, such as a map mark.
 - `data-text-zoom="big"` is on the page when both together reach 1.5. Use it for a layout that needs room (stacked rows, a second line). The two largest Font sizes have the same rules in `BoardRow.css` and `FlightBoard.css`; keep them equal.
 
-Check a change at 200% on an emulator: `adb shell settings put system font_scale 2.0`, then start the app again.
+Check a change at 200% on an emulator: `adb shell settings put system font_scale 2.0`.
 
 ## Dialogs
 

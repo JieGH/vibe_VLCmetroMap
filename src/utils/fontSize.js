@@ -81,3 +81,17 @@ export const applyTextZoom = (fontSize = DEFAULT_FONT_SIZE) => {
   else root.removeAttribute('data-text-zoom');
   return zoom;
 };
+
+/** applyTextZoom now, and again when the system text size changes while the app is open (#426). Returns the stop function. */
+export const watchTextZoom = (fontSize) => {
+  applyTextZoom(fontSize);
+  if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return () => {};
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.textContent = 'm'; // a real letter: the WebView enlarges text, not a box of 1em
+  probe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;font-size:16px';
+  document.body.appendChild(probe);
+  const observer = new ResizeObserver(() => applyTextZoom(fontSize));
+  observer.observe(probe);
+  return () => { observer.disconnect(); probe.remove(); };
+};

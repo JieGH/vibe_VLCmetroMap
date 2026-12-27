@@ -28,13 +28,15 @@ public class MainActivity extends BridgeActivity {
         if (prefs.contains(AppSettingsPlugin.KEY_DARK)) applyBars(dark);
     }
 
-    // uiMode is handled in the manifest, so the activity is not recreated on a live light/dark switch, and
-    // Capacitor's SystemBars plugin then resets the bars to the phone's theme: put the app's theme back.
+    // uiMode and fontScale are handled in the manifest, so the activity is not recreated and an open board or trip stays.
+    // Capacitor's SystemBars plugin resets the bars to the phone's theme: put the app's theme back.
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         boolean night = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         applyBars(appDark != null ? appDark : night);
+        // A WebView reads the system text size only when it is created; the page notices the change itself (fontSize.js).
+        getBridge().getWebView().getSettings().setTextZoom(Math.round(newConfig.fontScale * 100));
     }
 
     /** Icons of the system bars, and the window colour behind them on a WebView older than 140, follow the app's theme. */

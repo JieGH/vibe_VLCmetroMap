@@ -47,7 +47,7 @@ import { getStoredThemeMode, setStoredThemeMode } from './utils/themeMode';
 import { openAppSettings, setBarsTheme } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
 import { getWindowScreenPreset, getPresetFontSize } from './utils/screenPreset';
-import { getStoredFontSize, setStoredFontSize, applyFontSize, applyTextZoom } from './utils/fontSize';
+import { getStoredFontSize, setStoredFontSize, applyFontSize, watchTextZoom } from './utils/fontSize';
 import { useTranslation } from './i18n';
 import { Search, X } from 'lucide-react';
 import AppBadge from './components/AppBadge';
@@ -408,7 +408,7 @@ function App() {
   );
   useEffect(() => {
     applyFontSize(fontSize);
-    applyTextZoom(fontSize);
+    return watchTextZoom(fontSize);
   }, [fontSize]);
 
   const handleSelectFontSize = (newSize) => {

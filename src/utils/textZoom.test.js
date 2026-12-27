@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { applyTextZoom } from './fontSize';
+import { applyTextZoom, watchTextZoom } from './fontSize';
 
 // jsdom has no text zoom: stand in for the WebView by making the 16 px probe read back bigger.
 const withSystemZoom = (zoom) => vi.spyOn(window, 'getComputedStyle').mockReturnValue({ fontSize: `${16 * zoom}px` });
@@ -34,4 +34,22 @@ describe('applyTextZoom', () => {
     applyTextZoom('large');
     expect(document.documentElement.getAttribute('data-text-zoom')).toBe('big');
   });
+});
+
+it('watchTextZoom follows a system change while the app is open, until it is stopped (#426)', () => {
+  let changed; const disconnect = vi.fn();
+  vi.stubGlobal('ResizeObserver', class { constructor(fn) { changed = fn; } observe() {} disconnect() { disconnect(); } });
+  const stop = watchTextZoom('default');
+  expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
+  const zoomed = withSystemZoom(2);
+  changed();
+  expect(document.documentElement.getAttribute('data-text-zoom')).toBe('big');
+  zoomed.mockRestore();
+  changed();
+  expect(document.documentElement.hasAttribute('data-text-zoom')).toBe(false);
+  const nodes = document.body.childElementCount;
+  stop();
+  expect(disconnect).toHaveBeenCalled();
+  expect(document.body.childElementCount).toBe(nodes - 1);
+  vi.unstubAllGlobals();
 });
