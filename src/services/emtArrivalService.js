@@ -3,6 +3,7 @@
 
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { DWELL_GRACE_PERIOD_MS } from './arrivalStore';
+import { madridOffsetMs, madridWall } from '../utils/madridTime';
 import { recordApiFailure, recordApiRequest, recordApiSuccess } from '../utils/diagnostics';
 
 export const EMT_CACHE_TTL_MS = 20000;
@@ -124,15 +125,14 @@ export function calculateDueSeconds(minutos, horaLlegada, now = new Date()) {
   if (clockMatch && Number(clockMatch[1]) < 24 && Number(clockMatch[2]) < 60 && Number(clockMatch[3] ?? 0) < 60) {
     const hh = parseInt(clockMatch[1], 10);
     const mm = parseInt(clockMatch[2], 10);
-    const target = new Date(now.getTime());
-    target.setHours(hh, mm, Number(clockMatch[3] ?? 0), 0);
-
+    // The clock time is Madrid time, whatever the phone's zone.
+    const wall = madridWall(now.getTime());
     // Midnight rollover: target is early morning (< 06:00) while current time is late evening (>= 20:00)
-    if (hh < 6 && now.getHours() >= 20) {
-      target.setDate(target.getDate() + 1);
-    }
+    const rollover = hh < 6 && wall.getUTCHours() >= 20 ? 1 : 0;
+    const targetWall = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + rollover, hh, mm, Number(clockMatch[3] ?? 0));
+    const targetMs = targetWall - madridOffsetMs(targetWall - madridOffsetMs(now.getTime()));
 
-    const diffSec = Math.round((target.getTime() - now.getTime()) / 1000);
+    const diffSec = Math.round((targetMs - now.getTime()) / 1000);
     // Overdue/delayed arrivals clamp to 0 seconds (isDue: true)
     const dueSeconds = Math.max(0, diffSec);
     const minutes = Math.round(dueSeconds / 60);

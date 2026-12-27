@@ -7,6 +7,7 @@
 import { normalizeAccents } from '../utils/fuzzySearch';
 import { sameTerminus } from './journeyPlanner/terminusName';
 import { keyOf, dateOfKey, servicesOnDay } from '../utils/dayKey';
+import { madridWall } from '../utils/madridTime';
 
 export { keyOf, dateOfKey };
 
@@ -16,12 +17,14 @@ export const DAYS_SHOWN = 8;
 
 const pad = (n) => String(n).padStart(2, '0');
 
-/** The Service Day a moment belongs to, and minutes elapsed since its midnight. */
+/** The Service Day a moment belongs to (by the Madrid clock, not the phone's), and minutes elapsed since its midnight. */
 export const serviceDayOf = (date) => {
-  const minutes = date.getHours() * 60 + date.getMinutes();
-  if (minutes >= SERVICE_DAY_START_MIN) return { key: keyOf(date), minutes };
-  const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
-  return { key: keyOf(prev), minutes: minutes + 1440 };
+  const wall = madridWall(date.getTime());
+  const minutes = wall.getUTCHours() * 60 + wall.getUTCMinutes();
+  const early = minutes < SERVICE_DAY_START_MIN;
+  // A calendar date only: its local-midnight Date carries no zone meaning (dayKey.js).
+  const day = new Date(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() - (early ? 1 : 0));
+  return { key: keyOf(day), minutes: early ? minutes + 1440 : minutes };
 };
 
 

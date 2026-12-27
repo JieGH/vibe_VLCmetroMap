@@ -27,7 +27,7 @@ const formatsFor = (language) => {
     formats[language] = {
       date: new Intl.DateTimeFormat(locale, day),
       dateYear: new Intl.DateTimeFormat(locale, { ...day, year: 'numeric' }),
-      time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+      time: new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }),
     };
   }
   return formats[language];

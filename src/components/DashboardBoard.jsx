@@ -17,6 +17,8 @@ import { lineColor } from '../utils/lineColor';
 import { useTranslation } from '../i18n';
 import { visibleInterval } from '../utils/visibleInterval';
 
+const TIME_FORMAT = { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }; // service time, not the phone's zone
+
 const ROTATE_MS = 12000;
 
 // Chosen for Line coverage rather than footfall: between them these three
@@ -119,7 +121,7 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
             fontSize: 'clamp(28px, 5.4vw, 82px)', fontWeight: 300, lineHeight: 1,
             fontVariantNumeric: 'tabular-nums', color: dim,
           }}>
-            {new Date(now).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' })}
+            {new Date(now).toLocaleTimeString(timeLocale, TIME_FORMAT)}
           </div>
           {/* The only control on the board, and deliberately quiet: an
               unattended display should be hard to tap out of by accident. */}
@@ -190,7 +192,7 @@ const DashboardBoard = ({ theme, onExit, onOpenAbout }) => {
               fontSize: 'clamp(15px, 2.2vw, 34px)', color: dim,
               fontVariantNumeric: 'tabular-nums', minWidth: '5ch', textAlign: 'right',
             }} data-testid="board-time-slot">
-              {!showsClock(a.seconds) && new Date(a.targetTimestamp).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' })}
+              {!showsClock(a.seconds) && new Date(a.targetTimestamp).toLocaleTimeString(timeLocale, TIME_FORMAT)}
             </span>
 
             <span style={{

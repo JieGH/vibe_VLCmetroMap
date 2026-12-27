@@ -7,6 +7,9 @@
 // web and in Capacitor the clock of a response is read from its rows (resolveSnapshotClock); the header only where it exists (Node).
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { sameTerminus } from './journeyPlanner/terminusName';
+import { madridOffsetMs } from '../utils/madridTime';
+
+export { madridOffsetMs };
 
 const TTL_MS = 30000;
 const SLACK_MS = 1000; // the 30 s poll timer may run a few ms early: it must not be skipped (F5)
@@ -24,16 +27,6 @@ let requestSeq = 0;
 
 /** Whether the city server is refusing this network. Its own tracker: the arrival status stays out of it. */
 export const busGpsRefusal = createRefusalTracker();
-
-// Europe/Madrid UTC offset in ms at a UTC instant (3600000 or 7200000).
-const madridFormat = new Intl.DateTimeFormat('en-US', { // built once: a board of 90 rows asks for each row
-  timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
-});
-export const madridOffsetMs = (utcMs) => {
-  const parts = madridFormat.formatToParts(new Date(utcMs));
-  const get = (type) => Number(parts.find((p) => p.type === type).value);
-  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - Math.floor(utcMs / 1000) * 1000;
-};
 
 // `fecha` is the Valencia wall clock read as UTC, but some whole responses arrive as true UTC (ADR-0014): true UTC time of the fix.
 const normalizeFecha = (fechaMs, nowMs) => {

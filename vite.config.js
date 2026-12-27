@@ -180,6 +180,7 @@ export default defineConfig({
     // Agent worktrees live under .claude/worktrees with their own copy of
     // every test; without this `npm test` runs them all as well.
     exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
+    globalSetup: ['./vitest.globalSetup.js'],
   },
   optimizeDeps: {
     exclude: ['maplibre-gl']

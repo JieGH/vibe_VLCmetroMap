@@ -1,3 +1,5 @@
+import { madridWall } from './madridTime';
+
 // Countdown Heat
 //
 // The colour an Arrival's countdown is drawn in: hot when the train is due,
@@ -53,10 +55,10 @@ const COUNTDOWN_MAX_MINUTES = 60;
 /** True when the rounded minutes would read more than 60, so 3629 s is "60" and 3630 s is the clock. */
 export const showsClock = (seconds) => Math.round(seconds / 60) > COUNTDOWN_MAX_MINUTES;
 
-/** 'HH:MM' (24-hour, device time) of an epoch-ms moment, rounded to the nearest minute like the journey clock. */
+/** 'HH:MM' (24-hour, Madrid time whatever the phone's zone) of an epoch-ms moment, rounded to the nearest minute like the journey clock. */
 export const clockAt = (ms) => {
-  const d = new Date(Math.round(ms / 60000) * 60000);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const d = madridWall(Math.round(ms / 60000) * 60000);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 };
 
 /**
