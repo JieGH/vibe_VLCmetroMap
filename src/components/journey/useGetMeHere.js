@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { openAppSettings } from '../../services/openSettings';
 import { useTranslation } from '../../i18n';
 
 /**
@@ -37,5 +39,10 @@ export function useGetMeHere(sheetKey, userLocation, getFix) {
   useEffect(() => { attempt.current += 1; }, [sheetKey]);
 
   const failure = !origin && oneShot?.status ? oneShot.status : null;
-  return { open: openFor === sheetKey, origin, start, close, failure, retry: failure === 'timeout' ? fetchFix : null };
+  // Every failure can be tried again; only a refusal that the system will not ask about again needs Settings (the web has none).
+  return {
+    open: openFor === sheetKey, origin, start, close, failure,
+    retry: failure ? fetchFix : null,
+    openSettings: failure === 'denied' && Capacitor.isNativePlatform() ? openAppSettings : null,
+  };
 }

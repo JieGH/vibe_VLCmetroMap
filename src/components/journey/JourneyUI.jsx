@@ -169,7 +169,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
  * @param {(overlay: {journey, onTrip: boolean, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
  *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
  */
-export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, fixChannel = null, onOverlayChange, goSignal = 0 }) {
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, onOpenSettings, fixChannel = null, onOverlayChange, goSignal = 0 }) {
   const { t, language } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
@@ -260,7 +260,11 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     body = (
       <div role="status" style={{ ...quiet, padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
         <span>{t(`locate.${failure}`)}</span>
-        {onRetry && <button type="button" onClick={onRetry} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t('journey.retry')}</button>}
+        <div style={{ display: 'flex', gap: 16 }}>
+          {[[onRetry, 'journey.retry'], [onOpenSettings, 'locate.openSettings']].map(([act, key]) => act && (
+            <button key={key} type="button" onClick={act} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 800, fontSize: '.78rem' }}>{t(key)}</button>
+          ))}
+        </div>
       </div>
     );
   } else if (loading || !plan) body = (

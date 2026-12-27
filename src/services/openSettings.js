@@ -1,5 +1,6 @@
-// Opens this app's page in Android Settings so a viewer who refused location
-// can turn it on. Needs a small native plugin, `AppSettings.open()`, that
+// Opens this app's page in the system Settings so a viewer who refused location can turn it on.
+// iPhone: Capacitor's WKWebView hands any window.open to UIApplication.open, and `app-settings:` is the URL of
+// this app's page. Android needs a small native plugin, `AppSettings.open()`, that
 // launches ACTION_APPLICATION_DETAILS_SETTINGS for the app's package; see
 // docs/capacitor/permissions-rationale.md. Resolves false when the plugin is not
 // there, so the snackbar can simply stay on screen.
@@ -12,6 +13,7 @@ const get = () => {
 };
 
 export const openAppSettings = async () => {
+  if (Capacitor.getPlatform() === 'ios') { window.open('app-settings:'); return true; } // returns null there, whatever happens
   try {
     await get().open();
     return true;

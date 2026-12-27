@@ -69,7 +69,8 @@ describe('Get me here on the Station sheet', () => {
     render(<StationPanel station={station} theme="dark" onClose={() => {}} userLocation={null} getFix={getFix} />);
     fireEvent.click(screen.getByTestId('get-me-here'));
     expect(await screen.findByText(/Location is off for this app/)).toBeTruthy();
-    expect(screen.queryByText('Try again')).toBeNull();
+    expect(screen.getByText('Try again')).toBeTruthy();
+    expect(screen.queryByText('Open settings')).toBeNull(); // the web has no Settings page to open
   });
 
   it('offers a retry on timeout', async () => {
@@ -129,6 +130,17 @@ describe('JourneyUI states', () => {
     spy.mockReturnValue({ plan: SAMPLE_JOURNEY_PLAN, loading: false, error: null });
     const done = render(<JourneyUI origin={origin} destination={place('Colón')} onBack={() => {}} />);
     expect(done.container.querySelector('.planning-train')).toBeNull();
+  });
+
+  it('shows the failure with Try again, and Open settings when given', () => {
+    const retry = vi.fn();
+    const settings = vi.fn();
+    render(<JourneyUI origin={null} failure="denied" onRetry={retry} onOpenSettings={settings} destination={place('Colón')} onBack={() => {}} />);
+    expect(screen.getByText(/off for this app/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Try again'));
+    fireEvent.click(screen.getByText('Open settings'));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(settings).toHaveBeenCalledTimes(1);
   });
 
   it('derives "Leave within" from the plan base, right after midnight', () => {
