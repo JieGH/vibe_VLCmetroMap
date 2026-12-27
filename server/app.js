@@ -360,7 +360,8 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
       return sendText(res, 405, '{"error":"method not allowed"}');
     }
     const rel = pathname.replace(/^\/+/, '') || 'index.html';
-    let asset = assets.get(rel);
+    // Like Cloudflare's assets: /privacy is the static page privacy.html, not the app.
+    let asset = assets.get(rel) || assets.get(`${rel}.html`);
     // Unknown paths fall back to the app shell only for page navigations,
     // never for a missing script or image, which must stay a 404.
     if (!asset && !path.extname(rel) && (req.headers.accept || '').includes('text/html')) asset = assets.get('index.html');

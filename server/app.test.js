@@ -16,6 +16,9 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(dir, 'dist/basemap'));
   fs.writeFileSync(path.join(dir, 'secret.txt'), 'outside dist');
   fs.writeFileSync(path.join(dir, 'dist/index.html'), '<!doctype html><title>app</title>' + '<p>x</p>'.repeat(200));
+  fs.writeFileSync(path.join(dir, 'dist/privacy.html'), '<!doctype html><title>policy</title>');
+  fs.mkdirSync(path.join(dir, 'dist/privacy'));
+  fs.writeFileSync(path.join(dir, 'dist/privacy/en.html'), '<!doctype html><title>policy en</title>');
   fs.writeFileSync(path.join(dir, 'dist/assets/index-AbCd1234.js'), BIG_JS);
   fs.writeFileSync(path.join(dir, 'dist/line4.geojson'), JSON.stringify({ type: 'FeatureCollection', features: [], pad: 'z'.repeat(500) }));
   fs.writeFileSync(path.join(dir, 'dist/favicon.png'), 'png');
@@ -152,6 +155,13 @@ describe('paths', () => {
     expect((await get('/some/station/17', { accept: '*/*' })).status).toBe(404);
     expect((await get('/assets/missing-12345678.js', { accept: 'text/html' })).status).toBe(404);
     expect((await get('/missing.png')).status).toBe(404);
+  });
+
+  it('serves /privacy and /privacy/en as their static pages, not the app (as Cloudflare does)', async () => {
+    const es = await get('/privacy', { accept: 'text/html' });
+    expect(await es.text()).toContain('<title>policy</title>');
+    expect(es.headers.get('content-type')).toMatch(/^text\/html/);
+    expect(await (await get('/privacy/en', { accept: 'text/html' })).text()).toContain('<title>policy en</title>');
   });
 
   it('answers HEAD without a body', async () => {

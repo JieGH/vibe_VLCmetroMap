@@ -17,3 +17,8 @@
 # The font keeps its name when its bytes change, so only a week.
 /fonts/*
   Cache-Control: public, max-age=604800
+# The policy is a plain page whose text can change without a new file name.
+/privacy
+  Cache-Control: no-cache
+/privacy/*
+  Cache-Control: no-cache
