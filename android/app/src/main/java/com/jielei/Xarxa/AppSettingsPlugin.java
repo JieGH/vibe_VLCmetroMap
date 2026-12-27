@@ -30,7 +30,9 @@ public class AppSettingsPlugin extends Plugin {
     @PluginMethod
     public void setTheme(PluginCall call) {
         boolean dark = call.getBoolean("dark", true);
-        getContext().getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_DARK, dark).apply(); // read by MainActivity at the next cold start
+        var prefs = getContext().getSharedPreferences(PREFS, 0).edit(); // read by MainActivity at the next cold start
+        if (call.getBoolean("auto", false)) prefs.remove(KEY_DARK).apply();
+        else prefs.putBoolean(KEY_DARK, dark).apply();
         ((MainActivity) getActivity()).applyBars(dark);
         call.resolve();
     }

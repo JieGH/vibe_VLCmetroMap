@@ -22,9 +22,10 @@ export const openAppSettings = async () => {
 
 // Light or Dark chosen in the app, not the phone's: the status bar icons must follow it or they vanish on the map.
 // Android: AppSettings.setTheme (MainActivity.applyBars). iPhone: Capacitor's own SystemBars.
-export const setBarsTheme = async (dark) => {
+// `auto`: the next cold start on Android follows the phone, not the theme of today.
+export const setBarsTheme = async (dark, auto) => {
   try {
-    if (Capacitor.getPlatform() === 'android') await get().setTheme({ dark });
+    if (Capacitor.getPlatform() === 'android') await get().setTheme({ dark, auto });
     else await SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
   } catch {
     // No native shell (web) or an old build without the plugin method: the bars keep the phone's look.

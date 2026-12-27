@@ -433,8 +433,8 @@ function App() {
 
   // Status bar icons follow the app's theme, not the phone's (Android and iPhone).
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) setBarsTheme(theme === 'dark');
-  }, [theme]);
+    if (Capacitor.isNativePlatform()) setBarsTheme(theme === 'dark', themeMode === 'system');
+  }, [theme, themeMode]);
 
   const handleSelectTheme = (mode) => {
     setThemeMode(mode);
