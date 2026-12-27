@@ -486,7 +486,8 @@ describe('Usage events (ADR-0029)', () => {
 
   describe('the switch for automatic reports', () => {
     let sw;
-    beforeEach(async () => { sw = await import('./reportsSwitch'); });
+    // A fresh page each time: an answer that could not be saved lives in the module.
+    beforeEach(async () => { vi.resetModules(); t = await import('./telemetry'); sw = await import('./reportsSwitch'); });
     const everySender = async () => {
       await t.reportNormalUserVisit();
       await t.reportStationAccess('Colón');
