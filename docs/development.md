@@ -223,3 +223,7 @@ Two things make text bigger. The app's own Font size sets `data-font-size` on th
 - `data-text-zoom="big"` is on the page when both together reach 1.5. Use it for a layout that needs room (stacked rows, a second line). The two largest Font sizes have the same rules in `BoardRow.css` and `FlightBoard.css`; keep them equal.
 
 Check a change at 200% on an emulator: `adb shell settings put system font_scale 2.0`, then start the app again.
+
+## Dialogs
+
+Every dialog gets `ref={trapFocus} tabIndex={-1}` (`src/utils/trapFocus.js`): the focus moves in, Tab stays inside, and closing gives the focus back. Mark the control that should have it first with `data-autofocus`; without one the dialog itself takes it, so a phone's keyboard stays closed. A mark on the map gets its name from `asMapButton` (`src/utils/mapMarkerA11y.js`).

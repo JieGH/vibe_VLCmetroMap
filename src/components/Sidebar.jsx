@@ -85,7 +85,7 @@ const Sidebar = ({
   };
   // On Android the open sidebar is a modal navigation drawer; say so to TalkBack. Closed, it is no dialog: a hidden one would still stop Escape from closing the sheets (they skip while any dialog exists).
   const drawerAria = isAndroid() && isOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xarxa' } : {};
-  // Opening moves the focus into the menu, closing gives it back to what opened it (the menu button), unless the focus went elsewhere on purpose.
+  // Not trapFocus: the menu stays in the page when it is closed. Opening moves the focus into the menu, closing gives it back to what opened it (the menu button), unless the focus went elsewhere on purpose.
   const sideRef = useRef(null);
   const openerRef = useRef(null);
   const wasOpen = useRef(isOpen);
