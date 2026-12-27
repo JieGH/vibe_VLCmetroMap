@@ -11,7 +11,7 @@
 
 <p align="center"><b>Valencia's public transport, live in one map</b></p>
 
-<p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, read the station boards with platforms and delays, plan a journey door to door, and check the service status of every network. It starts in your phone's language (Español, Valencià or English, and English for any other), follows its light or dark setting, and keeps a trip in progress if the phone closes the app. On a phone or a computer.</p>
+<p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, read the station boards with platforms and delays, plan a journey door to door, and check the service status of every network. In English, Español and Valencià, on a phone or a computer.</p>
 
 <p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 5 minutes away; the station board in your pocket, with the platform"></p>
 
@@ -38,7 +38,7 @@
 
 - **Web:** open [xarxa.net](https://xarxa.net) in any phone or computer browser. Nothing to install, and always the newest version.
 - **iPhone:** there is no app yet. Open [xarxa.net](https://xarxa.net) in Safari, tap Share, then **Add to Home Screen**.
-- **Android** (Android 7 or newer):
+- **Android** (Android 7 or newer, with an up-to-date Android System WebView):
   1. Open the **[download link](https://github.com/JieGH/vibe_VLCmetroMap/releases/latest/download/Xarxa-capacitor.apk)** on your phone.
   2. Open the file when it has downloaded, and allow installing from your browser if Android asks, because the app is not on Google Play.
   3. To update, install the new file over the old app. The app tells you when a new version is out. What changed in each version: [Releases](https://github.com/JieGH/vibe_VLCmetroMap/releases).
