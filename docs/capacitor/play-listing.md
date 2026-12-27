@@ -147,11 +147,11 @@ La posició dels trens és una estimació a partir de les prediccions dels opera
 | Asset | Spec |
 |---|---|
 | App icon | 512 x 512, 32-bit PNG (alpha allowed), max 1024 KB; no ranking/price/category badges. Source: the iOS artwork `AppIcon-512@2x.png` (see development.md for the launcher icons already in `android/app/src/main/res/`). Do not add rounded corners or shadows; Play applies the mask. |
-| Feature graphic | 1024 x 500, JPEG or 24-bit PNG (no alpha). Brand dark `#1D1D29` background, the Xarxa glyph and the name; keep text inside the central 70% because Play crops on some surfaces. |
+| Feature graphic | 1024 x 500, JPEG or 24-bit PNG (no alpha). The app's real map beside "Toda Valencia, en directo" on the cream of the screenshots, with the map credit and no icon (Google advises against dark grey and against repeating the icon); keep text inside the central 70% because Play crops on some surfaces. |
 | Phone screenshots | Minimum 2, maximum 8 per device type; JPEG or 24-bit PNG (no alpha); each side 320 to 3840 px; the longer side at most twice the shorter (1080 x 1920 and 1080 x 2400 both fit). For recommendation surfaces Google suggests 4 or more at 1080 px minimum. |
 | 7-inch and 10-inch tablet screenshots | Optional, but needed to be featured on tablets. Same format rules; large-screen shots 1080 to 7680 px; 4 or more recommended for tablets and Chromebooks. All specs: https://support.google.com/googleplay/android-developer/answer/9866151 |
 
-Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made from v1.33.0 on 2026-12-26). They show the Spanish app, so they belong to the Spanish listing only; the English and Valencian listings need their own sets before production.
+Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made from v1.33.0 on 2026-12-26; the feature graphic on 2026-12-27 from the v1.34.0 branch). They show the Spanish app, so they belong to the Spanish listing only; the English and Valencian listings need their own sets before production.
 
 ## Content rating and declarations
 
