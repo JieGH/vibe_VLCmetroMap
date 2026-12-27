@@ -695,8 +695,8 @@ function App() {
       setLocateNotice({
         text: describeLocateResult(result),
         _ts: Date.now(),
-        // Android can send the viewer straight to this app's permission page.
-        action: android && result.status === 'denied' ? 'open-settings' : null,
+        // The apps can send the viewer straight to this app's permission page; a browser cannot.
+        action: Capacitor.isNativePlatform() && result.status === 'denied' ? 'open-settings' : null,
       });
     }
   };
