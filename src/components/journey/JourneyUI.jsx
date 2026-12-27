@@ -17,6 +17,7 @@ import OnTrip from './OnTrip';
 import ToField from './ToField';
 import PlanningTrain from './PlanningTrain';
 import { reportRoute, reportUsage } from '../../utils/telemetry';
+import { JOURNEY_BACK } from '../../utils/androidBack';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
@@ -233,6 +234,16 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   }, [emptyKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the reason of this plan; a refresh of it must not count again
   const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+  // Android Back: detail to list, list to the sheet body. On trip, OnTrip answers (its End your trip? dialog), so this one stays out.
+  useEffect(() => {
+    const onAndroidBack = (e) => {
+      if (selected && showTrip) return;
+      e.preventDefault();
+      if (selected) close(); else onBack();
+    };
+    window.addEventListener(JOURNEY_BACK, onAndroidBack);
+    return () => window.removeEventListener(JOURNEY_BACK, onAndroidBack);
+  });
 
   // A stale Journey re-plans from the current fix, at most once a minute; never on a trip, where it would swap the opened Journey.
   const lastReplan = useRef(-Infinity);

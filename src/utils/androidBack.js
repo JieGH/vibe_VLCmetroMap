@@ -26,6 +26,9 @@ export const BACK_PRIORITY = [
   ['lineFilterActive', 'clear-filter'],
 ];
 
+/** Android Back asks the journey planner (list, detail, trip) to go one step first: a cancelled event means it did, so the sheet stays open. */
+export const JOURNEY_BACK = 'journey:back';
+
 /**
  * @param {object} state booleans named in BACK_PRIORITY
  * @returns {string} an action name, or 'exit' when nothing is open

@@ -13,6 +13,7 @@ import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
 import { Live, WalkTile, PlaceText, PlaceMark, WalkText, WalkSize, Badges, Countdown, LegBadge } from './journeyParts';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
+import { JOURNEY_BACK } from '../../utils/androidBack';
 
 function StepCard({ status, children }) {
   return (
@@ -92,6 +93,12 @@ function StopList({ leg, gps }) {
 export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
+  // Android Back: with the dialog open it closes it; without, it asks to leave the trip. A press used here is cancelled.
+  useEffect(() => {
+    const onAndroidBack = (e) => { e.preventDefault(); setConfirming((c) => (c ? false : 'back')); };
+    window.addEventListener(JOURNEY_BACK, onAndroidBack);
+    return () => window.removeEventListener(JOURNEY_BACK, onAndroidBack);
+  }, []);
   const { arrived } = progress;
   const lastStep = progress.steps.length - 1;
   // The arrival rests on the next departure to catch; none left: the trip follows the user, which is live.

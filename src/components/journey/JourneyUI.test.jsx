@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import StationPanel from '../StationPanel';
 import JourneyUI from './JourneyWithPill';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import { DepartureLine, Countdown } from './journeyParts';
 import * as planHook from './useJourneyPlan';
+import { JOURNEY_BACK } from '../../utils/androidBack';
 
 vi.mock('../../services/journeyPlanner', () => ({ planJourney: vi.fn(async () => SAMPLE_JOURNEY_PLAN) }));
 vi.mock('../../services/journeyPlanner/liveArrivals', () => ({ fetchLegArrivals: vi.fn(async () => []) }));
@@ -217,6 +218,34 @@ describe('End your trip? confirmation', () => {
     fireEvent.click(screen.getByTestId('journey-end'));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
     expect(screen.queryByTestId('journey-on-trip')).toBeNull();
+  });
+});
+
+describe('Android Back in the planner (#430)', () => {
+  // false: the planner used the press, so the app must not close the sheet
+  const back = () => { let used; act(() => { used = !window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true })); }); return used; };
+  it('goes one step at a time: End your trip? dialog, then the trip, then the detail, then the list', async () => {
+    const onBack = vi.fn();
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={onBack} />);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    fireEvent.click(screen.getByTestId('get-me-here'));
+    expect(back()).toBe(true); // On trip: asks first
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    expect(back()).toBe(true); // the dialog closes, no second one opens
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByTestId('journey-on-trip')).toBeTruthy();
+    back();
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByText('End trip'));
+    expect(screen.queryByTestId('journey-on-trip')).toBeNull();
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0); // End trip from Back leaves to the list
+    expect(back()).toBe(true); // the list goes back to the sheet body
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+  it('a Journey detail goes back to the list', async () => {
+    render(<JourneyUI origin={SAMPLE_JOURNEY_PLAN.origin} destination={place('Colón')} onBack={() => {}} />);
+    fireEvent.click((await screen.findAllByTestId('journey-row'))[0]);
+    expect(back()).toBe(true);
+    expect(screen.getAllByTestId('journey-row').length).toBeGreaterThan(0);
   });
 });
 

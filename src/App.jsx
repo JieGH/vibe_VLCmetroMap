@@ -36,7 +36,7 @@ import LocationRationale from './components/LocationRationale';
 import { isAndroid, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
-import { resolveBackAction } from './utils/androidBack';
+import { resolveBackAction, JOURNEY_BACK } from './utils/androidBack';
 import { initialTheme, watchSystemTheme } from './utils/systemTheme';
 import { openAppSettings } from './services/openSettings';
 import arrivalStore from './services/arrivalStore';
@@ -1070,6 +1070,7 @@ function App() {
         case 'close-sidebar': setIsSidebarOpen(false); break;
         case 'keep-trip': setBackCloseAsk(null); break;
         case 'close-bus-stop': case 'close-station': case 'close-renfe':
+          if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
           if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
           break;
         case 'close-renfe-train': setSelectedRenfeTrain(null); break;
