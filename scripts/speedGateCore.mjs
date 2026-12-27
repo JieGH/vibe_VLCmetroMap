@@ -33,7 +33,7 @@ export function measuresFrom(group, out) {
   if (group === 'tasks') {
     const done = (t) => one(rows.find((r) => r.task === t)?.done);
     const tap = done('metroStation');
-    return { tapToArrivals: tap == null || !Number.isFinite(out.apiMs) ? null : tap - out.apiMs, nordBoard: done('renfeNord'), route: done('route'), search: done('search'), flightBoard: done('flights') };
+    return { tapToArrivals: tap == null || !Number.isFinite(out.apiMs) ? null : tap - out.apiMs, nordBoard: done('renfeNord'), route: done('route'), search: done('search'), flightBoard: done('flights'), streetZoom: done('streetZoom') };
   }
   if (group === 'render') {
     const r = rows.find((x) => x.variant === 'baseline');

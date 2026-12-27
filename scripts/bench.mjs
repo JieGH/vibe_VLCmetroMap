@@ -8,7 +8,9 @@
 //   npm run bench -- tasks   [--reps 5] [--nets good4g] [--cpu 12] [--only flights,...]               the main things people do
 //                                                  routeWarm [--warm 8000] [--save-data] [--locate]: the route task after the Station stayed open that many ms; --locate: the person is already located (#363)
 //                                                  secondStation [--gap 1000] [--second 1] [--log-requests], panAfterStation [--gap 1000]: what the background load costs while the arrivals of a second Station or new map parts load (#363). Not in the default tasks.
+//                                                  streetZoom: the map is pinched in to street level (zoom about 16, small street names); done = from the start of the gesture to the last map part or draw, after = done minus the gesture's end, parts = map parts loaded. In the speed gate (#451), not in the default tasks.
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
+//                                                  street: the same drags after a pinch in to street level, no Station tapped. Not in `record`.
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
 //   npm run bench -- compare [--against <commit>]                                                      the speed gate: this commit against the live one and the fixed limits (#370)
 //   npm run bench -- record                                                                             a fresh recording of the operators (the only way to record)
@@ -208,6 +210,21 @@ async function settle(page, wire) {
   return page.evaluate(() => { const b = window.__b; return { fcp: b.fcp, lcp: b.lcp, splashGone: b.splashGone, stations: b.stations, mapSettled: b.lastDraw, tbt: b.long, errors: b.errors.length }; });
 }
 
+// Pinch in from the start view to street level (about zoom 16) with a fixed gesture, then wait until the map has loaded and drawn.
+// done: ms from the start of the gesture to the last map part or WebGL draw; after: done minus the end of the gesture; parts: map parts loaded.
+async function streetZoom(page, cdp, wire) {
+  let lastPart = 0, parts = 0; const onPart = (r) => { if (/\/basemap\/parts\//.test(r.url())) { lastPart = Date.now(); parts++; } };
+  page.on('requestfinished', onPart);
+  const t0 = Date.now(); const p0 = await page.evaluate(() => performance.now());
+  await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 10, relativeSpeed: 4000, gestureSourceType: 'touch' });
+  const end = Date.now() - t0;
+  for (let i = 0; i < 300; i++) { await sleep(200); if (Date.now() - wire.quietSince > 1500 && await page.evaluate(() => performance.now() - window.__b.lastDraw > 1500)) break; }
+  page.off('requestfinished', onPart);
+  const lastDraw = await page.evaluate(() => window.__b.lastDraw);
+  const done = Math.max(lastPart ? lastPart - t0 : 0, lastDraw - p0);
+  return { done, after: done - end, parts };
+}
+
 // The core task: tap the Station nearest the middle of the map, then wait for the sheet and for the first live arrival in it.
 async function tapStation(page) {
   const at = await page.evaluate(() => {
@@ -258,6 +275,7 @@ if (mode === 'load') {
     noStops: { lateCss: '.maplibregl-marker:not(:has(.ml-vehicle-marker-inner)){display:none!important}' },
     noBusStops: { lateCss: '.emt-stop-marker{display:none!important}' }, noMetroStations: { lateCss: '.ml-station-marker-wrapper{display:none!important}' },
     browsing: { noTap: true }, browsingNoStops: { noTap: true, lateCss: '.maplibregl-marker{display:none!important}' },
+    street: { noTap: true, street: true }, // zoomed in to street level before the measures; not in `record` (it passes its own --only)
     noPulse: { css: '*,*::before,*::after{animation:none!important}' } };
   const got = {};
   for (let r = 0; r < reps; r++) for (const [name, opt] of Object.entries(RENDER).filter(([n]) => !arg('only') || arg('only').split(',').includes(n))) await guarded(`render ${name}`, async () => {
@@ -265,6 +283,7 @@ if (mode === 'load') {
     await cdp.send('Performance.enable');
     await page.goto(base, { waitUntil: 'commit' });
     await settle(page, wire);
+    if (opt.street) { await streetZoom(page, cdp, wire); if (process.argv.includes('--shot')) await page.screenshot({ path: path.join(tmp, 'street.png') }); }
     const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
     const frames = (ms) => page.evaluate((d) => new Promise((ok) => { const t = []; const s = performance.now(); const f = (x) => { t.push(x); if (x - s < d) requestAnimationFrame(f); else ok(t); }; requestAnimationFrame(f); }), ms);
     const a = await metrics(); await sleep(8000); const b = await metrics();
@@ -278,13 +297,13 @@ if (mode === 'load') {
     const pan = (async () => { for (let i = 0; i < 4; i++) await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 260, xDistance: i % 2 ? 180 : -180, yDistance: i % 2 ? 120 : -120, speed: 600, gestureSourceType: 'touch' }); })();
     const c = await metrics(); const t = await frames(2000); await pan; const d = await metrics();
     const gaps = t.slice(1).map((x, i) => x - t[i]);
-    const zoom = cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 0.4, relativeSpeed: 400, gestureSourceType: 'touch' }).catch(() => null);
+    const zoom = cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 0.4, relativeSpeed: 4000, gestureSourceType: 'touch' }).catch(() => null);
     const z = await frames(2000); await zoom;
     const zg = z.slice(1).map((x, i) => x - z[i]);
     const heap = (await metrics()).JSHeapUsedSize / 1e6;
     // The pause after a drag: the main thread right after the finger lifts, when `moveend` runs. The pinch above zoomed out
     // past the bus stops, so zoom in again first. Then drag in one direction, each time followed by 1.5 s of frames.
-    await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 2.5, relativeSpeed: 400, gestureSourceType: 'touch' }).catch(() => null);
+    await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 2.5, relativeSpeed: 4000, gestureSourceType: 'touch' }).catch(() => null);
     await sleep(1500);
     // Counts distinct elements: a marker moved inside the DOM is not a new one.
     await page.evaluate(() => {
@@ -363,6 +382,11 @@ if (mode === 'load') {
       for (let i = 0; i < 100 && live === null; i++) await sleep(100);
       console.log('B:', r.name); return { done: r.ms, live };
     } },
+    streetZoom: { optIn: true, run: async (p, wire, cdp) => {
+      const z = await streetZoom(p, cdp, wire);
+      if (!z.parts) throw new Error('the zoom loaded no map parts');
+      return z;
+    } },
     // The map draws in a worker the probe cannot see, so `done` is from the start of the drags to the last map part (/basemap/parts) that arrived; `parts` counts them.
     panAfterStation: { optIn: true, run: async (p, wire) => {
       await openStationAndWait(p);
@@ -380,14 +404,14 @@ if (mode === 'load') {
   for (let r = 0; r < reps; r++) for (const net of arg('nets', 'good4g').split(',')) for (const name of chosen) await guarded(`task ${name}`, async () => {
     const task = TASKS[name];
     const context = await newContext(task.geo ? { geolocation: { latitude: 39.4745, longitude: -0.3585 }, permissions: ['geolocation'] } : {});
-    const { page, wire } = await open(net, {}, context);
+    const { page, wire, cdp } = await open(net, {}, context);
     await page.goto(base, { waitUntil: 'commit' });
     await settle(page, wire);
     const prepared = task.prepare ? await task.prepare(page) : null;
     const before = wire.bytes;
     await page.evaluate(() => { window.__inp = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.interactionId) window.__inp = Math.max(window.__inp, e.duration); })).observe({ type: 'event', durationThreshold: 16 }); });
     let m;
-    if (task.run) { m = await task.run(page, wire); if (process.argv.includes('--log-requests')) { await sleep(4000); console.log(reqLog.join('\n')); } } else if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
+    if (task.run) { m = await task.run(page, wire, cdp); if (process.argv.includes('--log-requests')) { await sleep(4000); console.log(reqLog.join('\n')); } } else if (!task.act) { const t = await tapStation(page); m = { first: t.tapToSheet, done: t.tapToArrivals }; } else {
       await page.evaluate(([first, [box, text]]) => {
         const T = (window.__task = { down: null, first: null, done: null });
         for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { T.down ??= performance.now(); }, true);

@@ -68,6 +68,14 @@
       "limit": 975,
       "target": null
     },
+    "streetZoom": {
+      "group": "tasks",
+      "label": "Zoom in to street level, mid-range",
+      "unit": "ms",
+      "marginPct": 15,
+      "limit": 1150,
+      "target": null
+    },
     "dragLate": {
       "group": "render",
       "label": "Dragging, frames later than 34 ms, slow phone",

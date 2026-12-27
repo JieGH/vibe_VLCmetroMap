@@ -42,6 +42,8 @@ npm run bench -- compare      # the speed gate: HEAD against origin/main and the
 
 `routeWarm --locate` taps the locate button first, as a person who is already located. `secondStation` (a second Station is tapped `--gap` ms, default 1000, after the first one's arrivals; `done` is its arrivals, `live` its operator answer; `--log-requests` prints the request log) and `panAfterStation` (the map is dragged then; `done` is the time until it has drawn) measure what the background load costs. Both are `optIn`: not in the default tasks, so `record` and the speed gate leave them out.
 
+`streetZoom` (#451) pinches in from the start view to street level (zoom about 16); `done` is the time from the start of the gesture until the last map part or draw, `parts` and `kB` what it loaded. It is `optIn` too, but the speed gate names it, because it is what more map data makes slower. `render --only street` drags at that level on a slow phone; it is not in the gate, because zoom 13 and zoom 14 data both gave 0 late frames.
+
 `npm run bench -- compare [--against <commit>] [--only ...]` builds HEAD and the live commit (default `origin/main`) from `git archive` in temporary folders, runs the bench against both, alternating, and prints one table.
 
 - Each line must be within its margin of the last version and under its `limit` in `scripts/speed_limits.json`. `target` is the goal of the roadmap ticket; lower `limit` when a ticket reaches it.
