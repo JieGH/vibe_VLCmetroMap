@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 const bridge = vi.hoisted(() => ({ getPlatform: () => 'web' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => bridge.getPlatform() } }));
 
-import { isAndroid } from './platform';
+import { isAndroid, updatesFromGitHub } from './platform';
 
 describe('isAndroid', () => {
   it('is true only on the native Android platform', () => {
@@ -18,5 +18,19 @@ describe('isAndroid', () => {
   it('is false when the platform cannot be read', () => {
     bridge.getPlatform = () => { throw new Error('no bridge'); };
     expect(isAndroid()).toBe(false);
+  });
+});
+
+describe('updatesFromGitHub', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is on in the GitHub APK, and off on the web and in the Google Play build', () => {
+    bridge.getPlatform = () => 'android';
+    expect(updatesFromGitHub()).toBe(true);
+    vi.stubEnv('VITE_PLAY', '1');
+    expect(updatesFromGitHub()).toBe(false);
+    vi.unstubAllEnvs();
+    bridge.getPlatform = () => 'web';
+    expect(updatesFromGitHub()).toBe(false);
   });
 });

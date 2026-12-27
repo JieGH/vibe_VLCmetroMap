@@ -1,78 +1,140 @@
 # Google Play listing
 
-Apps: **Xarxa** (Capacitor, `com.jielei.Xarxa`) and **Xarxa** native (`com.jielei.xarxa.nativeapp`; use the same text, but publish only one of them under the name Xarxa, or differentiate the native title). Rules re-verified 2026-10-25, see [play-compliance-check.md](play-compliance-check.md). Category: Maps & Navigation. Free, no ads, no in-app purchases. Contact email and the privacy policy URL are set in Play Console (see [privacy-policy.md](privacy-policy.md)).
+Play app **Xarxa: Transport Valencia**, package `com.jielei.xarxa.nativeapp` (made for the old native app; Play never lets the id change, so `npm run aab` builds the Capacitor app under it). The GitHub APK keeps `com.jielei.Xarxa`, so both can be on one phone. Default language: es-ES. Category: Maps & Navigation. Free, no ads, no purchases. Rules checked 2026-10-25: [play-compliance-check.md](play-compliance-check.md).
 
-Play limits: title 30 characters, short description 80 (https://support.google.com/googleplay/android-developer/answer/9866151), full description 4000. Metadata policy (https://support.google.com/googleplay/android-developer/answer/9898842): no emoji or repeated special characters, no ranking or price claims, no brand logos without permission, no keyword stuffing, no anonymous testimonials; text and images must reflect the app accurately.
+Limits: title 30 characters, short description 80, full description 4000. No emoji, ranking or price claims, and no operator's name or logo in the title, icon or feature graphic.
 
-Impersonation and IP (https://support.google.com/googleplay/android-developer/answer/9888077): apps must not imply they are official or carry a brand's logo or name in the title or icon without rights. A disclaimer helps but does not cure a misleading title or logo, so the title no longer contains the "Metrovalencia" trademark, the first sentence of every description says the app is unofficial, and the icon and graphics must not use FGV or Metrovalencia logos. Naming the network in the description to say what the app covers is descriptive use.
+## Español (es-ES), default
 
-## English (en-GB)
+**Title:** Xarxa: Transport Valencia
 
-**Title (30):** Xarxa: Valencia metro live map
-
-**Short description (80):**
-Unofficial live map of the Valencia metro: trains, departures, nearest station.
+**Short description:** Mapa no oficial: metro, autobús y trenes de Valencia en directo.
 
 **Full description:**
 
-Xarxa is an unofficial, independent real-time map of the Metrovalencia metro and tram network. It is not affiliated with, endorsed by or operated by FGV or Metrovalencia.
+```
+Xarxa es un mapa independiente y no oficial del transporte público de Valencia. No está afiliada, respaldada ni operada por Metrovalencia (FGV), EMT València, MetroBus, Renfe ni Aena, y no representa a ninguna entidad pública.
 
-- See trains moving along every line, positioned from the live timetable.
-- Tap a station for its next departures, by platform and direction.
-- Press the locate button to find the nearest station and how far it is. If you start a route from your location, or drop a pin, the developer receives that point rounded to about 100 m.
-- Search stations and lines, and filter the map to the lines you use.
-- The map works from a basemap stored in the app, so it draws straight away.
-- Light and dark themes that follow your phone, and adjustable text size.
-- English and Spanish.
-- No account, no ads, no cookies. Usage events and error reports go to the developer, with no IP address or exact position kept in the usage log; you can turn them off in About. See the privacy policy.
+QUÉ VIENE
+- Los trenes de metro y tranvía se mueven en el mapa y cada estación muestra sus próximas salidas.
+- Autobuses EMT y MetroBus: toca una parada para ver los próximos autobuses.
+- Renfe Cercanías: salidas con vía, hora y retraso cuando Renfe los publica.
+- Aeropuerto de Valencia: salidas y llegadas con puerta, cinta y estado.
+- Avisos de servicio de cada red, con las palabras del operador.
+- Horarios de los próximos 8 días para estaciones de metro y paradas.
 
-Departures come from FGV's public information service, so you need a data connection and a connection that FGV answers (it does in Spain). Xarxa is an independent project and is not affiliated with Ferrocarrils de la Generalitat Valenciana (FGV) or Metrovalencia.
+CÓMO LLEGAR
+- Busca estaciones, paradas, líneas, direcciones y lugares.
+- Compara viajes en metro, autobús, Cercanías y a pie.
+- Sigue tu viaje paso a paso mientras la app está abierta.
+- Encuentra la estación más cercana y cuánto se tarda a pie.
 
-## Español (es-ES)
+A TU GUSTO
+- Tema claro, oscuro o automático, y texto de varios tamaños.
+- Español, valenciano e inglés.
+- El mapa base va dentro de la app. Los datos en directo necesitan conexión.
 
-**Título:** Xarxa: mapa metro Valencia
+PRIVACIDAD
+Sin cuentas, sin anuncios y sin cookies. La app envía al desarrollador datos de uso e informes de errores; puedes desactivarlos en la información legal de la app. La ubicación es opcional. Si planificas una ruta desde tu posición o marcas un punto en el mapa, ese punto se redondea a unos 100 m antes de enviarse. Más detalles en la política de privacidad.
 
-**Descripción breve (80):**
-Mapa no oficial del metro de Valencia: trenes, salidas y estación más cercana.
+DE DÓNDE SALEN LOS DATOS
+- Metrovalencia (FGV): https://www.fgv.es y https://www.metrovalencia.es
+- EMT València: https://www.emtvalencia.es
+- Renfe: https://www.renfe.com
+- Adif: https://www.adif.es
+- Aena: https://www.aena.es
+- Mapa: colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright
 
-**Descripción completa:**
+La posición de los trenes es una estimación a partir de las predicciones de los operadores. Los datos pueden llegar tarde, faltar o ser incorrectos: si es importante, consulta al operador.
+```
 
-Xarxa es un mapa en tiempo real, no oficial e independiente, de la red de metro y tranvía de Metrovalencia. No está afiliada, respaldada ni operada por FGV ni Metrovalencia.
+## English (en-GB)
 
-- Mira los trenes circulando por todas las líneas, situados a partir del horario en vivo.
-- Toca una estación para ver sus próximas salidas, por andén y sentido.
-- Pulsa el botón de ubicación para encontrar la estación más cercana y a qué distancia está. Si inicias una ruta desde tu ubicación, el desarrollador recibe ese punto redondeado a unos 100 m.
-- Busca estaciones y líneas, y filtra el mapa por las líneas que usas.
-- El mapa funciona con un mapa base guardado en la app, así que se dibuja al instante.
-- Tema claro y oscuro que sigue al del móvil, y tamaño de texto ajustable.
-- Español e inglés.
-- Sin cuenta, sin anuncios, sin cookies. Los eventos de uso y los informes de errores llegan al desarrollador; consulta la política de privacidad.
+**Title:** Xarxa: Transport Valencia
 
-Las salidas vienen del servicio público de información de FGV, así que necesitas conexión de datos y una conexión a la que FGV responda (en España lo hace). Xarxa es un proyecto independiente y no está afiliado a Ferrocarrils de la Generalitat Valenciana (FGV) ni a Metrovalencia.
+**Short description:** Unofficial live map of Valencia: metro, buses, trains and airport flights.
+
+**Full description:**
+
+```
+Xarxa is an independent, unofficial map of public transport in Valencia. It is not affiliated with, endorsed by or operated by Metrovalencia (FGV), EMT València, MetroBus, Renfe or Aena, and it does not represent any government entity.
+
+WHAT IS COMING
+- Metro and tram trains move on the map, and every station shows its next departures.
+- EMT and MetroBus buses: tap a stop to see the next buses.
+- Renfe Cercanías: departures with platform, time and delay when Renfe publishes them.
+- Valencia Airport: departures and arrivals with gate, belt and status.
+- Service notices of each network, in the operator's own words.
+- Timetables for the next 8 days for metro stations and stops.
+
+GETTING THERE
+- Search stations, stops, lines, addresses and places.
+- Compare journeys by metro, bus, Cercanías and on foot.
+- Follow your trip step by step while the app is open.
+- Find the nearest station and how long the walk takes.
+
+YOUR WAY
+- Light, dark or automatic theme, and several text sizes.
+- English, Spanish and Valencian.
+- The base map is inside the app. Live data needs a connection.
+
+PRIVACY
+No accounts, no ads and no cookies. The app sends usage data and error reports to the developer; you can turn them off in the legal information of the app. Location is optional. If you plan a route from your position or drop a pin on the map, that point is rounded to about 100 m before it is sent. See the privacy policy for details.
+
+WHERE THE DATA COMES FROM
+- Metrovalencia (FGV): https://www.fgv.es and https://www.metrovalencia.es
+- EMT València: https://www.emtvalencia.es
+- Renfe: https://www.renfe.com
+- Adif: https://www.adif.es
+- Aena: https://www.aena.es
+- Map: OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+
+Train positions are estimated from the operators' predictions. Data can be late, missing or wrong, so check with the operator when it matters.
+```
 
 ## Català (ca)
 
-The app UI is English and Spanish only; a Catalan store listing is still useful for Valencia.
+**Title:** Xarxa: Transport Valencia
 
-**Títol:** Xarxa: mapa metro València
+**Short description:** Mapa no oficial: metro, autobús i trens de València en directe.
 
-**Descripció breu (80):**
-Mapa no oficial del metro de València: trens, eixides i estació més pròxima.
+**Full description:**
 
-**Descripció completa:**
+```
+Xarxa és un mapa independent i no oficial del transport públic de València. No està afiliada, avalada ni operada per Metrovalencia (FGV), EMT València, MetroBus, Renfe ni Aena, i no representa cap entitat pública.
 
-Xarxa és un mapa en temps real, no oficial i independent, de la xarxa de metro i tramvia de Metrovalencia. No està afiliada, avalada ni operada per FGV ni Metrovalencia.
+QUÈ VE
+- Els trens de metro i tramvia es mouen en el mapa i cada estació mostra les pròximes eixides.
+- Autobusos EMT i MetroBus: toca una parada per a veure els pròxims autobusos.
+- Renfe Rodalia: eixides amb via, hora i retard quan Renfe els publica.
+- Aeroport de València: eixides i arribades amb porta, cinta i estat.
+- Avisos de servei de cada xarxa, amb les paraules de l'operador.
+- Horaris dels pròxims 8 dies per a estacions de metro i parades.
 
-- Mira els trens circulant per totes les línies, situats a partir de l'horari en directe.
-- Toca una estació per veure les pròximes eixides, per andana i sentit.
-- Prem el botó d'ubicació per trobar l'estació més pròxima i a quina distància està. Si inicies una ruta des de la teua ubicació, el desenvolupador rep eixe punt arredonit a uns 100 m.
-- Busca estacions i línies, i filtra el mapa per les línies que fas servir.
-- El mapa funciona amb un mapa base guardat en l'app, així que es dibuixa a l'instant.
-- Tema clar i fosc que seguix el del mòbil, i mida de text ajustable.
-- Castellà i anglés.
-- Sense compte, sense anuncis, sense galetes. Els esdeveniments d'ús i els informes d'errors arriben al desenvolupador; consulta la política de privacitat.
+COM ARRIBAR
+- Busca estacions, parades, línies, adreces i llocs.
+- Compara viatges en metro, autobús, Rodalia i a peu.
+- Seguix el teu viatge pas a pas mentre l'app està oberta.
+- Troba l'estació més pròxima i quant es tarda a peu.
 
-Les eixides vénen del servei públic d'informació de FGV, així que necessites connexió de dades i una connexió a què FGV responga (a Espanya ho fa). Xarxa és un projecte independent i no està afiliat a Ferrocarrils de la Generalitat Valenciana (FGV) ni a Metrovalencia.
+AL TEU GUST
+- Tema clar, fosc o automàtic, i text de diverses grandàries.
+- Valencià, castellà i anglés.
+- El mapa base va dins de l'app. Les dades en directe necessiten connexió.
+
+PRIVACITAT
+Sense comptes, sense anuncis i sense galetes. L'app envia al desenvolupador dades d'ús i informes d'errors; pots desactivar-los en la informació legal de l'app. La ubicació és opcional. Si planifiques una ruta des de la teua posició o marques un punt en el mapa, eixe punt s'arredonix a uns 100 m abans d'enviar-se. Més detalls en la política de privacitat.
+
+D'ON IXEN LES DADES
+- Metrovalencia (FGV): https://www.fgv.es i https://www.metrovalencia.es
+- EMT València: https://www.emtvalencia.es
+- Renfe: https://www.renfe.com
+- Adif: https://www.adif.es
+- Aena: https://www.aena.es
+- Mapa: col·laboradors d'OpenStreetMap, https://www.openstreetmap.org/copyright
+
+La posició dels trens és una estimació a partir de les prediccions dels operadors. Les dades poden arribar tard, faltar o ser incorrectes: si és important, consulta l'operador.
+```
 
 ## Graphics
 
@@ -83,16 +145,7 @@ Les eixides vénen del servei públic d'informació de FGV, així que necessites
 | Phone screenshots | Minimum 2, maximum 8 per device type; JPEG or 24-bit PNG (no alpha); each side 320 to 3840 px; the longer side at most twice the shorter (1080 x 1920 and 1080 x 2400 both fit). For recommendation surfaces Google suggests 4 or more at 1080 px minimum. |
 | 7-inch and 10-inch tablet screenshots | Optional, but needed to be featured on tablets. Same format rules; large-screen shots 1080 to 7680 px; 4 or more recommended for tablets and Chromebooks. All specs: https://support.google.com/googleplay/android-developer/answer/9866151 |
 
-Suggested phone screenshot set (capture in both a dark and a light theme, use the Spanish UI for es-ES and English for en-GB):
-
-1. Whole network with moving trains.
-2. A station sheet with live departures (for example Xàtiva).
-3. Locate button result: nearest station with distance.
-4. Search with a line filter active.
-5. Light theme.
-6. The one-way east coast with the L4/L6 return leg.
-
-Capture on an emulator with a Spanish location, as for the README demo. Remove status bar clutter (demo mode: `adb shell settings put global sysui_demo_allowed 1`).
+Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made from v1.33.0 on 2026-12-26).
 
 ## Content rating and declarations
 

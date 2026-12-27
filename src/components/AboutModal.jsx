@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, ShieldCheck, FileText, Database, Activity } from 'lucide-react';
 import { getLegalInfo } from '../utils/legalInfo';
 import { useTranslation } from '../i18n';
-import { isAndroid } from '../utils/platform';
+import { updatesFromGitHub } from '../utils/platform';
 import { reportsOn, setReportsOn } from '../utils/reportsSwitch';
 import AppBadge, { VersionPill } from './AppBadge';
 
@@ -305,7 +305,7 @@ const AboutModal = ({ isOpen, onClose, trainStats = { live: 0, confirmed: 0 } })
               {privacy.points.map((point, idx) => (
                 <li key={idx} style={{ lineHeight: 1.45 }}>{point}</li>
               ))}
-              {isAndroid() && <li style={{ lineHeight: 1.45 }}>{privacyAndroid}</li>}
+              {updatesFromGitHub() && <li style={{ lineHeight: 1.45 }}>{privacyAndroid}</li>}
             </ul>
             <button
               type="button"
