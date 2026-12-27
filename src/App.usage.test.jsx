@@ -69,6 +69,7 @@ beforeEach(() => {
   h.usage = vi.fn();
   h.visit = vi.fn();
   localStorage.clear();
+  localStorage.setItem('xarxa_reports', '0'); // answered before: the first-start card (#406) stays out of the way
   open('');
 });
 afterEach(cleanup);

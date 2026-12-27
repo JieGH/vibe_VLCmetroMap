@@ -59,6 +59,7 @@ const renderApp = async () => { await act0(async () => { render(<App />); }); aw
 beforeEach(() => {
   h.map = null; h.back = null; h.loads = 0;
   localStorage.clear();
+  localStorage.setItem('xarxa_reports', '0'); // answered before: the first-start card (#406) stays out of the way
   open('');
   act(() => setFlightBoardOff(false));
 });

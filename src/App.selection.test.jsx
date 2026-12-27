@@ -74,6 +74,7 @@ const back = () => act0(() => h.back());
 
 beforeEach(() => {
   Object.keys(h).forEach((k) => { h[k] = null; });
+  localStorage.setItem('xarxa_reports', '0'); // answered before: no first-start card (#406)
   window.history.replaceState({}, '', '/');
 });
 afterEach(cleanup);

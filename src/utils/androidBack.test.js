@@ -7,6 +7,7 @@ describe('resolveBackAction', () => {
     expect(resolveBackAction()).toBe('exit');
   });
   it('closes each layer on its own', () => {
+    expect(resolveBackAction({ reportsAskOpen: true })).toBe('close-reports-ask');
     expect(resolveBackAction({ rationaleOpen: true })).toBe('decline-rationale');
     expect(resolveBackAction({ feedbackOpen: true })).toBe('close-feedback');
     expect(resolveBackAction({ whatsNewOpen: true })).toBe('close-whats-new');

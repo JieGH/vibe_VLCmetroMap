@@ -14,6 +14,10 @@ It writes two things, both in `usage/`, which Git ignores because this repositor
 
 If the fetch fails (not logged in, no table yet, no network), the script says so in a line or two, exits with 1 and leaves the old files as they were.
 
+## Who is in it
+
+Since v1.34.0 (#406) the log holds only people who answered "Permitir" on the first-start card. Until a person answers, the app sends nothing: no visit, station, pin, route, feature, unmet need, error or API trouble. An event that happens before the answer is dropped, not kept to send later. Someone who used an earlier version is asked once, whatever the old switch said, except one who had switched reports off: that stays off and is not asked. Back on Android and Escape on the web close the card without an answer, so it comes again at the next start. Feedback a person sends does not depend on the answer. The owner's own devices keep their mark (three taps on the signature at the bottom of the menu, or `?dev=1`): they are asked like anyone else, and the mark still keeps their events out of the log (`noLog`). Because of the new question the numbers fall at release, so compare them with earlier weeks with care.
+
 ## Fields
 
 Every line has `id`, `at` (UTC), `day` (Madrid date), `session` (a random id, one per stretch of use, not a person; can be `null` for older app versions), `type`, `name`, `platform`, `lang`, `country`, `city`, `version` and `detail` (an object or `null`).

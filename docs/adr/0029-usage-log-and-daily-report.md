@@ -39,6 +39,7 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ### Privacy, decided by the owner on 2026-12-23
 15. **A switch under About turns the automatic reports off** (usage events, error reports, API trouble). It is on by default. Feedback still goes out, because the person sends it.
+15a. **Superseded in v1.34.0 (#406): nothing goes out until the person answers a first-start card** ("Permitir" or "No, gracias", equal in size and weight, with a link to the privacy policy). The switch is now off until the answer, so it covers every event type and sender (`postTelemetry` is still the one place that enforces it), and an event that happens earlier is dropped, not queued. A switch stored by an earlier version is no answer: people who had it on, or never touched it, are asked once; a stored "off" stays off and is not asked. The card comes after the welcome and before the location question, and the automatic location at launch waits for it. Closing it with Android Back or Escape is no answer: nothing is sent and it comes again at the next start. The switch under About stays (to move to Privacy in #407) and is a later answer. Feedback and the owner's `noLog` mark do not depend on the answer.
 16. **Telegram gets no IP address and no exact position either, from the same release on:** pins and the ends of a route are rounded to about 100 m, and an address or pin is not named. Until then the messages held both. Cloudflare's request logs are off as well, because they keep the headers with the IP address; our own error lines stay.
 17. **The report shows how many feedback messages came, not their texts.** The owner gets each text at once, and a second copy of what may hold names has no use. The texts stay in the log for 90 days.
 
@@ -54,5 +55,5 @@ The public site runs on a Cloudflare Worker. The account has no D1 database yet.
 
 ## Open
 
-- Whether the switch is enough or users must agree first. This is a legal question we have not checked.
+- ~~Whether the switch is enough or users must agree first.~~ Decided in #406: they agree first (decision 15a).
 - The messages already in Telegram could be exported by hand with Telegram Desktop and read once. Not planned.

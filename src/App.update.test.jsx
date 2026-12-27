@@ -78,6 +78,7 @@ beforeEach(() => {
   Object.keys(h).forEach((k) => { if (k !== 'platform') h[k] = null; });
   h.platform = 'android';
   window.localStorage.clear();
+  localStorage.setItem('xarxa_reports', '0'); // answered before: the first-start card (#406) stays out of the way
   resetSession();
   window.history.replaceState({}, '', '/');
   fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => RELEASE }));
@@ -105,7 +106,7 @@ describe.each(['web', 'ios'])('on %s', (platform) => {
     expect(updateCalls()).toHaveLength(0);
     expect(card()).toBeNull();
     expect(screen.getByTestId('row').textContent).toBe('no-row');
-    expect(window.localStorage.length).toBe(0);
+    expect(Object.keys(window.localStorage)).toEqual(['xarxa_reports']); // only the answer set in beforeEach
   });
 });
 

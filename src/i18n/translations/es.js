@@ -294,6 +294,13 @@ export default {
     linesCheckBoard: 'Líneas {{lines}} · Consulta el panel de la estación',
     regularSchedule: 'Horario habitual en vigor',
   },
+  reportsAsk: {
+    title: '¿Enviar informes de uso?',
+    body: 'Nos dicen qué se usa y qué falla en Xarxa. Sin tu nombre ni tu posición exacta. Puedes cambiarlo en Privacidad.',
+    no: 'No, gracias',
+    yes: 'Permitir',
+    policy: 'Política de privacidad',
+  },
   aboutModal: {
     closeAria: 'Cerrar información legal y avisos',
     copyrightLicense: 'Copyright y licencia',

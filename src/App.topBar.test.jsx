@@ -87,6 +87,7 @@ const app = () => document.querySelector('.app-container');
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('xarxa_reports', '0'); // answered before: the first-start card (#406) stays out of the way
   window.history.replaceState({}, '', '/');
   observed = [];
   vi.stubGlobal('ResizeObserver', class { constructor(cb) { this.cb = cb; } observe(el) { observed.push([el, this.cb]); } disconnect() {} unobserve() {} });
