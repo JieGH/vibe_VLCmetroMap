@@ -30,6 +30,7 @@ import MovedNotice from './components/MovedNotice';
 import { locate, findNearestStation, NEAREST_STATION_RANGE_M } from './services/userLocation';
 import { createLiveTracker, createLiveFixChannel } from './services/liveTracking';
 import { createAutoLocator } from './services/autoLocate';
+import { pendingTrip } from './utils/tripStore';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import LocationRationale from './components/LocationRationale';
@@ -52,7 +53,7 @@ import { startRegionCheck } from './services/regionCheck';
 import { useNetworkNotice } from './services/useNetworkNotice';
 import { setupIncidentReporting, reportNormalUserVisit, reportStationAccess, reportApiTrouble, reportUsage, usageStopName, usageLineName } from './utils/telemetry';
 import { watchApiTrouble } from './services/apiTroubleWatch';
-import { isCentrePinActive, shouldLeaveCentreMode } from './utils/centrePin';
+import { isCentrePinActive, shouldLeaveCentreMode, buildCentrePing } from './utils/centrePin';
 import { centreGesture } from './utils/centrePinBuffer';
 import { isHubStation, isGpsHub, captureReturnContext, resolveReturn, reconcileReturnContext, buildGpsHub, shouldRefreshGpsHub, stationPanelKey, mayApplyLocateHub, autoLocateMayAct } from './utils/returnContext';
 import BusLineInspector from './components/BusLineInspector';
@@ -108,6 +109,10 @@ const readMode = () =>
 // The Flight Board opens over the map, so it is not a `mode`: the map, the journey and the open sheet stay where they are (#303).
 const readFlights = () => flightBoardOn() && new URLSearchParams(window.location.search).get('mode') === 'flights';
 
+// The sheet of a trip that was running when the app or page closed (#437): chosen in the first render, so the map never shows
+// other cards first. The sheet then opens its own trip (useGetMeHere, JourneyUI).
+const restoredSheet = (kind) => { const sheet = pendingTrip()?.sheet; return sheet?.kind === kind ? sheet.object : null; };
+
 function App() {
   const { t } = useTranslation();
   const android = isAndroid();
@@ -128,8 +133,8 @@ function App() {
   const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
-  const [selectedBusStop, setSelectedBusStop] = useState(null);
-  const [selectedRenfeStation, setSelectedRenfeStation] = useState(null); // #215 ring on the map, #216 its board
+  const [selectedBusStop, setSelectedBusStop] = useState(() => restoredSheet('busStop'));
+  const [selectedRenfeStation, setSelectedRenfeStation] = useState(() => restoredSheet('renfe')); // #215 ring on the map, #216 its board
   const [selectedRenfeTrain, setSelectedRenfeTrain] = useState(null); // #218 tripId of a tapped live train; its panel reads the live data from renfeTrains
   const [renfeTrains, setRenfeTrains] = useState([]);
   const selectedBusStopRef = useRef(null);
@@ -180,7 +185,7 @@ function App() {
     handleCloseWhatsNew();
     setIsFeedbackOpen(true);
   };
-  const [selectedStation, setSelectedStation] = useState(null);
+  const [selectedStation, setSelectedStation] = useState(() => restoredSheet('station'));
   const selectedStationRef = useRef(selectedStation);
   useEffect(() => {
     selectedStationRef.current = selectedStation;
@@ -190,7 +195,11 @@ function App() {
   // Always null: nothing currently triggers a line hover, but MapView still
   // accepts this prop to dim other lines when one does.
   const hoverLine = null;
-  const [userLocation, setUserLocation] = useState(null);
+  // A dropped pin or searched address is shown with its map-click location, as before the restart (the GPS dot comes back with the tracker).
+  const [userLocation, setUserLocation] = useState(() => {
+    const sheet = restoredSheet('station');
+    return sheet && isHubStation(sheet) ? buildCentrePing(sheet.geometry.coordinates, Date.now()).userLocation : null;
+  });
   const [locateState, setLocateState] = useState('idle');
   const [locateNotice, setLocateNotice] = useState(null);
   // The Station the floating walking box points at; null hides the box. The
@@ -211,7 +220,8 @@ function App() {
   const [centre, setCentre] = useState(null);
   const [journeyOverlay, setJourneyOverlay] = useState(null); // what the map draws for a Journey detail or trip
   const [journeyRecenter, setJourneyRecenter] = useState(0); // bumped by the locate button while On trip
-  const [journeyOpen, setJourneyOpen] = useState(false); // a journey screen (list, detail or trip) is showing
+  // A journey screen (list, detail or trip) is showing. A restored trip is open from the first render, so a fix that comes back before the sheet reports it is not taken for a closed journey.
+  const [journeyOpen, setJourneyOpen] = useState(() => Boolean(pendingTrip()));
   // The train panel makes way for any other pick, as the Renfe board does.
   useEffect(() => { if (journeyOpen || selectedStation || selectedBusStop || selectedRenfeStation || activeBusLine) setSelectedRenfeTrain(null); }, [journeyOpen, selectedStation, selectedBusStop, selectedRenfeStation, activeBusLine]);
   const onTrip = Boolean(journeyOverlay?.onTrip);

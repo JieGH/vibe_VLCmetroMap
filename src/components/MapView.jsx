@@ -689,7 +689,8 @@ const MapView = ({
   const [readyMap, setReadyMap] = useState(null); // the map once its style first loads: draws that need it depend on this
   const containerRef    = useRef(null);
   const mapRef          = useRef(null);
-  useJourneyMapOverlay(mapRef, journeyOverlay, journeyRecenter);
+  // Not before the map exists: a trip restored at start-up has its overlay at the first render, when its effects would find no map and never run again.
+  useJourneyMapOverlay(mapRef, readyMap ? journeyOverlay : null, journeyRecenter);
   const stMarkersRef    = useRef([]);
   const busMarkersRef   = useRef({ map: null, kept: new Map() }); // bus stop markers kept across moves and reruns (#360)
   const animFrameRef    = useRef(null);
@@ -1561,7 +1562,8 @@ const MapView = ({
 
     focusCoordsRef.current = focusCoords;
     focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
-    if (!isHubRefresh && !readyOnly && !byRefinement) {
+    // On a trip the Journey frames the map (useJourneyMapOverlay): a trip restored at start-up has this station selected before the map is ready.
+    if (!isHubRefresh && !readyOnly && !byRefinement && !journeyOverlayRef.current?.onTrip) {
       focusTarget(map, focusCoords, focusPaddingRef.current);
     }
 

@@ -18,6 +18,7 @@ import ToField from './ToField';
 import PlanningTrain from './PlanningTrain';
 import { reportRoute, reportUsage } from '../../utils/telemetry';
 import { JOURNEY_BACK } from '../../utils/androidBack';
+import { pendingTrip, saveTrip, clearTrip } from '../../utils/tripStore';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
@@ -165,23 +166,31 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
  * @param {object} props.destination Place
  * @param {() => void} props.onBack Back to the normal sheet body.
  * @param {{get: Function, subscribe: Function}} [props.fixChannel] The live fix channel (every fix, 3 s while moving).
+ * @param {{kind: string, key: string, object: object}} [props.tripSheet] The sheet this body sits in: kept with a trip, so a restart can open the same sheet again (#437).
  * @param {number} [props.goSignal] Bumped by the sheet's header pill: starts the trip (or reopens On trip) for the open Journey detail.
  * @param {(overlay: {journey, onTrip: boolean, view: 'detail'|'trip', step: {legIndex: number, kind: string}, position}|null) => void} [props.onOverlayChange]
  *   What the map should draw: set on Journey detail and On trip, null on the list, when closed and on unmount.
  */
-export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, onOpenSettings, fixChannel = null, onOverlayChange, goSignal = 0 }) {
+export default function JourneyUI({ origin, destination: sheetDestination, theme = 'dark', onBack, failure, onRetry, onOpenSettings, fixChannel = null, onOverlayChange, goSignal = 0, tripSheet = null }) {
   const { t, language } = useTranslation();
-  const [selectedId, setSelectedId] = useState(null);
-  const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
-  const [tripId, setTripId] = useState(null);
-  const [openedTo, setOpenedTo] = useState(null); // coordinates of the Destination of the opened Journey
-  // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
-  const [picked, setPicked] = useState(null);
   const sheetKey = `${sheetDestination.kind}|${sheetDestination.id ?? ''}|${sheetDestination.coordinates?.join(',')}`;
+  // A trip that was running when the app or page closed (#437), if this sheet is the one it was started from. Its planned Journey
+  // comes from the phone and is not planned again (a new plan could be another Journey); live times are fetched as always.
+  const [seed, setSeed] = useState(() => {
+    const trip = tripSheet && pendingTrip();
+    return trip && trip.sheet.kind === tripSheet.kind && trip.sheet.key === tripSheet.key ? trip : null;
+  });
+  const [selectedId, setSelectedId] = useState(seed?.journeyId ?? null);
+  const [pinned, setPinned] = useState(null); // the Origin the opened Journey was planned from: it must not re-plan under the user
+  const [tripId, setTripId] = useState(seed?.journeyId ?? null);
+  const [openedTo, setOpenedTo] = useState(seed?.destination.coordinates.join() ?? null); // coordinates of the Destination of the opened Journey
+  // A destination typed into the To field; the sheet's own station or stop is the default and wins again when the sheet changes.
+  const [picked, setPicked] = useState(seed && { key: sheetKey, place: seed.destination });
   const destination = picked?.key === sheetKey ? picked.place : sheetDestination;
-  const [showTrip, setShowTrip] = useState(false);
-  const { plan, plannedAtWallMs, loading, error, replan } = useJourneyPlan(pinned ?? origin, destination);
-  const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId });
+  const [showTrip, setShowTrip] = useState(Boolean(seed));
+  const planned = useJourneyPlan(seed ? null : pinned ?? origin, destination);
+  const { plan, plannedAtWallMs, loading, error, replan } = seed ? { plan: seed.plan, plannedAtWallMs: seed.plannedAtWallMs, loading: false, error: null } : planned;
+  const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId, initialChoice: seed?.choice });
   const { nowMin } = live;
   const selected = live.journeys.find((j) => j.id === selectedId);
   // A re-plan can move a stop, which changes the id: stay on the option with the same Lines (adjusted while rendering, like goSignal below).
@@ -216,8 +225,19 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     setSeenGo(goSignal);
     if (selected && !showTrip) { setTripId(selected.id); setShowTrip(true); }
   }
+  // The trip is written when it starts and removed when it ends (or the sheet goes): nothing in it changes in between.
+  // A restored trip writes itself back, which a dev double mount needs, and is not counted as a started one.
   useEffect(() => {
-    if (tripId && selected) reportRoute({ journey: selected, origin: pinned ?? origin, destination, stage: 'started' });
+    if (!tripId || !selected) return undefined;
+    if (tripSheet) {
+      saveTrip({
+        sheet: { ...tripSheet, object: { ...tripSheet.object, navigate: undefined } }, destination,
+        plan: { status: plan.status, serviceDate: plan.serviceDate, plannedAtMin: plan.plannedAtMin, journeys: [plannedOf] },
+        plannedAtWallMs, journeyId: tripId, choice: live.choice,
+      });
+    }
+    if (!seed) reportRoute({ journey: selected, origin: pinned ?? origin, destination, stage: 'started' });
+    return clearTrip;
   }, [Boolean(tripId)]); // eslint-disable-line react-hooks/exhaustive-deps -- once per started trip, not on every live update or re-plan
   const open = (journey) => {
     setPinned(origin); setOpenedTo(destination.coordinates?.join()); setSelectedId(journey.id); setTripId(null); setShowTrip(false);
@@ -232,8 +252,8 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     const kind = plan.reason?.kind;
     reportUsage('unmet_need', { need: 'no_journey', reason: kind === 'regionalOnly' ? 'regional_only' : kind === 'noStopNear' ? 'no_stop_near' : 'no_journey' });
   }, [emptyKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the reason of this plan; a refresh of it must not count again
-  const pickDestination = (place) => { setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
-  const close = () => { setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+  const pickDestination = (place) => { setSeed(null); setPicked({ key: sheetKey, place }); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
+  const close = () => { setSeed(null); setSelectedId(null); setPinned(null); setTripId(null); setShowTrip(false); };
   // Android Back: detail to list, list to the sheet body. On trip, OnTrip answers (its End your trip? dialog), so this one stays out.
   useEffect(() => {
     const onAndroidBack = (e) => {
@@ -256,7 +276,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
 
   let body;
   if (error) body = <div role="status" style={{ ...quiet, padding: '0 12px' }}>{t('journey.error')}</div>;
-  else if (failure && !origin) {
+  else if (failure && !origin && !seed) { // a restored trip shows from its stored plan and the clock without a fix
     body = (
       <div role="status" style={{ ...quiet, padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
         <span>{t(`locate.${failure}`)}</span>
@@ -287,7 +307,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         destinationName={destination.name}
         theme={theme}
         onBack={close}
-        onEnd={() => { setShowTrip(false); setTripId(null); }}
+        onEnd={() => { if (seed) close(); else { setShowTrip(false); setTripId(null); } }} // a restored trip has no detail to go back to: its plan is old
       />
     );
   } else if (selected) {

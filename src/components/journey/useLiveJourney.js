@@ -43,8 +43,9 @@ const sameHold = (a, b) => a?.departMin === b?.departMin && a?.seenMs === b?.see
  * @param {{get: Function, subscribe: Function}|null} p.fixChannel
  * @param {string|null} p.selectedId opened Journey
  * @param {string|null} p.tripId Journey on trip
+ * @param {object|null} [p.initialChoice] The departure choice of a restored trip, kept for the plan it was made in
  */
-export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId }) {
+export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId, initialChoice = null }) {
   const [wall, setWall] = useState(Date.now);
   const [position, setPosition] = useState(null);
   const [fixAtMs, setFixAtMs] = useState(null); // wall time of the latest fix
@@ -54,7 +55,7 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   const arrivals = live.day === plan?.serviceDate ? live.rows : NO_ROWS; // a re-plan to another day starts afresh (#332)
   const [trip, setTrip] = useState(null); // { tripId, s }: the trip state of tripProgress
   const [preview, setPreview] = useState(null); // { plan, journeyId, hold }: the departure the opened Journey showed last (preview only)
-  const [choice, setChoice] = useState(null); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg
+  const [choice, setChoice] = useState(initialChoice); // { journeyId, departMin, line, headsign }: the departure picked on the first Ride Leg (a restored trip starts with its own, #437)
   const fixes = useRef([]);
   const fetchedAt = useRef({});
   const alive = useRef(true);
@@ -159,9 +160,10 @@ export function useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, sele
   }, [tripId, tripJourney, nowMin, wall, here, fixAccuracy, fixAtMs, trackTick]);
   const progress = useMemo(() => (tripJourney ? tripView(tripState, tripJourney) : null), [tripState, tripJourney]);
 
-  useEffect(() => { setChoice(null); }, [plan]); // a new plan drops the choice
+  const choicePlan = useRef(plan);
+  useEffect(() => { if (choicePlan.current !== plan) { choicePlan.current = plan; setChoice(null); } }, [plan]); // a new plan drops the choice
   const chooseDeparture = (journeyId, d) => setChoice({ journeyId, departMin: d.atMin, line: d.line, headsign: d.headsign });
 
   const choiceKey = choice ? `${choice.journeyId}|${choice.departMin}|${choice.line}|${choice.headsign}` : null; // the bus marker's: another choice, another bus
-  return { journeys, progress, chooseDeparture, choiceKey, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
+  return { journeys, progress, chooseDeparture, choice, choiceKey, nowMin, position: here, fixAtMs, fixAccuracy, wallMs: wall, paceMps, stale: journeys.some((j) => j.stale) };
 }
