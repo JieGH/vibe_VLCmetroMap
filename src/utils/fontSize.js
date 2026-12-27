@@ -63,8 +63,8 @@ export const setStoredFontSize = (fontSize) => {
 };
 
 // Android's system text size (and iOS Dynamic Type) makes the WebView grow every font size while px boxes stay, so a 16 px probe that
-// reads back bigger than 16 px is the system zoom. --text-zoom lets map marks shrink their text back to the box (1 at normal size);
-// data-text-zoom="big" (system zoom times the app's Font size, 1.5 or more) stacks the board rows and hides the top bar names like the largest Font sizes do.
+// reads back bigger than 16 px is the system zoom. --text-zoom lets map marks shrink their text back to the box and the top bar names stop
+// growing at 130% (1 at normal size); data-text-zoom="big" (system zoom times the app's Font size, 1.5 or more) stacks the board rows like the largest Font sizes do.
 export const BIG_TEXT_ZOOM = 1.5;
 
 export const applyTextZoom = (fontSize = DEFAULT_FONT_SIZE) => {

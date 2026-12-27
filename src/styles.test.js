@@ -478,3 +478,15 @@ describe('Chosen-stop highlight chips (one layout at every zoom)', () => {
     expect(css).toMatch(/\.bus-floating-chart\s*\{\s*zoom:\s*var\(--font-scale, 1\)/);
   });
 });
+
+describe('Big system text (#425)', () => {
+  it('keeps the top bar names visible: their growth is capped and the bar wraps, nothing is hidden', () => {
+    expect(css).toMatch(/\.quick-btn > span \{[^}]*font-size: calc\(\.68rem \* min\(1, 1\.3 \/ var\(--text-zoom, 1\)\)\)/);
+    expect(css).not.toMatch(/\.quick-btn > span:not\(\.ss-level\) \{ display: none/);
+    expect(css).toContain(":root[data-text-zoom='big'] .top-bar-container { flex-wrap: wrap; }");
+  });
+
+  it('shrinks the text of the stop chips on the map back into their fixed boxes', () => {
+    expect(css).toContain('font: 800 calc(15px / var(--text-zoom, 1))/1');
+  });
+});
