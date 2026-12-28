@@ -22,10 +22,10 @@ describe('readTimetable', () => {
     expect(read(real.twice).map((f) => [f.no, f.also])).toEqual([['FR5539', []], ['IB2383', ['QR6960', 'VY5783']]]);
   });
 
-  it('takes today and seven days by the calendar in Madrid, also just after midnight', () => {
+  it('keeps today and eight days by the calendar in Madrid, one more than the day sheet for a board left open past midnight', () => {
     const days = (now) => read(real.arrivals, 'arrivals', now).map((f) => dayOf(f.scheduled));
-    expect(days(T0)).toEqual(['29/12', '29/12', '04/01']);
-    expect(days(Date.parse('2026-12-28T23:30:00Z'))).toEqual(['29/12', '29/12', '04/01', '05/01']); // 00:30 on the 29th in Madrid
+    expect(days(T0)).toEqual(['29/12', '29/12', '04/01', '05/01']);
+    expect(days(Date.parse('2026-12-28T23:30:00Z'))).toEqual(['29/12', '29/12', '04/01', '05/01', '06/01']); // 00:30 on the 29th in Madrid
   });
 
   it('leaves yesterday out', () => {
@@ -33,10 +33,10 @@ describe('readTimetable', () => {
   });
 
   it.each([
-    ['spring', '2027-03-27T23:30:00+01:00', ['27/03', '28/03', '29/03', '03/04', '04/04', '05/04'], ['27/03', '28/03', '29/03', '03/04']],
-    ['spring, a day later', '2027-03-29T00:30:00+02:00', ['28/03', '29/03', '05/04', '06/04'], ['29/03', '05/04']],
-    ['autumn', '2027-10-31T00:30:00+02:00', ['30/10', '31/10', '01/11', '07/11', '08/11'], ['31/10', '01/11', '07/11']],
-  ])('keeps the eight days on the %s clock change', (_, now, sent, kept) => {
+    ['spring', '2027-03-27T23:30:00+01:00', ['27/03', '28/03', '29/03', '04/04', '05/04'], ['27/03', '28/03', '29/03', '04/04']],
+    ['spring, a day later', '2027-03-29T00:30:00+02:00', ['28/03', '29/03', '06/04', '07/04'], ['29/03', '06/04']],
+    ['autumn', '2027-10-31T00:30:00+02:00', ['30/10', '31/10', '01/11', '08/11', '09/11'], ['31/10', '01/11', '08/11']],
+  ])('keeps the nine days on the %s clock change', (_, now, sent, kept) => {
     const rows = sent.map((d, i) => ({ ...real.departures[1], numVuelo: String(i), fecha: `${d}/2027` }));
     expect(read(rows, 'departures', Date.parse(now)).map((f) => dayOf(f.scheduled))).toEqual(kept);
   });

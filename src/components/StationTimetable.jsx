@@ -140,7 +140,6 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
 };
 
 // The Departures / Arrivals switch of a plan, in its heading line, with the heading of the time column at the far end.
-// shortcut: RenfeStationBoard still has its own copy of this; point it here.
 export const TimetableSwitch = ({ arrivals, onChange }) => {
   const { t } = useTranslation();
   return (
@@ -148,7 +147,7 @@ export const TimetableSwitch = ({ arrivals, onChange }) => {
       <div role="group" aria-label={t('flights.showAria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {[false, true].map((value) => (
           <button key={String(value)} type="button" className="hit-area" aria-pressed={arrivals === value} onClick={() => onChange(value)}
-            style={{ '--hit-t': '-2px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
+            style={{ '--hit-t': '-2px', '--hit-b': '-7px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
             {t(value ? 'flights.arrivals' : 'flights.departures')}
           </button>
         ))}
@@ -258,7 +257,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // a user who has scrolled since stays where they are (#466 review).
   const placed = useRef(null); // { why: what a scroll was for, top: where it went }
   useEffect(() => {
-    if (!host || !topRef.current || !rows.length) return;
+    if (!rows.length) { placed.current = null; return; } // an emptied list is at the top: go to Now again when rows return
+    if (!host || !topRef.current) return;
     const why = [pick, picked, host, ready, plan?.listKey];
     const last = placed.current;
     if (plan && last && why.every((v, n) => v === last.why[n]) && Math.abs(host.scrollTop - last.top) > 1) return;
@@ -415,7 +415,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {plan?.heading}
+            {/* Where the bar gives way, its bottom padding is gone: the heading keeps the gap, so the switch's touch area ends in it. */}
+            {plan && <div style={keep !== 'all' ? { marginBottom: GAP_PX } : undefined}>{plan.heading}</div>}
           </>
         )}
       </div>

@@ -13,7 +13,7 @@ import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
-import StationTimetable from './StationTimetable';
+import StationTimetable, { TimetableSwitch } from './StationTimetable';
 import { formatMinutes, isExpired, listDays, serviceDayOf } from '../services/stationTimetable';
 import { loadRenfeTimetable, loadRenfeLongDistance } from '../services/stationTimetableData';
 import { renfeRawId } from '../utils/renfeTrainNumber';
@@ -153,19 +153,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   else if (!loaded) message = t('stationPanel.ttLoading');
   else if (isExpired(loaded.timetable.calendar, new Date(now))) message = t('stationPanel.ttExpired');
 
-  const heading = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: '.72rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-      <div role="group" aria-label={t('flights.showAria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        {[false, true].map((value) => (
-          <button key={String(value)} type="button" className="hit-area" aria-pressed={arrivals === value} onClick={() => setArrivals(value)}
-            style={{ '--hit-t': '-2px', '--hit-b': '-7px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
-            {t(value ? 'flights.arrivals' : 'flights.departures')}
-          </button>
-        ))}
-      </div>
-      <span aria-hidden="true">{head[1]}</span>
-    </div>
-  );
+  const heading = <TimetableSwitch arrivals={arrivals} onChange={setArrivals} />;
 
   return (
     <StationTimetable now={now} pill={pill} plan={{ days, message, rows, filters: [...lines, ...products], badge, list, listKey: arrivals, heading }} />

@@ -4,7 +4,7 @@ Date: 2026-12-28
 
 ## Status
 
-Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467), the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable), the All-trains Boards' arrivals and fallback (#465) the Timetable tab of the train boards (#466) and of the airport (#468). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 8, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
+Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467), the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable), the All-trains Boards' arrivals and fallback (#465), and the Timetable tab of the train boards (#466) and of the airport (#468). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 8, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
 
 ## Context
 

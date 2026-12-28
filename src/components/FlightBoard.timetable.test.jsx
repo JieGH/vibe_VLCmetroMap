@@ -76,6 +76,12 @@ describe('the Timetable tab of the airport', () => {
     expect(screen.getByRole('tab', { name: 'Departures' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('lets the switch be touched down to the edge of the bar, not into the first row', async () => {
+    await mount();
+    await openTimetable();
+    for (const button of within(screen.getByRole('group', { name: 'Board to show' })).getAllByRole('button')) expect(button.style.getPropertyValue('--hit-b')).toBe('-7px');
+  });
+
   it('requests nothing before the tab opens, then once per direction, and sends the usage event', async () => {
     await mount();
     expect(timetableCalls()).toEqual([]);

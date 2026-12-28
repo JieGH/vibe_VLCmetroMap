@@ -33,6 +33,7 @@ describe('StationTimetable scroll to now', () => {
 describe('StationTimetable when the bar changes with the height (#466 review)', () => {
   let room;
   let resized;
+  let search;
   const rows = [8, 9, 10, 11, 12, 13].map((h) => ({ min: h * 60, line: 'C1' }));
   const mount = () => {
     vi.useFakeTimers();
@@ -47,9 +48,11 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
       if (!this.hasAttribute('data-tt-row')) return { bottom: 200 };
       return { top: 300 + Number(this.dataset.ttRow) * 40 - host.scrollTop };
     });
-    const plan = { days: [{ key: 'd', date: new Date(2026, 5, 15) }], message: null, rows: () => rows, filters: [], listKey: false, nowMin: 10 * 60,
+    const plan = { days: [{ key: 'd', date: new Date(2026, 5, 15) }], message: null, rows: () => rows, filters: [], listKey: false, nowMin: 10 * 60, heading: <span data-heading />,
       list: (_, shown) => shown.map((r, i) => <div key={r.min} data-tt-row={i} />) };
-    const { container } = render(<div data-host style={{ overflowY: 'auto' }}><StationTimetable plan={plan} now={Date.now()} pill={null} /></div>);
+    const ui = (more) => <div data-host style={{ overflowY: 'auto' }}><StationTimetable plan={{ ...plan, ...more }} now={Date.now()} pill={null} /></div>;
+    const { container, rerender } = render(ui());
+    search = (listKey, found) => rerender(ui({ listKey, rows: found }));
     const host = container.querySelector('[data-host]');
     Object.defineProperty(host, 'scrollTop', { value: host.scrollTop, writable: true });
     return host;
@@ -64,6 +67,25 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
     expect(host.scrollTop).toBe(600);
     resize(600);
     expect(host.scrollTop).toBe(600);
+  });
+
+  it('goes to Now again when the rows come back after an empty list', () => {
+    const host = mount();
+    resize(600);
+    const none = [];
+    search('zz', () => none);
+    host.scrollTop = 0; // a browser clamps an empty list to the top
+    search(false, () => rows);
+    expect(host.scrollTop).toBe(180);
+  });
+
+  it('keeps the gap under the heading where the bar does not stick as one', () => {
+    const host = mount();
+    const gap = () => host.querySelector('[data-heading]').parentElement.style.marginBottom;
+    resize(600);
+    expect(gap()).toBe('');
+    resize(150);
+    expect(gap()).toBe('6px');
   });
 
   it('keeps the picked row under what stays for a user who did not scroll', () => {
