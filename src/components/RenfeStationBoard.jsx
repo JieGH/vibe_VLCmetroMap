@@ -158,7 +158,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
       <div role="group" aria-label={t('flights.showAria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {[false, true].map((value) => (
           <button key={String(value)} type="button" className="hit-area" aria-pressed={arrivals === value} onClick={() => setArrivals(value)}
-            style={{ '--hit-t': '-2px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
+            style={{ '--hit-t': '-2px', '--hit-b': '-7px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
             {t(value ? 'flights.arrivals' : 'flights.departures')}
           </button>
         ))}
@@ -207,8 +207,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const { rows: byNewTime, nowSec, cancelled, longDistanceEnded } = useRenfeBoard(stationId, station.lines, arrivals, silent);
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
-  // What the sheet knows as cancelled today: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.
-  const cancelKey = [...new Set([...(cancelled ?? []), ...adif.both.filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join();
+  // What the sheet knows as cancelled today, for the Timetable tab: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.
+  const cancelKey = view === 'timetable' && cancelled?.size ? [...new Set([...cancelled, ...adif.both().filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join() : '';
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
   const tomorrowAt = allTrains && rows ? rows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
