@@ -33,7 +33,7 @@ A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never 
 _Avoid_: Timetabled arrival, planned time, static arrival
 
 **Station Timetable**:
-Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. The user can narrow it to a single Line, never to a chosen subset. An EMT Bus Stop has the same list, called a **Stop Timetable**. A Cercanias Renfe Station has one too, without Regional trips (ADR-0021).
+Every Scheduled Departure at one Station over one Service Day, across all its Lines, in time order. Belongs to the Station, not to a Vehicle: the app never shows one train's run. The user can narrow it to a single Line, never to a chosen subset. An EMT Bus Stop has the same list, called a **Stop Timetable**. A Cercanias Renfe Station has one too, without Regional trips (ADR-0021). On the train boards it also lists the Train Arrivals, one list at a time; at Nord and Joaquín Sorolla it has Renfe's long-distance trains, and Sorolla has no other. There the user narrows it to one Line or one Product (ADR-0032).
 _Avoid_: Train timetable, schedule, horario, bus timetable
 
 **Service Day**:
@@ -225,7 +225,7 @@ A text the station operator (Adif) sends with one train on an All-trains Board, 
 _Avoid_: Observation, alert, incident (those are about a station or a whole line)
 
 **Train Arrival**:
-A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032: built on the Renfe boards (#464) and, from Adif's board, on the All-trains Boards (#465). The Flight Board has the same list for Flights.
+A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032: built on the Renfe boards (#464), from Adif's board on the All-trains Boards (#465) and in their Timetable (#466). The Flight Board has the same list for Flights.
 _Avoid_: Arrival alone (that is the prediction of a Metro Vehicle or bus reaching a Station), terminating train
 
 **Scheduled Arrival**:

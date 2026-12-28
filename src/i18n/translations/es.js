@@ -680,6 +680,8 @@ export default {
     adifFootnote: 'Salidas y llegadas: paneles de estación de Adif',
     adifUnavailable: 'No hay datos en directo de larga distancia ahora mismo. Los trenes de Iryo y Ouigo no se muestran.',
     adifUnavailableEnded: 'No hay datos en directo de larga distancia, y el horario de larga distancia de la app ha terminado. Los trenes de Iryo y Ouigo no se muestran.',
+    ttRenfeOnly: 'Este horario solo tiene trenes de Renfe, sin Iryo ni Ouigo.',
+    ttNotKnown: 'Los trenes de larga distancia de este día aún no se conocen.',
     train: { aria: 'Tren Renfe {{line}}', towards: 'Dirección {{destination}}', next: 'Próxima estación', due: 'llegando', onTime: 'Puntual', old: 'Últimos datos conocidos' },
   },
   arrivals: {

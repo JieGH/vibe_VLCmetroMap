@@ -6,10 +6,9 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
-import RenfeLineBadge from './RenfeLineBadge';
 import { isRegionalTrip } from '../services/renfeBoard';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { loadStationTimetable, loadStopTimetable, loadRenfeTimetable } from '../services/stationTimetableData';
+import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
@@ -145,17 +144,21 @@ const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontS
 
 const pad = (n) => String(n).padStart(2, '0');
 
-const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, now: nowMs, pill, extra }) => {
-  const renfe = kind === 'renfe'; // #233: Cercanias Renfe Station, keyed by its raw stop id like a bus stop
+// plan: the caller's own rows per day, used by the Renfe boards instead of the Metro and bus data (#466). It brings the compact controls.
+//   { days: [{ key, date }], message: string | null, rows(dayKey) => every row of the day in time order, the same array for the same day
+//     ({ min, line: what the filter and Last trains group by }), filters: [keys], badge(key), list(dayKey, rows, lastSet) => node whose
+//     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter }
+const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, extra, plan }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
   const badge = (line, network) => {
+    if (plan) return plan.badge(line);
     if (bus) return <BusLineBadge line={line} network={network} />;
-    return renfe ? <RenfeLineBadge line={line} size={BADGE_PX} style={{ fontSize: '.78rem' }} /> : <MetroLineBadge line={line} />;
+    return <MetroLineBadge line={line} />;
   };
-  const allLines = [...lineIds, ...(extra?.lines || [])];
+  const allLines = plan ? plan.filters : [...lineIds, ...(extra?.lines || [])];
   const lineKey = lineIds.join(',');
-  const data = useStationTimetableData(lineKey, bus ? loadStopTimetable : renfe ? loadRenfeTimetable : undefined);
+  const data = useStationTimetableData(lineKey, plan ? null : bus ? loadStopTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
   const [pick, setPick] = useState(() => ({ ...chipStart('now', { deps: [], dayIndex: 0, now }), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
@@ -170,28 +173,37 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     }
   }, [pick]);
 
-  const ready = data && data !== 'error';
-  const days = useMemo(() => (ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stopId = ready ? (bus || renfe ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
+  const ready = plan ? !plan.message : data && data !== 'error';
+  const days = useMemo(() => (plan ? plan.days : ready ? listDays(data.calendar, now) : []), [ready, data, nowMinute, plan?.days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stopId = ready && !plan ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
+  const shown = (list) => (picked.size === 0 ? list : list.filter((d) => picked.has(String(d.line))));
   const visibleOn = (i) => {
+    if (plan) return ready && days[i] ? shown(plan.rows(days[i].key)) : null;
     // extra (#197): today's MetroBus departures, fetched for today only, so later days list EMT alone. They do not wait for, or depend on, the bundled EMT timetable.
     const ex = i === 0 && extra ? extra.departures : [];
     const emtOk = ready && stopId && days[i];
     if (!emtOk && !ex.length) return null;
     const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => !isRegionalTrip(d)) : [];
-    return (ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base).filter((d) => picked.size === 0 || picked.has(String(d.line)));
+    return shown(ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base);
   };
-  const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra, plan?.rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = deps; // whole day; a pick only scrolls
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(deps)) : null), [pick.last, deps]);
+  const dayKey = days[pick.dayIndex]?.key;
+  // A day of a train station is long: the list is drawn again only when its rows change.
+  const planList = useMemo(() => (plan && dayKey ? plan.list(dayKey, rows, lastSet) : null), [plan?.list, dayKey, rows, lastSet]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
   useEffect(() => {
     if (!host || !topRef.current || !rows.length) return;
+    // Large Font sizes on a small phone: a compact bar that would cover the list scrolls away with it (#466). By the window, not the sheet, which may still be growing.
+    const bar = topRef.current;
+    const loose = Boolean(plan) && bar.offsetHeight > window.innerHeight * 0.4;
+    if (plan) bar.style.position = loose ? 'static' : 'sticky';
     const i = targetIndex(rows, pick);
     if (i < 0) { host.scrollTop = host.scrollHeight; return; }
     const row = host.querySelector(`[data-tt-row="${i}"]`);
-    if (row) host.scrollTop += row.getBoundingClientRect().top - topRef.current.getBoundingClientRect().bottom;
-  }, [pick, picked, host, ready, rows.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (row) host.scrollTop += row.getBoundingClientRect().top - (loose ? host.getBoundingClientRect().top : bar.getBoundingClientRect().bottom);
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
@@ -200,7 +212,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
 
   let message = null;
-  if (extra?.departures.length) message = null; // MetroBus departures show whatever the bundled EMT timetable did
+  if (plan) message = plan.message;
+  else if (extra?.departures.length) message = null; // MetroBus departures show whatever the bundled EMT timetable did
   else if (data === 'error') message = t('stationPanel.ttLoadError');
   else if (!ready) message = t('stationPanel.ttLoading');
   else if (isExpired(data.calendar, now) || days.length === 0) message = t('stationPanel.ttExpired');
@@ -276,36 +289,41 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     host.parentElement,
   );
 
+  // The compact bar of a plan leaves room for more rows (#466). Its edges reach the sheet's, as the rows below it do.
+  const barCtrl = plan ? (sel) => ({ ...ctrl(sel), padding: '3px 12px' }) : ctrl;
+  const barRow = plan ? { ...scrollRow, paddingBottom: 2 } : scrollRow;
+  const icons = !plan || window.innerWidth >= 360;
+
   return (
     <>
-      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX }}>
+      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
         {pill}
         {!message && (
           <>
-            <div style={scrollRow}>
+            <div style={barRow}>
               {CHIPS.map(([id, key, Icon]) => (
                 <button
                   key={id} type="button" className="pressable" aria-pressed={pick.chip === id}
-                  style={{ ...ctrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
+                  style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
                   onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
                 >
-                  <Icon size={14} aria-hidden="true" />
+                  {icons && <Icon size={14} aria-hidden="true" />}
                   {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
                 </button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t('stationPanel.ttStepAria')}>
-              <button type="button" className="pressable" aria-label={t('stationPanel.ttBack1h')} style={{ ...ctrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
+            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
+              <button type="button" className="pressable" aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
               <button
                 type="button" aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
                 style={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontFamily: 'inherit', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}
               >
                 <CalendarDays size={15} />{when(pick.dayIndex, pick.min)}
               </button>
-              <button type="button" className="pressable" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...ctrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
+              <button type="button" className="pressable" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...barCtrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
             </div>
             {allLines.length > 1 && (
-              <div style={{ ...scrollRow, gap: 4, padding: '4px 2px 2px' }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow */}
+              <div style={{ ...scrollRow, gap: 4, padding: plan ? '1px 2px' : '4px 2px 2px', ...(plan && { position: 'relative' }) }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow. relative: a badge's hidden word stays inside it */}
                 <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
                 {allLines.map((l) => (
                   <button
@@ -321,6 +339,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
+            {plan?.heading}
           </>
         )}
       </div>
@@ -328,10 +347,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       {message && (
         <p role="status" style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600 }}>{message}</p>
       )}
-      {!message && rows.length === 0 && (
+      {!message && planList}
+      {!plan && !message && rows.length === 0 && (
         <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t(bus ? 'stationPanel.ttNoMoreBus' : 'stationPanel.ttNoMore')}</p>
       )}
-      {!message && rows.map((r, i) => (
+      {!plan && !message && rows.map((r, i) => (
         <div
           key={`${r.min}-${r.line}-${i}`}
           className="station-timetable-row" data-tt-row={i}

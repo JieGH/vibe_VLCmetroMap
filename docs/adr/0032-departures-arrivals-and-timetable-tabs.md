@@ -4,7 +4,7 @@ Date: 2026-12-28
 
 ## Status
 
-Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467), the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable, the Timetable tab unchanged) and the All-trains Boards' arrivals and fallback (#465). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 8, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
+Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467), the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable), the All-trains Boards' arrivals and fallback (#465) and the Timetable tab of the train boards (#466). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 8, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
 
 ## Context
 
@@ -23,7 +23,7 @@ Facts checked on 2026-12-28:
 1. **Three tabs: Departures, Arrivals, Timetable.** "Now" is renamed on these boards, not kept as a fourth tab. A board opens on Departures.
 2. **An arrival is a train that stops here and did not start here,** also when it goes on. Its name is its origin, under "From". An arrival takes no delay or platform from Renfe's `salidas`, which are those of the departure; the same holds for Adif's `delay_out` and departure platform.
 3. **An arrival is never red,** because red means almost too late to leave (ADR-0028). The other time rules of ADR-0030 apply.
-4. **Timetable has a Departures / Arrivals switch,** which starts on the list the user came from.
+4. **Timetable has a Departures / Arrivals switch,** which starts on the list the user came from. On the train boards it stands in the heading line, and the controls above it are compact. Where they would take more than 40% of the screen's height (large Font sizes on a small phone) they scroll away with the list, because otherwise no row shows (#466).
 5. **Timetable shows the plan only.** The one exception is a cancellation that the live lists of the same sheet already know, so two tabs do not contradict each other.
 6. **Timetable rows are `BoardRow`** on these boards. Metro and bus timetables keep their rows.
 7. **Trains keep the Service Day; flights use the calendar day in Madrid,** the date on the ticket. Both show today plus seven days.

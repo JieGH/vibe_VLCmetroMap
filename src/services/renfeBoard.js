@@ -46,6 +46,24 @@ const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
   });
 };
 
+/** The plan of one Service Day for the Timetable tab (#466): every Cercanías train of the stop and, with `longDistance`, the bundled
+ *  long-distance ones, in time order. `line` is what the filter and Last trains group by: the line, or the product. `cancelled`: only for today. */
+export function renfeTimetableRows({ timetable, stationId, dayKey, arrivals = false, longDistance, cancelled = new Set() }) {
+  const cercanias = onDay(timetable, dayKey, String(stationId), arrivals).filter((d) => !isRegionalTrip(d)).map((d) => {
+    const numbers = d.number ? d.number.split('|') : [];
+    return {
+      ...d,
+      // The last arrival is the last of its line, whichever way the train goes on and however early it started.
+      ...(arrivals && { next: undefined, start: undefined, lineLast: undefined }),
+      destination: arrivals ? stationNames.get(d.stops[0]) : d.headsign,
+      number: numbers[0],
+      cancelled: numbers.some((n) => cancelled.has(n)),
+    };
+  });
+  const far = longDistance ? longDistanceOn(longDistance, dayKey, 0, arrivals).map((r) => ({ ...r, line: r.product })) : [];
+  return [...cercanias, ...far].sort((a, b) => a.min - b.min);
+}
+
 /**
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
