@@ -59,13 +59,13 @@ const BoardTable = ({ t, top, name, testId, arrivals, children }) => (
 );
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
-const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, top, name }) => {
+const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, top, name, arrivals }) => {
   const today = madridDay(now);
   // A Cancelled Train leaves at its scheduled time, however late Adif would have shown it.
   const rows = all.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
-    <BoardTable t={t} top={top} name={name} testId="adif-table">
+    <BoardTable t={t} top={top} name={name} arrivals={arrivals} testId="adif-table">
       {rows.map((r, i) => {
         // Adif proves liveness for intermediate stops; for Cercanías Renfe's own feeds (liveNumbers) say whether the train is tracked.
         const off = isCancelledAdifRow(r, cancelled, now);
@@ -73,7 +73,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
         return (
           <React.Fragment key={r.key}>
           {i === tomorrowAt && <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 10px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>}
-          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.sector && r.platform && r.platform !== 'BUS' ? r.platform + r.sector : r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now}
+          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.sector && r.platform && r.platform !== 'BUS' ? r.platform + r.sector : r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now} arrival={arrivals}
             node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />} />
           </React.Fragment>
         );
@@ -107,14 +107,14 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     }
     setView(v);
   };
-  const { rows: byNewTime, nowSec, cancelled } = useRenfeBoard(stationId, station.lines, arrivals);
+  // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6),
+  // with the bundled long-distance trains beside them (#465, ADR-0032).
+  const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn(), arrivals);
+  const silent = !adif.rows && (adif.stalled || adif.failed);
+  const { rows: byNewTime, nowSec, cancelled, longDistanceEnded } = useRenfeBoard(stationId, station.lines, arrivals, silent);
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
-  // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
-  const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());
-  // Arrivals are the bundled timetable's alone until the Adif ones are read (#465).
-  const board = arrivals ? {} : adif;
   const pill = <ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />;
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
@@ -233,26 +233,28 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {pill}
         </div>
-        {board.rows ? (
+        {adif.rows ? (
           <>
-            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} />
+            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} arrivals={arrivals} />
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
           <>
-        {board.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
-        {(rows === null && !board.failed) || (board.waiting && !(board.stalled && rows?.length)) ? (
+        {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
-          board.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
+          adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
         ) : (
           <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
+            {/* A row with no line is a bundled long-distance train: operator badge and number, no live mark. */}
             {rows.map((r) => (
-              <TrainRow key={r.key} rowKey={r.key} nodeKey={`${r.line}|${theme}`} node={<RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />} destination={r.destination} platform={r.platform}
-                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={{ isLive: r.live }} now={serviceMs(nowSec / 60)} arrival={arrivals} />
+              <TrainRow key={r.key} rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />}
+                destination={r.destination} number={r.line ? undefined : r.number} platform={r.platform}
+                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={r.line ? { isLive: r.live } : undefined} now={serviceMs(nowSec / 60)} arrival={arrivals} />
             ))}
           </BoardTable>
         )}
+        {adif.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t(longDistanceEnded ? 'renfe.adifUnavailableEnded' : 'renfe.adifUnavailable')}</p>}
           </>
         )}
           </>

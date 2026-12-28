@@ -677,8 +677,9 @@ export default {
     noArrivals: 'No hi ha arribades per a mostrar',
     tomorrow: 'Demà',
     cancelled: 'Cancel·lat',
-    adifFootnote: "Eixides: panells d'estació d'Adif",
-    adifUnavailable: 'Trens de llarga distància no disponibles ara mateix',
+    adifFootnote: "Eixides i arribades: panells d'estació d'Adif",
+    adifUnavailable: "Ara mateix no hi ha dades en directe de llarga distància. Els trens d'Iryo i Ouigo no es mostren.",
+    adifUnavailableEnded: "No hi ha dades en directe i l'horari de llarga distància de l'app ha acabat. Els trens d'Iryo i Ouigo no es mostren.",
     train: { aria: 'Tren Renfe {{line}}', towards: 'Direcció {{destination}}', next: 'Propera estació', due: 'arribant', onTime: 'Puntual', old: 'Últimes dades conegudes' },
   },
   arrivals: {

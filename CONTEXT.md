@@ -213,7 +213,7 @@ One Renfe Cercanias or regional (Media Distancia) train in service. It shows on 
 _Avoid_: Cercanias vehicle, Renfe bus, Vehicle
 
 **All-trains Board**:
-The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each of the non-Cercanías ones with a badge in its operator's colour (Renfe purple, Iryo red, Ouigo pink) and the train name in the app font, never a logo. If the hub fails, it falls back to the Cercanías board (ADR-0024). A row has the live mark only when Adif or Renfe's feeds show the train is under way, not merely because Adif lists it as running. Long-distance trains appear only here, never on the map or in a Journey.
+The board of València Estació del Nord (`65000`) and Joaquín Sorolla (`03216`, Adif code `3216`). It lists every departure and every Train Arrival from Adif's station-screen hub (`info.adif.es`), which the user's device reads directly: Cercanías plus the long-distance **Products** (AVE, Avlo, Avant, Euromed, Intercity, Regional) and the Iryo and Ouigo trains, each of the non-Cercanías ones with a badge in its operator's colour (Renfe purple, Iryo red, Ouigo pink) and the train name in the app font, never a logo. If the hub fails, it falls back to the Cercanías board plus Renfe's bundled long-distance trains, without Iryo and Ouigo (ADR-0024, ADR-0032). A row has the live mark only when Adif or Renfe's feeds show the train is under way, not merely because Adif lists it as running. Long-distance trains appear only on these two boards, never on the map or in a Journey.
 _Avoid_: Long-distance board, AVE board, station screen (that is the physical board it mirrors)
 
 **Cancelled Train**:
@@ -225,7 +225,7 @@ A text the station operator (Adif) sends with one train on an All-trains Board, 
 _Avoid_: Observation, alert, incident (those are about a station or a whole line)
 
 **Train Arrival**:
-A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032: built on the Renfe boards (#464), not yet for the Adif arrivals (#465). The Flight Board has the same list for Flights.
+A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032: built on the Renfe boards (#464) and, from Adif's board, on the All-trains Boards (#465). The Flight Board has the same list for Flights.
 _Avoid_: Arrival alone (that is the prediction of a Metro Vehicle or bus reaching a Station), terminating train
 
 **Scheduled Arrival**:

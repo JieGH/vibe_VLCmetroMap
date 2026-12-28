@@ -10,7 +10,7 @@ import { ROW_LIVE_MS } from './liveRow';
 export const ADIF_PATIENCE_MS = 1000;
 export const ADIF_WAIT_MS = 4000;
 
-export const useAdifRows = (code, enabled) => {
+export const useAdifRows = (code, enabled, arrivals = false) => {
   const [board, setBoard] = useState(null);
   const [errored, setErrored] = useState(false); // until the next board: a retry in progress proves nothing
   const [timedOut, setTimedOut] = useState(false);
@@ -23,8 +23,8 @@ export const useAdifRows = (code, enabled) => {
     const unsub = subscribeAdifBoard(code, (b) => { setBoard(b); setErrored(false); setSeenAt(Date.now()); setNow(Date.now()); }, (s) => { if (s === 'error') setErrored(true); });
     return () => { clearInterval(tick); unsub(); };
   }, [code, enabled]);
-  // A board with no departures left falls back to the Cercanías rows, not to an empty table.
-  const rows = board ? adifBoardRows(board, now) : null;
+  // A board with no trains left falls back to the Cercanías rows, not to an empty table.
+  const rows = board ? adifBoardRows(board, now, arrivals) : null;
   const lost = enabled && !rows?.length && !(seenAt != null && now - seenAt < ROW_LIVE_MS);
   useEffect(() => {
     if (!lost) return undefined;

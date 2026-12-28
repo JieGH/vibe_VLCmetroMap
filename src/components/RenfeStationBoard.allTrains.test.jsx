@@ -61,7 +61,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.getAllByText('Euromed')[0].closest('.station-line-badge')).toBeTruthy();
     expect(within(screen.getByTestId('adif-table')).getAllByRole('cell').some((c) => /^Platform \d/.test(c.textContent))).toBe(true);
     expect(screen.getByText(/Delayed \+15 min/)).toBeTruthy();
-    expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures: Adif station boards');
+    expect(screen.getByTestId('adif-footnote').textContent).toBe('Departures and arrivals: Adif station boards');
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe('All-trains Board in the Renfe Station board (#269)', () => {
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
     advance(200);
     expect(screen.getByText('Gandia')).toBeTruthy();
-    expect(screen.getByTestId('adif-unavailable').textContent).toBe('Long-distance trains unavailable right now');
+    expect(screen.getByTestId('adif-unavailable').textContent).toBe('No live data for long-distance trains right now. Iryo and Ouigo trains are not shown.');
     expect(screen.queryByTestId('adif-footnote')).toBeNull();
   });
 

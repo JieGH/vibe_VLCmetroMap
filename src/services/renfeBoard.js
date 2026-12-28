@@ -34,15 +34,28 @@ export const withTimetableDelay = (trains, timetable, arrivals = false) => train
 // The platform label of a live train is the one of its next stop.
 const platformHere = (train, stationId) => (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined);
 
+// The bundled long-distance trains of an All-trains station (#465, ADR-0032): plan only, so no delay, platform or live mark.
+// `days` has one character per day from `first` and ends with the data's last day, so nothing runs after it.
+const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
+  const day = Math.round((dateOfKey(k) - dateOfKey(first)) / 86_400_000);
+  const time = arrivals ? 'arr' : 'dep'; // no `arr` where the train starts, no `dep` where it ends
+  return rows.filter((r) => r.days[day] === '1' && r[time] != null).map((r) => {
+    const number = r.number.split('|')[0];
+    const min = r[time] + add;
+    return { key: `ld-${number}-${min}`, product: r.product, company: 'Renfe', number, destination: arrivals ? r.from : r.to, min, scheduledMin: min, delayMin: 0, live: false, tomorrow: add > 0 };
+  });
+};
+
 /**
  * @param {{ timetable: {calendar, lines}, stationId: string, now: Date, trains: object[], salidas: object[] }} args
  *   `trains` from fetchRenfeTrains, `salidas` from fetchRenfeSalidas; both may be empty (feed down). `withPassed`: a train already past this station
  *   comes back as `{ passed: true, line, number, min }` and the list is not cut (the journey planner drops those trips, #237).
  *   `cancelled`: numbers of Cancelled Trains (cancelledTrainNumbers); today's rows of those come back `cancelled: true`, on time and with no live mark or platform (#287). The journey planner passes them too (#288).
  *   `arrivals`: the trains that come in instead, under the name of their first stop (#464).
+ *   `longDistance`: `{ first, rows }`, this station's rows of avld.json, to list beside the Cercanías trains (#465).
  * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform?, cancelled? }`, sorted by new time.
  */
-export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], cancelled = new Set(), withPassed = false, arrivals = false }) {
+export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], cancelled = new Set(), withPassed = false, arrivals = false, longDistance }) {
   const { key, minutes } = serviceDayOf(now);
   // Late in the evening the board fills from the next Service Day, as the Metro and MetroBus Now tab does (timetableFill).
   const nextDate = dateOfKey(key);
@@ -62,6 +75,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   }
   const platformByNumber = new Map(salidas.filter((s) => s.platform).map((s) => [trainNumber(s.tripId), s.platform]));
   const nameByNumber = new Map(salidas.filter((s) => s.destination).map((s) => [trainNumber(s.tripId), s.destination]));
+  const far = longDistance ? [...longDistanceOn(longDistance, key, 0, arrivals), ...longDistanceOn(longDistance, nextKey, 1440, arrivals)] : [];
   return deps
     .map((d) => {
       // A trip carries every number it is known by, "35419|14419" (Cercanias and regional number of one train).
@@ -89,6 +103,7 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
         min: d.min + delayMin, scheduledMin: d.min, delayMin, live, tomorrow: d.tomorrow, ...(platform && { platform }),
       };
     })
+    .concat(far)
     .filter((r) => r && (r.cancelled ? withPassed || r.min > minutes : r.min >= minutes - DWELL_MIN)) // a Cancelled Train leaves a board at its scheduled time; the Journey keeps it, or it would count as missed (#288)
     .sort((a, b) => a.min - b.min)
     .slice(0, withPassed ? undefined : BOARD_ROWS);

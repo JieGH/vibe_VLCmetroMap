@@ -132,20 +132,22 @@ export const madridDay = (ms) => Math.floor((ms + madridOffsetMs(ms)) / 86_400_0
 
 const lineOf = (product) => /^C0?([1-6])/.exec(product)?.[1];
 
-export function adifBoardRows(board, nowMs) {
+/** The departures, or with `arrivals` the trains that stop here and did not start here, under their origin (ADR-0032). */
+export function adifBoardRows(board, nowMs, arrivals = false) {
   const rows = [];
   const seen = new Map();
   for (const t of board?.trains ?? []) {
-    if (t.class_stop === 'destination') continue;
-    const scheduledMs = Date.parse(t.departure_time);
-    const delayMin = t.delay_out || 0;
+    if (t.class_stop === (arrivals ? 'origin' : 'destination')) continue;
+    // An arrival takes nothing that belongs to the departure of the same train.
+    const scheduledMs = Date.parse(arrivals ? t.arrival_time : t.departure_time);
+    const delayMin = (arrivals ? t.delay_in : t.delay_out) || 0;
     if (!(scheduledMs + delayMin * 60_000 >= nowMs)) continue;
     const ids = t.commercial_id ?? [];
     const c = ids.find((x) => lineOf(x.product));
     const main = c ?? ids[0];
     const line = c ? `C${lineOf(c.product)}` : null;
-    const last = t.destinations?.at(-1)?.code;
-    const sector = t.sectors?.join('') || null;
+    const end = (arrivals ? t.origins?.[0] : t.destinations?.at(-1))?.code; // the name of the row
+    const sector = arrivals ? null : t.sectors?.join('') || null;
     const note = String(t.observation ?? '').replace(/\s+/g, ' ').trim();
     const id = `${main?.numbers?.[0] ?? ''}-${scheduledMs}`;
     const n = seen.get(id) ?? 0; // two rows of one number and time stay apart, in list order
@@ -158,14 +160,14 @@ export function adifBoardRows(board, nowMs) {
       product: line ?? main?.product ?? '',
       company: t.company,
       line,
-      destination: board.stations?.[last]?.name?.[0] ?? last ?? '',
-      shortName: board.stations?.[last]?.name?.at(-1) ?? null, // Adif lists its own spellings from the longest to the shortest ("Madrid Chamartín Cl.C.")
+      destination: board.stations?.[end]?.name?.[0] ?? end ?? '',
+      shortName: board.stations?.[end]?.name?.at(-1) ?? null, // Adif lists its own spellings from the longest to the shortest ("Madrid Chamartín Cl.C.")
       scheduledMs,
       delayMin,
-      platform: t.platform || null,
+      platform: (arrivals ? t.platform_in : t.platform) || null,
       sector, // the part of the platform where the train stops ("D")
       status: t.status,
-      note: note.toUpperCase() === `SECTOR ${sector}` ? null : note || null, // the Service Note, in Adif's words, unless it only repeats the sector
+      note: (arrivals ? /^SECTOR \w+$/i.test(note) : note.toUpperCase() === `SECTOR ${sector}`) ? null : note || null, // the Service Note, in Adif's words, unless it only names the sector
       // A train that starts here is `running` even tomorrow, so origin needs a delay or `announced` (the station is handling it) as proof.
       isLive: t.status === 'running' && (t.class_stop !== 'origin' || delayMin !== 0 || t.announced === true),
     });

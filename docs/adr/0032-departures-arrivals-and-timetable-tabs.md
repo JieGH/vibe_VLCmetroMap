@@ -4,7 +4,7 @@ Date: 2026-12-28
 
 ## Status
 
-Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467) and the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable, the Timetable tab unchanged). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
+Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; built so far are the data (#463, #467) the three tabs of the Renfe boards (#464: Arrivals from the bundled timetable, the Timetable tab unchanged) and the All-trains Boards' arrivals and fallback (#465). It changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
 
 ## Context
 
@@ -21,13 +21,13 @@ Facts checked on 2026-12-28:
 ## Decisions
 
 1. **Three tabs: Departures, Arrivals, Timetable.** "Now" is renamed on these boards, not kept as a fourth tab. A board opens on Departures.
-2. **An arrival is a train that stops here and did not start here,** also when it goes on. Its name is its origin, under "From".
+2. **An arrival is a train that stops here and did not start here,** also when it goes on. Its name is its origin, under "From". An arrival takes no delay or platform from Renfe's `salidas`, which are those of the departure; the same holds for Adif's `delay_out` and departure platform.
 3. **An arrival is never red,** because red means almost too late to leave (ADR-0028). The other time rules of ADR-0030 apply.
 4. **Timetable has a Departures / Arrivals switch,** which starts on the list the user came from.
 5. **Timetable shows the plan only.** The one exception is a cancellation that the live lists of the same sheet already know, so two tabs do not contradict each other.
 6. **Timetable rows are `BoardRow`** on these boards. Metro and bus timetables keep their rows.
 7. **Trains keep the Service Day; flights use the calendar day in Madrid,** the date on the ticket. Both show today plus seven days.
-8. **Renfe's long-distance timetable is bundled** for Nord and Joaquín Sorolla. It fills Timetable, and it stands in for Adif when Adif does not answer. After its last day the app says so and does not guess from the weekday.
+8. **Renfe's long-distance timetable is bundled** for Nord and Joaquín Sorolla. It fills Timetable, and it stands in for Adif when Adif does not answer. After its last day the app says so and does not guess from the weekday. Where it stands in for Adif, those rows have no live mark, delay or platform, and one line at the end of the list says that live data is missing and that Iryo and Ouigo are not shown (#465).
 9. **The airport timetable has its own route,** read at most once an hour per direction and location, and only when the tab opens. The server passes Aena's list through unread, and the page keeps only the plan (`src/utils/flightTimetable.js`): numbers, airline, scheduled time and airport. No status, gate or expected time is used, because the copy may be hours old. Reading the list on the server took 31 ms of processor time on a cold isolate (99th percentile, on a Mac), and Cloudflare's free plan allows 10 ([research](../research/airport-flights-sources.md)). Built in #467: `/api/flight-timetable?direction=departures|arrivals` answers Aena's list with the time of its read in `X-Checked-At`, `{"checkedAt":null,"flights":null}` without a good read in the last 24 hours, or `{"off":true}`. A failed read also waits an hour. Requests that arrive together with nothing kept wait for one read.
 10. **What is missing is said:** the train timetable has no Iryo or Ouigo.
 

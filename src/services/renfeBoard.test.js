@@ -305,3 +305,25 @@ describe('renfeBoardRows, arrivals (#464)', () => {
     expect(arr({ cancelled: new Set(['10001']), now: new Date(2026, 11, 16, 10, 10) }).map((r) => r.min)).toEqual([669]);
   });
 });
+
+describe('long-distance rows without Adif (#465)', () => {
+  // Real rows of src/data/renfe/avld.json.
+  const longDistance = { first: '20261217', rows: [
+    { number: '05951|34951', product: 'AVE', from: 'Castelló de la Plana', arr: 903, to: 'Madrid Pta. de Atocha', dep: 914, days: '1'.repeat(39) },
+  ] };
+  const rows = (iso, arrivals) => renfeBoardRows({ timetable: { calendar: { dates: {} }, lines: [] }, stationId: '03216', now: new Date(iso), longDistance, arrivals });
+
+  it('gives a departure its destination and an arrival its origin, under the first number', () => {
+    expect(rows('2026-12-26T13:00:00+01:00')[0]).toMatchObject({ number: '05951', product: 'AVE', destination: 'Madrid Pta. de Atocha', scheduledMin: 914, live: false, delayMin: 0 });
+    expect(rows('2026-12-26T13:00:00+01:00', true)[0]).toMatchObject({ destination: 'Castelló de la Plana', scheduledMin: 903 });
+  });
+
+  it('fills from the next Service Day, which starts at 04:00', () => {
+    expect(rows('2026-12-26T16:00:00+01:00').map((r) => r.scheduledMin)).toEqual([914 + 1440]);
+    expect(rows('2026-12-27T03:30:00+01:00').map((r) => r.scheduledMin)).toEqual([914 + 1440]); // still the 26th
+  });
+
+  it('runs no train past its days: nothing is taken from the weekday', () => {
+    expect(rows('2027-01-25T13:00:00+01:00')).toEqual([]);
+  });
+});
