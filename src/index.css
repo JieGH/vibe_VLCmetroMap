@@ -848,7 +848,7 @@ button:active {
 }
 
 /* !important: these buttons set background and colour inline. */
-.pressable:active:not(:disabled) {
+.pressable:active:not(:disabled, [aria-disabled='true']) {
   background: var(--accent-ui) !important;
   color: var(--bg-panel-solid) !important;
 }

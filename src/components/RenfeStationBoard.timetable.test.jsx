@@ -210,3 +210,51 @@ describe('First, Now, Last for arrivals', () => {
     expect(day()).toContain(times()[0]);
   });
 });
+
+describe('keyboard and screen reader (#469)', () => {
+  const focusTab = async (name) => { screen.getByRole('tab', { name }).focus(); tab(name); await advance(); };
+
+  it('keeps the focus on the chosen tab when the tabs are built again', async () => {
+    await open(silla);
+    for (const name of ['Departures', 'Timetable', 'Arrivals']) {
+      await focusTab(name);
+      expect(document.activeElement).toBe(screen.getByRole('tab', { name }));
+    }
+  });
+
+  it('gives no focus to a pointer that did not have it', async () => {
+    await open(silla);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('names the tabs as the airport does', async () => {
+    await open(silla);
+    expect(screen.getByRole('tablist', { name: 'Board to show' })).toBeTruthy();
+  });
+
+  it('says which times are the last trains', async () => {
+    await open(silla);
+    await press(chip('Last trains'));
+    const marked = rows().filter((r) => r.querySelector('[data-last]'));
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.every((r) => within(r).getByText('Last train').className === 'visually-hidden')).toBe(true);
+    expect(rows().filter((r) => r.textContent.includes('Last train'))).toHaveLength(marked.length);
+  });
+
+  it('keeps the focus on +1h at the last hour, where it does nothing', async () => {
+    await open(silla);
+    await press(screen.getByRole('button', { name: 'Choose day and time' }));
+    const count = screen.getByRole('dialog').querySelectorAll('button[aria-pressed]').length;
+    await press([...screen.getByRole('dialog').querySelectorAll('button')].at(-1));
+    await pickDay(count - 1);
+    const fwd = screen.getByRole('button', { name: 'Forward 1 hour' });
+    fwd.focus();
+    for (let i = 0; i < 30 && fwd.getAttribute('aria-disabled') !== 'true'; i += 1) await press(fwd);
+    expect(fwd.getAttribute('aria-disabled')).toBe('true');
+    expect(fwd.disabled).toBe(false);
+    const before = day();
+    await press(fwd);
+    expect(day()).toBe(before);
+    expect(document.activeElement).toBe(fwd);
+  });
+});

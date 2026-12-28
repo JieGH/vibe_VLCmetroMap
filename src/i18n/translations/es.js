@@ -241,6 +241,7 @@ export default {
     viewAria: 'En directo u horarios',
     ttFirst: 'Primeros trenes',
     ttLast: 'Últimos trenes',
+    ttLastOne: 'Último tren', // beside one time, for a screen reader
     ttToday: 'Hoy',
     ttPickAria: 'Elegir día y hora',
     ttHourAria: 'Hora',

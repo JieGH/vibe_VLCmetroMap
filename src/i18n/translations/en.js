@@ -245,6 +245,7 @@ export default {
     viewAria: 'Live or timetable',
     ttFirst: 'First trains',
     ttLast: 'Last trains',
+    ttLastOne: 'Last train', // beside one time, for a screen reader
     ttToday: 'Today',
     ttPickAria: 'Choose day and time',
     ttHourAria: 'Hour',

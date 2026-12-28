@@ -9,6 +9,7 @@ import BusBadge from './BusBadge';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
+import './StationTimetable.css';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
@@ -296,10 +297,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     ? t('stationPanel.ttToday')
     : days[dayIndex]?.date.toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} · ${formatMinutes(min)}${min >= 1440 ? ' +1' : ''}`;
 
+  const hitClass = plan ? ' hit-area' : '';
   const sheet = draft && host?.parentElement && createPortal(
-    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: host.offsetTop, zIndex: 5, overflow: 'hidden' }}>
+    <div className={plan ? 'tt-day-wrap' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: host.offsetTop, zIndex: 5, overflow: 'hidden' }}>
       <div onClick={() => setDraft(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.45)' }} />
-      <div role="dialog" ref={trapFocus} tabIndex={-1} aria-label={t('stationPanel.ttPickAria')} style={{
+      <div role="dialog" ref={trapFocus} tabIndex={-1} aria-label={t('stationPanel.ttPickAria')} className={plan ? 'tt-day' : undefined} style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%', overflowY: 'auto', padding: 12,
         display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg-panel-solid)',
         borderTop: '1px solid var(--border-color)', borderRadius: 'var(--radius) var(--radius) 0 0', animation: 'tt-sheet-up .2s ease-out',
@@ -350,7 +352,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           );
         })()}
         <button
-          type="button" className="pressable" onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
+          type="button" className={`pressable${hitClass}`} onClick={() => { setPick({ dayIndex: draft.dayIndex, min: draft.min }); setDraft(null); }}
           style={{ ...ctrl(true), width: '100%', padding: '9px 0', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
         >
           <Check size={18} />{when(draft.dayIndex, draft.min)}
@@ -361,14 +363,21 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   );
 
   // The compact bar of a plan leaves room for more rows (#466). Its edges reach the sheet's, as the rows below it do.
-  const barCtrl = plan ? (sel) => ({ ...ctrl(sel), padding: '3px 12px' }) : ctrl;
-  // The top padding and the margin that takes it back give the chips' touch areas room: a scroll row clips them.
-  const barRow = plan ? { ...scrollRow, paddingTop: 3, marginTop: -3, paddingBottom: 2 } : scrollRow;
-  const icons = !plan || window.innerWidth >= 360; // under 360 px the three chips fit in one line only without icons
+  const barCtrl = plan ? (sel) => ({ ...ctrl(sel), padding: '3px var(--tt-pad, 12px)' }) : ctrl;
   // Touch areas of the compact bar, up to the middle of the gap to each neighbour (principles.md). Insets start inside a 1 px border.
   const hit = (top, bottom, side) => (plan ? { '--hit-t': top, '--hit-b': bottom, ...(side && { '--hit-l': side, '--hit-r': side }) } : null);
-  const hitClass = plan ? ' hit-area' : '';
   const stuck = (top, zIndex) => ({ position: 'sticky', top, zIndex, background: 'var(--bg-panel-solid)', margin: '0 -10px', padding: '0 10px' });
+
+  const chips = CHIPS.filter(([id]) => !plan?.chips || plan.chips.includes(id)).map(([id, key, Icon]) => (
+    <button
+      key={id} type="button" className={`pressable${hitClass}`} aria-pressed={pick.chip === id}
+      style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)', ...hit('-4px', '-2px', '-4px') }}
+      onClick={() => setPick({ ...(id === 'now' ? nowPick() : chipStart(id, { deps, dayIndex: pick.dayIndex, now })), chip: id })}
+    >
+      <Icon size={14} aria-hidden="true" />
+      {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
+    </button>
+  ));
 
   return (
     <>
@@ -377,18 +386,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {plan ? <div style={{ display: 'flow-root', ...(keep !== 'all' && stuck(0, 3)) }}>{pill}</div> : pill}
         {!message && (
           <>
-            <div style={barRow}>
-              {CHIPS.filter(([id]) => !plan?.chips || plan.chips.includes(id)).map(([id, key, Icon]) => (
-                <button
-                  key={id} type="button" className={`pressable${hitClass}`} aria-pressed={pick.chip === id}
-                  style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)', ...hit('-4px', '-2px', '-4px') }}
-                  onClick={() => setPick({ ...(id === 'now' ? nowPick() : chipStart(id, { deps, dayIndex: pick.dayIndex, now })), chip: id })}
-                >
-                  {icons && <Icon size={14} aria-hidden="true" />}
-                  {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}
-                </button>
-              ))}
-            </div>
+            {/* A plan's chips never scroll sideways: StationTimetable.css fits them to the width. */}
+            {plan ? <div className="tt-chips" style={{ marginTop: -3 }}><div>{chips}</div></div> : <div style={scrollRow}>{chips}</div>}
             <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(keep === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
               <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1, ...hit('-2px', '-1.5px') }} onClick={() => setPick(back)}>−1h</button>
               <button
@@ -397,10 +396,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
               >
                 <CalendarDays size={15} />{when(pick.dayIndex, pick.min)}
               </button>
-              <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...barCtrl(), flex: 1, opacity: fwd ? 1 : 0.4, ...hit('-2px', '-1.5px') }} onClick={() => setPick(fwd)}>+1h</button>
+              <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttFwd1h')} disabled={!plan && !fwd} aria-disabled={(plan && !fwd) || undefined} style={{ ...barCtrl(), flex: 1, opacity: fwd ? 1 : 0.4, ...hit('-2px', '-1.5px') }} onClick={() => fwd && setPick(fwd)}>+1h</button>
             </div>
             {allLines.length > 1 && (
-              <div style={{ ...scrollRow, gap: 4, padding: plan ? '1px 2px' : '4px 2px 2px', ...(plan && { position: 'relative' }) }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow. relative: a badge's hidden word stays inside it */}
+              <div className={plan ? 'tt-lines' : undefined} style={{ ...scrollRow, gap: 4, padding: plan ? '1px 2px' : '4px 2px 2px', ...(plan && { position: 'relative' }) }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow. relative: a badge's hidden word stays inside it */}
                 <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
                 {allLines.map((l) => (
                   <button

@@ -1,0 +1,2 @@
+/* At the two largest Font sizes a narrow header has no room for all the line badges in one line (#469). Not at smaller sizes: the header would grow. */
+:root:is([data-font-size='xlarge'], [data-font-size='xxlarge'], [data-text-zoom='big']) .renfe-header-meta { flex-wrap: wrap; }

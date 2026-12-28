@@ -65,7 +65,7 @@ export default function FlightBoard({ theme }) {
     let content;
     if (view === 'timetable') {
       content = (
-        <div className="station-panel-body fb-scroll" role="group" aria-label={t('stationPanel.tabTimetable')} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px 8px' }}>
+        <div className="station-panel-body fb-scroll board-box" role="group" aria-label={t('stationPanel.tabTimetable')} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px 8px' }}>
           <FlightTimetable timetable={timetable} arrivals={ttArrivals} onArrivals={setTtArrivals} live={boards?.[ttDirection].flights} query={searching ? query : ''} now={now} />
         </div>
       );

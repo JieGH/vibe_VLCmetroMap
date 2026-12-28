@@ -241,6 +241,7 @@ export default {
     viewAria: 'En directe o horaris',
     ttFirst: 'Primers trens',
     ttLast: 'Últims trens',
+    ttLastOne: 'Últim tren', // beside one time, for a screen reader
     ttToday: 'Hui',
     ttPickAria: 'Tria dia i hora',
     ttHourAria: 'Hora',

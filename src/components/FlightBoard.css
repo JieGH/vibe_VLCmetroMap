@@ -18,6 +18,13 @@
   }
 }
 
+/* And a narrow side panel (the third block of BoardRow.css). */
+@media (min-width: 769px) {
+  @container board (max-width: 300px) {
+    :root:is([data-font-size='large'], [data-font-size='xlarge'], [data-font-size='xxlarge'], [data-text-zoom='big']) .fb-detail > td { display: block; }
+  }
+}
+
 /* A sideways phone is about 300 px high, and at the largest Font sizes the tabs and the note use all of it: they scroll with the list, which keeps room for flights. */
 @media (min-width: 769px) and (max-height: 500px) {
   .fb-root { overflow-y: auto; overscroll-behavior: contain; }

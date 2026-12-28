@@ -1,6 +1,6 @@
 // Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet with Departures, Arrivals and Timetable tabs (ADR-0032)
 // with Get me here (#233 timetable, #234 journey), without its EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
@@ -35,6 +35,7 @@ import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { MESSAGE_STYLE, sidePanelStyle } from '../utils/layout';
+import './RenfeStationBoard.css';
 
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
@@ -151,7 +152,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
                 <tbody key={r.key ?? `${r.line}-${r.number}-${r.min}-${i}`} data-tt-row={i}>
                   <BoardRow node={badge(r.line)} name={r.shortName ?? r.destination} fullName={r.destination} number={r.number} cancelled={r.cancelled}
                     labels={r.cancelled ? [{ role: 'off', text: t('renfe.cancelled') }] : []}
-                    time={{ big: lastSet?.has(r) ? <span data-last style={{ color: 'var(--last-departure)' }}>{clock}</span> : clock }} />
+                    time={{ big: lastSet?.has(r) ? <><span data-last style={{ color: 'var(--last-departure)' }}>{clock}</span><span className="visually-hidden"> {t('stationPanel.ttLastOne')}</span></> : clock }} />
                 </tbody>
               );
             })}
@@ -194,9 +195,16 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const arrivals = view === 'arrivals';
   const lastList = useRef('departures'); // the Timetable's switch starts on it
   const stationId = renfeRawId(station.id);
+  // Entering or leaving Timetable builds the tabs again, so a focused tab is lost: it goes to the chosen one.
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (refocus.current) cardRef.current?.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+    refocus.current = false;
+  }, [view]);
   // Timetable opens the panel; leaving it restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
+      refocus.current = document.activeElement?.getAttribute('role') === 'tab' && cardRef.current.contains(document.activeElement);
       if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: station.name ?? null }); wasExpanded.current = isExpanded; setIsExpanded(true); } else if (view === 'timetable') setIsExpanded(wasExpanded.current);
     }
     if (v !== 'timetable') lastList.current = v;
@@ -224,7 +232,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const others = search && view !== 'timetable' ? found(otherList())?.length ?? 0 : 0;
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
   const tomorrowAt = allTrains && shownRows ? shownRows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
-  const tabs = <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />} label={t('renfe.search')} query={query} onQuery={setQuery} />;
+  const tabs = <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} label="flights.showAria" />} label={t('renfe.search')} query={query} onQuery={setQuery} />;
   const noMatch = <NoMatch t={t} query={query} />;
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
@@ -319,7 +327,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
           <h2 style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15, letterSpacing: 0, margin: 0, overflowWrap: 'break-word' }}>
             {station.name}
           </h2>
-          <div className="station-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, width: 0, minWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }}>
+          <div className="station-header-meta renfe-header-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, width: 0, minWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }}>
             {(station.lines ?? []).map((l) => <RenfeLineBadge key={l} line={l} size={20} style={{ fontSize: '.72rem' }} />)}
           </div>
         </div>
@@ -349,7 +357,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       {journey.open && journeyDestination ? (
         <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} tripSheet={{ kind: 'renfe', key: journey.sheetKey, object: station }} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} onOpenSettings={journey.openSettings} />
       ) : (
-      <div ref={bodyRef} className="station-panel-body" tabIndex={-1} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={bodyRef} className="station-panel-body board-box" tabIndex={-1} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
           <RenfeTimetable key={stationId} stationId={stationId} lines={station.lines ?? []} allTrains={allTrains} cancelKey={cancelKey} startArrivals={lastList.current === 'arrivals'} theme={theme} name={station.name} pill={tabs} query={search} />
         ) : (
