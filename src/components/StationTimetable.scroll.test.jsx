@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // #197: a MetroBus-only stop's rows arrive late through `extra`; the list must still scroll to now once they do.
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
 vi.mock('../services/stationTimetableData', () => ({
@@ -26,5 +26,51 @@ describe('StationTimetable scroll to now', () => {
     expect(host.scrollTop).toBe(0);
     rerender(ui([{ line: '170', headsign: 'Lliria', min: 11 * 60, start: 11 * 60, lineLast: 1700, network: 'metrobus' }]));
     expect(host.scrollTop).toBe(999);
+  });
+});
+
+// jsdom has no layout: every part of the bar is 50 px, every row 40 px, and `room` is the height of the sheet.
+describe('StationTimetable when the bar changes with the height (#466 review)', () => {
+  let room;
+  let resized;
+  const rows = [8, 9, 10, 11, 12, 13].map((h) => ({ min: h * 60, line: 'C1' }));
+  const mount = () => {
+    vi.useFakeTimers();
+    room = 600;
+    resized = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb) { resized.push(cb); } observe() {} disconnect() {} });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function h() { return this.hasAttribute('data-tt-row') ? 40 : 50; });
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      const host = this.closest('[data-host]');
+      if (this === host) return { top: 0 };
+      if (!this.hasAttribute('data-tt-row')) return { bottom: 200 };
+      return { top: 300 + Number(this.dataset.ttRow) * 40 - host.scrollTop };
+    });
+    const plan = { days: [{ key: 'd', date: new Date(2026, 5, 15) }], message: null, rows: () => rows, filters: [], listKey: false, nowMin: 10 * 60,
+      list: (_, shown) => shown.map((r, i) => <div key={r.min} data-tt-row={i} />) };
+    const { container } = render(<div data-host style={{ overflowY: 'auto' }}><StationTimetable plan={plan} now={Date.now()} pill={null} /></div>);
+    const host = container.querySelector('[data-host]');
+    Object.defineProperty(host, 'scrollTop', { value: host.scrollTop, writable: true });
+    return host;
+  };
+  const resize = (height) => { room = height; act(() => { resized.forEach((cb) => cb()); vi.advanceTimersByTime(100); }); };
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it('leaves a user who scrolled where they are', () => {
+    const host = mount();
+    host.scrollTop = 600;
+    resize(150); // the stepper stays, the rest scrolls away
+    expect(host.scrollTop).toBe(600);
+    resize(600);
+    expect(host.scrollTop).toBe(600);
+  });
+
+  it('keeps the picked row under what stays for a user who did not scroll', () => {
+    const host = mount();
+    resize(600);
+    expect(host.scrollTop).toBe(180); // row 2 (10:00) under the whole bar: 300 + 80 - 200
+    resize(150);
+    expect(host.scrollTop).toBe(280); // under the tabs and the stepper: 380 - 100
   });
 });

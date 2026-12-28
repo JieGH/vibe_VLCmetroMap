@@ -19,6 +19,7 @@ export const BADGE_PX = 24;
 const GAP_PX = 6;
 
 const CHIPS = [['first', 'ttFirst', Sunrise], ['now', 'tabNow', Clock], ['last', 'ttLast', Sunset]];
+const DAY_HOURS = [...Array(24).keys()]; // a calendar day, for a plan of flights
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
@@ -138,6 +139,25 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
   );
 };
 
+// The Departures / Arrivals switch of a plan, in its heading line, with the heading of the time column at the far end.
+// shortcut: RenfeStationBoard still has its own copy of this; point it here.
+export const TimetableSwitch = ({ arrivals, onChange }) => {
+  const { t } = useTranslation();
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: '.72rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+      <div role="group" aria-label={t('flights.showAria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {[false, true].map((value) => (
+          <button key={String(value)} type="button" className="hit-area" aria-pressed={arrivals === value} onClick={() => onChange(value)}
+            style={{ '--hit-t': '-2px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
+            {t(value ? 'flights.arrivals' : 'flights.departures')}
+          </button>
+        ))}
+      </div>
+      <span aria-hidden="true">{t('flights.time')}</span>
+    </div>
+  );
+};
+
 // One size for every control in the bar, matching the Now | Timetable pill (.86rem / 700).
 const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontSize: '.86rem', fontWeight: 700 });
 
@@ -147,6 +167,8 @@ const pad = (n) => String(n).padStart(2, '0');
 //   { days: [{ key, date }], message: string | null, rows(dayKey) => every row of the day in time order, the same array for the same day
 //     ({ min, line: what the filter and Last trains group by }), filters: [keys], badge(key), list(dayKey, rows, lastSet) => node whose
 //     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter }
+//   For flights (#468): chips: the chips shown; nowMin: now in minutes of a calendar day, so the days run from 00:00 and not from
+//     the Service Day's 04:00; back: the event of Escape and Android Back, which then close the day sheet first.
 const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, extra, plan }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
@@ -160,12 +182,31 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const data = useStationTimetableData(lineKey, plan ? null : bus ? loadStopTimetable : undefined);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60000);
-  const [pick, setPick] = useState(() => ({ ...chipStart('now', { deps: [], dayIndex: 0, now }), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
+  const calendarNow = plan?.nowMin;
+  const nowPick = () => (calendarNow === undefined ? chipStart('now', { deps: [], dayIndex: 0, now }) : { dayIndex: 0, min: calendarNow });
+  const hours = calendarNow === undefined ? HOURS : DAY_HOURS;
+  const toMin = calendarNow === undefined ? hourToMin : (h) => h * 60;
+  const [pick, setPick] = useState(() => ({ ...nowPick(), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
   const [picked, setPicked] = useState(() => new Set()); // empty = every line, else the one picked line
   const [draft, setDraft] = useState(null); // non-null = sheet open
 
   const topRef = useRef(null);
   const [host, setHost] = useState(null); // the panel's scrolling body
+  // Capture, and stopped here: the board under the day sheet must not peel a layer of its own for the same press.
+  const sheetOpen = draft !== null;
+  const backEvent = plan?.back;
+  useEffect(() => {
+    if (!sheetOpen || !backEvent) return undefined;
+    const close = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setDraft(null);
+    };
+    const types = [backEvent, 'keydown'];
+    types.forEach((type) => window.addEventListener(type, close, true));
+    return () => types.forEach((type) => window.removeEventListener(type, close, true));
+  }, [sheetOpen, backEvent]);
   useEffect(() => {
     for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
       if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); break; }
@@ -213,17 +254,24 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     [host, ...parts].forEach((el) => ro.observe(el));
     return () => { ro.disconnect(); clearTimeout(timer); };
   }, [host, ready, rows.length > 0, plan?.listKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
+  // Scroll the target row just under the sticky bar (also re-runs on a line toggle). When only the bar changed (a rotation, a resize),
+  // a user who has scrolled since stays where they are (#466 review).
+  const placed = useRef(null); // { why: what a scroll was for, top: where it went }
   useEffect(() => {
     if (!host || !topRef.current || !rows.length) return;
+    const why = [pick, picked, host, ready, plan?.listKey];
+    const last = placed.current;
+    if (plan && last && why.every((v, n) => v === last.why[n]) && Math.abs(host.scrollTop - last.top) > 1) return;
+    const done = () => { placed.current = { why, top: host.scrollTop }; };
     const i = targetIndex(rows, pick);
-    if (i < 0) { host.scrollTop = host.scrollHeight; return; }
+    if (i < 0) { host.scrollTop = host.scrollHeight; done(); return; }
     const row = host.querySelector(`[data-tt-row="${i}"]`);
     if (!row) return;
     const bar = topRef.current;
     const under = keep === 'all' ? bar.getBoundingClientRect().bottom
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
+    done();
   }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
@@ -271,28 +319,28 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {/* A point on a ruler, not a filled bar: ticks every hour, labels every 2 h, one marker at the start hour.
             An invisible native range on top takes touch and keyboard input. */}
         {(() => {
-          const idx = Math.max(0, HOURS.indexOf(Math.floor(draft.min / 60) % 24));
-          const at = (i) => `calc(10px + (100% - 20px) * ${i / (HOURS.length - 1)})`; // 10px = half the native thumb
+          const idx = Math.max(0, hours.indexOf(Math.floor(draft.min / 60) % 24));
+          const at = (i) => `calc(10px + (100% - 20px) * ${i / (hours.length - 1)})`; // 10px = half the native thumb
           return (
             <div style={{ position: 'relative', height: 64, margin: '0 4px', fontVariantNumeric: 'tabular-nums' }}>
               <span style={{
                 position: 'absolute', top: 0, left: at(idx), transform: 'translateX(-50%)', padding: '2px 8px', borderRadius: 6,
                 background: 'var(--accent-ui)', color: 'var(--bg-panel-solid)', fontSize: '.8rem', fontWeight: 800,
-              }}>{formatMinutes(hourToMin(HOURS[idx]))}</span>
+              }}>{formatMinutes(toMin(hours[idx]))}</span>
               <div style={{ position: 'absolute', top: 30, left: 10, right: 10, height: 2, background: 'var(--border-color)' }} />
-              {HOURS.map((h, i) => (
+              {hours.map((h, i) => (
                 <span key={h} style={{
                   position: 'absolute', left: at(i), top: i % 2 === 0 ? 24 : 27, width: 1, height: i % 2 === 0 ? 14 : 8,
                   background: 'var(--text-secondary)', opacity: 0.6,
                 }} />
               ))}
               <span style={{ position: 'absolute', left: at(idx), top: 22, width: 3, height: 18, marginLeft: -1.5, borderRadius: 2, background: 'var(--accent-ui)' }} />
-              {HOURS.map((h, i) => i % 2 === 0 && (
+              {hours.map((h, i) => i % 2 === 0 && (
                 <span key={h} style={{ position: 'absolute', top: 44, left: at(i), transform: 'translateX(-50%)', fontSize: '.7rem', color: i === idx ? 'var(--accent-ui)' : 'var(--text-secondary)', fontWeight: i === idx ? 800 : 500 }}>{pad(h)}</span>
               ))}
               <input
-                type="range" min={0} max={HOURS.length - 1} step={1} value={idx}
-                onChange={(e) => setDraft((p) => ({ ...p, min: hourToMin(HOURS[Number(e.target.value)]) }))}
+                type="range" min={0} max={hours.length - 1} step={1} value={idx}
+                onChange={(e) => setDraft((p) => ({ ...p, min: toMin(hours[Number(e.target.value)]) }))}
                 aria-label={t('stationPanel.ttHourAria')}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', margin: 0, opacity: 0, cursor: 'pointer' }}
               />
@@ -328,11 +376,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {!message && (
           <>
             <div style={barRow}>
-              {CHIPS.map(([id, key, Icon]) => (
+              {CHIPS.filter(([id]) => !plan?.chips || plan.chips.includes(id)).map(([id, key, Icon]) => (
                 <button
                   key={id} type="button" className={`pressable${hitClass}`} aria-pressed={pick.chip === id}
                   style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)', ...hit('-4px', '-2px', '-4px') }}
-                  onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
+                  onClick={() => setPick({ ...(id === 'now' ? nowPick() : chipStart(id, { deps, dayIndex: pick.dayIndex, now })), chip: id })}
                 >
                   {icons && <Icon size={14} aria-hidden="true" />}
                   {t(`stationPanel.${bus ? BUS_CHIP_KEYS[key] || key : key}`)}

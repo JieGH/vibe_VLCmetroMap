@@ -17,6 +17,10 @@ const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 // The Status Colour role of each flight status (ADR-0028); the ones left out (scheduled, on time, in the air, approaching) have none and read as normal text.
 const ROLE = { boarding: 'go', ready: 'go', landed: 'go', bags: 'go', lastcall: 'hurry', delayed: 'change', newgate: 'change', diverted: 'change', cancelled: 'off', closed: 'past', departed: 'past', finished: 'past' };
 const LOGO_STYLE = { display: 'block', boxSizing: 'border-box', objectFit: 'contain', padding: 2, borderRadius: 6, background: '#fff' }; // white, or the dark logos vanish in the dark theme
+export const FlightLogo = ({ no }) => {
+  const { t } = useTranslation();
+  return <><span className="visually-hidden">{t('flights.airline')}</span><img src={`/airlines/${no.slice(0, 2)}.png`} alt="" width={24} height={24} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></>;
+};
 const Row = memo(({ f, kind, checkIn, open, onToggle }) => {
   const { t, language } = useTranslation();
   const cancelled = f.status === 'cancelled';
@@ -43,7 +47,7 @@ const Row = memo(({ f, kind, checkIn, open, onToggle }) => {
   return (
     <>
     <BoardRow rowKey={key} open={open} onToggle={() => onToggle(key)} past={role === 'past'} cancelled={cancelled}
-      node={<><span className="visually-hidden">{t('flights.airline')}</span><img src={`/airlines/${f.no.slice(0, 2)}.png`} alt="" width={24} height={24} loading="lazy" decoding="async" style={LOGO_STYLE} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></>}
+      node={<FlightLogo no={f.no} />}
       name={city} number={names.join(' / ')} place={!cancelled && place ? { text: place, word: t(kind === 'departures' ? 'flights.gate' : 'flights.belt') } : undefined} labels={labels} time={time}
       nameProps={{ 'aria-expanded': open, 'aria-controls': open ? id : undefined, 'aria-label': t(kind === 'departures' ? 'flights.detailsTo' : 'flights.detailsFrom', { no: f.no, city, time: clock(f.scheduled) }) }} />
     {open && (

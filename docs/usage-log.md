@@ -30,7 +30,7 @@ Every line has `id`, `at` (UTC), `day` (Madrid date), `session` (a random id, on
 | `station_access` | Metro station | none |
 | `map_pin` | none | `lat`, `lng` rounded to about 100 m |
 | `route` | `from → to` of the first and last ride | `stage` (`opened` or `started`), `totalMin`, `transfers`, `walkMetres`, `legs` |
-| `feature_open` | the stop, line or station, when there is one | `feature`: `bus_stop`, `bus_line`, `renfe_station`, `renfe_train`, `flight_board`, `network_status`, `search`, `locate`, `timetable`, `dashboard` |
+| `feature_open` | the stop, line or station, when there is one (`VLC` for the airport's `timetable`) | `feature`: `bus_stop`, `bus_line`, `renfe_station`, `renfe_train`, `flight_board`, `network_status`, `search`, `locate`, `timetable`, `dashboard` |
 | `unmet_need` | `no_journey` or `no_results` | `reason`: `no_journey`, `regional_only`, `no_stop_near` or `null` |
 | `feedback` | none | `text`: what the person wrote (the contact stays in Telegram) |
 | `incident` | the error text | `source` |
