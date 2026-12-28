@@ -1,0 +1,45 @@
+# 32. Departures, Arrivals and Timetable on the train boards and the airport
+
+Date: 2026-12-28
+
+## Status
+
+Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Not built yet; tracked in #461. Once built it changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
+
+## Context
+
+The Renfe boards had Now and Timetable, the Flight Board had Departures and Arrivals. The owner asked for the same three tabs on all of them. Metro, EMT and MetroBus stay as they are (owner, 2026-12-28).
+
+Facts checked on 2026-12-28:
+
+- Adif's board message already holds arrivals; the app drops them. On the boards recorded on 2026-12-26, 61 of 111 trains at Nord and 15 of 25 at Joaquín Sorolla arrive there, each with an origin and an arrival time.
+- Renfe's live station list has departures only (`llegadas` answers 404).
+- All 41 long-distance and regional trains on those two boards are in Renfe's AV/LD GTFS with the same times. The copy of 2026-12-17 has trains at both stations until 2027-01-24. Iryo and Ouigo are not in it.
+- Aena's list without `dosDias=si` covers 14 days, about 2.2 MB per direction (97 KB compressed). Flights that have left are removed.
+- Adif refuses the owner's network since 2026-12-27 (#447), so Sorolla shows no trains there.
+
+## Decisions
+
+1. **Three tabs: Departures, Arrivals, Timetable.** "Now" is renamed on these boards, not kept as a fourth tab. A board opens on Departures.
+2. **An arrival is a train that stops here and did not start here,** also when it goes on. Its name is its origin, under "From".
+3. **An arrival is never red,** because red means almost too late to leave (ADR-0028). The other time rules of ADR-0030 apply.
+4. **Timetable has a Departures / Arrivals switch,** which starts on the list the user came from.
+5. **Timetable shows the plan only.** The one exception is a cancellation that the live lists of the same sheet already know, so two tabs do not contradict each other.
+6. **Timetable rows are `BoardRow`** on these boards. Metro and bus timetables keep their rows.
+7. **Trains keep the Service Day; flights use the calendar day in Madrid,** the date on the ticket. Both show today plus seven days.
+8. **Renfe's long-distance timetable is bundled** for Nord and Joaquín Sorolla. It fills Timetable, and it stands in for Adif when Adif does not answer. After its last day the app says so and does not guess from the weekday.
+9. **The airport timetable has its own route,** read at most once an hour per direction and location, and only when the tab opens. It sends no status or gate, because its copy may be an hour old.
+10. **What is missing is said:** the train timetable has no Iryo or Ouigo.
+
+## Alternatives
+
+- **Four tabs, with Now:** Now and Departures would be the same list.
+- **Two timetable tabs, or one mixed list:** four labels do not fit a small phone, and a mixed list needs a direction on every row.
+- **Adif's list as the timetable:** it reaches about 16 hours ahead, and Adif can refuse us.
+- **Aena's 14 days in the 30 s answer:** about seven times the data for a tab that few open.
+
+## Consequences
+
+- Joaquín Sorolla shows Renfe's trains also without Adif, but no delay or platform for them.
+- The Renfe data must be refetched before its last long-distance day, or those rows end.
+- The app shows more of Aena's data. The off switch covers the new route too.

@@ -224,6 +224,14 @@ _Avoid_: Suppressed train, missing train, removed train
 A text the station operator (Adif) sends with one train on an All-trains Board, such as "Por carretera desde Xátiva" when the trip runs by road. Shown in the operator's own words (ADR-0025).
 _Avoid_: Observation, alert, incident (those are about a station or a whole line)
 
+**Train Arrival**:
+A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032, not built yet (#461). The Flight Board has the same list for Flights.
+_Avoid_: Arrival alone (that is the prediction of a Metro Vehicle or bus reaching a Station), terminating train
+
+**Scheduled Arrival**:
+The time a Train Arrival or a Flight is planned to come in, from the operator's timetable. The counterpart of a Scheduled Departure, and like it never live. Only the Renfe boards and the Flight Board have them (ADR-0032).
+_Avoid_: ETA, expected time (that is the live one)
+
 **Board Check**:
 How the app's own Cercanías board (timetable plus GTFS-RT) is compared with the Adif board, which is the station screen's data: the `check:board` script and the field test (ADR-0024).
 _Avoid_: Validation, verification board
