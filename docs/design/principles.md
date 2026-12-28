@@ -46,7 +46,7 @@ How colour works in this app, and what to check before adding or changing a scre
 
 Shape follows the same idea as colour: one shape for each kind of thing, so a touch target is recognised before it is read.
 
-- **Controls are fully round.** Buttons, tabs, segmented groups, chips, search inputs and toggles use `--radius-control` (999px). An icon-only button is a circle.
+- **Controls are fully round.** Buttons, tabs, segmented groups, chips, search inputs and toggles use `--radius-control` (999px). An icon-only button is a circle. A tab strip that can take a second line uses `--radius-control-wrap` (23px), so it stays round on one line and two lines do not become an oval.
 - **Surfaces are 16px.** Panels, sheets, dialogs, cards, notices, dropdown lists and multi-line buttons use `--radius`. A card inside a surface may stay at 10 to 12px.
 - **One filled button per header.** In a sheet header only Nav is filled (solid yellow, dark text). Minimise and close have no fill and show the icon in `--text-primary`; hover uses `--bg-hover`. All three are 36px high and the pair takes no more width than before (136px with Nav, 70px without), so titles and tab strips keep their room; an `::after` gives each a 48px high hit area without covering its neighbour.
 - **A sheet's header starts with the mark of the place.** 34px, left of the name (`ModeMarks.jsx`): the Metro logo, which also expands the sheet, the Renfe mark for every train station, and the plane of the map marker for the airport. The last two are silent for a screen reader.
@@ -56,4 +56,4 @@ Shape follows the same idea as colour: one shape for each kind of thing, so a to
 - **Small titles** in the menu and in the search suggestions are sentence case, with no letter-spacing, weight 600.
 - **Colours do not change with the shape.** A selected tab or option stays filled with `--accent-ui`, except that the Service Status tabs mark the selected one with `--bg-hover-active` and an accent border, as before. The locate button stays blue, and the Status Colours and board rows are untouched.
 - **Map zoom buttons** (+ and -) are round, 48 px, on the solid surface with `--shadow-panel`, above the blue locate button; they show only where the panel stands at the side, and for a precise pointer that can hover.
-- **Where it lives:** `--radius` and `--radius-control` are next to each other in `src/index.css`. Write `var(--radius-control)` in CSS and in inline styles; do not write 999 or a pixel radius for a control.
+- **Where it lives:** `--radius` and `--radius-control` are next to each other in `src/index.css`. Write `var(--radius-control)` in CSS and in inline styles; do not write 999 or a pixel radius for a control. `--radius-control-wrap`, for a tab strip that can take a second line, sits with them.

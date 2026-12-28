@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { fetchRenfeTrains, clearRenfeCache } from './renfeLiveService';
-import { renfeBoardRows, isCancelledAdifRow } from './renfeBoard';
+import { renfeBoardRows, isCancelledAdifRow, withTimetableDelay } from './renfeBoard';
 import calendar from '../data/renfe/calendar.json';
 import LC1 from '../data/renfe/LC1.json';
+import LC5 from '../data/renfe/LC5.json';
 import LC6 from '../data/renfe/LC6.json';
 
 // One line, one pattern 65001 -> 65002 -> 65003, trains 10001 (10:00 at 65001) and 10002 (11:00).
@@ -165,6 +166,32 @@ describe('renfeBoardRows', () => {
   });
 });
 
+describe('Arrivals rows (#464)', () => {
+  // Real train 84607 of LC5 comes in at 65200 at 17:31 and leaves at 17:35; predicted at 17:35 it is 4 min late in, on time out.
+  const tt = { calendar, lines: [LC5] };
+  const at = new Date(2026, 11, 29, 17, 35);
+  const t = { tripId: '4054L84607C5', line: 'C5', nextStop: 'renfe:65200', delaySec: null, nextArrival: { stopId: 'renfe:65200', at: at.getTime() } };
+  const row = (arrivals) => renfeBoardRows({ timetable: tt, stationId: '65200', now: new Date(2026, 11, 29, 17, 25), trains: [t], arrivals }).find((r) => r.number === '84607' && !r.tomorrow);
+
+  it('counts the delay from the Scheduled Arrival where the train waits, departures from the departure', () => {
+    expect(row(true)).toMatchObject({ scheduledMin: 17 * 60 + 31, delayMin: 4, live: true });
+    expect(row(false)).toMatchObject({ scheduledMin: 17 * 60 + 35, delayMin: 0, live: true });
+    expect(withTimetableDelay([t], tt)[0].delaySec).toBe(0); // the map and the train panel
+  });
+
+  it('never takes the departure delay of salidas', () => {
+    const salidas = [{ tripId: '4049X10001C1', delaySec: 347 }];
+    expect(rows({ arrivals: true, salidas })[0]).toMatchObject({ live: false, delayMin: 0, min: 610 });
+  });
+
+  it("gives tomorrow's row no platform of today's train with the same number", () => {
+    const t2 = { ...timetable, calendar: { feedEnd: '20261231', dates: { '20261216': ['0'], '20261217': ['0'] } } };
+    const late = rows({ timetable: t2, arrivals: true, now: new Date(2026, 11, 16, 23, 0), trains: [{ ...train('10001', 'renfe:65002', 300), platform: '5' }] });
+    expect(late[0]).toMatchObject({ tomorrow: true, live: false, delayMin: 0 });
+    expect(late[0]).not.toHaveProperty('platform');
+  });
+});
+
 describe('a train that crosses midnight late', () => {
   // The 23:58 departure of 16 December, 6 min late (+360 s), is 00:04 on the clock: at 00:01 it is still on the board of the 16th and live.
   const t2 = { calendar: { feedEnd: '20261231', dates: { '20261216': ['0'] } }, lines: [{ line: 'C1', patterns: [{ h: 'Gandia', s: '65001 65002', o: '0 10' }], starts: { 0: { 0: [23 * 60 + 58] } }, numbers: { 0: { 0: ['10009'] } } }] };
@@ -267,7 +294,7 @@ describe('renfeBoardRows, arrivals (#464)', () => {
 
   it('takes the platform from the live train only, never from the departures', () => {
     const salidas = [{ tripId: '4049X10001C1', platform: '2', delaySec: 120 }];
-    expect(arr({ salidas })[0]).toMatchObject({ delayMin: 2 });
+    expect(arr({ salidas })[0]).toMatchObject({ delayMin: 0, live: false });
     expect(arr({ salidas })[0].platform).toBeUndefined();
     expect(arr({ salidas, trains: [{ ...train('10001', 'renfe:65002', 60), platform: '4' }] })[0].platform).toBe('4');
     expect(arr({ salidas, trains: [{ ...train('10001', 'renfe:65002', null), platform: '4' }] })[0].platform).toBe('4');

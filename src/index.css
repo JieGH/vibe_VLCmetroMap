@@ -71,6 +71,7 @@
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.28);
   --radius: 16px; /* surfaces: panels, cards, notices, dialogs, lists */
   --radius-control: 999px; /* controls: buttons, tabs, segmented groups, chips, search inputs, toggles */
+  --radius-control-wrap: 23px; /* a tab strip that may wrap: round on one line, and two lines do not become an oval */
 }
 
 [data-font-size='small'] {

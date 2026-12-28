@@ -79,36 +79,39 @@ const PILL_BUTTON_PADDING = '7px 0';
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
 // With three tabs a tab is as wide as its word needs and the strip takes a second line (large Font sizes on a small phone).
 const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
-export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => (
-  <div
-    role="tablist"
-    aria-label={t(label)}
-    style={{
-      display: 'flex', padding: 3, margin: '10px 0 6px', borderRadius: 'var(--radius-control)',
-      ...(tabs.length > 2 && { flexWrap: 'wrap', borderRadius: 23 }), // 23: still round on one line, and two lines do not become an oval
-      background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
-    }}
-  >
-    {tabs.map(([id, key]) => (
-      <button
-        key={id}
-        className="pressable"
-        type="button"
-        role="tab"
-        aria-selected={view === id}
-        onClick={(e) => { e.stopPropagation(); onChange(id); }}
-        style={{
-          flex: 1, minHeight: 40, padding: PILL_BUTTON_PADDING, ...(tabs.length > 2 && { flex: '1 1 auto', padding: '7px 8px' }), borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
-          fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
-          background: view === id ? 'var(--accent-ui)' : 'transparent',
-          color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
-        }}
-      >
-        {t(key)}
-      </button>
-    ))}
-  </div>
-);
+export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => {
+  const wraps = tabs.length > 2;
+  return (
+    <div
+      role="tablist"
+      aria-label={t(label)}
+      style={{
+        display: 'flex', flexWrap: wraps ? 'wrap' : undefined, padding: 3, margin: '10px 0 6px',
+        borderRadius: wraps ? 'var(--radius-control-wrap)' : 'var(--radius-control)',
+        background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
+      }}
+    >
+      {tabs.map(([id, key]) => (
+        <button
+          key={id}
+          className="pressable"
+          type="button"
+          role="tab"
+          aria-selected={view === id}
+          onClick={(e) => { e.stopPropagation(); onChange(id); }}
+          style={{
+            flex: wraps ? '1 1 auto' : 1, minHeight: 40, padding: wraps ? '7px 8px' : PILL_BUTTON_PADDING, borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
+            fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
+            background: view === id ? 'var(--accent-ui)' : 'transparent',
+            color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
+          }}
+        >
+          {t(key)}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 // One banner for both live failures, replacing the plain fetch-error line on the Now tab.
 export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (

@@ -17,14 +17,16 @@ const onDay = (timetable, k, stop, arrivals) => departuresFor(timetable.lines, {
 // Renfe's trip_updates carries no delay (#253): it is the predicted arrival minus the timetable's, at that stop, on the train's Service Day.
 // shortcut: a late train crossing 04:00 into the next Service Day finds no timetable time and stays scheduled; look up the
 // previous Service Day if field tests show it matters.
-/** The trains with `delaySec` worked out from `nextArrival` where the feed gave none; the board, the markers and the train panel share it. */
-export const withTimetableDelay = (trains, timetable) => trains.map((t) => {
+/** The trains with `delaySec` worked out from `nextArrival` where the feed gave none; the board, the markers and the train panel share it.
+ *  `arrivals`: against the Scheduled Arrival, which is earlier than the departure where the train waits at the stop (#464). */
+export const withTimetableDelay = (trains, timetable, arrivals = false) => trains.map((t) => {
   if (t.delaySec != null || !t.nextArrival) return t;
   const at = new Date(t.nextArrival.at);
   const day = serviceDayOf(at);
   const stop = renfeRawId(t.nextArrival.stopId);
   const mine = (d) => d.number?.split('|').includes(trainNumber(t.tripId));
-  const sched = onDay(timetable, day.key, stop).find(mine) ?? onDay(timetable, day.key, stop, true).find(mine); // the second: its last stop
+  // The second lookup: its last stop, which has no departure (arrivals: its first stop, which has no arrival).
+  const sched = onDay(timetable, day.key, stop, arrivals).find(mine) ?? onDay(timetable, day.key, stop, !arrivals).find(mine);
   // Never negative: a train arriving early at a stop it leaves on time (the platform wait) is not ahead of its timetable.
   return { ...t, delaySec: sched ? Math.max(0, day.minutes * 60 + at.getSeconds() - sched.min * 60) : null };
 });
@@ -50,11 +52,11 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
   const deps = [...on(key, 0), ...on(nextKey, 1440)];
   // A train with an old fix is no live train (ADR-0020); a missing ts (0 or NaN, never a real time) counts as fresh.
   const heard = trains.filter((t) => !t.ts || now.getTime() - t.ts <= STALE_MS);
-  const withDelay = withTimetableDelay(heard, timetable);
+  const withDelay = withTimetableDelay(heard, timetable, arrivals);
   const liveByNumber = new Map(withDelay.filter((t) => t.delaySec != null).map((t) => [trainNumber(t.tripId), t]));
   // No GTFS-RT delay: the salidas row's real time (#254). salidas is this station's departures, assumed to drop a train once it
-  // leaves, so the train counts as not yet past here.
-  for (const s of salidas) {
+  // leaves, so the train counts as not yet past here. A departure delay says nothing about an arrival.
+  for (const s of arrivals ? [] : salidas) {
     const n = trainNumber(s.tripId);
     if (s.delaySec != null && !liveByNumber.has(n)) liveByNumber.set(n, { delaySec: s.delaySec, nextStop: String(stationId) });
   }
@@ -78,8 +80,9 @@ export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas
       const live = nextAt !== -1 && nextAt <= d.at;
       if (nextAt > d.at) return withPassed ? { passed: true, line: d.line, number: numbers[0], min: d.min } : null; // already past this station
       const delayMin = live ? Math.round(train.delaySec / 60) : 0;
+      // An arrival's platform is the live train's only, and that train is today's.
       const platform = arrivals
-        ? numbers.map((n) => platformHere(heard.find((h) => trainNumber(h.tripId) === n), stationId)).find(Boolean)
+        ? (d.tomorrow ? undefined : numbers.map((n) => platformHere(heard.find((h) => trainNumber(h.tripId) === n), stationId)).find(Boolean))
         : numbers.map((n) => platformByNumber.get(n)).find(Boolean) ?? platformHere(train, stationId);
       return {
         key: rowKey, line: d.line, destination, number: numbers[0], numbers,
