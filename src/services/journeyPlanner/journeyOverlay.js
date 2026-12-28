@@ -16,6 +16,8 @@ import { getMetrobusShapes, getMetrobusStops } from '../../data/metrobusData';
 
 export const EMT_RED = '#D62828';
 export const WALK_COLOR = '#64748b';
+/** What the map draws a walk line in: on the dark map WALK_COLOR is 1.90:1 on the main streets (#458). */
+export const walkColor = (dark) => (dark ? '#94a3b8' : WALK_COLOR);
 export const DEST_COLOR = '#2563eb';
 
 // A Leg's stopIds are GTFS `stop_id` (properties.stop_id), not the live-arrivals id space.

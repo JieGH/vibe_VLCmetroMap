@@ -3,6 +3,9 @@ import {
   JOURNEY_SOURCE, ACTIVE_CLASS, ensureJourneyLayers, setJourneyData, setNetworkHidden,
   createJourneyMarkers, syncLiveFix, journeyPadding, frameInView, frameInPaddedView, fitJourneyFrame, removeJourneyOverlay,
 } from './journeyMapLayers';
+import { walkColor } from '../services/journeyPlanner/journeyOverlay';
+import { OVERRIDES } from './mapStyle';
+import { contrastRatio } from './readableText';
 
 const markers = [];
 vi.mock('maplibre-gl', () => ({
@@ -50,6 +53,7 @@ const fakeMap = ({ styleLoaded = true, tilesLoading = false, layers = [] } = {})
 beforeEach(() => {
   markers.length = 0;
   globalThis.document = {
+    documentElement: { getAttribute: () => 'light', style: { getPropertyValue: () => '' } },
     createElement: () => ({ className: '', innerHTML: '', style: {}, offsetWidth: 60, offsetHeight: 20 }),
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -67,6 +71,20 @@ describe('journeyMapLayers', () => {
     ensureJourneyLayers(map);
     expect(map.addSource).toHaveBeenCalledTimes(1);
     expect(map.addLayer.mock.calls.map(([l]) => l.id)).toEqual(['journey-casing', 'journey-line', 'journey-dash', 'journey-dot-small', 'journey-dot-ring']);
+  });
+
+  it('draws the walk line in its light colour in the dark theme only, at 3:1 or more on ground, parks and streets (#458)', () => {
+    const dashColour = (theme) => {
+      document.documentElement = { getAttribute: () => theme };
+      const map = fakeMap(); ensureJourneyLayers(map);
+      return map.addLayer.mock.calls.map(([l]) => l).find((l) => l.id === 'journey-dash').paint['line-color'];
+    };
+    expect(dashColour('light')).toEqual(['get', 'color']);
+    expect(dashColour('dark')).toBe(walkColor(true));
+    for (const [dark, flavour] of [[true, 'dark'], [false, 'white']]) {
+      const { park_a, major, minor_b } = OVERRIDES[flavour];
+      for (const c of [dark ? '#1f1f1f' : '#ffffff', park_a, major, minor_b]) expect(contrastRatio(walkColor(dark), c), `${flavour} ${c}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('draws solid and dashed lines and ring and small dots as features', () => {

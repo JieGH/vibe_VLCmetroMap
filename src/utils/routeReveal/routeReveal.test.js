@@ -56,6 +56,11 @@ describe('routeReveal', () => {
     await flush(700);
     expect([...radii].sort()).toEqual([2.2, 3.5]); // dim before, full after
   });
+  it('draws only the walk in the colour the map layer gives walks (#458)', async () => {
+    const used = new Set(); Object.defineProperty(ctx, 'strokeStyle', { set: (v) => used.add(v), get: () => '' });
+    mk({ walkColor: () => '#94a3b8' }).start({ lines: LINES, dots: [] }); await flush(700);
+    expect(used).toContain('#94a3b8'); expect(used).toContain('#00a651'); expect(used).not.toContain('#ff0000');
+  });
   it('9 canvas is aria-hidden, pointer-events none, sized to the container with DPR capped at 2', () => {
     const r = mk(); r.start({ lines: LINES, dots: DOTS }); const cv = document.querySelector('canvas[data-route-reveal]');
     expect(cv.getAttribute('aria-hidden')).toBe('true'); expect(cv.style.pointerEvents).toBe('none');

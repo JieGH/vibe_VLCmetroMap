@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { buildJourneyOverlay } from '../../services/journeyPlanner/journeyOverlay';
+import { buildJourneyOverlay, walkColor } from '../../services/journeyPlanner/journeyOverlay';
 import { plannedDeparture } from '../../services/journeyPlanner/journeyShape';
 import { reducedMotion } from '../../utils/reducedMotion';
 import { shouldFitJourney } from '../../utils/journeyFollow';
@@ -49,7 +49,7 @@ export function useRouteReveal({ mapRef, journey, view, placesKey, routes, shape
         map,
         zoomMs: ZOOM_MS,
         legKeyOf: legShapeKey,
-        makeReveal: (onHandover) => createRouteReveal(map, { durationMs: REVEAL_MS, isDark, onHandover }),
+        makeReveal: (onHandover) => createRouteReveal(map, { durationMs: REVEAL_MS, isDark, walkColor: () => walkColor(isDark()), onHandover }),
         resolveShape: (leg, i) => shapeJobs.current?.[i] ?? null,
         build: (j, shapes) => buildJourneyOverlay({ journey: j, view: 'detail', step: null, position: null }, shapes),
         putLayers: (data) => { drawLayers(rv.current, map, data); return layersRendered(map, rv.current.waits); },

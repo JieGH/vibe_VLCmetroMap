@@ -7,6 +7,7 @@ import { Badges } from '../components/journey/journeyParts';
 import { EntrySign, ExitSign, TransferSign } from '../components/journey/EntryExitSigns';
 import { fitBoundsOptions, CAMERA_EASE_MS } from './mapCamera';
 import { sheetPx } from './journeySheet';
+import { walkColor } from '../services/journeyPlanner/journeyOverlay';
 import { escapeHtml } from './escapeHtml';
 import { OPEN_MENU } from './layout';
 import { DISC_GROUP_PX, placeLabels, groupStops, focusLeg, screenLength, collides } from './labelPlacement';
@@ -31,10 +32,12 @@ export const ensureJourneyLayers = (map) => {
     if (map.getSource(JOURNEY_SOURCE)) return true;
     map.addSource(JOURNEY_SOURCE, { type: 'geojson', data: empty });
   } catch { return false; }
+  // Only walks are dashed. A theme flip replaces the style, so the layer is made again with the other colour.
+  const dark = document.documentElement.getAttribute('data-theme') !== 'light';
   const line = (id, extra) => map.addLayer({ id, type: 'line', source: JOURNEY_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, ...extra });
   line('journey-casing', { filter: ['==', ['get', 'k'], 'line'], paint: { 'line-color': '#ffffff', 'line-width': 0 } });
   line('journey-line', { filter: ['all', ['==', ['get', 'k'], 'line'], ['!=', ['get', 'dash'], 1]], paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 } });
-  line('journey-dash', { filter: ['all', ['==', ['get', 'k'], 'line'], ['==', ['get', 'dash'], 1]], paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-dasharray': [1.2, 1.6] } });
+  line('journey-dash', { filter: ['all', ['==', ['get', 'k'], 'line'], ['==', ['get', 'dash'], 1]], paint: { 'line-color': dark ? walkColor(true) : ['get', 'color'], 'line-width': 3.5, 'line-dasharray': [1.2, 1.6] } });
   map.addLayer({ id: 'journey-dot-small', type: 'circle', source: JOURNEY_SOURCE, filter: ['all', ['==', ['get', 'k'], 'dot'], ['!=', ['get', 'ring'], 1]], paint: { 'circle-radius': 3.5, 'circle-color': ['get', 'color'] } });
   map.addLayer({ id: 'journey-dot-ring', type: 'circle', source: JOURNEY_SOURCE, filter: ['all', ['==', ['get', 'k'], 'dot'], ['==', ['get', 'ring'], 1]], paint: { 'circle-radius': 6.5, 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } });
   return true;

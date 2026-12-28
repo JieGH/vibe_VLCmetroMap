@@ -1,7 +1,7 @@
 // Route reveal "Comet" (variant A): a bright head draws the planned route over the map, then the real layers take over.
 // Self-contained: the only imports are the pure geometry helpers. Could be lifted into the app unchanged.
 //
-//   const reveal = createRouteReveal(map, { durationMs: 400 /* or () => ms */, onHandover, isDark });
+//   const reveal = createRouteReveal(map, { durationMs: 400 /* or () => ms */, onHandover, isDark, walkColor });
 //   reveal.preview({ dots })            // optional: dim stop dots while the camera moves / shapes load
 //   reveal.start({ lines, dots })       // -> Promise<'done' | 'cancelled'>; lines [{coords, color, dash}], dots [{coord, color, ring}]
 //   reveal.crossfade(oldLines, commit)  // a late leg: canvas shows the old lines, commit() swaps the layers, canvas fades 150 ms
@@ -64,8 +64,8 @@ export function createRouteReveal(map, opts = {}) {
       const pts = cleanCoords(l?.coords); if (pts.length < 2) continue;
       const cum = cumulative(pts); const len = cum[cum.length - 1]; if (!(len > 0)) continue;
       if (prevEnd) off += metres(prevEnd, pts[0]);
-      const n = pts.length;
-      legs.push({ pts, cum, off, len, color: hex(l.color), colorHex: /^#[0-9a-f]{3,6}$/i.test(l.color) ? l.color : '#808080', dash: Boolean(l.dash), w: l.dash ? 3.5 : 4.5, sx: new Float64Array(n), sy: new Float64Array(n), px: new Float64Array(n) });
+      const n = pts.length; const color = (l.dash && opts.walkColor?.()) || l.color; // the map layer draws walks in this colour too
+      legs.push({ pts, cum, off, len, color: hex(color), colorHex: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#808080', dash: Boolean(l.dash), w: l.dash ? 3.5 : 4.5, sx: new Float64Array(n), sy: new Float64Array(n), px: new Float64Array(n) });
       off += len; prevEnd = pts[n - 1];
     }
     return { legs, L: off };
