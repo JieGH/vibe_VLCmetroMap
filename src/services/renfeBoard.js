@@ -53,7 +53,8 @@ const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
  *   `cancelled`: numbers of Cancelled Trains (cancelledTrainNumbers); today's rows of those come back `cancelled: true`, on time and with no live mark or platform (#287). The journey planner passes them too (#288).
  *   `arrivals`: the trains that come in instead, under the name of their first stop (#464).
  *   `longDistance`: `{ first, rows }`, this station's rows of avld.json, to list beside the Cercanías trains (#465).
- * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform?, cancelled? }`, sorted by new time.
+ * @returns rows `{ key, line, destination, min, scheduledMin, delayMin, live, tomorrow, platform?, cancelled? }`, sorted by new time;
+ *   a long-distance row has `product`, `company` and `number` instead of `line`.
  */
 export function renfeBoardRows({ timetable, stationId, now, trains = [], salidas = [], cancelled = new Set(), withPassed = false, arrivals = false, longDistance }) {
   const { key, minutes } = serviceDayOf(now);

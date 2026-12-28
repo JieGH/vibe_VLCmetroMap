@@ -120,6 +120,40 @@ describe('without Adif', () => {
     await open(sorollaStation);
     await advance(4100);
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByTestId('adif-unavailable').textContent).toBe('No live data, and the long-distance timetable in the app has ended. Iryo and Ouigo trains are not shown.');
+    expect(screen.getByTestId('adif-unavailable').textContent).toBe('No live long-distance data, and the long-distance timetable in the app has ended. Iryo and Ouigo trains are not shown.');
+  });
+
+  // The times above and below the Tomorrow line (null without it).
+  const aroundTomorrow = () => {
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    const at = rows.findIndex((r) => r.textContent === 'Tomorrow');
+    const times = (list) => list.map((r) => r.textContent.match(/\d\d:\d\d/)[0]);
+    return at < 0 ? null : { before: times(rows.slice(0, at)), after: times(rows.slice(at + 1)) };
+  };
+
+  it.each([[sorollaStation, undefined], [sorollaStation, 'Arrivals'], [nordStation, undefined], [nordStation, 'Arrivals']])('marks the next calendar day with the Tomorrow line (%o, %s)', async (station, tab) => {
+    vi.setSystemTime(new Date('2026-12-26T22:00:00+01:00'));
+    await open(station, tab);
+    await advance(1100);
+    const { before, after } = aroundTomorrow();
+    expect(before.every((time) => time >= '21:59')).toBe(true);
+    expect(after[0] < '21:59').toBe(true);
+    expect(after).toEqual([...after].sort());
+  });
+
+  it('after midnight the trains of the same calendar day are not under Tomorrow', async () => {
+    vi.setSystemTime(new Date('2026-12-27T00:10:00+01:00'));
+    await open(sorollaStation);
+    await advance(1100);
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(aroundTomorrow()).toBeNull();
+  });
+
+  it('draws no Tomorrow line on another Cercanías board', async () => {
+    vi.setSystemTime(new Date('2026-12-26T23:00:00+01:00'));
+    render(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: nordStation.lines }} onClose={() => {}} />);
+    await advance(1100);
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(aroundTomorrow()).toBeNull();
   });
 });

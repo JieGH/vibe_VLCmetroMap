@@ -683,7 +683,7 @@ export default {
     cancelled: 'Cancelled',
     adifFootnote: 'Departures and arrivals: Adif station boards',
     adifUnavailable: 'No live data for long-distance trains right now. Iryo and Ouigo trains are not shown.',
-    adifUnavailableEnded: 'No live data, and the long-distance timetable in the app has ended. Iryo and Ouigo trains are not shown.',
+    adifUnavailableEnded: 'No live long-distance data, and the long-distance timetable in the app has ended. Iryo and Ouigo trains are not shown.',
     train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time', old: 'Last known data' },
   },
   arrivals: {
