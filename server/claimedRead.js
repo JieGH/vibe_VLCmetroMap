@@ -1,4 +1,4 @@
-// The shared engine under /api/service-status and /api/flights: each source is read at most every `ttlMs` for all visitors together.
+// The shared engine under /api/service-status, /api/flights and /api/flight-timetable: each source is read at most every `ttlMs` for all visitors together.
 // A source's state is {good: last good read with its time, tried: when a read was last claimed, busy: that read has not
 // finished}. It lives in `caches.default` where there is one (Cloudflare isolates share no memory) and always in memory too.
 // A read is claimed by writing `tried` before it starts, so other requests serve the last good answer and never await a promise

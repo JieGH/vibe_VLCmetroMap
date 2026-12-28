@@ -9,10 +9,11 @@ const TIMEOUT_MS = 10_000; // the long list is about 2.2 MB
 const TYPES = { departures: 'S', arrivals: 'L' };
 const NO_DATA = '{"checkedAt":null,"flights":null}';
 
-// A list with something in it, complete to its end. Only the two ends are decoded.
+// A list of flights, complete to its end. Only the first 2 KB and the last bytes are decoded.
 const isWholeList = (bytes) => {
   const ends = (from, to) => new TextDecoder().decode(bytes.subarray(from, to)).replace(/\s/g, '');
-  return ends(0, 64).startsWith('[{') && ends(-64).endsWith('}]');
+  const head = ends(0, 2048);
+  return head.startsWith('[{') && head.includes('"numVuelo"') && ends(-64).endsWith('}]');
 };
 
 export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.caches?.default } = {}) => {
@@ -31,7 +32,6 @@ export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.cach
   const run = (direction) => async () => {
     const at = new Date(now()).toISOString();
     const res = await askAena(fetch, TYPES[direction], now()); // without dosDias=si Aena sends 14 days
-    if (!res.headers.get('Content-Type')?.includes('json')) throw new Error('not JSON');
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (!isWholeList(bytes)) throw new Error('not a whole list');
     await keep(direction, bytes, at);
@@ -45,6 +45,7 @@ export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.cach
     const direction = new URL(req.url).searchParams.get('direction');
     if (!Object.hasOwn(TYPES, direction)) return new Response('{"error":"direction must be departures or arrivals"}', { status: 400, headers });
     const good = await claimed({ key: direction, ttlMs: TTL_MS, run: run(direction) }, ctx).catch(() => null);
+    // shortcut: the claim and the list are two cache entries, so an evicted list means "no data" for up to an hour; store them as one if that shows up
     const list = good && await kept(direction);
     const at = list?.headers.get('X-Checked-At');
     if (!at || now() - Date.parse(at) > STALE_MS) return new Response(NO_DATA, { headers });

@@ -18,6 +18,10 @@ describe('readTimetable', () => {
     expect(flights[3]).toMatchObject({ also: ['BA1084', 'AV6176'], iata: 'MAD', scheduled: Date.parse('2026-12-29T06:05:00+01:00') });
   });
 
+  it('takes a flight Aena lists twice, under two aircraft codes, once', () => {
+    expect(read(real.twice).map((f) => [f.no, f.also])).toEqual([['FR5539', []], ['IB2383', ['QR6960', 'VY5783']]]);
+  });
+
   it('takes today and seven days by the calendar in Madrid, also just after midnight', () => {
     const days = (now) => read(real.arrivals, 'arrivals', now).map((f) => dayOf(f.scheduled));
     expect(days(T0)).toEqual(['29/12', '29/12', '04/01']);

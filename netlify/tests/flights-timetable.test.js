@@ -59,6 +59,11 @@ describe('/api/flight-timetable', () => {
     }
   });
 
+  it('takes a whole list whatever its Content-Type says: nobody has recorded what Aena sends', async () => {
+    const { get } = setup((type) => answer(type === 'S' ? real.departures : real.arrivals, 'text/plain'));
+    expect((await get('departures')).rows).toEqual(real.departures);
+  });
+
   it('keeps the two directions apart, and serves the list another isolate of the location read', async () => {
     const cache = memoryCache();
     const { fetch, make, ask } = setup(serveReal, { cache });
@@ -112,8 +117,7 @@ describe('/api/flight-timetable', () => {
     ['a list of something else', () => answer('["a"]')],
     ['an object', () => answer({ error: 'x' })],
     ['a page', () => answer('<html></html>', 'text/html')],
-    ['a list under the wrong content type', () => answer(real.departures, 'text/html')],
-    ['a page called JSON', () => answer('<html></html>')],
+    ['an error as a list', () => answer([{ error: 'x' }])],
     ['an error status', () => new Response('no', { status: 500 })],
   ])('keeps the good answer, with its own time, for 24 hours when Aena sends %s', async (_, bad) => {
     quiet();
