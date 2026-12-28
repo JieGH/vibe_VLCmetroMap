@@ -67,6 +67,8 @@ const corridorFor = (stopIds, lineSets) => {
   return best;
 };
 
+const within = (a, b) => a.every((x) => b.includes(x));
+
 /**
  * One physical train can appear twice on a line and day: as a Cercanias trip and as a Regional trip mapped onto the same
  * line, or as an exact copy. Keeps the Cercanias trip and records the dropped one's number as an alternate ("35419|14419")
@@ -77,7 +79,6 @@ const corridorFor = (stopIds, lineSets) => {
  */
 const dedupeTrips = (trips) => {
   const at = (t) => new Map(t.stops.map((id, i) => [id, t.start + t.offsets[i]]));
-  const within = (a, b) => a.stops.every((id) => b.stops.includes(id));
   const out = []; const times = new Map();
   for (const t of [...trips].sort((a, b) => Number(b.service.startsWith('c:')) - Number(a.service.startsWith('c:')))) {
     const mine = at(t);
@@ -87,14 +88,14 @@ const dedupeTrips = (trips) => {
       if (o.line !== t.line || (o.headsign !== t.headsign && !regionalTwin)) return false;
       if (o.start === t.start && o.stops.join(' ') === t.stops.join(' ') && o.offsets.join(' ') === t.offsets.join(' ')) return true;
       if (!t.service.startsWith('r:')) return false;
-      if (!o.service.startsWith('c:') && !within(t, o) && !within(o, t)) return false;
+      if (!o.service.startsWith('c:') && !within(t.stops, o.stops) && !within(o.stops, t.stops)) return false;
       const theirs = times.get(o);
       const shared = [...mine].filter(([id]) => theirs.has(id));
       const gap = ([id, m]) => Math.abs(m - theirs.get(id));
       return shared.length >= 2 && gap(shared[0]) <= 1 && gap(shared.at(-1)) <= 2 && shared.every((x) => gap(x) <= 5);
     });
     if (!same) { out.push(t); times.set(t, mine); continue; }
-    const keep = same.service.startsWith('c:') || within(t, same) ? same : t;
+    const keep = same.service.startsWith('c:') || within(t.stops, same.stops) ? same : t;
     const other = keep === t ? same : t;
     keep.number = [...new Set([...String(keep.number ?? '').split('|'), ...String(other.number ?? '').split('|')].filter(Boolean))].join('|');
     if (keep === t) { out[out.indexOf(same)] = t; times.set(t, mine); }
@@ -113,7 +114,13 @@ const toServiceDay = (arr, dep) => {
   return { shift, arr: arr === undefined ? undefined : arr - shift * 1440, dep: dep === undefined ? undefined : dep - shift * 1440 };
 };
 
-const within = (a, b) => a.every((x) => b.includes(x));
+/** The calls of one AV/LD trip: each stop's Service Day shift and what longDistanceDay reads. `list`: [{ id, arr, min }]. */
+const callsOfTrip = (tripId, number, routeName, list) => list.map((x, at) => {
+  const { shift, arr, dep } = toServiceDay(at ? x.arr : undefined, at < list.length - 1 ? x.min : undefined);
+  return { station: x.id, shift, call: { number, part: tripId[5], product: PRODUCTS[routeName] ?? routeName, ids: list.map((s) => s.id), times: list, at, arr, dep } };
+});
+
+const nameOf = (id, stopInfo) => id && (ADIF_NAMES[id] ?? stopInfo(id).stop_name);
 
 /**
  * The trains calling at one station on one Service Day. calls: [{ number, part, product, ids: [stop ids of the whole part],
@@ -166,6 +173,26 @@ const runsAsCercanias = (call, trip) => {
     const i = call.at + n * step; const k = j + n * step;
     return call.ids[i] !== undefined && call.ids[i] === trip.stops[k] && Math.abs(call.times[i][theirs] - trip.start - trip[ours][k]) <= 1;
   }));
+};
+
+// A shared number is one train only if the times agree too: AV/LD 35414 reaches Nord at 16:11, the C6 35414 leaves at 09:15.
+// In the feeds of 2026-12-17 every real twin is 0 min apart at the station and that pair 416; 15 min leaves room for bookings that differ.
+const SAME_TRAIN_MIN = 15;
+
+/**
+ * The long-distance rows of one station and Service Day: longDistanceDay without the trains a Cercanias row already shows.
+ * cercanias: the Cercanias trips that call there that day.
+ */
+const longDistanceRows = (calls, station, cercanias) => {
+  // A train's Cercanias twin takes every number it is sold under off the long-distance list.
+  const gone = new Set(calls.filter((c) => cercanias.some((t) => runsAsCercanias(c, t))).map((c) => c.number));
+  const shown = (row, trip) => {
+    const numbers = row.number.split('|');
+    const j = trip.stops.indexOf(station);
+    return numbers.some((n) => trip.number.split('|').includes(n))
+      && [[row.arr, trip.arrivals], [row.dep, trip.offsets]].some(([min, ours]) => min !== undefined && Math.abs(min - trip.start - ours[j]) <= SAME_TRAIN_MIN);
+  };
+  return longDistanceDay(calls).filter((r) => !r.number.split('|').some((n) => gone.has(n)) && !cercanias.some((t) => shown(r, t)));
 };
 
 /** Streams a GTFS table: calls onRow(rowObject) per line. */
@@ -290,7 +317,7 @@ const main = async () => {
   }
 
   // Calendar: dates of the Cercanias feed, services of both feeds
-  const days = { 0: 'sunday', 1: 'monday', 2: 'tuesday', 3: 'wednesday', 4: 'thursday', 5: 'friday', 6: 'saturday' };
+  const weekdayColumn = { 0: 'sunday', 1: 'monday', 2: 'tuesday', 3: 'wednesday', 4: 'thursday', 5: 'friday', 6: 'saturday' };
   const rules = new Map();
   for (const [dir, prefix] of [[cer, 'c:'], [avld, 'r:']]) {
     await eachRow(path.join(dir, 'calendar.txt'), (r) => rules.set(prefix + r.service_id, { ...r, add: new Set(), del: new Set() }));
@@ -307,7 +334,7 @@ const main = async () => {
     const r = rules.get(svc);
     if (!r) return false;
     if (r.del.has(key)) return false;
-    return r.add.has(key) || (key >= r.start_date && key <= r.end_date && r[days[keyDate(key).getDay()]] === '1');
+    return r.add.has(key) || (key >= r.start_date && key <= r.end_date && r[weekdayColumn[keyDate(key).getDay()]] === '1');
   };
   const deduped = new Map();
   const sigs = []; const sigOf = new Map(); const dates = {}; const built = []; const repOf = {};
@@ -353,34 +380,27 @@ const main = async () => {
     for (const [tripId, list] of atStation) {
       const trip = ldTrips.get(tripId);
       if (!runs(trip.service, dayKey(d))) continue;
-      list.forEach((x, at) => {
-        if (!calls[x.id]) return;
-        const t = toServiceDay(at ? x.arr : undefined, at < list.length - 1 ? x.min : undefined);
-        const day = keyDate(dayKey(d)); day.setDate(day.getDate() + t.shift);
+      for (const { station, shift, call } of callsOfTrip(tripId, trainNumber(tripId), trip.name, list)) {
+        if (!calls[station]) continue;
+        const day = keyDate(dayKey(d)); day.setDate(day.getDate() + shift);
         const key = dayKey(day);
-        if (key < first) return;
-        if (!calls[x.id].has(key)) calls[x.id].set(key, []);
-        calls[x.id].get(key).push({ number: trainNumber(tripId), part: tripId[5], product: PRODUCTS[trip.name] ?? trip.name, ids: list.map((s) => s.id), times: list, at, arr: t.arr, dep: t.dep });
-      });
+        if (key < first) continue;
+        if (!calls[station].has(key)) calls[station].set(key, []);
+        calls[station].get(key).push(call);
+      }
     }
   }
-  const nameOf = (id) => id && (ADIF_NAMES[id] ?? stopInfo(id).stop_name);
-  const rowsByDay = ALL_TRAINS_STOPS.map((station) => [station, [...calls[station]].map(([key, list]) => {
-    const cercanias = cercaniasAt(key, station);
-    const numbers = new Set(cercanias.flatMap((t) => t.number.split('|')));
-    // A train's Cercanias twin takes every number it is sold under off the long-distance list.
-    const gone = new Set(list.filter((c) => cercanias.some((t) => runsAsCercanias(c, t))).map((c) => c.number));
-    return [key, longDistanceDay(list).filter((r) => !r.number.split('|').some((n) => numbers.has(n) || gone.has(n)))];
-  })]);
-  const lastDay = rowsByDay.flatMap(([, days]) => days.filter(([, l]) => l.length).map(([key]) => key)).sort().at(-1);
+  const stopName = (id) => nameOf(id, stopInfo);
+  const rowsByDay = ALL_TRAINS_STOPS.map((station) => [station, [...calls[station]].map(([key, list]) => [key, longDistanceRows(list, station, cercaniasAt(key, station))])]);
+  const lastDay = rowsByDay.flatMap(([, byKey]) => byKey.filter(([, l]) => l.length).map(([key]) => key)).sort().at(-1);
   const dayIndex = new Map();
   for (const d = keyDate(first); dayKey(d) <= lastDay; d.setDate(d.getDate() + 1)) dayIndex.set(dayKey(d), dayIndex.size);
   const longDistance = {};
-  for (const [station, days] of rowsByDay) {
+  for (const [station, byKey] of rowsByDay) {
     const byRow = new Map();
-    for (const [key, list] of days) {
+    for (const [key, list] of byKey) {
       for (const r of list) {
-        const row = JSON.stringify({ ...r, from: nameOf(r.from), to: nameOf(r.to) });
+        const row = JSON.stringify({ ...r, from: stopName(r.from), to: stopName(r.to) });
         if (!byRow.has(row)) byRow.set(row, Array(dayIndex.size).fill('0'));
         byRow.get(row)[dayIndex.get(key)] = '1';
       }
@@ -423,5 +443,5 @@ const main = async () => {
   for (const f of fs.readdirSync(OUT)) console.log(`  ${f} ${size(f)}`);
 };
 
-module.exports = { dedupeTrips, corridorFor, parseCsvLine, toMinutes, toServiceDay, longDistanceDay, runsAsCercanias };
+module.exports = { dedupeTrips, corridorFor, parseCsvLine, toMinutes, toServiceDay, longDistanceDay, runsAsCercanias, callsOfTrip, longDistanceRows, nameOf };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

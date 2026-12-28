@@ -37,7 +37,8 @@ Facts checked on 2026-12-28:
 
 - **Parts of one train** (same number): a part whose stops another part contains is a short working, and of the rest the lowest part digit of the trip id names the terminus.
 - **Second numbers** (AVE 05951 = Avant 34951): the same time at the station, and the stops of one inside the other.
-- **Also a Cercanías train** that day: left out, because its C row shows it. That is a shared number, or the same time at the station and at the same two neighbouring stations (Alcoi 14415 = C2 24037). The C row carries the C trip's destination, not the longer one.
+- **Also a Cercanías train** that day: left out, because its C row shows it. That is a shared number with a time at the station at most 15 minutes apart (the real twins are 0 apart, while AV/LD 35414 and the C6 35414 are 416 apart), or, without a shared number, the same time at the station and at the same two neighbouring stations, each within a minute (Alcoi 14415 = C2 24037). The C row carries the C trip's destination, not the longer one.
+- **After the last day of the Cercanías calendar** the feed still lists long-distance trains, so there the weekday decides which of them are C rows.
 - **Names** are Adif's where the feed spells a station differently (`scripts/renfe-adif-names.json`).
 
 ## Alternatives

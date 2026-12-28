@@ -2,14 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import file from './renfe/avld.json';
 import boards from '../services/fixtures/adif/long_distance_2026-12-26.json';
+import feed from '../services/fixtures/adif/avld_feed_2026-12-26.json';
+import { trainNumber } from '../utils/renfeTrainNumber.js';
 
-const { longDistanceDay, toServiceDay, runsAsCercanias } = createRequire(import.meta.url)('../../scripts/build_renfe_timetables.cjs');
+const { longDistanceDay, toServiceDay, runsAsCercanias, toMinutes, callsOfTrip, longDistanceRows, nameOf } = createRequire(import.meta.url)('../../scripts/build_renfe_timetables.cjs');
 const lines = Object.values(import.meta.glob('./renfe/LC*.json', { eager: true, import: 'default' }));
-const cercaniasNumbers = new Set(lines.flatMap((l) => Object.values(l.numbers).flatMap((byIdx) => Object.values(byIdx).flat())).flatMap((n) => n.split('|')));
 
-const DAY = (Date.UTC(2026, 11, 26) - Date.UTC(+file.first.slice(0, 4), file.first.slice(4, 6) - 1, +file.first.slice(6))) / 86_400_000;
-const on = (station) => file.stations[station].filter((r) => r.days[DAY] === '1');
-const rowOf = (station, number) => on(station).filter((r) => r.number.split('|').includes(number));
+// The raw AV/LD and Cercanías rows of Service Day 2026-12-26, run through the build. They stay when the shipped file is refetched.
+const calls = feed.trips.flatMap(([id, route, stops]) => callsOfTrip(id, trainNumber(id), route, stops.map(([stop, arr, dep]) => ({ id: stop, arr: toMinutes(arr), min: toMinutes(dep) }))));
+const built = Object.fromEntries(Object.keys(boards).map((station) => [station,
+  longDistanceRows(calls.filter((c) => c.station === station).map((c) => c.call), station, feed.cercanias.filter((t) => t.stops.includes(station)))
+    .map((r) => ({ ...r, from: nameOf(r.from, (id) => ({ stop_name: feed.names[id] })), to: nameOf(r.to, (id) => ({ stop_name: feed.names[id] })) }))]));
+const cercaniasNumbers = new Set(feed.cercanias.flatMap((t) => t.number.split('|')));
+
+const rowOf = (station, number) => built[station].filter((r) => r.number.split('|').includes(number));
 const clock = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
 
 describe('long-distance trains against the Adif boards of 2026-12-26 (#463)', () => {
@@ -43,13 +49,13 @@ describe('long-distance trains against the Adif boards of 2026-12-26 (#463)', ()
 
   it('lists a train sold under two numbers once: the Avant number goes with the AVE', () => {
     for (const [ave, avant] of [['05951', '34951'], ['05140', '34140'], ['05181', '34181'], ['05210', '34210']]) {
-      expect(on('03216').filter((r) => r.number.includes(avant))).toEqual(rowOf('03216', ave));
+      expect(built['03216'].filter((r) => r.number.includes(avant))).toEqual(rowOf('03216', ave));
       expect(rowOf('03216', ave)[0].product).toBe('AVE');
     }
   });
 
   it('leaves the Alcoi trains to their C2 row, which Adif lists under both numbers (14415 = 24037)', () => {
-    const numbers = file.stations['65000'].flatMap((r) => r.number.split('|'));
+    const numbers = built['65000'].flatMap((r) => r.number.split('|'));
     for (const n of ['14411', '14413', '14415', '14417', '14419', '14421']) expect(numbers).not.toContain(n);
   });
 
@@ -57,13 +63,32 @@ describe('long-distance trains against the Adif boards of 2026-12-26 (#463)', ()
     expect(rowOf('03216', '03981')).toMatchObject([{ from: 'Sevilla-Santa Justa', arr: 20 * 60 + 54 }]);
     expect(boards['03216'].trains.some((t) => t.commercial_id[0].numbers.includes('03981'))).toBe(false);
   });
+});
 
-  it('ends on the feed\'s last long-distance day: no row runs past it', () => {
-    expect(file.lastDay).toBe('20270124');
-    const length = (Date.UTC(2027, 0, 24) - Date.UTC(2026, 11, 17)) / 86_400_000 + 1;
+describe('the shipped long-distance file, whichever feed copy built it (#463)', () => {
+  const date = (key) => Date.UTC(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
+  const length = (date(file.lastDay) - date(file.first)) / 86_400_000 + 1;
+
+  it('has one day mark per day from first to lastDay, its last day in use', () => {
     const rows = Object.values(file.stations).flat();
     expect(rows.every((r) => r.days.length === length)).toBe(true);
     expect(rows.some((r) => r.days.at(-1) === '1')).toBe(true);
+  });
+
+  it('lists a train once per station and day', () => {
+    for (const rows of Object.values(file.stations)) {
+      for (let day = 0; day < length; day++) {
+        const numbers = rows.filter((r) => r.days[day] === '1').flatMap((r) => r.number.split('|'));
+        expect(numbers).toEqual([...new Set(numbers)]);
+      }
+    }
+  });
+
+  it('gives no arrival to a train that starts here and no departure to one that ends here', () => {
+    for (const r of Object.values(file.stations).flat()) {
+      expect([r.arr === undefined, r.dep === undefined], r.number).toEqual([r.from === undefined, r.to === undefined]);
+      expect(r.from ?? r.to, r.number).toBeDefined();
+    }
   });
 });
 
@@ -84,6 +109,16 @@ describe('long-distance build helpers (#463)', () => {
 
   it('keeps apart two trains at one time on different routes', () => {
     expect(longDistanceDay([part('1', '1', ['A', 'H'], 1, 700, 700), part('2', '1', ['B', 'H'], 1, 700, 700)])).toHaveLength(2);
+  });
+});
+
+describe('a number shared with a Cercanías train (#463)', () => {
+  const call = (at, arr) => ({ number: '35414', part: '1', product: 'REG', ids: ['A', 'H'], times: [{ min: 0, arr: 0 }, { min: arr, arr }], at, arr });
+  const trip = (start) => ({ number: '35414|14462', stops: ['H', 'B'], start, offsets: [0, 9], arrivals: [0, 9] });
+
+  it('hides the long-distance row only when the times agree too', () => {
+    expect(longDistanceRows([call(1, 971)], 'H', [trip(555)])).toHaveLength(1);
+    expect(longDistanceRows([call(1, 971)], 'H', [trip(960)])).toEqual([]);
   });
 });
 
