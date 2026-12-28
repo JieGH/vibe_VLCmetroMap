@@ -415,8 +415,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {/* Where the bar gives way, its bottom padding is gone: the heading keeps the gap, so the switch's touch area ends in it. */}
-            {plan && <div style={keep !== 'all' ? { marginBottom: GAP_PX } : undefined}>{plan.heading}</div>}
+            {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
+            {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>
         )}
       </div>

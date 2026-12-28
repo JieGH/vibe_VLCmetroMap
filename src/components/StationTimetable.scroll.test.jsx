@@ -79,11 +79,11 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
     expect(host.scrollTop).toBe(180);
   });
 
-  it('keeps the gap under the heading where the bar does not stick as one', () => {
+  it('keeps the same gap under the heading whether or not the bar sticks as one', () => {
     const host = mount();
     const gap = () => host.querySelector('[data-heading]').parentElement.style.marginBottom;
     resize(600);
-    expect(gap()).toBe('');
+    expect(gap()).toBe('6px');
     resize(150);
     expect(gap()).toBe('6px');
   });
