@@ -433,6 +433,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemThreeTabsTitle: "Salidas, llegadas y horarios",
+    itemThreeTabsDesc: "Todas las estaciones de tren y el aeropuerto tienen ahora tres pestañas. Mira qué trenes llegan y de dónde, consulta los próximos días y busca un tren por su número o lugar.",
     itemContrastTitle: "Un mapa más claro",
     itemContrastDesc: "Los parques, el agua, las calles y los nombres se ven mejor, en el tema claro y en el oscuro. El mapa claro ahora también muestra los nombres de parques y lugares.",
     itemStreetNamesTitle: "Nombres de las calles pequeñas",

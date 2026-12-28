@@ -225,7 +225,7 @@ A text the station operator (Adif) sends with one train on an All-trains Board, 
 _Avoid_: Observation, alert, incident (those are about a station or a whole line)
 
 **Train Arrival**:
-A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. Decided in ADR-0032: built on the Renfe boards (#464), from Adif's board on the All-trains Boards (#465) and in their Timetable (#466). The Flight Board has the same list for Flights.
+A train that stops at a Renfe Station and did not start there, listed under its origin with the time it comes in, also when it goes on afterwards. On the Renfe boards it comes from the bundled timetable, on the All-trains Boards from Adif (ADR-0032). The Flight Board has the same list for Flights.
 _Avoid_: Arrival alone (that is the prediction of a Metro Vehicle or bus reaching a Station), terminating train
 
 **Scheduled Arrival**:

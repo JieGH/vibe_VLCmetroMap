@@ -437,6 +437,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemThreeTabsTitle: "Departures, arrivals and timetable",
+    itemThreeTabsDesc: "Every train station and the airport now have three tabs. See which trains come in and from where, look up the coming days, and search a train by its number or place.",
     itemContrastTitle: "A clearer map",
     itemContrastDesc: "Parks, water, streets and names stand out more, in the light and dark theme. The light map now also names parks and places.",
     itemStreetNamesTitle: "Names of small streets",

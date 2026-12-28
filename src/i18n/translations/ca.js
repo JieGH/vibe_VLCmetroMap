@@ -433,6 +433,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemThreeTabsTitle: "Eixides, arribades i horaris",
+    itemThreeTabsDesc: "Totes les estacions de tren i l'aeroport tenen ara tres pestanyes. Mira quins trens arriben i d'on, consulta els pròxims dies i busca un tren pel seu número o lloc.",
     itemContrastTitle: "Un mapa més clar",
     itemContrastDesc: "Els parcs, l'aigua, els carrers i els noms es veuen millor, en el tema clar i en el fosc. El mapa clar ara també mostra els noms de parcs i llocs.",
     itemStreetNamesTitle: "Noms dels carrers menuts",

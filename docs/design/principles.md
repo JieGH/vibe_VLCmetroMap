@@ -30,7 +30,7 @@ How colour works in this app, and what to check before adding or changing a scre
 | `place` | Where to go: gate, belt, platform | Black on yellow, the number alone |
 | `go` | Act now: check-in desks, boarding, landed, baggage | Green text |
 | `change` | Not as planned: delayed, new time, new gate, diverted | Orange text |
-| `hurry` | Almost too late: last call, a train leaving within 2 minutes | Solid red label, or red digits |
+| `hurry` | Almost too late: last call, a train leaving within 2 minutes. Never an arrival (ADR-0032): there is nothing to miss | Solid red label, or red digits |
 | `off` | Will not run: cancelled | Soft red text, name and time struck through |
 | `past` | Too late to act: gate closed, departed, finished | Whole row quiet |
 | none | As planned | Normal text |
