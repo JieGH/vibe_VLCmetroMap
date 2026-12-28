@@ -140,4 +140,15 @@ describe('TrainRow', () => {
     render(row({ platform: 'BUS' }));
     expect(screen.getByText('BUS').style.background).toBe('var(--status-place-fill)');
   });
+
+  it('is never red on an arrival: quiet or orange, also seconds before it comes in (#464)', () => {
+    const { rerender } = render(row({ arrival: true, scheduledMs: AT + 60_000 }));
+    expect(below().style.color).toBe('var(--text-secondary)');
+    rerender(row({ arrival: true, scheduledMs: AT + 10_000 }));
+    expect(below().style.color).toBe('var(--text-secondary)');
+    rerender(row({ arrival: true, scheduledMs: AT - 5 * 60_000, delayMin: 6 }));
+    expect(below().style.color).toBe('var(--status-change-text)');
+    rerender(row({ arrival: true, scheduledMs: AT, delayMin: 1 }));
+    expect(below().style.color).toBe('var(--text-secondary)');
+  });
 });

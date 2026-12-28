@@ -243,3 +243,38 @@ describe('a train the feed has not heard of is not live (#339)', () => {
     expect(await row(now)).toMatchObject({ live });
   });
 });
+
+describe('renfeBoardRows, arrivals (#464)', () => {
+  // The same line, with an arrival a minute before the departure at 65002.
+  const tt = { ...timetable, lines: [{ ...timetable.lines[0], patterns: [{ h: 'Gandia', s: '65001 65002 65003', o: '0 10 20', a: '0 9 20' }] }] };
+  const arr = (extra = {}) => renfeBoardRows({ timetable: tt, stationId: '65002', now, arrivals: true, ...extra });
+  const first = renfeBoardRows({ timetable: { calendar, lines: [LC1] }, stationId: '65000', now: new Date(2026, 11, 21, 9, 0), arrivals: true });
+
+  it('lists the trains that come in, at their arrival time, under the name of the first stop', () => {
+    expect(arr().map((r) => [r.min, r.scheduledMin])).toEqual([[609, 609], [669, 669]]);
+    const at = arr({ stationId: '65003' }); // the last stop
+    expect(at.map((r) => r.min)).toEqual([620, 680]);
+    expect(arr({ stationId: '65001' })).toEqual([]); // a train that starts here does not arrive
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every((r) => r.destination && r.destination !== 'València-Estació del Nord')).toBe(true);
+  });
+
+  it('applies a live delay, also at the last stop', () => {
+    const due = new Date(2026, 11, 16, 10, 25).getTime(); // due 10:20 at the terminus
+    const t = { ...train('10001', 'renfe:65003', null), nextArrival: { stopId: 'renfe:65003', at: due } };
+    expect(arr({ stationId: '65003', trains: [t] })[0]).toMatchObject({ min: 625, delayMin: 5, live: true });
+  });
+
+  it('takes the platform from the live train only, never from the departures', () => {
+    const salidas = [{ tripId: '4049X10001C1', platform: '2', delaySec: 120 }];
+    expect(arr({ salidas })[0]).toMatchObject({ delayMin: 2 });
+    expect(arr({ salidas })[0].platform).toBeUndefined();
+    expect(arr({ salidas, trains: [{ ...train('10001', 'renfe:65002', 60), platform: '4' }] })[0].platform).toBe('4');
+    expect(arr({ salidas, trains: [{ ...train('10001', 'renfe:65002', null), platform: '4' }] })[0].platform).toBe('4');
+  });
+
+  it('drops a train that has gone past, and a cancelled one after its time', () => {
+    expect(arr({ trains: [train('10001', 'renfe:65003', 0)] }).map((r) => r.min)).toEqual([669]);
+    expect(arr({ cancelled: new Set(['10001']), now: new Date(2026, 11, 16, 10, 10) }).map((r) => r.min)).toEqual([669]);
+  });
+});

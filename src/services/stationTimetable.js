@@ -55,8 +55,8 @@ export const resolveStopId = (calendar, props) => {
   return hit ? hit[0] : null;
 };
 
-/** Every Scheduled Departure at a stop on a Service Day, across lines, sorted by time. */
-export const departuresFor = (lines, calendar, stopId, dayKey) => {
+/** Every Scheduled Departure at a stop on a Service Day, across lines, sorted by time. `arrivals`: the Scheduled Arrivals instead, of the trains that did not start there (Renfe, #464). */
+export const departuresFor = (lines, calendar, stopId, dayKey, arrivals = false) => {
   const services = servicesOnDay(calendar, dayKey);
   const out = [];
   for (const { line, patterns, starts, numbers } of lines) {
@@ -65,8 +65,8 @@ export const departuresFor = (lines, calendar, stopId, dayKey) => {
     patterns.forEach((p, idx) => {
       const stops = p.s.split(' ');
       const at = stops.indexOf(String(stopId));
-      if (at < 0 || at === stops.length - 1) return; // not served, or the train terminates here
-      const offset = Number(p.o.split(' ')[at]);
+      if (at < 0 || at === (arrivals ? 0 : stops.length - 1)) return; // not served, or the train terminates (arrivals: starts) here
+      const offset = Number(((arrivals && p.a) || p.o).split(' ')[at]);
       for (const sid of services) {
         let t = 0;
         (starts[sid]?.[idx] || []).forEach((delta, k) => {

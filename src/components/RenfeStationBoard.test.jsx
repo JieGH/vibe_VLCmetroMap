@@ -32,12 +32,44 @@ const rows = [
 ];
 
 describe('RenfeStationBoard (#232)', () => {
-  it('shows the Now/Timetable tab pair of the EMT stop board, on Now', () => {
+  it('has the tabs Departures, Arrivals and Timetable, on Departures (#464)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
-    expect(screen.getByRole('tab', { name: /now|ara|ahora/i }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getAllByRole('tab').map((b) => b.textContent)).toEqual(['Departures', 'Arrivals', 'Timetable']);
+    expect(screen.getByRole('tab', { name: 'Departures' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Gandia')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Towards' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Departures at Valencia Nord' })).toBeTruthy();
+  });
+
+  it('Arrivals lists under From, keeps the size of the sheet and starts at the top (#464)', () => {
+    hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? [row(5, { destination: 'Origin Town' })] : rows, nowSec: 0 }));
+    const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    const sizeBtn = () => screen.getByRole('button', { name: /expand station panel|collapse station panel/i });
+    for (const expanded of [false, true]) {
+      if (expanded) fireEvent.click(sizeBtn());
+      const before = sizeBtn().getAttribute('aria-label');
+      const body = container.querySelector('.station-panel-body');
+      body.scrollTop = 500;
+      fireEvent.click(screen.getByRole('tab', { name: 'Arrivals' }));
+      expect(body.scrollTop).toBe(0);
+      expect(sizeBtn().getAttribute('aria-label')).toBe(before);
+      expect(screen.getByText('Origin Town')).toBeTruthy();
+      expect(screen.getByRole('columnheader', { name: 'From' })).toBeTruthy();
+      expect(screen.getByRole('table', { name: 'Arrivals at Valencia Nord' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('tab', { name: 'Departures' }));
+      expect(sizeBtn().getAttribute('aria-label')).toBe(before);
+    }
+    hook.useRenfeBoard.mockReset();
+  });
+
+  it('says there are no arrivals, not End of service, when the arrivals are done (#464)', () => {
+    hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? [] : rows, nowSec: 0 }));
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Arrivals' }));
+    expect(screen.getByText('No arrivals to show')).toBeTruthy();
+    expect(screen.queryByText('End of service')).toBeNull();
+    hook.useRenfeBoard.mockReset();
   });
 
   it('has the Renfe mark before the name, silent for a screen reader (#380)', () => {
@@ -49,12 +81,12 @@ describe('RenfeStationBoard (#232)', () => {
     expect(mark.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('Timetable expands the sheet and Now restores the previous size', () => {
+  it('Timetable expands the sheet and Departures restores the previous size', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     const sizeBtn = () => screen.getByRole('button', { name: /expand station panel|collapse station panel/i });
     expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
-    fireEvent.click(screen.getAllByRole('tab')[1]);
+    fireEvent.click(screen.getAllByRole('tab')[2]);
     expect(sizeBtn().getAttribute('aria-label')).toBe('Collapse station panel');
     fireEvent.click(screen.getAllByRole('tab')[0]);
     expect(sizeBtn().getAttribute('aria-label')).toBe('Expand station panel');
@@ -73,10 +105,10 @@ describe('RenfeStationBoard (#232)', () => {
     expect(sizeBtn().getAttribute('aria-label')).toBe('Collapse station panel');
   });
 
-  it('switching back to Now starts the list at the top (#242)', () => {
+  it('switching back to Departures starts the list at the top (#242)', () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);
-    fireEvent.click(screen.getAllByRole('tab')[1]);
+    fireEvent.click(screen.getAllByRole('tab')[2]);
     const body = container.querySelector('.station-panel-body');
     body.scrollTop = 500;
     fireEvent.click(screen.getAllByRole('tab')[0]);
@@ -145,7 +177,7 @@ describe('RenfeStationBoard (#232)', () => {
   const openTimetable = () => {
     hook.useRenfeBoard.mockReturnValue({ rows, nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
-    fireEvent.click(screen.getAllByRole('tab')[1]);
+    fireEvent.click(screen.getAllByRole('tab')[2]);
   };
 
   it('fills the Timetable tab from the bundled data and drops Regional-only trips (#233)', async () => {

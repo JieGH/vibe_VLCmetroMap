@@ -1,4 +1,4 @@
-// Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet and Now/Timetable tabs
+// Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet with Departures, Arrivals and Timetable tabs (ADR-0032)
 // with Get me here (#233 timetable, #234 journey), without its EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
@@ -29,6 +29,7 @@ import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
 import { sidePanelStyle } from '../utils/layout';
 
+const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 
 // The long train names break on two lines inside their badge (ADR-0030); every other product, known or not, stays on one.
@@ -48,11 +49,11 @@ const AdifBadge = ({ row, theme }) => {
   );
 };
 
-// Both lists of the board are one table; the caller gives the rows. Each child is a tbody of its own, so the faint tint of every second row (BoardRow.css) does not depend on the Tomorrow line.
-const BoardTable = ({ t, top, name, testId, children }) => (
+// Every list of the board is one table; the caller gives the rows. Each child is a tbody of its own, so the faint tint of every second row (BoardRow.css) does not depend on the Tomorrow line.
+const BoardTable = ({ t, top, name, testId, arrivals, children }) => (
   <table className="station-arrivals-table board-table" data-testid={testId} style={{ borderCollapse: 'collapse', fontSize: '.98rem' }}>
-    <caption className="visually-hidden">{t('stationPanel.laterArrivalsCaption', { station: name })}</caption>
-    <BoardHead top={top} labels={[t('stationPanel.towards'), t('renfe.platformHead'), t('flights.time')]} />
+    <caption className="visually-hidden">{t(arrivals ? 'renfe.arrivalsCaption' : 'renfe.departuresCaption', { station: name })}</caption>
+    <BoardHead top={top} labels={[t(arrivals ? 'flights.from' : 'stationPanel.towards'), t('renfe.platformHead'), t('flights.time')]} />
     {React.Children.map(children, (c) => <tbody>{c}</tbody>)}
   </table>
 );
@@ -96,22 +97,26 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   });
 
   const wasExpanded = useRef(false); // size before Timetable opened
-  const [view, setView] = useState('now'); // opens on Now per station (the board remounts per station)
+  const [view, setView] = useState('departures'); // opens on Departures per station (the board remounts per station)
+  const arrivals = view === 'arrivals';
   const stationId = renfeRawId(station.id);
-  // Timetable opens the panel; Now restores the previous size.
+  // Timetable opens the panel; leaving it restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
-      if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: station.name ?? null }); wasExpanded.current = isExpanded; setIsExpanded(true); } else setIsExpanded(wasExpanded.current);
+      if (v === 'timetable') { reportUsage('feature_open', { feature: 'timetable', name: station.name ?? null }); wasExpanded.current = isExpanded; setIsExpanded(true); } else if (view === 'timetable') setIsExpanded(wasExpanded.current);
     }
     setView(v);
   };
-  const { rows: byNewTime, nowSec, cancelled } = useRenfeBoard(stationId, station.lines);
+  const { rows: byNewTime, nowSec, cancelled } = useRenfeBoard(stationId, station.lines, arrivals);
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 6).
   const adif = useAdifRows(stationId, Boolean(station.allTrains) && allTrainsOn());
-  // Switching Now/Timetable shows a new list: start at the top so the pill stays in view (like StationPanel).
+  // Arrivals are the bundled timetable's alone until the Adif ones are read (#465).
+  const board = arrivals ? {} : adif;
+  const pill = <ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />;
+  // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
   const stationCoords = station.coordinates;
@@ -222,29 +227,29 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       ) : (
       <div ref={bodyRef} className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
-          <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={<ViewPill view={view} onChange={changeView} t={t} />} />
+          <StationTimetable key={stationId} kind="renfe" stopId={stationId} lineIds={station.lines ?? []} now={Date.now()} pill={pill} />
         ) : (
           <>
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
-          <ViewPill view={view} onChange={changeView} t={t} />
+          {pill}
         </div>
-        {adif.rows ? (
+        {board.rows ? (
           <>
             <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} />
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
           <>
-        {adif.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
-        {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
+        {board.failed && <p data-testid="adif-unavailable" style={NOTE_STYLE}>{t('renfe.adifUnavailable')}</p>}
+        {(rows === null && !board.failed) || (board.waiting && !(board.stalled && rows?.length)) ? (
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
-          adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t('stationPanel.serviceEnded')}</p>
+          board.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
         ) : (
-          <BoardTable t={t} top={pillHeight} name={station.name}>
+          <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
             {rows.map((r) => (
               <TrainRow key={r.key} rowKey={r.key} nodeKey={`${r.line}|${theme}`} node={<RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} />} destination={r.destination} platform={r.platform}
-                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={{ isLive: r.live }} now={serviceMs(nowSec / 60)} />
+                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={{ isLive: r.live }} now={serviceMs(nowSec / 60)} arrival={arrivals} />
             ))}
           </BoardTable>
         )}

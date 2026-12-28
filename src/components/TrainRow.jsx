@@ -14,9 +14,10 @@ const dueSecOf = (train) => Math.max(0, (expectedMs(train) - train.now) / 1000);
 
 /**
  * node: the first column (a line badge, an operator badge). nodeKey: must change when node looks different (line, operator, theme), or the row keeps the old badge. destination, shortName (Adif's short spelling, shown instead of the destination; a screen reader still hears the full one), number (none: no label), platform, note (a Service Note).
- * scheduledMs, delayMin (null or 0: none known), cancelled. live: { isLive, seenAt }, or none for a row with no live mark. now: epoch ms.
+ * scheduledMs, delayMin (null or 0: none known), cancelled. arrival: the train comes in, so nothing is red: red means almost too late to leave (ADR-0032).
+ *  live: { isLive, seenAt }, or none for a row with no live mark. now: epoch ms.
  */
-function TrainRow({ rowKey, node, destination, shortName, number, platform, note, scheduledMs, delayMin, cancelled = false, live, now }) {
+function TrainRow({ rowKey, node, destination, shortName, number, platform, note, scheduledMs, delayMin, cancelled = false, live, now, arrival = false }) {
   const { t } = useTranslation();
   const moved = !cancelled && delayMin > 0; // from 1 minute the new clock stands below; from 5 it is orange and Delayed is on line 2
   const late = moved && delayMin >= LATE_MIN;
@@ -40,14 +41,14 @@ function TrainRow({ rowKey, node, destination, shortName, number, platform, note
     below: moved ? clockAt(expectedMs({ scheduledMs, delayMin }))
       : arriving ? t('common.due') // no blinking dot: with it the word needs a wider column ("Llegando" is the longest), and the live mark on line 1 already says live
       : counts ? <span><span className="station-arrival-num">{countdownLabel(dueSec, '')}</span><span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 3 }}>{t(`common.${unit}`)}</span></span> : undefined,
-    belowRole: showsBelow ? timeRole(dueSec, delayMin) : undefined,
+    belowRole: !showsBelow ? undefined : arrival ? role : timeRole(dueSec, delayMin),
     belowWord: moved ? t('flights.expected') : undefined,
   };
   return <BoardRow rowKey={rowKey} cancelled={cancelled} node={node} name={shortName ?? destination} fullName={destination} number={number} place={place} labels={labels} time={time} note={note} />;
 }
 
 // `now` moves every 10 s but a row changes about once a minute, so a tick skips the rows whose look did not change. nodeKey says when the node changed (the caller makes a new node each render).
-const same = ['rowKey', 'nodeKey', 'destination', 'shortName', 'number', 'platform', 'note', 'scheduledMs', 'delayMin', 'cancelled'];
+const same = ['rowKey', 'nodeKey', 'destination', 'shortName', 'number', 'platform', 'note', 'scheduledMs', 'delayMin', 'cancelled', 'arrival'];
 const look = ({ live, ...train }) => {
   const dueSec = dueSecOf(train);
   const counts = !train.cancelled && !(train.delayMin > 0) && showsCountdown(dueSec); // a clock does not change with the time, a countdown does

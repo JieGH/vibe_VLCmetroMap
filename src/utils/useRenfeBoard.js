@@ -7,8 +7,8 @@ import { loadRenfeTimetable } from '../services/stationTimetableData';
 import { secondsOfDay } from './renfeBoardTime';
 import { visibleInterval } from './visibleInterval';
 
-// rows is null until the timetable has loaded.
-export const useRenfeBoard = (stationId, lines) => {
+// rows is null until the timetable has loaded. `arrivals`: the rows of the Arrivals tab (#464).
+export const useRenfeBoard = (stationId, lines, arrivals = false) => {
   const lineKey = (lines ?? []).join(',');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -32,8 +32,8 @@ export const useRenfeBoard = (stationId, lines) => {
     return () => { alive = false; stop(); };
   }, [stationId]);
   const rows = useMemo(
-    () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled }) : null),
-    [timetable, stationId, now, live],
+    () => (timetable ? renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled, arrivals }) : null),
+    [timetable, stationId, now, live, arrivals],
   );
   return { rows, nowSec: secondsOfDay(new Date(now)), cancelled: live.cancelled };
 };
