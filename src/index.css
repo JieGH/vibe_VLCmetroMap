@@ -1565,7 +1565,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   border-radius: 8px;
   background: rgba(226, 0, 26, 0.12);
   border: 1px solid rgba(226, 0, 26, 0.3);
-  color: #ff6b6b;
+  color: var(--status-off-text);
   font-size: 0.8rem;
   font-weight: 500;
 }
@@ -1594,6 +1594,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   user-select: none;
 }
 .feedback-submit-btn:hover:not(:disabled) {
+  background: var(--text-primary); /* the general button:hover makes it pale under pale text */
   opacity: 0.88;
 }
 .feedback-submit-btn:active:not(:disabled) {

@@ -30,6 +30,7 @@ import FeedbackModal from './components/FeedbackModal';
 import WhatsNewModal from './components/WhatsNewModal';
 import { markWhatsNewSeen } from './utils/whatsNew';
 import MovedNotice from './components/MovedNotice';
+import BetaInvite from './components/BetaInvite';
 import { locate, findNearestStation, NEAREST_STATION_RANGE_M } from './services/userLocation';
 import { createLiveTracker, createLiveFixChannel } from './services/liveTracking';
 import { createAutoLocator } from './services/autoLocate';
@@ -901,12 +902,10 @@ function App() {
   // Update check (GitHub APK only, not the Google Play build). The prompt waits until nothing else is on screen: no welcome, rationale,
   // modal, dashboard, search, sidebar, journey or trip, station or stop sheet, and the map is ready. The "Where you're at" sheet
   // does not count: the app opens with it.
-  const update = useAppUpdate({
-    enabled: updatesFromGitHub(),
-    idle: mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
-      && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
-      && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine,
-  });
+  const idle = mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
+    && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
+    && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine;
+  const update = useAppUpdate({ enabled: updatesFromGitHub(), idle });
   const backStateRef = useRef({});
   backStateRef.current = {
     onTrip: Boolean(journeyOverlay?.onTrip),
@@ -1238,6 +1237,9 @@ function App() {
 
       {/* On a retired address (Netlify, workers.dev): ask the visitor to move to xarxa.net */}
       {!showWelcome && <MovedNotice />}
+
+      {/* Website only: invites visitors to test the Android app */}
+      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} />
 
       {/* One dismissible chip per active Line filter */}
       {!isSearchOpen && !searchFocused && activeLineFilter.length > 0 && (
