@@ -387,7 +387,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {!message && (
           <>
             {/* A plan's chips never scroll sideways: StationTimetable.css fits them to the width. */}
-            {plan ? <div className="tt-chips" style={{ marginTop: -3 }}><div>{chips}</div></div> : <div style={scrollRow}>{chips}</div>}
+            {plan ? <div className="tt-chips" style={{ marginTop: -3 }}><div className={chips.length > 2 ? 'tt-three' : undefined}>{chips}</div></div> : <div style={scrollRow}>{chips}</div>}
             <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(keep === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
               <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1, ...hit('-2px', '-1.5px') }} onClick={() => setPick(back)}>−1h</button>
               <button

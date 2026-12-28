@@ -229,6 +229,11 @@ describe('keyboard and screen reader (#469)', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('marks a bar of three chips, which StationTimetable.css fits to the width', async () => {
+    await open(silla);
+    expect(document.querySelectorAll('.tt-chips > .tt-three > button')).toHaveLength(3);
+  });
+
   it('names the tabs as the airport does', async () => {
     await open(silla);
     expect(screen.getByRole('tablist', { name: 'Board to show' })).toBeTruthy();
