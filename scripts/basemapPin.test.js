@@ -183,7 +183,7 @@ describe('a failed or wrong download', () => {
     const put = (f, b) => { fs.mkdirSync(path.dirname(path.join(base, f)), { recursive: true }); fs.writeFileSync(path.join(base, f), b); };
     put('valencia.pmtiles', bytes); // fonts and sprites are there too, so nothing goes to the network
     for (const s of ['Regular', 'Medium', 'Italic']) for (const r of ['0-255', '256-511', '8192-8447']) put(`fonts/Noto Sans ${s}/${r}.pbf`, 'x');
-    for (const s of ['white', 'dark', 'white@2x', 'dark@2x']) for (const e of ['json', 'png']) put(`sprites/${s}.${e}`, 'x');
+    for (const s of ['light', 'dark', 'light@2x', 'dark@2x']) for (const e of ['json', 'png']) put(`sprites/${s}.${e}`, 'x');
     expect((await run(root, 'fetch_basemap.cjs', {})).code).toBe(0);
     expect(fs.readFileSync(path.join(root, 'node_modules/.cache/metrovalencia-basemap', `valencia-${hashOf(bytes).slice(0, 12)}.pmtiles`))).toEqual(bytes);
   });

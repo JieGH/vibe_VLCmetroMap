@@ -36,14 +36,14 @@ export const OVERRIDES = {
 const themeOf = (flavour) => {
   const base = namedTheme(flavour);
   const over = OVERRIDES[flavour] ?? {};
-  // The library's blue for station names is 3.00:1 on the dark ground; only that colour changes.
-  return { ...base, ...over, ...(flavour === 'dark' && { pois: { ...base.pois, lapis: '#7c9bf2' } }) };
+  // The library's blue for station names is 3.00:1 on the dark ground; only that colour changes. The white flavour has no places, so it takes the light ones.
+  return { ...base, ...over, ...(flavour === 'white' && { pois: namedTheme('light').pois }), ...(flavour === 'dark' && { pois: { ...base.pois, lapis: '#7c9bf2' } }) };
 };
 
 /**
  * The basemap's own spelling of the train stations that are Renfe Stations of ours (tile `pois` layer, kind "station").
  * The tiles give Metro and Renfe stations the same kind and no other tag, so the list is by name: Metro's Angel Guimera stays.
- * Only the dark flavour has this layer and the train_station sprite; the light one draws no POIs at all.
+ * Both flavours have this layer and the train_station sprite (the light theme takes the places and the sprite sheet of the library's light flavour).
  */
 export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', OPERATOR_BLOCK_BASEMAP_NAME, 'València - Sant Isidre', 'Vallada'];
 

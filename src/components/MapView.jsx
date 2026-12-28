@@ -478,13 +478,15 @@ const buildRasterStyle = (tiles, tileSourceId) => ({
 // app already had; 'dark' rather than 'black' for the other, because 'black'
 // paints earth #141414 under roads #333333 and the structure of the city simply
 // does not survive that little contrast — it reads as an empty screen with
-// Lines floating on it. Each flavour names its own sprite file.
+// Lines floating on it. The light theme keeps the 'white' colours but takes the 'light' sprite sheet,
+// because 'white' has no place icons (park, station, ...).
 const THEME_FLAVOURS = { dark: 'dark', light: 'white' };
+const SPRITE_SHEETS = { dark: 'dark', white: 'light' };
 
 const buildVectorStyle = (flavour) => ({
   version: 8,
   glyphs: `${BASEMAP_DIR}/fonts/{fontstack}/{range}.pbf`,
-  sprite: `${BASEMAP_DIR}/sprites/${flavour}`,
+  sprite: `${BASEMAP_DIR}/sprites/${SPRITE_SHEETS[flavour]}`,
   sources: {
     protomaps: {
       type: 'vector',

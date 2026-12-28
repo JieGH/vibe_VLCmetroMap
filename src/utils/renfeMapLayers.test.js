@@ -200,9 +200,11 @@ describe('the operator block at a high-speed station (#282)', () => {
   });
 
   it('leaves the basemap name of the station out from the zoom, so the name shows once', () => {
-    const pois = buildVectorLabels('dark').filter((l) => l.id.startsWith('pois'));
-    expect(pois.map((l) => [l.id, l.minzoom, l.maxzoom])).toEqual([['pois', undefined, OPERATOR_BLOCK_ZOOM], ['pois-with-block', OPERATOR_BLOCK_ZOOM, undefined]]);
-    expect(JSON.stringify(pois[1].filter)).toContain('València Joaquín Sorolla');
-    expect(JSON.stringify(pois[0].filter)).not.toContain('València Joaquín Sorolla');
+    for (const flavour of ['white', 'dark']) {
+      const pois = buildVectorLabels(flavour).filter((l) => l.id.startsWith('pois'));
+      expect(pois.map((l) => [l.id, l.minzoom, l.maxzoom])).toEqual([['pois', undefined, OPERATOR_BLOCK_ZOOM], ['pois-with-block', OPERATOR_BLOCK_ZOOM, undefined]]);
+      expect(JSON.stringify(pois[1].filter)).toContain('València Joaquín Sorolla');
+      expect(JSON.stringify(pois[0].filter)).not.toContain('València Joaquín Sorolla');
+    }
   });
 });

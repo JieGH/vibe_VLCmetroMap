@@ -48,7 +48,7 @@ const FONTSTACKS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic']
 const RANGES = ['0-255', '256-511', '8192-8447'];
 
 // One sprite per theme the app builds a style for — see THEME_FLAVOURS in MapView.
-const SPRITES = ['white', 'dark'];
+const SPRITES = ['light', 'dark'];
 
 const root = path.resolve(__dirname, '..');
 const outDir = path.join(root, 'public', 'basemap');

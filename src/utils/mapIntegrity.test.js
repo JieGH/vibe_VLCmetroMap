@@ -60,14 +60,15 @@ describe('MapLibre GL & Basemap Integrity', () => {
   });
 
   it('excludes libraries from POI labels while keeping parks, gardens, and green spaces intact', () => {
-    const darkLayers = buildVectorLabels('dark', 'en');
-    const poi = darkLayers.find(l => l.id === 'pois');
-    expect(poi).toBeDefined();
-    const kinds = poi.filter[1][2][1];
-    expect(kinds).not.toContain('library');
-    expect(kinds).toContain('park');
-    expect(kinds).toContain('garden');
-    expect(kinds).toContain('forest');
+    for (const flavour of ['white', 'dark']) {
+      const poi = buildVectorLabels(flavour, 'en').find(l => l.id === 'pois');
+      expect(poi, flavour).toBeDefined();
+      const kinds = poi.filter[1][2][1];
+      expect(kinds).not.toContain('library');
+      expect(kinds).toContain('park');
+      expect(kinds).toContain('garden');
+      expect(kinds).toContain('forest');
+    }
   });
 
   it('keeps parks, water and every name readable against the ground in both themes (#456)', () => {
@@ -89,11 +90,30 @@ describe('MapLibre GL & Basemap Integrity', () => {
       for (const id of ['roads_labels_major', 'roads_labels_minor', 'places_subplace', 'places_locality']) {
         for (const r of ratios(paint(id, 'text-color'))) expect(r, `${flavour} ${id}`).toBeGreaterThanOrEqual(4.5);
       }
+      // The station names are the lapis of the POI colours (dark's old blue was 3.00:1); the library's own last branch is for kinds the filter never lets through.
+      const poiColour = layers.find((l) => l.id === 'pois').paint['text-color'];
+      for (const [name, colour] of [['park', byKind(poiColour, 'park')], ['station', byKind(poiColour, 'station')], ['school', byKind(poiColour, 'school')]]) {
+        expect(contrastRatio(colour, ground), `${flavour} ${name} names`).toBeGreaterThanOrEqual(4.5);
+      }
     }
-    // The station names are the lapis of the dark POI colours; its old blue was 3.00:1.
-    const dark = [...buildVectorNoLabels('dark'), ...buildVectorLabels('dark', 'en')];
-    const station = byKind(dark.find((l) => l.id === 'pois').paint['text-color'], 'station');
-    expect(contrastRatio(station, hexes(dark.find((l) => l.id === 'earth').paint['fill-color'])[0]), 'dark station names').toBeGreaterThanOrEqual(4.5);
+  });
+
+  // public/basemap is git-ignored, so the check runs where `npm run fetch:basemap` has been run.
+  it.skipIf(!fs.existsSync('public/basemap/sprites/light.json'))('every icon the labels ask for is in the sprite sheet of its theme, at both pixel ratios (#457)', () => {
+    for (const [flavour, sheet] of [['white', 'light'], ['dark', 'dark']]) {
+      const asked = buildVectorLabels(flavour, 'en').flatMap((l) => {
+        const icon = l.layout?.['icon-image'];
+        if (!icon) return [];
+        if (l.id === 'pois-with-block') return []; // same icons as 'pois'
+        if (l.id === 'pois') return l.filter[1][2][1].map((k) => (k === 'station' ? 'train_station' : k));
+        return icon.flat(Infinity).filter((x) => typeof x === 'string' && x && !['step', 'zoom'].includes(x));
+      });
+      expect(asked.length).toBeGreaterThan(10);
+      for (const ratio of ['', '@2x']) {
+        const icons = JSON.parse(fs.readFileSync(`public/basemap/sprites/${sheet}${ratio}.json`, 'utf8'));
+        for (const name of asked) expect(icons, `${sheet}${ratio} ${name}`).toHaveProperty([name]);
+      }
+    }
   });
 
   it('only overrides colours that the library theme has (#456)', () => {
@@ -109,8 +129,8 @@ describe('MapLibre GL & Basemap Integrity', () => {
       expect(minor.paint['text-color']).toBe(major.paint['text-color']);
       expect(minor.layout).toMatchObject({ 'text-size': ['interpolate', ['linear'], ['zoom'], 16, 10.5, 17, 12], 'text-padding': 0, 'text-max-angle': 60 });
     }
-    const pois = buildVectorLabels('dark', 'en').filter((l) => l.id.startsWith('pois'));
-    expect(pois).toHaveLength(2);
+    const pois = ['white', 'dark'].flatMap((f) => buildVectorLabels(f, 'en').filter((l) => l.id.startsWith('pois')));
+    expect(pois).toHaveLength(4);
     for (const poi of pois) {
       const { filter } = featureFilter(poi.filter, 'layers[0].filter');
       const shown = (kind, min_zoom) => filter({ zoom: 17 }, { type: 1, properties: { kind, min_zoom, name: 'x' } });
@@ -123,13 +143,15 @@ describe('MapLibre GL & Basemap Integrity', () => {
   });
 
   it('draws no train icon for the Renfe stations the basemap carries, and keeps their names and every other place (#281)', () => {
-    const poi = buildVectorLabels('dark', 'en').find(l => l.id === 'pois');
-    const icon = poi.layout['icon-image'];
-    expect(icon[0]).toBe('case');
-    expect(icon[1]).toEqual(['in', ['coalesce', ['get', 'name'], ''], ['literal', RENFE_BASEMAP_STATIONS]]);
-    expect(icon[2]).toBe('');
-    expect(icon[3]).toEqual(['match', ['get', 'kind'], 'station', 'train_station', ['get', 'kind']]); // the basemap's own choice for everything else
-    expect(poi.layout['text-field']).toBeDefined();
+    for (const flavour of ['white', 'dark']) {
+      const poi = buildVectorLabels(flavour, 'en').find(l => l.id === 'pois');
+      const icon = poi.layout['icon-image'];
+      expect(icon[0]).toBe('case');
+      expect(icon[1]).toEqual(['in', ['coalesce', ['get', 'name'], ''], ['literal', RENFE_BASEMAP_STATIONS]]);
+      expect(icon[2]).toBe('');
+      expect(icon[3]).toEqual(['match', ['get', 'kind'], 'station', 'train_station', ['get', 'kind']]); // the basemap's own choice for everything else
+      expect(poi.layout['text-field']).toBeDefined();
+    }
     // The Renfe names are the basemap's own spelling; Metro stations such as Angel Guimera are not in the list.
     expect(RENFE_BASEMAP_STATIONS).toContain('València Joaquín Sorolla');
     expect(RENFE_BASEMAP_STATIONS).not.toContain('Àngel Guimerà');
