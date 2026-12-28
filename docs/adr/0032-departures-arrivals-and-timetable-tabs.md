@@ -4,7 +4,7 @@ Date: 2026-12-28
 
 ## Status
 
-Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Not built yet; tracked in #461. Once built it changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
+Accepted (grilling 2026-12-28; the owner asked for the recommended answers to be taken as given). Tracked in #461; only the data is built (#463), no tab yet. Once built it changes [ADR-0021](0021-renfe-station-sheet-matches-metro.md) decisions 3 and 4, [ADR-0024](0024-all-trains-boards-at-valencia-nord-and-sorolla.md) decisions 5, 9 and 10, and [ADR-0027](0027-flight-board-for-valencia-airport.md) decisions 4, 9, 13 and 16.
 
 ## Context
 
@@ -30,6 +30,15 @@ Facts checked on 2026-12-28:
 8. **Renfe's long-distance timetable is bundled** for Nord and Joaquín Sorolla. It fills Timetable, and it stands in for Adif when Adif does not answer. After its last day the app says so and does not guess from the weekday.
 9. **The airport timetable has its own route,** read at most once an hour per direction and location, and only when the tab opens. It sends no status or gate, because its copy may be an hour old.
 10. **What is missing is said:** the train timetable has no Iryo or Ouigo.
+
+## Data (#463)
+
+`src/data/renfe/avld.json` holds the long-distance trains, one row per train. How the feed's trips become rows:
+
+- **Parts of one train** (same number): a part whose stops another part contains is a short working, and of the rest the lowest part digit of the trip id names the terminus.
+- **Second numbers** (AVE 05951 = Avant 34951): the same time at the station, and the stops of one inside the other.
+- **Also a Cercanías train** that day: left out, because its C row shows it. That is a shared number, or the same time at the station and at the same two neighbouring stations (Alcoi 14415 = C2 24037). The C row carries the C trip's destination, not the longer one.
+- **Names** are Adif's where the feed spells a station differently (`scripts/renfe-adif-names.json`).
 
 ## Alternatives
 

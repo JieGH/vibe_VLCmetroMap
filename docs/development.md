@@ -183,11 +183,12 @@ npm run build:data     # regenerate gtfs_expanded.json + segment_times.json
 npm run fetch:basemap  # the offline basemap: tiles, glyphs and sprites
 npm run fetch:metrobus # the MetroBus network snapshot (lines, stops, shapes) in src/data
 npm run build:metrobus-timetables # bundle the stop timetable: 7 days from today, cached in .cache/metrobus-times
-npm run build:renfe-timetables # bundle the Renfe Cercanías and Regional timetable into src/data/renfe
+npm run build:renfe-timetables # bundle the Renfe Cercanías and Regional timetable and the long-distance trains into src/data/renfe (--refetch downloads the feeds again)
 npm run sweep          # sweep all 143 stations on FGV and measure vehicle coverage
 npm test               # confirm the network still looks sane
 ```
 
+- **`src/data/renfe/avld.json`** — the long-distance trains of València Nord and Joaquín Sorolla, with running days ([ADR-0032](adr/0032-three-tabs-on-the-train-boards-and-the-airport.md)). **Refetch before its last long-distance day, `lastDay` in the file** (2027-01-24 in the copy of 2026-12-17): `npm run build:renfe-timetables -- --refetch`. After that day the two boards have no long-distance rows, because the app does not guess from the weekday.
 - **`src/data/gtfs_expanded.json`** — every station with the lines it serves, plus line geometry.
 - **`src/data/segment_times.json`** — median seconds between consecutive station arrivals, per line. ~440 segments, 12 KB. This is what the walk spends.
 - **`src/data/live_stations.json`** — the 4 Strategic Hubs and 20 Major Stations the app asks FGV about. Chosen by measured coverage under FGV's 8-train-per-Station cap, not by hand: `npm run sweep` asks FGV about every Station, saves the sweep under `data/sweeps/`, and recommends the set that sees the most live Vehicles (86% across the saved sweeps, up from 36%); `npm run sweep -- report data/sweeps/*.json` merges saved sweeps. Re-sweep when the timetable changes.

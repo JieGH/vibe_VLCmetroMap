@@ -2,13 +2,18 @@
 //   stations.json  [{ id: "renfe:<stop_id>", name, lat, lon, lines: ["C1", ...], allTrains?: true }]
 //   shapes.json    { "40_C1": { line, coords: [[lon, lat], ...] }, ... }  (Douglas-Peucker, 3 m, like metro_lines.json)
 //   calendar.json  and L<line>.json  in the MetroBus format (see build_metrobus_timetables.cjs); pattern stops are bare
-//                  stop_ids, so a station is `renfe:` + the id.
+//                  stop_ids, so a station is `renfe:` + the id. A pattern's `a` holds arrival offsets where one differs from `o`.
+//   avld.json      (#463, ADR-0032) every AV/LD train at Nord and Joaquin Sorolla:
+//                  { first, lastDay, stations: { <stop_id>: [{ number: "05951|34951", product, from?, to?, arr?, dep?, days }] } }
+//                  arr/dep = minutes of the Service Day; no from/arr = starts here, no to/dep = ends here; days[i] = "1" if it runs
+//                  on `first` + i days, up to `lastDay`. A train that is also a Cercanias trip that day is left to its C row.
+//                  `product` and the names are Adif's (renfe-adif-names.json where the feed spells a station differently).
 //
 // Inputs are refetchable (ADR-0003) and live in the gitignored .cache/renfe/. stop_times.txt is 277 MB in the Cercanias
 // file, so it is streamed line by line and only rows of kept trips are held.
 //   - Cercanias GTFS (fomento_transit.zip): only routes of nucleo 40 (Valencia: C1, C2, C3, C5, C6).
 //   - AV/LD GTFS (google_transit.zip): only routes named Regional, only stops inside the Cercanias box (the bounding box of
-//     the nucleo 40 stops). A regional trip is filed under the Cercanias line sharing most of its in-box stops (its corridor).
+//     the nucleo 40 stops); avld.json reads all its routes at the two stations. A regional trip is filed under the Cercanias line sharing most of its in-box stops (its corridor).
 // Usage: node scripts/build_renfe_timetables.cjs [--refetch]
 
 const fs = require('fs');
@@ -31,6 +36,9 @@ const ALL_TRAINS_STOPS = ['65000', '03216']; // Valencia-Estacio del Nord, Valen
 // The basemap draws Sorolla's station 184 m from Renfe's feed point; use the map's, so there is one place, not two (#281, read from public/basemap tiles).
 const MAP_POINTS = { '03216': { lat: 39.460045, lon: -0.381206 } };
 const SHAPE_TOLERANCE_M = 3;
+const ADIF_NAMES = require('./renfe-adif-names.json');
+// route_short_name -> Adif's product code, which the boards' badges read (adifOperator.js).
+const PRODUCTS = { AVE: 'AVE', AVLO: 'AVLO', AVANT: 'AVANT', 'AVE Euromed': 'EUROMED', Intercity: 'ICITY', Regional: 'REG' };
 
 /** One CSV line to trimmed fields; the feeds pad fields with spaces and a few names are quoted. */
 const parseCsvLine = (line) => {
@@ -97,6 +105,69 @@ const dedupeTrips = (trips) => {
 /** A Regional trip left over after dedupe keeps its stops on the map, but its numbers get an "R" (REGIONAL_TAG in renfeTrainNumber.js) so no board lists it. */
 const tagLeftoverRegional = (trips) => trips.map((t) => (t.service.startsWith('r:') ? { ...t, number: t.number.split('|').map((n) => `R${n}`).join('|') } : t));
 
+const DAY_START_MIN = 4 * 60; // SERVICE_DAY_START_MIN in stationTimetable.js
+
+/** Station times of one call as minutes of its own Service Day; `shift` is the number of days to add to the trip's date. */
+const toServiceDay = (arr, dep) => {
+  const shift = Math.floor(((dep ?? arr) - DAY_START_MIN) / 1440);
+  return { shift, arr: arr === undefined ? undefined : arr - shift * 1440, dep: dep === undefined ? undefined : dep - shift * 1440 };
+};
+
+const within = (a, b) => a.every((x) => b.includes(x));
+
+/**
+ * The trains calling at one station on one Service Day. calls: [{ number, part, product, ids: [stop ids of the whole part],
+ * at, arr, dep }]. Returns [{ number, product, from?, to?, arr?, dep? }] with from/to as stop ids.
+ *   - The feed splits a train into parts (same number). On each side of the station, a part whose stops another part
+ *     contains is a short working; of the rest the lowest part digit names the terminus (Cartagena, not Lorca).
+ *   - Some trains are sold under a second number (AVE 05951 = Avant 34951): same time at the station and, on every side
+ *     both have, the stops of one inside the other. The longer route gives number and product.
+ */
+const longDistanceDay = (calls) => {
+  const byNumber = new Map();
+  for (const c of calls) { if (!byNumber.has(c.number)) byNumber.set(c.number, []); byNumber.get(c.number).push(c); }
+  const trains = [...byNumber].map(([number, parts]) => {
+    const pick = (side) => {
+      const list = parts.map((c) => ({ c, ids: side(c) })).filter((x) => x.ids.length);
+      const full = list.filter((x) => !list.some((y) => y.ids.length > x.ids.length && within(x.ids, y.ids)));
+      return full.sort((a, b) => a.c.part.localeCompare(b.c.part))[0];
+    };
+    const up = pick((c) => c.ids.slice(0, c.at));
+    const down = pick((c) => c.ids.slice(c.at + 1));
+    return { numbers: [number], product: (down ?? up).c.product, up, down, length: (up?.ids.length ?? 0) + (down?.ids.length ?? 0) };
+  });
+  const same = (a, b) => {
+    const sides = [['up', 'arr'], ['down', 'dep']].filter(([s]) => a[s] && b[s]);
+    return sides.length > 0 && sides.every(([s, time]) => a[s].c[time] === b[s].c[time] && (within(a[s].ids, b[s].ids) || within(b[s].ids, a[s].ids)));
+  };
+  const out = [];
+  for (const t of trains.sort((a, b) => b.length - a.length || a.numbers[0].localeCompare(b.numbers[0]))) {
+    const twin = out.find((o) => same(o, t));
+    if (!twin) { out.push(t); continue; }
+    twin.numbers.push(...t.numbers);
+    twin.up ??= t.up; twin.down ??= t.down;
+  }
+  return out.map(({ numbers, product, up, down }) => ({
+    number: numbers.join('|'), product,
+    ...(up && { from: up.ids[0], arr: up.c.arr }),
+    ...(down && { to: down.ids.at(-1), dep: down.c.dep }),
+  }));
+};
+
+/**
+ * True when an AV/LD call and a Cercanias trip are one train without sharing a number (Alcoi 14415 and C2 24037 run
+ * together as far as Xativa): the same time at the station and the same two neighbouring stops at the same times, within
+ * a minute, ahead of it or behind it. call: { ids, at, times: [{ min, arr }] per stop }.
+ */
+const runsAsCercanias = (call, trip) => {
+  const j = trip.stops.indexOf(call.ids[call.at]);
+  if (j < 0) return false;
+  return [[1, 'min', 'offsets'], [-1, 'arr', 'arrivals']].some(([step, theirs, ours]) => [0, 1, 2].every((n) => {
+    const i = call.at + n * step; const k = j + n * step;
+    return call.ids[i] !== undefined && call.ids[i] === trip.stops[k] && Math.abs(call.times[i][theirs] - trip.start - trip[ours][k]) <= 1;
+  }));
+};
+
 /** Streams a GTFS table: calls onRow(rowObject) per line. */
 const eachRow = async (file, onRow) => {
   let head = null;
@@ -149,7 +220,7 @@ const readStopTimes = async (file, tripInfo) => {
   await eachRow(file, (r) => {
     if (!tripInfo.has(r.trip_id)) return;
     if (!times.has(r.trip_id)) times.set(r.trip_id, []);
-    times.get(r.trip_id).push({ seq: Number(r.stop_sequence), id: r.stop_id, min: toMinutes(r.departure_time || r.arrival_time) });
+    times.get(r.trip_id).push({ seq: Number(r.stop_sequence), id: r.stop_id, min: toMinutes(r.departure_time || r.arrival_time), arr: toMinutes(r.arrival_time || r.departure_time) });
   });
   for (const list of times.values()) list.sort((a, b) => a.seq - b.seq);
   return times;
@@ -182,11 +253,13 @@ const main = async () => {
   const inBox = (lat, lon) => lat >= box.south && lat <= box.north && lon >= box.west && lon <= box.east;
 
   // Regional trips of AV/LD
-  const regRoutes = new Set();
-  await eachRow(path.join(avld, 'routes.txt'), (r) => { if (r.route_short_name === 'Regional') regRoutes.add(r.route_id); });
-  const regTrips = new Map();
-  await eachRow(path.join(avld, 'trips.txt'), (r) => { if (regRoutes.has(r.route_id)) regTrips.set(r.trip_id, { service: `r:${r.service_id}` }); });
-  const regTimes = await readStopTimes(path.join(avld, 'stop_times.txt'), regTrips);
+  const routeName = new Map();
+  await eachRow(path.join(avld, 'routes.txt'), (r) => routeName.set(r.route_id, r.route_short_name));
+  const ldTrips = new Map();
+  await eachRow(path.join(avld, 'trips.txt'), (r) => ldTrips.set(r.trip_id, { service: `r:${r.service_id}`, name: routeName.get(r.route_id) }));
+  const ldTimes = await readStopTimes(path.join(avld, 'stop_times.txt'), ldTrips);
+  const regTrips = new Map([...ldTrips].filter(([, t]) => t.name === 'Regional'));
+  const regTimes = [...ldTimes].filter(([id]) => regTrips.has(id));
   const avldStops = new Map();
   await eachRow(path.join(avld, 'stops.txt'), (r) => avldStops.set(r.stop_id, r));
   const stopInfo = (id) => cerStopNames.get(id) || avldStops.get(id);
@@ -195,7 +268,10 @@ const main = async () => {
   const kept = [];
   const addTrip = (service, line, list, number) => {
     const first = list[0].min;
-    kept.push({ service, line, headsign: '', stops: list.map((x) => x.id), offsets: list.map((x) => Math.max(0, x.min - first)), start: first, number });
+    const offsets = list.map((x) => Math.max(0, x.min - first));
+    // A trip has no arrival at its first stop, so that one repeats the departure.
+    const arrivals = list.map((x, i) => (i ? Math.max(0, x.arr - first) : offsets[0]));
+    kept.push({ service, line, headsign: '', stops: list.map((x) => x.id), offsets, arrivals, start: first, number });
   };
   const terminus = (list) => stopInfo(list.at(-1).id)?.stop_name || '';
   for (const [id, list] of cerTimes) {
@@ -241,7 +317,7 @@ const main = async () => {
     const runKey = running.map(([svc]) => svc).sort().join();
     if (!deduped.has(runKey)) deduped.set(runKey, tagLeftoverRegional(dedupeTrips(running.flatMap(([, t]) => t.map((x) => ({ ...x }))))));
     const trips = deduped.get(runKey);
-    const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.number]).sort())).digest('hex');
+    const sig = crypto.createHash('sha1').update(JSON.stringify(trips.map((t) => [t.line, t.start, t.headsign, t.stops, t.offsets, t.arrivals, t.number]).sort())).digest('hex');
     if (!sigOf.has(sig)) { sigOf.set(sig, String(sigs.length)); sigs.push(sig); repOf[sigOf.get(sig)] = trips; }
     dates[key] = [sigOf.get(sig)]; built.push(key);
   }
@@ -261,6 +337,58 @@ const main = async () => {
     write(`L${line}.json`, file);
   }
   write('calendar.json', { feedEnd: built.at(-1), built, dates, weekdays });
+
+  // Long-distance trains (#463). The Cercanias calendar ends before the AV/LD one: past it, its weekday stands in, as on the C boards.
+  const cercaniasAt = (key, station) => repOf[(dates[key] ?? weekdays[keyDate(key).getDay()])[0]]
+    .filter((t) => t.service.startsWith('c:') && t.stops.includes(station));
+  const calendarRules = [...rules].filter(([k]) => k.startsWith('r:')).map(([, v]) => v);
+  const ldEnd = calendarRules.map((r) => r.end_date).sort().at(-1);
+  const calls = {}; // station -> Service Day -> calls
+  for (const id of ALL_TRAINS_STOPS) calls[id] = new Map();
+  const atStation = [...ldTimes].filter(([, l]) => l.some((x) => calls[x.id]));
+  // One day more on each side, for a time that belongs to the neighbouring Service Day.
+  const from = keyDate(first); from.setDate(from.getDate() - 1);
+  const until = keyDate(ldEnd); until.setDate(until.getDate() + 1);
+  for (const d = from; d <= until; d.setDate(d.getDate() + 1)) {
+    for (const [tripId, list] of atStation) {
+      const trip = ldTrips.get(tripId);
+      if (!runs(trip.service, dayKey(d))) continue;
+      list.forEach((x, at) => {
+        if (!calls[x.id]) return;
+        const t = toServiceDay(at ? x.arr : undefined, at < list.length - 1 ? x.min : undefined);
+        const day = keyDate(dayKey(d)); day.setDate(day.getDate() + t.shift);
+        const key = dayKey(day);
+        if (key < first) return;
+        if (!calls[x.id].has(key)) calls[x.id].set(key, []);
+        calls[x.id].get(key).push({ number: trainNumber(tripId), part: tripId[5], product: PRODUCTS[trip.name] ?? trip.name, ids: list.map((s) => s.id), times: list, at, arr: t.arr, dep: t.dep });
+      });
+    }
+  }
+  const nameOf = (id) => id && (ADIF_NAMES[id] ?? stopInfo(id).stop_name);
+  const rowsByDay = ALL_TRAINS_STOPS.map((station) => [station, [...calls[station]].map(([key, list]) => {
+    const cercanias = cercaniasAt(key, station);
+    const numbers = new Set(cercanias.flatMap((t) => t.number.split('|')));
+    // A train's Cercanias twin takes every number it is sold under off the long-distance list.
+    const gone = new Set(list.filter((c) => cercanias.some((t) => runsAsCercanias(c, t))).map((c) => c.number));
+    return [key, longDistanceDay(list).filter((r) => !r.number.split('|').some((n) => numbers.has(n) || gone.has(n)))];
+  })]);
+  const lastDay = rowsByDay.flatMap(([, days]) => days.filter(([, l]) => l.length).map(([key]) => key)).sort().at(-1);
+  const dayIndex = new Map();
+  for (const d = keyDate(first); dayKey(d) <= lastDay; d.setDate(d.getDate() + 1)) dayIndex.set(dayKey(d), dayIndex.size);
+  const longDistance = {};
+  for (const [station, days] of rowsByDay) {
+    const byRow = new Map();
+    for (const [key, list] of days) {
+      for (const r of list) {
+        const row = JSON.stringify({ ...r, from: nameOf(r.from), to: nameOf(r.to) });
+        if (!byRow.has(row)) byRow.set(row, Array(dayIndex.size).fill('0'));
+        byRow.get(row)[dayIndex.get(key)] = '1';
+      }
+    }
+    longDistance[station] = [...byRow].map(([row, days]) => ({ ...JSON.parse(row), days: days.join('') }))
+      .sort((a, b) => (a.dep ?? a.arr) - (b.dep ?? b.arr) || a.number.localeCompare(b.number) || a.days.localeCompare(b.days));
+  }
+  write('avld.json', { first, lastDay, stations: longDistance });
 
   const stations = Object.entries(lineStations).map(([id, ls]) => {
     const s = stopInfo(id);
@@ -295,5 +423,5 @@ const main = async () => {
   for (const f of fs.readdirSync(OUT)) console.log(`  ${f} ${size(f)}`);
 };
 
-module.exports = { dedupeTrips, corridorFor, parseCsvLine, toMinutes };
+module.exports = { dedupeTrips, corridorFor, parseCsvLine, toMinutes, toServiceDay, longDistanceDay, runsAsCercanias };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

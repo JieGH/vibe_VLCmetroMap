@@ -40,3 +40,6 @@ export const loadMetrobusTimetable = makeLoader(
 export const loadRenfeTimetable = makeLoader(
   '../data/renfe', import.meta.glob('../data/renfe/LC*.json'), () => import('../data/renfe/calendar.json'), 'renfe:',
 );
+
+// Long-distance trains of Nord and Joaquín Sorolla (#463): one file, fetched only when one of the two boards asks.
+export const loadRenfeLongDistance = () => once('renfe:avld', () => import('../data/renfe/avld.json'));

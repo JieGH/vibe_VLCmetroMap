@@ -1,0 +1,904 @@
+{
+ "65000": {
+  "trains": [
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14302"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T14:10:00+01:00",
+    "departure_time": "2026-12-26T14:10:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65400"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01101"
+      ],
+      "product": "EUROMED"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T13:13:00+01:00",
+    "departure_time": "2026-12-26T13:23:00+01:00",
+    "origins": [
+     {
+      "code": "4307"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60911"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14419"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T16:00:00+01:00",
+    "departure_time": "2026-12-26T16:00:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "64006"
+     },
+     {
+      "code": "69011"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18523"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T16:00:00+01:00",
+    "departure_time": "2026-12-26T16:00:00+01:00",
+    "origins": [
+     {
+      "code": "4040"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18093"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T15:25:00+01:00",
+    "departure_time": "2026-12-26T15:25:00+01:00",
+    "origins": [
+     {
+      "code": "79400"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14405"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T13:53:00+01:00",
+    "departure_time": "2026-12-26T13:53:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60600"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18511"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T14:01:00+01:00",
+    "departure_time": "2026-12-26T14:01:00+01:00",
+    "origins": [
+     {
+      "code": "4040"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01463"
+      ],
+      "product": "ICITY"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T15:05:00+01:00",
+    "departure_time": "2026-12-26T15:05:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "61307"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14022",
+       "38022"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T16:25:40+01:00",
+    "departure_time": "2026-12-26T16:25:40+01:00",
+    "origins": [
+     {
+      "code": "65400"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "35623"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T16:28:00+01:00",
+    "departure_time": "2026-12-26T16:28:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "61307"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18096"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T17:45:00+01:00",
+    "departure_time": "2026-12-26T17:45:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "79400"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01181"
+      ],
+      "product": "EUROMED"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T21:09:00+01:00",
+    "departure_time": "2026-12-26T21:19:00+01:00",
+    "origins": [
+     {
+      "code": "71801"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60911"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01460"
+      ],
+      "product": "ICITY"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T17:09:00+01:00",
+    "departure_time": "2026-12-26T17:09:00+01:00",
+    "origins": [
+     {
+      "code": "61307"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01161"
+      ],
+      "product": "EUROMED"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T19:02:00+01:00",
+    "departure_time": "2026-12-26T19:12:00+01:00",
+    "origins": [
+     {
+      "code": "71801"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60911"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14202"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T21:13:00+01:00",
+    "departure_time": "2026-12-26T21:13:00+01:00",
+    "origins": [
+     {
+      "code": "61307"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "00694"
+      ],
+      "product": "ICITY"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T16:54:00+01:00",
+    "departure_time": "2026-12-26T16:59:00+01:00",
+    "origins": [
+     {
+      "code": "50500"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "71801"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14406"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T19:23:00+01:00",
+    "departure_time": "2026-12-26T19:23:00+01:00",
+    "origins": [
+     {
+      "code": "60600"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "01192"
+      ],
+      "product": "EUROMED"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T18:32:20+01:00",
+    "departure_time": "2026-12-26T18:42:20+01:00",
+    "origins": [
+     {
+      "code": "60911"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "71801"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18515"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T22:55:00+01:00",
+    "departure_time": "2026-12-26T22:55:00+01:00",
+    "origins": [
+     {
+      "code": "4040"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18506"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T15:15:00+01:00",
+    "departure_time": "2026-12-26T15:15:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "4040"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "00460"
+      ],
+      "product": "ICITY"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T17:30:00+01:00",
+    "departure_time": "2026-12-26T17:30:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "71801"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "00463"
+      ],
+      "product": "ICITY"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T14:32:00+01:00",
+    "departure_time": "2026-12-26T14:32:00+01:00",
+    "origins": [
+     {
+      "code": "71801"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "18027"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T16:50:00+01:00",
+    "departure_time": "2026-12-26T16:50:00+01:00",
+    "origins": [
+     {
+      "code": "65000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60400"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "14304"
+      ],
+      "product": "REG"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T21:45:00+01:00",
+    "departure_time": "2026-12-26T21:45:00+01:00",
+    "origins": [
+     {
+      "code": "65400"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65000"
+     }
+    ]
+   }
+  ],
+  "stations": {
+   "4040": "Zaragoza Delicias",
+   "4307": "Figueres-Vilafant",
+   "50500": "Córdoba Julio Anguita",
+   "60400": "Alcázar de San Juan",
+   "60600": "Albacete Los Llanos",
+   "60911": "Alacant/Alicante Terminal",
+   "61307": "Cartagena",
+   "64006": "L'Alcúdia de Crespins",
+   "65000": "València Estació del Nord",
+   "65400": "Tortosa",
+   "69011": "Alcoi",
+   "71801": "Barcelona Sants",
+   "79400": "Barcelona Estació de França"
+  }
+ },
+ "03216": {
+  "trains": [
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05155"
+      ],
+      "product": "AVLO"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T15:32:00+01:00",
+    "departure_time": "2026-12-26T15:32:00+01:00",
+    "origins": [
+     {
+      "code": "3216"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "17000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05181"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T18:32:00+01:00",
+    "departure_time": "2026-12-26T18:32:00+01:00",
+    "origins": [
+     {
+      "code": "3216"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "17000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05750"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T17:29:00+01:00",
+    "departure_time": "2026-12-26T17:29:00+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05990"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T21:40:00+01:00",
+    "departure_time": "2026-12-26T21:52:00+01:00",
+    "origins": [
+     {
+      "code": "60000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "65300"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05184"
+      ],
+      "product": "AVLO"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T20:34:20+01:00",
+    "departure_time": "2026-12-26T20:34:20+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05215"
+      ],
+      "product": "AVLO"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T21:12:00+01:00",
+    "departure_time": "2026-12-26T21:12:00+01:00",
+    "origins": [
+     {
+      "code": "3216"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "17000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05140"
+      ],
+      "product": "AVE"
+     },
+     {
+      "numbers": [
+       "34140"
+      ],
+      "product": "AVANT"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T16:34:50+01:00",
+    "departure_time": "2026-12-26T16:34:50+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05131"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T13:32:00+01:00",
+    "departure_time": "2026-12-26T13:32:00+01:00",
+    "origins": [
+     {
+      "code": "3216"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "17000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05210"
+      ],
+      "product": "AVE"
+     },
+     {
+      "numbers": [
+       "34210"
+      ],
+      "product": "AVANT"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T23:05:00+01:00",
+    "departure_time": "2026-12-26T23:05:00+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05170"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T19:24:00+01:00",
+    "departure_time": "2026-12-26T19:24:00+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05951"
+      ],
+      "product": "AVE"
+     },
+     {
+      "numbers": [
+       "34951"
+      ],
+      "product": "AVANT"
+     }
+    ],
+    "class_stop": "intermediate",
+    "arrival_time": "2026-12-26T15:03:00+01:00",
+    "departure_time": "2026-12-26T15:14:00+01:00",
+    "origins": [
+     {
+      "code": "65300"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "60000"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05124"
+      ],
+      "product": "AVLO"
+     }
+    ],
+    "class_stop": "destination",
+    "arrival_time": "2026-12-26T14:34:00+01:00",
+    "departure_time": "2026-12-26T14:34:00+01:00",
+    "origins": [
+     {
+      "code": "17000"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "3216"
+     }
+    ]
+   },
+   {
+    "commercial_id": [
+     {
+      "numbers": [
+       "05171"
+      ],
+      "product": "AVE"
+     }
+    ],
+    "class_stop": "origin",
+    "arrival_time": "2026-12-26T17:42:00+01:00",
+    "departure_time": "2026-12-26T17:42:00+01:00",
+    "origins": [
+     {
+      "code": "3216"
+     }
+    ],
+    "destinations": [
+     {
+      "code": "17000"
+     }
+    ]
+   }
+  ],
+  "stations": {
+   "17000": "Madrid Chamartín Clara Campoamor",
+   "3216": "València Joaquín Sorolla",
+   "60000": "Madrid Puerta de Atocha-Almudena Grandes",
+   "65300": "Castelló de la Plana"
+  }
+ }
+}

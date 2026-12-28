@@ -1,6 +1,6 @@
 // Builds the bundled MetroBus timetable (#204) from the operator API, in the shape of EMT's src/data/stop-timetables/:
 //   calendar.json  { feedEnd, built: [YYYYMMDD], dates: { YYYYMMDD: [service] }, weekdays: { 0..6: [service] } }
-//   L<line>.json   { line, patterns: [{ h, s, o }], starts: { service: { patternIdx: [minute deltas] } } }
+//   L<line>.json   { line, patterns: [{ h, s, o, a? }], starts: { service: { patternIdx: [minute deltas] } } }  (`a`: Renfe only)
 // <line> is the snapshot short name (stops.json "lines"). A pattern's stops follow src/data/metrobus/lines/<id>.json per
 // direction, with a minute offset per stop, because the journey planner (#206) reads it. weekdays holds the service per
 // weekday of the build week (0 = Sunday); the app uses `dates` for a day in the build week and `weekdays` after it.
@@ -114,6 +114,7 @@ const buildLineFile = (line, perService) => {
   const patterns = [];
   const index = new Map();
   const samples = []; // per pattern: offsets of every trip
+  const arrivals = []; // per pattern: arrival offsets, only of trips that carry them (Renfe, #463)
   const starts = {};
   const numbers = {};
   for (const [service, trips] of Object.entries(perService)) {
@@ -123,6 +124,7 @@ const buildLineFile = (line, perService) => {
       if (!index.has(key)) { index.set(key, patterns.length); patterns.push({ h: t.headsign, s: t.stops.join(' ') }); samples.push([]); }
       const idx = index.get(key);
       samples[idx].push(t.offsets);
+      if (t.arrivals) (arrivals[idx] ||= []).push(t.arrivals);
       (lists[idx] ||= []).push({ v: t.start, n: t.number });
     }
     for (const [idx, list] of Object.entries(lists)) {
@@ -134,7 +136,11 @@ const buildLineFile = (line, perService) => {
   }
   patterns.forEach((p, i) => {
     let prev = 0;
-    p.o = samples[i][0].map((_, j) => (prev = Math.max(prev, Math.round(median(samples[i].map((o) => o[j])))))).join(' ');
+    const o = samples[i][0].map((_, j) => (prev = Math.max(prev, Math.round(median(samples[i].map((x) => x[j]))))));
+    p.o = o.join(' ');
+    // `a` = arrival offsets, only where one differs from the departure; never outside [previous departure, departure].
+    const a = arrivals[i] && o.map((dep, j) => Math.min(dep, Math.max(o[j - 1] ?? 0, Math.round(median(arrivals[i].map((x) => x[j]))))));
+    if (a?.some((v, j) => v !== o[j])) p.a = a.join(' ');
   });
   return { line, patterns, starts, ...(Object.keys(numbers).length && { numbers }) };
 };
