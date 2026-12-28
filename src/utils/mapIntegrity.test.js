@@ -8,7 +8,8 @@ import paradasData from '../data/paradas_api.json';
 import gtfsData from '../data/gtfs_expanded.json';
 import { createRequire } from 'module';
 import { probeOfflineBasemap } from './basemapProbe';
-import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
+import { namedTheme } from 'protomaps-themes-base';
+import { buildVectorLabels, buildVectorNoLabels, OVERRIDES, RENFE_BASEMAP_STATIONS } from './mapStyle';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import renfeStations from '../data/renfe/stations.json';
 import { contrastRatio } from './readableText';
@@ -71,22 +72,34 @@ describe('MapLibre GL & Basemap Integrity', () => {
 
   it('keeps parks, water and every name readable against the ground in both themes (#456)', () => {
     const hexes = (v) => JSON.stringify(v).match(/#[0-9a-f]{6}/gi) ?? [];
+    // The colour a ['case', [in kind [list]], colour, ...] expression gives for one kind; it fails when no branch lists the kind.
+    const byKind = (expr, kind) => {
+      const i = expr.findIndex((e, n) => n > 0 && n % 2 === 1 && JSON.stringify(e).includes(`"${kind}"`));
+      expect(i, `case branch for ${kind}`).toBeGreaterThan(0);
+      return expr[i + 1];
+    };
     for (const flavour of ['white', 'dark']) {
       const layers = [...buildVectorNoLabels(flavour), ...buildVectorLabels(flavour, 'en')];
       const paint = (id, prop) => hexes(layers.find((l) => l.id === id).paint[prop]);
       const [ground] = paint('earth', 'fill-color');
       const ratios = (colours) => colours.map((c) => contrastRatio(c, ground));
-      // The park layer is a case: park, wood and scrub colours are its first three results; the rest is glacier, sand and the ground itself.
       const parkCase = layers.find((l) => l.id === 'landuse_park').paint['fill-color'];
-      for (const r of ratios([parkCase[2], parkCase[4], parkCase[6], ...paint('landuse_zoo', 'fill-color')])) expect(r, `${flavour} park`).toBeGreaterThanOrEqual(1.3);
+      for (const r of ratios([...['park', 'wood', 'scrub'].map((k) => byKind(parkCase, k)), ...paint('landuse_zoo', 'fill-color')])) expect(r, `${flavour} park`).toBeGreaterThanOrEqual(1.3);
       for (const r of ratios(paint('water', 'fill-color'))) expect(r, `${flavour} water`).toBeGreaterThanOrEqual(1.35);
       for (const id of ['roads_labels_major', 'roads_labels_minor', 'places_subplace', 'places_locality']) {
         for (const r of ratios(paint(id, 'text-color'))) expect(r, `${flavour} ${id}`).toBeGreaterThanOrEqual(4.5);
       }
     }
     // The station names are the lapis of the dark POI colours; its old blue was 3.00:1.
-    const station = hexes(buildVectorLabels('dark', 'en').find((l) => l.id === 'pois').paint['text-color']).find((c) => c.toLowerCase() === '#7c9bf2');
-    expect(contrastRatio(station, '#1f1f1f'), 'dark station names').toBeGreaterThanOrEqual(4.5);
+    const dark = [...buildVectorNoLabels('dark'), ...buildVectorLabels('dark', 'en')];
+    const station = byKind(dark.find((l) => l.id === 'pois').paint['text-color'], 'station');
+    expect(contrastRatio(station, hexes(dark.find((l) => l.id === 'earth').paint['fill-color'])[0]), 'dark station names').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('only overrides colours that the library theme has (#456)', () => {
+    for (const [flavour, over] of Object.entries(OVERRIDES)) {
+      for (const key of Object.keys(over)) expect(namedTheme(flavour), `${flavour}.${key}`).toHaveProperty(key);
+    }
   });
 
   it('writes the names of small streets in the grey of the big streets, and adds no new places from the zoom 14 tiles', () => {

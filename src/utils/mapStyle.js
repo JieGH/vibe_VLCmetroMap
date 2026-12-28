@@ -4,7 +4,7 @@ const OPERATOR_BLOCK_BASEMAP_NAME = 'València Joaquín Sorolla';
 
 // The flavour colours of #456: parks, water and names reach the contrast the test asks for. Keys are the library's Theme keys.
 const group = (keys, colour) => Object.fromEntries(keys.split(' ').map((k) => [k, colour]));
-const OVERRIDES = {
+export const OVERRIDES = {
   white: {
     ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#cbe7c8'),
     water: '#aed3e8',
