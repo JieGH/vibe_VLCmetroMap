@@ -1,6 +1,6 @@
 # ADR-0021: The Renfe Station board and the Train tab match Metro
 
-Date: 2026-12-17. Status: accepted. Decisions 3 and 4 are changed by ADR-0032: the tabs are Departures, Arrivals and Timetable; the Timetable lists departures or arrivals in the row of those tabs, with the long-distance trains at Nord and Joaquín Sorolla (#466). Decision 3 is changed by ADR-0028: Renfe boards have the row and colours of the Flight Board, no longer the rows and countdown colours of the EMT stop board. Amends ADR-0020 decisions 12 and 16 (board) and #216's cut of the Timetable tab and Get me here.
+Date: 2026-12-17. Status: accepted. Decisions 3 and 4 are changed by ADR-0032: the tabs are Departures, Arrivals and Timetable; the Timetable lists departures or arrivals in `BoardRow`s (ADR-0032 decisions 4 and 6), with the long-distance trains at Nord and Joaquín Sorolla (#466). Decision 3 is changed by ADR-0028: Renfe boards have the row and colours of the Flight Board, no longer the rows and countdown colours of the EMT stop board. Amends ADR-0020 decisions 12 and 16 (board) and #216's cut of the Timetable tab and Get me here.
 
 ## Context
 

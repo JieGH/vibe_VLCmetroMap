@@ -38,14 +38,6 @@ const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78re
 // The long train names break on two lines inside their badge (ADR-0030); every other product, known or not, stays on one.
 const TWO_LINES = { Euromed: 'Euro/med', Intercity: 'Inter/city', Regional: 'Regio/nal' };
 
-// Adif's own short spellings of long names in avld.json (ADR-0030 decision 15); a screen reader hears the full one.
-const SHORT_NAMES = {
-  'Alacant/Alicante Terminal': 'Alacant/Alicante Term.',
-  'Córdoba Julio Anguita': 'Córdoba JA',
-  'Madrid Chamartín Clara Campoamor': 'Madrid Chamartín Cl.C.',
-  'Madrid Puerta de Atocha-Almudena Grandes': 'Madrid Pta. de Atocha',
-};
-
 // Operator-coloured badge with the train name; an unknown operator keeps the grey one. The dark-theme outline is a box-shadow, so the badge keeps its size.
 // min-height, not height: the text is in rem and grows with the Font size. A screen reader hears the whole word from the hidden span, not the halves.
 const AdifBadge = ({ row, theme }) => {
@@ -143,7 +135,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
               const clock = <>{formatMinutes(r.min)}{r.min >= 1440 && <sup style={{ fontSize: '.62em', marginLeft: 2 }}>+1</sup>}</>;
               return (
                 <tbody key={r.key ?? `${r.line}-${r.number}-${r.min}-${i}`} data-tt-row={i}>
-                  <BoardRow node={badge(r.line)} name={SHORT_NAMES[r.destination] ?? r.destination} fullName={r.destination} number={r.number} cancelled={r.cancelled}
+                  <BoardRow node={badge(r.line)} name={r.shortName ?? r.destination} fullName={r.destination} number={r.number} cancelled={r.cancelled}
                     labels={r.cancelled ? [{ role: 'off', text: t('renfe.cancelled') }] : []}
                     time={{ big: lastSet?.has(r) ? <span data-last style={{ color: 'var(--last-departure)' }}>{clock}</span> : clock }} />
                 </tbody>
@@ -163,7 +155,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
 
   const heading = (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: '.72rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-      <div role="group" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      <div role="group" aria-label={t('flights.showAria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {[false, true].map((value) => (
           <button key={String(value)} type="button" className="hit-area" aria-pressed={arrivals === value} onClick={() => setArrivals(value)}
             style={{ '--hit-t': '-2px', minHeight: 26, padding: '2px 10px', borderRadius: 'var(--radius-control)', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)', background: arrivals === value ? 'var(--bg-hover-active)' : 'transparent', border: `1px solid ${arrivals === value ? 'var(--accent-ui)' : 'var(--border-color)'}` }}>
@@ -216,7 +208,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   // What the sheet knows as cancelled today: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.
-  const cancelKey = [...new Set([...(cancelled ?? []), ...(adif.rows ?? []).filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join();
+  const cancelKey = [...new Set([...(cancelled ?? []), ...adif.both.filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join();
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
   const tomorrowAt = allTrains && rows ? rows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
@@ -356,7 +348,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
               <React.Fragment key={r.key}>
               {i === tomorrowAt && <TomorrowRow t={t} />}
               <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />}
-                destination={r.destination} number={r.line ? undefined : r.number} platform={r.platform}
+                destination={r.destination} shortName={r.shortName} number={r.line ? undefined : r.number} platform={r.platform}
                 scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={r.line ? { isLive: r.live } : undefined} now={serviceMs(nowSec / 60)} arrival={arrivals} />
               </React.Fragment>
             ))}

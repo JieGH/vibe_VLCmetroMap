@@ -6,7 +6,6 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
-import { isRegionalTrip } from '../services/renfeBoard';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
@@ -183,7 +182,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ex = i === 0 && extra ? extra.departures : [];
     const emtOk = ready && stopId && days[i];
     if (!emtOk && !ex.length) return null;
-    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key).filter((d) => !isRegionalTrip(d)) : [];
+    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
     return shown(ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base);
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra, plan?.rows]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -192,18 +191,40 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const dayKey = days[pick.dayIndex]?.key;
   // A day of a train station is long: the list is drawn again only when its rows change.
   const planList = useMemo(() => (plan && dayKey ? plan.list(dayKey, rows, lastSet) : null), [plan?.list, dayKey, rows, lastSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A compact bar that would leave no full row under it gives way (#466, ADR-0032 decision 4): the tabs always stay, the hour stepper
+  // with them where a row still shows under both, and the rest scrolls away with the list.
+  const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
+  const [tabsHeight, setTabsHeight] = useState(0);
+  useEffect(() => {
+    if (!plan || !host || typeof ResizeObserver === 'undefined') return undefined;
+    const parts = [...topRef.current.children];
+    const [tabs, , stepper] = parts;
+    let timer;
+    const decide = () => {
+      const row = host.querySelector('[data-tt-row]');
+      if (!row || !stepper) return;
+      const room = host.clientHeight - row.offsetHeight;
+      const full = parts.reduce((h, el) => h + el.offsetHeight + (parseFloat(el.style.marginTop) || 0), GAP_PX);
+      setTabsHeight(tabs.offsetHeight);
+      setKeep(full <= room ? 'all' : tabs.offsetHeight + stepper.offsetHeight <= room ? 'stepper' : 'tabs');
+    };
+    // Once the sizes rest: a sheet that is still growing would answer for a smaller one.
+    const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(decide, 100); });
+    [host, ...parts].forEach((el) => ro.observe(el));
+    return () => { ro.disconnect(); clearTimeout(timer); };
+  }, [host, ready, rows.length > 0, plan?.listKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle).
   useEffect(() => {
     if (!host || !topRef.current || !rows.length) return;
-    // Large Font sizes on a small phone: a compact bar that would cover the list scrolls away with it (#466). By the window, not the sheet, which may still be growing.
-    const bar = topRef.current;
-    const loose = Boolean(plan) && bar.offsetHeight > window.innerHeight * 0.4;
-    if (plan) bar.style.position = loose ? 'static' : 'sticky';
     const i = targetIndex(rows, pick);
     if (i < 0) { host.scrollTop = host.scrollHeight; return; }
     const row = host.querySelector(`[data-tt-row="${i}"]`);
-    if (row) host.scrollTop += row.getBoundingClientRect().top - (loose ? host.getBoundingClientRect().top : bar.getBoundingClientRect().bottom);
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!row) return;
+    const bar = topRef.current;
+    const under = keep === 'all' ? bar.getBoundingClientRect().bottom
+      : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
+    host.scrollTop += row.getBoundingClientRect().top - under;
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
@@ -291,20 +312,26 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
   // The compact bar of a plan leaves room for more rows (#466). Its edges reach the sheet's, as the rows below it do.
   const barCtrl = plan ? (sel) => ({ ...ctrl(sel), padding: '3px 12px' }) : ctrl;
-  const barRow = plan ? { ...scrollRow, paddingBottom: 2 } : scrollRow;
-  const icons = !plan || window.innerWidth >= 360;
+  // The top padding and the margin that takes it back give the chips' touch areas room: a scroll row clips them.
+  const barRow = plan ? { ...scrollRow, paddingTop: 3, marginTop: -3, paddingBottom: 2 } : scrollRow;
+  const icons = !plan || window.innerWidth >= 360; // under 360 px the three chips fit in one line only without icons
+  // Touch areas of the compact bar, up to the middle of the gap to each neighbour (principles.md). Insets start inside a 1 px border.
+  const hit = (top, bottom, side) => (plan ? { '--hit-t': top, '--hit-b': bottom, ...(side && { '--hit-l': side, '--hit-r': side }) } : null);
+  const hitClass = plan ? ' hit-area' : '';
+  const stuck = (top, zIndex) => ({ position: 'sticky', top, zIndex, background: 'var(--bg-panel-solid)', margin: '0 -10px', padding: '0 10px' });
 
   return (
     <>
-      <div ref={topRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        {pill}
+      {/* display contents: the tabs and the stepper then stick on their own, and the rest scrolls away. */}
+      <div ref={topRef} style={keep !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
+        {plan ? <div style={{ display: 'flow-root', ...(keep !== 'all' && stuck(0, 3)) }}>{pill}</div> : pill}
         {!message && (
           <>
             <div style={barRow}>
               {CHIPS.map(([id, key, Icon]) => (
                 <button
-                  key={id} type="button" className="pressable" aria-pressed={pick.chip === id}
-                  style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)' }}
+                  key={id} type="button" className={`pressable${hitClass}`} aria-pressed={pick.chip === id}
+                  style={{ ...barCtrl(pick.chip === id), display: 'inline-flex', alignItems: 'center', gap: 5, borderColor: pick.chip === id ? 'var(--accent-ui)' : 'var(--border-color)', ...hit('-4px', '-2px', '-4px') }}
                   onClick={() => setPick({ ...chipStart(id, { deps, dayIndex: pick.dayIndex, now }), chip: id })}
                 >
                   {icons && <Icon size={14} aria-hidden="true" />}
@@ -312,26 +339,27 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 </button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center' }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
-              <button type="button" className="pressable" aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1 }} onClick={() => setPick(back)}>−1h</button>
+            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(keep === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
+              <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1, ...hit('-2px', '-1.5px') }} onClick={() => setPick(back)}>−1h</button>
               <button
-                type="button" aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
-                style={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontFamily: 'inherit', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}
+                type="button" className={plan ? 'hit-area' : undefined} aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
+                style={{ ...(plan && { alignSelf: 'stretch' }), ...hit('-1px', '-0.5px'), flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontFamily: 'inherit', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums' }}
               >
                 <CalendarDays size={15} />{when(pick.dayIndex, pick.min)}
               </button>
-              <button type="button" className="pressable" aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...barCtrl(), flex: 1, opacity: fwd ? 1 : 0.4 }} onClick={() => setPick(fwd)}>+1h</button>
+              <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttFwd1h')} disabled={!fwd} style={{ ...barCtrl(), flex: 1, opacity: fwd ? 1 : 0.4, ...hit('-2px', '-1.5px') }} onClick={() => setPick(fwd)}>+1h</button>
             </div>
             {allLines.length > 1 && (
               <div style={{ ...scrollRow, gap: 4, padding: plan ? '1px 2px' : '4px 2px 2px', ...(plan && { position: 'relative' }) }} role="group" aria-label={t('stationPanel.ttLinesAria')}>{/* room for the ring: the scroll row clips overflow. relative: a badge's hidden word stays inside it */}
                 <ListFilter size={15} aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', marginRight: 2, color: 'var(--text-secondary)' }} />
                 {allLines.map((l) => (
                   <button
-                    key={l} type="button" aria-pressed={picked.has(String(l))} onClick={() => toggle(String(l))}
+                    key={l} type="button" className={plan ? 'hit-area' : undefined} aria-pressed={picked.has(String(l))} onClick={() => toggle(String(l))}
                     style={{
                       background: 'none', border: 'none', padding: 2, borderRadius: 10, cursor: 'pointer', flexShrink: 0,
                       opacity: picked.size === 0 || picked.has(String(l)) ? 1 : 0.35,
                       boxShadow: picked.has(String(l)) ? '0 0 0 2px var(--accent-ui)' : 'none',
+                      ...hit('-0.5px', '-0.5px', '-2px'),
                     }}
                   >
                     {badge(l, extra?.lines.includes(l) ? 'metrobus' : undefined)}

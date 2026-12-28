@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { resetAllTrainsSwitch } from '../utils/allTrainsSwitch';
 import { resetAdifBoardService, setAdifSocketFactory } from '../services/adifBoardService';
 import { loadRenfeTimetable, loadRenfeLongDistance } from '../services/stationTimetableData';
+import recorded from '../services/fixtures/adif/arrivals_2026-12-26.json';
 import RenfeStationBoard from './RenfeStationBoard';
 
 const live = vi.hoisted(() => ({ cancelled: new Set() }));
@@ -119,6 +120,15 @@ describe('rows', () => {
     const chamartin = rows().find((r) => r.textContent.includes('Cl.C.'));
     expect(within(chamartin).getByText('Madrid Chamartín Clara Campoamor').className).toBe('visually-hidden');
     expect(screen.getByTestId('tt-note')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Board to show' })).toBeTruthy();
+  });
+
+  it('has the short names on Departures too, without Adif', async () => {
+    render(<RenfeStationBoard station={sorolla} onClose={() => {}} />);
+    await advance(5000);
+    const name = screen.getAllByText('Madrid Chamartín Clara Campoamor')[0];
+    expect(name.className).toBe('visually-hidden');
+    expect(name.previousSibling.textContent).toContain('Cl.C.');
   });
 
   it.each([[sorolla, false], [nord, true]])('after the last long-distance day says those trains are not known yet (%o)', async (station, cercanias) => {
@@ -162,6 +172,22 @@ describe('Cancelled Train', () => {
     tab('Timetable');
     await advance();
     expect(struck(number)).toBe(true);
+  });
+});
+
+describe('Cancelled arrival', () => {
+  // The recorded C2 road replacement 84046 (technical number 24048) ends at Nord. One field changed: its arrival is on the day of the test.
+  const row = recorded['65000'].trains.find((t) => t.commercial_id[0].numbers[0] === '84046');
+  it('is struck in Timetable arrivals when only an arrival row of the Adif board knows its technical number', async () => {
+    live.cancelled = new Set(['84046']);
+    render(<RenfeStationBoard station={nord} onClose={() => {}} />);
+    act(() => { sockets.at(-1).onopen(); sockets.at(-1).receive({}); });
+    act(() => sockets.at(-1).receive({ type: 1, target: 'ReceiveMessage', arguments: [JSON.stringify({ station_settings: { code: '65000' }, stations: {}, trains: [{ ...row, arrival_time: row.arrival_time.replace('12-26', '12-28') }] })] }));
+    await advance();
+    tab('Arrivals');
+    tab('Timetable');
+    await advance();
+    expect(rowOf('24048').textContent).toContain('Cancelled');
   });
 });
 

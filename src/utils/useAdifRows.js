@@ -38,5 +38,7 @@ export const useAdifRows = (code, enabled, arrivals = false) => {
     return () => { clearTimeout(patience); setStalled(false); };
   }, [code, enabled, hasRows]);
   const failed = lost && (errored || timedOut);
-  return { rows: hasRows ? rows : null, now, seenAt, failed, waiting: lost && !failed, stalled };
+  // Departures and arrivals of the board together: the Timetable tab knows a cancellation from either (#466).
+  const both = board ? [...adifBoardRows(board, now), ...adifBoardRows(board, now, true)] : [];
+  return { rows: hasRows ? rows : null, both, now, seenAt, failed, waiting: lost && !failed, stalled };
 };

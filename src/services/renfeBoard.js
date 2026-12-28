@@ -34,6 +34,14 @@ export const withTimetableDelay = (trains, timetable, arrivals = false) => train
 // The platform label of a live train is the one of its next stop.
 const platformHere = (train, stationId) => (train?.nextStop && renfeRawId(train.nextStop) === String(stationId) ? train.platform : undefined);
 
+// Adif's own short spellings of long names in avld.json (ADR-0030 decision 15); a screen reader hears the full one.
+const SHORT_NAMES = {
+  'Alacant/Alicante Terminal': 'Alacant/Alicante Term.',
+  'Córdoba Julio Anguita': 'Córdoba JA',
+  'Madrid Chamartín Clara Campoamor': 'Madrid Chamartín Cl.C.',
+  'Madrid Puerta de Atocha-Almudena Grandes': 'Madrid Pta. de Atocha',
+};
+
 // The bundled long-distance trains of an All-trains station (#465, ADR-0032): plan only, so no delay, platform or live mark.
 // `days` has one character per day from `first` and ends with the data's last day, so nothing runs after it.
 const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
@@ -42,7 +50,8 @@ const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
   return rows.filter((r) => r.days[day] === '1' && r[time] != null).map((r) => {
     const number = r.number.split('|')[0];
     const min = r[time] + add;
-    return { key: `ld-${number}-${min}`, product: r.product, company: 'Renfe', number, destination: arrivals ? r.from : r.to, min, scheduledMin: min, delayMin: 0, live: false, tomorrow: add > 0 };
+    const destination = arrivals ? r.from : r.to;
+    return { key: `ld-${number}-${min}`, product: r.product, company: 'Renfe', number, destination, shortName: SHORT_NAMES[destination], min, scheduledMin: min, delayMin: 0, live: false, tomorrow: add > 0 };
   });
 };
 
