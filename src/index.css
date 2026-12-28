@@ -901,6 +901,8 @@ button:active {
 :root { --sheet-gap: calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The space at the end of a bottom sheet's lists; a Side Panel leaves it unset. */
 .station-panel[data-landscape="false"] { --sheet-end: env(safe-area-inset-bottom, 0px); }
+/* What is scrolled into view (an opened flight) ends above that space too; the Timetable reads it to measure its room. */
+.station-panel-body { scroll-padding-bottom: var(--sheet-end, 0px); }
 
 .station-panel {
   animation: stationPanelSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);

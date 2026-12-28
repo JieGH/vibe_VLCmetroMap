@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
-import { journeySheetHeight, sheetPx, JOURNEY_SHEET_MIN } from './journeySheet';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { journeySheetHeight, sheetPx, sheetGap, JOURNEY_SHEET_MIN } from './journeySheet';
 
 describe('journeySheetHeight', () => {
   it('only minimized forces a height; medium and large keep the sheet\'s own', () => {
@@ -28,7 +28,10 @@ describe('sheetPx', () => {
     expect(sheetPx('large', 667)).toBeCloseTo(667 - 106 - 34 + 46); // 82 % is 546.9, the room under the bar is 527
   });
 
-  it('minimized is 15 % of the screen plus the gap, so the header stays above the home indicator', () => {
-    expect(JOURNEY_SHEET_MIN).toBe('calc(15dvh + var(--sheet-gap))');
+  it('asks a hidden element for the px where the browser cannot register --sheet-gap', () => {
+    // Without @property the root gives the calc() text; only an element's padding comes back in px.
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ getPropertyValue: () => 'calc(12px + 34px)', paddingBottom: '46px' });
+    expect(sheetGap()).toBe(46);
+    vi.restoreAllMocks();
   });
 });

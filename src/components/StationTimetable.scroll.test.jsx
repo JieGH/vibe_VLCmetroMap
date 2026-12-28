@@ -69,6 +69,13 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
     expect(host.scrollTop).toBe(600);
   });
 
+  it('does not count the space behind the home indicator as room for a row (#476)', () => {
+    const host = mount();
+    host.style.scrollPaddingBottom = '400px';
+    resize(600); // 200 px are left to see: the whole bar leaves no row, the tabs and the stepper stay
+    expect(host.scrollTop).toBe(280);
+  });
+
   it('goes to Now again when the rows come back after an empty list', () => {
     const host = mount();
     resize(600);

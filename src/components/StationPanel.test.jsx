@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, COLLAPSED_SHEET_HEIGHT, SPLIT_LAYOUT, multimodalSheetGeometry } from './StationPanel';
+import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, COLLAPSED_SHEET_HEIGHT, SPLIT_LAYOUT } from './StationPanel';
+import { sheetPx, JOURNEY_SHEET_MIN } from '../utils/journeySheet';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
 import { translate } from '../i18n';
@@ -414,9 +415,26 @@ describe('StationPanel component', () => {
     expect(EXPANDED_SHEET_HEIGHT).toContain('env(safe-area-inset-bottom');
   });
 
-  it('both sheet heights reach down by the gap, so the top edge stays where the floating card had it', () => {
-    expect(COLLAPSED_SHEET_HEIGHT).toBe('calc(min(50dvh, 400px) + 60px + var(--sheet-gap))');
-    expect(EXPANDED_SHEET_HEIGHT).toMatch(/\+ var\(--sheet-gap\)\)$/);
+  it('the CSS heights and the px the map is padded for agree, with a bottom safe area', () => {
+    // Works the CSS out for one screen: 667 px high, no top inset, 34 px at the bottom.
+    const px = (css, vh = 667) => Function('min', `return ${css
+      .replace(/env\(safe-area-inset-bottom[^)]*\)/g, '34').replace(/env\([^)]*\)/g, '0')
+      .replace('var(--sheet-gap)', '46').replace('var(--sheet-top-extra, 0px)', '0')
+      .replace(/([\d.]+)dvh/g, `($1*${vh}/100)`).replace(/px/g, '').replace(/calc/g, '')}`)(Math.min);
+    vi.stubGlobal('document', { documentElement: {} });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '46px' }));
+    expect(px(COLLAPSED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('medium', 667));
+    expect(px(EXPANDED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('large', 667));
+    expect(px(JOURNEY_SHEET_MIN)).toBeCloseTo(sheetPx('min', 667));
+    vi.unstubAllGlobals();
+  });
+
+  it("Where you're at: both columns run to the screen edge and their last card clears the safe area", () => {
+    const html = renderToStaticMarkup(
+      <StationPanel station={sampleStation} theme="dark" isPin onClose={() => {}} />
+    );
+    expect(html).toContain('padding:8px 6px 0;'); // no space under the columns
+    expect(html.match(/padding-bottom:calc\(8px \+ var\(--sheet-end, 0px\)\)/g)).toHaveLength(2);
   });
 
   it('split view weights the Bus column wider than Trains and ends on the screen edge like every sheet', () => {
@@ -427,12 +445,6 @@ describe('StationPanel component', () => {
     expect(html).toContain('bottom:0;');
   });
 
-  it('#107: collapsed sheet has identical height on All, Metro and EMT', () => {
-    const g = ['split', 'metro', 'bus'].map((t) => multimodalSheetGeometry(t, false));
-    expect(g[1]).toEqual(g[0]);
-    expect(g[2]).toEqual(g[0]);
-    expect(g[0].bodyHeight).toBe('min(50dvh, 400px)');
-  });
 
   it('#111: split layout trims dead space so bus cards start further left', () => {
     expect(SPLIT_LAYOUT).toEqual({ columns: '1fr 1.25fr', gap: 0, sidePadding: 6, metroPadRight: 10, busPadLeft: 10 });

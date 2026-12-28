@@ -4,11 +4,29 @@ export const JOURNEY_SHEET_MIN = `calc(${SHEET_MIN_FRACTION * 100}dvh + var(--sh
 /** Portrait sheet height while a journey screen shows: minimized is the peek; null keeps the sheet's own medium/large height. */
 export const journeySheetHeight = (size) => (size === 'min' ? JOURNEY_SHEET_MIN : null);
 
+const EDGE_GAP_PX = 12; // the part of --sheet-gap that is not the safe area
+let probe;
+
 /** --sheet-gap (index.css) in px: how far a bottom sheet reaches down, 12 px plus the bottom safe area. */
 export const sheetGap = () => {
   const root = typeof document !== 'undefined' && typeof getComputedStyle === 'function' ? document.documentElement : null;
-  return (root && parseFloat(getComputedStyle(root).getPropertyValue('--sheet-gap'))) || 12;
+  if (!root) return EDGE_GAP_PX;
+  let px = parseFloat(getComputedStyle(root).getPropertyValue('--sheet-gap'));
+  // Without @property (Safari < 16.4, Chrome < 85) the root gives the calc() text. A hidden element's padding comes
+  // back in px, and it is display:none, so a drag move still costs no layout.
+  if (Number.isNaN(px)) {
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.style.cssText = 'display:none;padding-bottom:var(--sheet-gap)';
+    }
+    if (!probe.isConnected) root.append(probe);
+    px = parseFloat(getComputedStyle(probe).paddingBottom);
+  }
+  return px || EDGE_GAP_PX;
 };
+
+/** The bottom safe area in px. */
+export const safeBottomPx = () => sheetGap() - EDGE_GAP_PX;
 
 /**
  * Target sheet height in px for a size, so the camera can pad for it before the sheet finishes animating.

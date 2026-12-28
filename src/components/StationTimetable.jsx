@@ -246,7 +246,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const decide = () => {
       const row = host.querySelector('[data-tt-row]');
       if (!row || !stepper) return;
-      const room = host.clientHeight - row.offsetHeight;
+      // The end of a bottom sheet lies behind the home indicator (#476): no room for a row there.
+      const room = host.clientHeight - (parseFloat(getComputedStyle(host).scrollPaddingBottom) || 0) - row.offsetHeight;
       const full = parts.reduce((h, el) => h + el.offsetHeight + (parseFloat(el.style.marginTop) || 0), GAP_PX);
       setTabsHeight(tabs.offsetHeight);
       setKeep(full <= room ? 'all' : tabs.offsetHeight + stepper.offsetHeight <= room ? 'stepper' : 'tabs');

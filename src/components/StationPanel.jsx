@@ -50,19 +50,9 @@ const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no secon
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
 // Portrait sheets stand on the screen edge (BOTTOM_SHEET_STYLE), and both heights grow by --sheet-gap (12px + bottom
-// inset, index.css), so the top edge is at 100dvh - height + gap. Subtracting both insets plus 106px keeps the expanded
-// top at (top inset + 94px), just below the top bar row (22px offset, up to 12px more under an inset, 52px tall,
-// 8px gap), including Dynamic Island devices.
-// #107: the collapsed multimodal body uses one height on every tab so switching never resizes the sheet.
-export const MULTIMODAL_BODY_HEIGHT = 'min(50dvh, 400px)';
-
-/** Collapsed-sheet geometry for a multimodal tab (identical across All/Metro/EMT). */
-export function multimodalSheetGeometry(_tab, isExpanded) {
-  return {
-    bodyHeight: isExpanded ? '100%' : MULTIMODAL_BODY_HEIGHT,
-  };
-}
-
+// inset, index.css), so the top edge stays at 100dvh - height, where the floating card had it. Subtracting both insets
+// plus 106px keeps the expanded top at (top inset + 94px), just below the top bar row (22px offset, up to 12px more
+// under an inset, 52px tall, 8px gap), including Dynamic Island devices.
 // #111: split-view horizontal spacing. Was gap 10 + side padding 10 + metro padR 6 + bus padL 6 (23px dead strip). The divider is the
 // metro column's borderRight, so 10 px padding each side matches the 10 px gap between two bus cards.
 export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, metroPadRight: 10, busPadLeft: 10 };
@@ -152,6 +142,8 @@ const StationPanel = ({
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
   const { landscape, sideways } = useWindowLayout();
+  // "Where you're at" side by side: each column clears the home indicator itself. A Side Panel has the grid's padding.
+  const columnEnd = landscape ? 0 : 'calc(8px + var(--sheet-end, 0px))';
   const [activeTab, setActiveTab] = useState('split');
   const renfeCoords = station?.geometry?.coordinates;
   const hasRenfe = useMemo(() => (renfeCoords ? renfeStationsNear(renfeCoords).length > 0 : false), [renfeCoords]);
@@ -758,7 +750,8 @@ const StationPanel = ({
               flex: '1 1 auto',
               minHeight: 0,
               height: '100%',
-              padding: activeTab === 'split' ? `8px ${SPLIT_LAYOUT.sidePadding}px` : 0,
+              // A bottom sheet's columns run to the screen edge (#476), so there the space under them is theirs.
+              padding: activeTab === 'split' ? `8px ${SPLIT_LAYOUT.sidePadding}px ${landscape ? '8px' : 0}` : 0,
               overflow: 'hidden',
             }}
           >
@@ -771,7 +764,7 @@ const StationPanel = ({
                 overflowY: 'auto',
                 WebkitOverflowScrolling: 'touch',
                 ...(activeTab === 'split'
-                  ? { paddingRight: SPLIT_LAYOUT.metroPadRight, borderRight: '1px solid var(--border-color, rgba(255,255,255,0.08))', paddingBottom: 'var(--sheet-end, 0px)' }
+                  ? { paddingRight: SPLIT_LAYOUT.metroPadRight, borderRight: '1px solid var(--border-color, rgba(255,255,255,0.08))', paddingBottom: columnEnd }
                   : { padding: '8px 12px calc(10px + var(--sheet-end, 0px))' }),
               }}
             >
@@ -805,7 +798,7 @@ const StationPanel = ({
                 minWidth: 0, // a 1fr column may shrink below its content: the cards wrap, nothing clips the sheet
                 overflowY: 'auto',
                 WebkitOverflowScrolling: 'touch',
-                ...(activeTab === 'split' ? { paddingLeft: SPLIT_LAYOUT.busPadLeft, paddingBottom: 'var(--sheet-end, 0px)' } : { padding: '8px 12px calc(10px + var(--sheet-end, 0px))' }),
+                ...(activeTab === 'split' ? { paddingLeft: SPLIT_LAYOUT.busPadLeft, paddingBottom: columnEnd } : { padding: '8px 12px calc(10px + var(--sheet-end, 0px))' }),
               }}
             >
               <ConnectingBusSection
