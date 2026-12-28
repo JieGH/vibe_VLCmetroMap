@@ -74,6 +74,7 @@
       "unit": "ms",
       "marginPct": 15,
       "limit": 1150,
+      "accepted": { "against": "e22cdd2", "limit": 1150 },
       "target": null
     },
     "dragLate": {
