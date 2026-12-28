@@ -28,7 +28,7 @@ export const BACK_PRIORITY = [
 /** Android Back asks About to go one step back first (packages, sources, About); a cancelled event means it did, so it stays open. */
 export const ABOUT_BACK = 'about:back';
 
-/** Android Back asks the journey planner (list, detail, trip) to go one step first: a cancelled event means it did, so the sheet stays open. */
+/** Android Back asks the sheet to go one step first (journey planner list, detail, trip; train board day sheet, then search): a cancelled event means it did, so the sheet stays open. */
 export const JOURNEY_BACK = 'journey:back';
 
 /** An open End your trip? dialog answers Back itself (Keep going), whoever opened it; a cancelled event means it did. */

@@ -235,4 +235,24 @@ describe('the Timetable tab of the airport', () => {
     if (name === 'Android Back') expect(free).toBe(true); // the app closes the board
     else expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // In Chrome the listeners on window run in the order they were added, capture or not, so the board's runs before the day sheet's. jsdom runs capture first.
+  it('closes only the day sheet with one Android Back in the order Chrome runs the listeners', async () => {
+    const spies = ['addEventListener', 'removeEventListener'].map((method) => {
+      const real = window[method].bind(window);
+      return vi.spyOn(window, method).mockImplementation((type, fn, options) => real(type, fn, type === FLIGHT_BACK ? false : options));
+    });
+    await mount();
+    await openTimetable();
+    type('fr');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+    expect(await back()).toBe(false); // used
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('searchbox').value).toBe('fr');
+    expect(await back()).toBe(false);
+    expect(screen.getByRole('searchbox').value).toBe('');
+    expect(await back()).toBe(true); // the app closes the board
+    cleanup();
+    spies.forEach((spy) => spy.mockRestore());
+  });
 });

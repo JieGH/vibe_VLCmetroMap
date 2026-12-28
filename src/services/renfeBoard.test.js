@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { fetchRenfeTrains, clearRenfeCache } from './renfeLiveService';
-import { renfeBoardRows, isCancelledAdifRow, withTimetableDelay } from './renfeBoard';
+import { renfeBoardRows, renfeTimetableRows, isCancelledAdifRow, withTimetableDelay } from './renfeBoard';
 import calendar from '../data/renfe/calendar.json';
 import LC1 from '../data/renfe/LC1.json';
 import LC5 from '../data/renfe/LC5.json';
@@ -53,6 +53,14 @@ describe('renfeBoardRows', () => {
     const t2 = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['10001|20001', '10002'] } } }] };
     const [first] = renfeBoardRows({ timetable: t2, stationId: '65002', now, trains: [], salidas: [] });
     expect(first.numbers).toEqual(['10001', '20001']);
+  });
+
+  it('lists every number of a merged trip and of a long-distance train in the plan of a day', () => {
+    const t2 = { ...timetable, lines: [{ ...timetable.lines[0], numbers: { 0: { 0: ['10001|20001', '10002'] } } }] };
+    const longDistance = { first: '20261216', rows: [{ number: '05951|34951', product: 'ICITY', to: 'Madrid', from: 'Alacant', dep: 1200, arr: 1190, days: '1' }] };
+    const plan = renfeTimetableRows({ timetable: t2, stationId: '65002', dayKey: '20261216', longDistance });
+    expect(plan[0].numbers).toEqual(['10001', '20001']);
+    expect(plan.at(-1).numbers).toEqual(['05951', '34951']);
   });
 
   it('fills from the next Service Day late in the evening', () => {

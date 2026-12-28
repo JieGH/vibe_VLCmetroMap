@@ -34,10 +34,9 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { sidePanelStyle } from '../utils/layout';
+import { MESSAGE_STYLE, sidePanelStyle } from '../utils/layout';
 
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
-const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 
 // The long train names break on two lines inside their badge (ADR-0030); every other product, known or not, stays on one.
@@ -93,6 +92,8 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, cancelled, theme, t, top, n
     </BoardTable>
   );
 };
+
+const NoMatch = ({ t, query }) => <p role="status" style={MESSAGE_STYLE}>{t('renfe.noMatch', { q: query.trim() })}</p>;
 
 // The plan of the Timetable tab (#466, ADR-0032): StationTimetable brings the controls, this the rows, their filter and the switch.
 // Only a cancellation comes from live data: `cancelKey`, the numbers cancelled today.
@@ -155,7 +156,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
               );
             })}
           </table>
-        ) : query ? <p role="status" style={MESSAGE_STYLE}>{t('renfe.noMatch', { q: query.trim() })}</p>
+        ) : query ? <NoMatch t={t} query={query} />
           : !ended && <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t('stationPanel.ttNoMore')}</p>}
         {longDistance && <p data-testid="tt-note" style={NOTE_STYLE}>{ended && `${t('renfe.ttNotKnown')} `}{t('renfe.ttRenfeOnly')}</p>}
       </>
@@ -224,10 +225,12 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
   const tomorrowAt = allTrains && shownRows ? shownRows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
   const tabs = <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />} label={t('renfe.search')} query={query} onQuery={setQuery} />;
-  const noMatch = <p role="status" style={MESSAGE_STYLE}>{t('renfe.noMatch', { q: query.trim() })}</p>;
+  const noMatch = <NoMatch t={t} query={query} />;
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
+  // A new query shows the soonest matches. Not in Timetable, which places its own scroll.
+  useEffect(() => { if (view !== 'timetable' && bodyRef.current) bodyRef.current.scrollTop = 0; }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -262,7 +265,11 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       else guardRef.current(triggerDismiss);
     };
     // Android Back clears the search before the board closes: a cancelled event means it did.
-    const onBack = (e) => { if (searchToClear) { setQuery(''); e.preventDefault(); } };
+    // An open dialog answers Back itself: Chrome runs this listener before the day sheet's.
+    const onBack = (e) => {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (searchToClear) { setQuery(''); e.preventDefault(); }
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener(JOURNEY_BACK, onBack);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(JOURNEY_BACK, onBack); };

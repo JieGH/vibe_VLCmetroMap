@@ -30,6 +30,12 @@ describe('adifBoardRows', () => {
     });
   });
 
+  it('keeps every joined number of a train, for the search (#473)', () => {
+    const t = nord.trains.find((x) => x.class_stop !== 'destination');
+    const commercial_id = [{ ...t.commercial_id[0], numbers: ['05951', '34951'] }];
+    expect(adifBoardRows({ ...nord, trains: [{ ...t, commercial_id, delay_out: 0, departure_time: '2026-12-22T11:00:00+01:00' }] }, nowMs)[0].numbers).toEqual(['05951', '34951']);
+  });
+
   it('names the destination from the stations table', () => {
     expect(nordRows[2].destination).toBe('Alcoi');
     expect(nordRows[2].shortName).toBe('Alcoi');

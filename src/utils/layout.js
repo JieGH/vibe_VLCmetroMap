@@ -51,3 +51,6 @@ export function sidePanelStyle({ isExpanded, wide = false, sideways = false }) {
     transition: 'all 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
   };
 }
+
+// The one-line message of a train board and of the Flight Board.
+export const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };

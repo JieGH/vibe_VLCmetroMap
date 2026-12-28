@@ -11,11 +11,11 @@ export default function BoardSearch({ pill, label, query, onQuery, style }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 6px', ...style }}>
       <div className="fb-pill">{pill}</div>
-      <label className="fb-find" data-has-text={query ? '' : undefined}>
+      <label className="fb-find hit-area" data-has-text={query ? '' : undefined}>
         <Search size={20} aria-hidden="true" />
         <input ref={field} type="search" value={query} onChange={(e) => onQuery(e.target.value)} aria-label={label} placeholder={label}
           enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-        {query && <button type="button" className="fb-clear" aria-label={t('flights.searchClear')} onClick={() => { onQuery(''); field.current.focus(); }}><X size={18} aria-hidden="true" /></button>}
+        {query && <button type="button" className="fb-clear hit-area" aria-label={t('flights.searchClear')} onClick={() => { onQuery(''); field.current.focus(); }}><X size={18} aria-hidden="true" /></button>}
       </label>
     </div>
   );
@@ -24,5 +24,5 @@ export default function BoardSearch({ pill, label, query, onQuery, style }) {
 /** `kind`: the list on screen. `n`: the matches in the other one. */
 export function OtherMatches({ kind, n, onClick }) {
   const { t } = useTranslation();
-  return <button type="button" className="fb-other" onClick={onClick}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n })}</button>;
+  return <button type="button" className="fb-other hit-area" onClick={onClick}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n })}</button>;
 }

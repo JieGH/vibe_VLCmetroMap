@@ -7,7 +7,9 @@
 
 /* The search (#305): a 44 px magnifier beside the pill; it opens to a field when focused or filled and then takes its own line.
    The font is at least 16 px, or iPhone zooms the page on focus. */
-.fb-find { position: relative; order: 1; flex: 1 0 44px; height: 44px; display: block; container-type: inline-size; }
+/* isolation: the label's grown touch area (.hit-area) stays behind its input and clear button. */
+.fb-find { position: relative; order: 1; flex: 1 0 44px; height: 44px; display: block; container-type: inline-size; isolation: isolate; }
+.fb-find::after { z-index: -1; }
 .fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--text-secondary); pointer-events: none; }
 .fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: var(--radius-control); background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
 .fb-find input::placeholder { color: var(--text-secondary); opacity: 1; }
@@ -19,7 +21,8 @@
 }
 .fb-find:is(:focus-within, [data-has-text]) { order: 2; flex: 1 0 100%; margin-bottom: 4px; }
 .fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
-.fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
+.fb-find .fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
 .fb-other { margin: 0 10px 4px; min-height: 44px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--accent-ui); font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
 /* On a train board the offer stands in the padded scroll area, not in a column that would stretch it. */
-.station-panel-body > .fb-other { display: block; width: 100%; margin-inline: 0; }
+/* The sticky row above covers what its touch area would grow upwards, so it grows into its margin below. Insets start inside the 1px border. */
+.station-panel-body > .fb-other { display: block; width: 100%; margin-inline: 0; --hit-t: -1px; --hit-b: -5px; }

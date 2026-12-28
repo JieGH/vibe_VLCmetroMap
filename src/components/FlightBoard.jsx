@@ -13,9 +13,9 @@ import Board from './FlightList';
 import BoardSearch from './BoardSearch';
 import FlightTimetable from './FlightTimetable';
 import { reportUsage } from '../utils/telemetry';
+import { MESSAGE_STYLE } from '../utils/layout';
 import './FlightBoard.css';
 
-const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
 
 export default function FlightBoard({ theme }) {
@@ -34,6 +34,7 @@ export default function FlightBoard({ theme }) {
   // Escape and Android Back come here from the sheet: the open flight, then the search text, then the board. A press used here is cancelled.
   useEffect(() => {
     const onBack = (e) => {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return; // the day sheet answers: Chrome runs this listener first
       if (open) { root.current.querySelector('.fb-open[aria-expanded="true"]')?.focus(); setOpen(null); e.preventDefault(); } else if (query) { setQuery(''); e.preventDefault(); }
     };
     window.addEventListener(FLIGHT_BACK, onBack);

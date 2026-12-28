@@ -12,6 +12,7 @@ import { loadRenfeTimetable, loadRenfeLongDistance } from '../services/stationTi
 
 const hook = vi.hoisted(() => ({ useRenfeBoard: vi.fn() }));
 vi.mock('../utils/useRenfeBoard', () => hook);
+vi.mock('./journey/JourneyUI', () => ({ default: ({ onBack }) => <button type="button" onClick={onBack}>leave journey</button> }));
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 
 const row = (over) => ({ line: 'C1', min: 600, scheduledMin: 600, delayMin: 0, live: false, ...over });
@@ -33,6 +34,11 @@ const type = (value) => fireEvent.change(field(), { target: { value } });
 const tab = (name) => fireEvent.click(screen.getByRole('tab', { name }));
 const escape = () => fireEvent.keyDown(window, { key: 'Escape' });
 const back = () => { const e = new Event(JOURNEY_BACK, { cancelable: true }); act(() => { window.dispatchEvent(e); }); return e.defaultPrevented; };
+// In Chrome the listeners on window run in the order they were added, capture or not, so the board's runs before the day sheet's. jsdom runs capture first.
+const chromeOrder = (name) => ['addEventListener', 'removeEventListener'].forEach((method) => {
+  const real = window[method].bind(window);
+  vi.spyOn(window, method).mockImplementation((type, fn, options) => real(type, fn, type === name ? false : options));
+});
 const advance = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 const names = () => [...document.querySelectorAll('.board-table tbody')].map((b) => b.textContent);
 
@@ -47,7 +53,7 @@ beforeEach(() => {
   resetAllTrainsSwitch();
   hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? arriving : departing, other: () => (arrivals ? departing : arriving), nowSec: 0 }));
 });
-afterEach(() => { cleanup(); resetAdifBoardService(); localStorage.clear(); resetAllTrainsSwitch(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); resetAdifBoardService(); localStorage.clear(); resetAllTrainsSwitch(); vi.useRealTimers(); });
 
 describe('search on a train board (#473)', () => {
   it('filters Departures by number, keeps the text over the tabs and matches the origin in Arrivals', () => {
@@ -136,5 +142,46 @@ describe('search on a train board (#473)', () => {
     render(<RenfeStationBoard station={silla} onClose={() => {}} />);
     type(' - ');
     expect(names()).toHaveLength(2);
+  });
+
+  it('closes the day sheet with one Android Back, then clears the search, then leaves the board to close', async () => {
+    chromeOrder(JOURNEY_BACK);
+    render(<RenfeStationBoard station={silla} onClose={() => {}} />);
+    type('gandia');
+    tab('Timetable');
+    await advance(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+    expect(back()).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(field().value).toBe('gandia');
+    expect(back()).toBe(true);
+    expect(field().value).toBe('');
+    expect(back()).toBe(false);
+  });
+
+  it('leaves the search alone while a journey is open', async () => {
+    const onClose = vi.fn();
+    render(<RenfeStationBoard station={{ ...silla, coordinates: [-0.42, 39.36] }} userLocation={{ status: 'located', coordinates: [-0.37, 39.46] }} onClose={onClose} />);
+    type('gandia');
+    const nav = () => fireEvent.click(screen.getByTestId('get-me-here'));
+    nav();
+    expect(back()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'leave journey' }));
+    expect(field().value).toBe('gandia');
+    nav();
+    escape();
+    await advance(400);
+    expect(onClose).toHaveBeenCalled(); // as before the search: Escape closes the board
+  });
+
+  it('goes to the top of the list when the text changes, not on a live update', () => {
+    const { rerender } = render(<RenfeStationBoard station={silla} onClose={() => {}} />);
+    const body = document.querySelector('.station-panel-body');
+    body.scrollTop = 300;
+    hook.useRenfeBoard.mockReturnValue({ rows: [...departing], nowSec: 0 });
+    rerender(<RenfeStationBoard station={{ ...silla }} onClose={() => {}} />);
+    expect(body.scrollTop).toBe(300);
+    type('gandia');
+    expect(body.scrollTop).toBe(0);
   });
 });
