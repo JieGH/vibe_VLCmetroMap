@@ -49,14 +49,14 @@ const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no secon
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
-// Portrait sheets stand on the screen edge (BOTTOM_SHEET_STYLE), and both heights grow by --sheet-gap (12px + bottom
-// inset, index.css), so the top edge stays at 100dvh - height, where the floating card had it. Subtracting both insets
-// plus 106px keeps the expanded top at (top inset + 94px), just below the top bar row (22px offset, up to 12px more
-// under an inset, 52px tall, 8px gap), including Dynamic Island devices.
 // #111: split-view horizontal spacing. Was gap 10 + side padding 10 + metro padR 6 + bus padL 6 (23px dead strip). The divider is the
 // metro column's borderRight, so 10 px padding each side matches the 10 px gap between two bus cards.
 export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, metroPadRight: 10, busPadLeft: 10 };
 
+// Portrait sheets stand on the screen edge (BOTTOM_SHEET_STYLE), and both heights grow by --sheet-gap (12px + bottom
+// inset, index.css), so the top edge stays at 100dvh - height, where the floating card had it. Subtracting both insets
+// plus 106px keeps the expanded top at (top inset + 94px), just below the top bar row (22px offset, up to 12px more
+// under an inset, 52px tall, 8px gap), including Dynamic Island devices.
 export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px + var(--sheet-gap))';
 export const EXPANDED_SHEET_HEIGHT =
   'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';

@@ -8,6 +8,8 @@ import CompactMetroSection from './CompactMetroSection';
 import { translate } from '../i18n';
 
 describe('StationPanel component', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   const sampleStation = {
     properties: {
       name: 'Xàtiva',
@@ -426,7 +428,6 @@ describe('StationPanel component', () => {
     expect(px(COLLAPSED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('medium', 667));
     expect(px(EXPANDED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('large', 667));
     expect(px(JOURNEY_SHEET_MIN)).toBeCloseTo(sheetPx('min', 667));
-    vi.unstubAllGlobals();
   });
 
   it("Where you're at: both columns run to the screen edge and their last card clears the safe area", () => {

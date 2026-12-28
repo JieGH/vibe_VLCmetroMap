@@ -53,7 +53,7 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
         // An upright phone: a bottom sheet (#476). A wider window: a floating card.
         ...(landscape
           ? { left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 'var(--radius)', padding: '12px 16px' }
-          : { ...BOTTOM_SHEET_STYLE, padding: '12px 16px calc(12px + var(--sheet-gap))' }),
+          : { ...BOTTOM_SHEET_STYLE, padding: '12px 16px calc(13px + var(--sheet-gap))' /* 13: the bottom border it no longer has */ }),
       }}
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>

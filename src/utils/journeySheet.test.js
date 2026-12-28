@@ -11,7 +11,7 @@ describe('journeySheetHeight', () => {
 });
 
 describe('sheetPx', () => {
-  afterEach(() => document.documentElement.style.removeProperty('--sheet-gap'));
+  afterEach(() => { document.documentElement.style.removeProperty('--sheet-gap'); vi.restoreAllMocks(); });
 
   it('gives the target height of each size, with the 12 px the sheet reaches down to the screen edge', () => {
     expect(sheetPx('min', 800)).toBe(120 + 12);
@@ -32,6 +32,5 @@ describe('sheetPx', () => {
     // Without @property the root gives the calc() text; only an element's padding comes back in px.
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({ getPropertyValue: () => 'calc(12px + 34px)', paddingBottom: '46px' });
     expect(sheetGap()).toBe(46);
-    vi.restoreAllMocks();
   });
 });
