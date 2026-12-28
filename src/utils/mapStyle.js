@@ -1,6 +1,44 @@
-import { labels, noLabels } from 'protomaps-themes-base';
+import { labelsWithCustomTheme, namedTheme, noLabelsWithCustomTheme } from 'protomaps-themes-base';
 import { OPERATOR_BLOCK_ZOOM } from './renfeMapLayers';
 const OPERATOR_BLOCK_BASEMAP_NAME = 'València Joaquín Sorolla';
+
+// The flavour colours of #456: parks, water and names reach the contrast the test asks for. Keys are the library's Theme keys.
+const group = (keys, colour) => Object.fromEntries(keys.split(' ').map((k) => [k, colour]));
+const OVERRIDES = {
+  white: {
+    ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#cbe7c8'),
+    water: '#aed3e8',
+    ...group('beach sand', '#f3e8c4'),
+    hospital: '#f7e9e9',
+    school: '#f3efe4',
+    industrial: '#f1f2f4',
+    ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#d9dce0'),
+    ...group('minor_b minor_service other bridges_minor bridges_other', '#e6e8eb'),
+    railway: '#b5b9be',
+    ...group('roads_label_major roads_label_minor', '#6b6f75'),
+    subplace_label: '#5f6368',
+    city_label: '#3c4043',
+    ...group('ocean_label waterway_label', '#4a7690'),
+  },
+  dark: {
+    ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#1f3b2a'),
+    water: '#1d3a50',
+    ...group('beach sand', '#3a3628'),
+    ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#46494d'),
+    ...group('minor_b minor_service other bridges_minor bridges_other', '#3a3c40'),
+    railway: '#5a5d63',
+    ...group('roads_label_major roads_label_minor', '#a0a4aa'),
+    subplace_label: '#a8acb2',
+    city_label: '#d0d3d8',
+    ...group('ocean_label waterway_label', '#8fb4cc'),
+  },
+};
+const themeOf = (flavour) => {
+  const base = namedTheme(flavour);
+  const over = OVERRIDES[flavour] ?? {};
+  // The library's blue for station names is 3.00:1 on the dark ground; only that colour changes.
+  return { ...base, ...over, ...(flavour === 'dark' && { pois: { ...base.pois, lapis: '#7c9bf2' } }) };
+};
 
 /**
  * The basemap's own spelling of the train stations that are Renfe Stations of ours (tile `pois` layer, kind "station").
@@ -19,7 +57,7 @@ export const RENFE_BASEMAP_STATIONS = ['València - Estació del Nord', OPERATOR
  * @returns {Array<object>} Style layers with libraries excluded from POIs
  */
 export const buildVectorLabels = (flavour, lang = 'en') =>
-  labels('protomaps', flavour, lang).flatMap((layer, _i, all) => {
+  labelsWithCustomTheme('protomaps', themeOf(flavour), lang).flatMap((layer, _i, all) => {
     if (layer.id === 'pois' && Array.isArray(layer.filter)) {
       const cloned = JSON.parse(JSON.stringify(layer));
       // Our Renfe Station icon replaces the basemap's train icon (#281); the name stays, as does every other POI.
@@ -64,4 +102,4 @@ export const buildVectorLabels = (flavour, lang = 'en') =>
  * @returns {Array<object>} Style layers with building footprints omitted
  */
 export const buildVectorNoLabels = (flavour) =>
-  noLabels('protomaps', flavour).filter((layer) => layer.id !== 'buildings');
+  noLabelsWithCustomTheme('protomaps', themeOf(flavour)).filter((layer) => layer.id !== 'buildings');

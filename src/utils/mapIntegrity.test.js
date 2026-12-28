@@ -11,6 +11,7 @@ import { probeOfflineBasemap } from './basemapProbe';
 import { buildVectorLabels, buildVectorNoLabels, RENFE_BASEMAP_STATIONS } from './mapStyle';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import renfeStations from '../data/renfe/stations.json';
+import { contrastRatio } from './readableText';
 
 const require = createRequire(import.meta.url);
 const { workerUrl } = require('../../scripts/maplibreWorker.cjs');
@@ -66,6 +67,26 @@ describe('MapLibre GL & Basemap Integrity', () => {
     expect(kinds).toContain('park');
     expect(kinds).toContain('garden');
     expect(kinds).toContain('forest');
+  });
+
+  it('keeps parks, water and every name readable against the ground in both themes (#456)', () => {
+    const hexes = (v) => JSON.stringify(v).match(/#[0-9a-f]{6}/gi) ?? [];
+    for (const flavour of ['white', 'dark']) {
+      const layers = [...buildVectorNoLabels(flavour), ...buildVectorLabels(flavour, 'en')];
+      const paint = (id, prop) => hexes(layers.find((l) => l.id === id).paint[prop]);
+      const [ground] = paint('earth', 'fill-color');
+      const ratios = (colours) => colours.map((c) => contrastRatio(c, ground));
+      // The park layer is a case: park, wood and scrub colours are its first three results; the rest is glacier, sand and the ground itself.
+      const parkCase = layers.find((l) => l.id === 'landuse_park').paint['fill-color'];
+      for (const r of ratios([parkCase[2], parkCase[4], parkCase[6], ...paint('landuse_zoo', 'fill-color')])) expect(r, `${flavour} park`).toBeGreaterThanOrEqual(1.3);
+      for (const r of ratios(paint('water', 'fill-color'))) expect(r, `${flavour} water`).toBeGreaterThanOrEqual(1.35);
+      for (const id of ['roads_labels_major', 'roads_labels_minor', 'places_subplace', 'places_locality']) {
+        for (const r of ratios(paint(id, 'text-color'))) expect(r, `${flavour} ${id}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // The station names are the lapis of the dark POI colours; its old blue was 3.00:1.
+    const station = hexes(buildVectorLabels('dark', 'en').find((l) => l.id === 'pois').paint['text-color']).find((c) => c.toLowerCase() === '#7c9bf2');
+    expect(contrastRatio(station, '#1f1f1f'), 'dark station names').toBeGreaterThanOrEqual(4.5);
   });
 
   it('writes the names of small streets in the grey of the big streets, and adds no new places from the zoom 14 tiles', () => {
