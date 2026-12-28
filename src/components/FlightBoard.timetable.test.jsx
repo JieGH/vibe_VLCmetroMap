@@ -67,7 +67,7 @@ beforeEach(() => {
   }));
   act(() => setFlightBoardOff(false));
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 describe('the Timetable tab of the airport', () => {
   it('is the third tab, and the board opens on Departures', async () => {
@@ -238,9 +238,9 @@ describe('the Timetable tab of the airport', () => {
 
   // In Chrome the listeners on window run in the order they were added, capture or not, so the board's runs before the day sheet's. jsdom runs capture first.
   it('closes only the day sheet with one Android Back in the order Chrome runs the listeners', async () => {
-    const spies = ['addEventListener', 'removeEventListener'].map((method) => {
+    ['addEventListener', 'removeEventListener'].forEach((method) => {
       const real = window[method].bind(window);
-      return vi.spyOn(window, method).mockImplementation((type, fn, options) => real(type, fn, type === FLIGHT_BACK ? false : options));
+      vi.spyOn(window, method).mockImplementation((type, fn, options) => real(type, fn, type === FLIGHT_BACK ? false : options));
     });
     await mount();
     await openTimetable();
@@ -252,7 +252,5 @@ describe('the Timetable tab of the airport', () => {
     expect(await back()).toBe(false);
     expect(screen.getByRole('searchbox').value).toBe('');
     expect(await back()).toBe(true); // the app closes the board
-    cleanup();
-    spies.forEach((spy) => spy.mockRestore());
   });
 });

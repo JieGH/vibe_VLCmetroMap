@@ -366,9 +366,9 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         ) : (
           <>
         {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
-          <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
+          <p data-testid="arrivals-loading" style={MESSAGE_STYLE}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
-          adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
+          adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
         ) : search && !shownRows.length ? noMatch : (
           <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
             {/* A row with no line is a bundled long-distance train: operator badge and number, no live mark. */}
