@@ -3,6 +3,7 @@
 import React from 'react';
 import { render, screen, cleanup, act, within, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import longDistance from '../data/renfe/avld.json';
 import boards from '../services/fixtures/adif/arrivals_2026-12-26.json';
 import { setAdifSocketFactory, resetAdifBoardService, adifBoardRows } from '../services/adifBoardService';
 import { resetAllTrainsSwitch } from '../utils/allTrainsSwitch';
@@ -84,6 +85,13 @@ describe('Adif arrivals', () => {
 });
 
 describe('without Adif', () => {
+  // The bundled data moves with every refetch, so the dates here follow it.
+  const dayAt = (yyyymmdd, plus, time) => {
+    const day = new Date(Date.parse(`${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6)}T00:00Z`) + plus * 864e5);
+    return new Date(`${day.toISOString().slice(0, 10)}T${time}:00+01:00`);
+  };
+  beforeEach(() => { vi.setSystemTime(dayAt(longDistance.first, 0, '13:19')); });
+
   it('shows the bundled long-distance trains at Sorolla after 1 s, the note after 4 s at the end of the list, and the Adif rows when they come', async () => {
     await open(sorollaStation);
     await advance(900);
@@ -99,7 +107,8 @@ describe('without Adif', () => {
     const note = screen.getByTestId('adif-unavailable');
     expect(note.textContent).toBe('No live data for long-distance trains right now. Iryo and Ouigo trains are not shown.');
     expect(table.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    answer('03216');
+    const today = dayAt(longDistance.first, 0, '12:00').toISOString().slice(0, 10); // the recorded board, as if of this day
+    act(() => sockets.at(-1).board(JSON.parse(JSON.stringify(boards['03216']).replaceAll('2026-12-26', today))));
     expect(screen.getByTestId('adif-table')).toBeTruthy();
     expect(screen.queryByTestId('adif-unavailable')).toBeNull();
   });
@@ -116,7 +125,7 @@ describe('without Adif', () => {
   });
 
   it('after the last day of the bundled data shows none of it and says so', async () => {
-    vi.setSystemTime(new Date('2027-01-25T13:00:00+01:00'));
+    vi.setSystemTime(dayAt(longDistance.lastDay, 1, '13:00'));
     await open(sorollaStation);
     await advance(4100);
     expect(screen.queryByRole('table')).toBeNull();
@@ -132,17 +141,17 @@ describe('without Adif', () => {
   };
 
   it.each([[sorollaStation, undefined], [sorollaStation, 'Arrivals'], [nordStation, undefined], [nordStation, 'Arrivals']])('marks the next calendar day with the Tomorrow line (%o, %s)', async (station, tab) => {
-    vi.setSystemTime(new Date('2026-12-26T22:00:00+01:00'));
+    vi.setSystemTime(dayAt(longDistance.first, 0, '22:30'));
     await open(station, tab);
     await advance(1100);
     const { before, after } = aroundTomorrow();
-    expect(before.every((time) => time >= '21:59')).toBe(true);
-    expect(after[0] < '21:59').toBe(true);
+    expect(before.every((time) => time >= '22:29')).toBe(true);
+    expect(after[0] < '22:29').toBe(true);
     expect(after).toEqual([...after].sort());
   });
 
   it('after midnight the trains of the same calendar day are not under Tomorrow', async () => {
-    vi.setSystemTime(new Date('2026-12-27T00:10:00+01:00'));
+    vi.setSystemTime(dayAt(longDistance.first, 1, '00:10'));
     await open(sorollaStation);
     await advance(1100);
     expect(screen.getByRole('table')).toBeTruthy();
@@ -150,7 +159,7 @@ describe('without Adif', () => {
   });
 
   it('draws no Tomorrow line on another Cercanías board', async () => {
-    vi.setSystemTime(new Date('2026-12-26T23:00:00+01:00'));
+    vi.setSystemTime(dayAt(longDistance.first, 0, '23:00'));
     render(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: nordStation.lines }} onClose={() => {}} />);
     await advance(1100);
     expect(screen.getByRole('table')).toBeTruthy();
