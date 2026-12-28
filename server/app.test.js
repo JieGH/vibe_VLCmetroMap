@@ -381,6 +381,16 @@ describe('flights', () => {
     expect(upstream.mock.calls[0][0]).toMatch(/^https:\/\/www\.aena\.es\/sites\/Satellite\?.*airport=VLC/);
     expect((await get('/api/flights', {}, 'POST')).status).toBe(405);
   });
+
+  it('answers /api/flight-timetable from the shared handler, with the direction from the address', async () => {
+    upstream.mockClear();
+    const fecha = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid' }).format(Date.now());
+    upstream.mockImplementation(async () => new Response(JSON.stringify([{ numVuelo: '1', fecha, horaProgramada: '23:59' }]), { headers: { 'Content-Type': 'application/json' } }));
+    const res = await get('/api/flight-timetable?direction=arrivals');
+    expect((await res.json()).flights).toHaveLength(1);
+    expect(upstream.mock.calls[0][0]).toContain('flightType=L');
+    expect((await get('/api/flight-timetable?direction=x')).status).toBe(400);
+  });
 });
 
 describe('Renfe proxy', () => {

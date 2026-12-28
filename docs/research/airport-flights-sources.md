@@ -142,6 +142,23 @@ Replayed 30 s apart (the same answers, so time is compressed to half): jumps bac
 - `caches.default` shares a value between requests in one location.
 - Only the Madrid location was measured, so how several locations at once behave is not known.
 
+## Processor time of the timetable route (#467), local only
+
+**To be confirmed on a preview deployment.** Measured 2026-12-28 on the owner's Mac (Apple M5) in workerd 1.20261019.1 (Miniflare from an installed wrangler), with nothing uploaded. The input was Aena's long list of departures read that day: 2,230,500 bytes, 2,034 rows, 14 days (97 KB gzip). Arrivals: 2,176,736 bytes, 2,033 rows. The answer for the eight days is 109 KB before compression.
+
+`server/flights/timetable.js` builds the small answer on the server: rows outside the days it can ever serve are dropped before `readBoard` (today to the seventh day after the day 24 hours from now, so 9 days, 10 across the spring clock change), and each day is kept as ready-made JSON.
+
+Times are wall time inside workerd, in whole milliseconds, less the 3 ms that an empty request showed (the clock only moves on I/O, so each sample waits twice). Network and decompression of Aena's answer are not in them.
+
+| Call | Samples | 50th | 99th |
+| --- | --- | --- | --- |
+| Reads the list, first request of a fresh workerd | 100 | 14 ms | 31 ms |
+| Reads the list, isolate already warm | 200 | 6 ms | 8 ms |
+| `JSON.parse` of the list alone, warm | 200 | 3 ms | 4 ms |
+| Served from `caches.default` | 500 | 1 ms | 4 ms |
+
+**Choice:** 1, the small answer made on the server, as the ticket asked to build first. It is **not yet shown to meet the rule** (99th percentile at most 8 ms): a call that reads the list on a cold isolate is well over it, and Cloudflare's processors are likely slower than this Mac. How often that happens decides the overall 99th percentile: a location reads at most once an hour per direction, so with few visitors many requests are such reads. If the preview measurement is over 8 ms, change to choice 2: pass Aena's answer through (97 KB compressed) and let the page use `readBoard`.
+
 ## Map limit
 
 The app's offline map and its camera stop at the metro region. Most planes are outside it, so the prototype releases the camera and shows an empty background there. Shipping plane tracking on the map needs a simple wide-area map.

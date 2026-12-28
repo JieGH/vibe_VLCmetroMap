@@ -6,6 +6,7 @@ vi.mock('../netlify/functions/feedback.js', () => ({ default: vi.fn(async () => 
 vi.mock('../netlify/functions/telemetry.js', () => ({ default: vi.fn(async () => new Response('telemetry-ok')) }));
 vi.mock('../netlify/functions/service-status.js', () => ({ default: vi.fn(async () => new Response('status-ok')) }));
 vi.mock('../server/usage/dailyReport.js', () => ({ runDailyReport: vi.fn(async () => {}) }));
+vi.mock('../server/flights/timetable.js', () => ({ default: vi.fn(async () => new Response('timetable-ok')) }));
 vi.mock('../server/flights/flights.js', () => ({ default: vi.fn(async () => new Response('flights-ok')) }));
 const { default: proxy } = await import('../netlify/functions/metro-proxy.js');
 const { default: flights } = await import('../server/flights/flights.js');
@@ -43,6 +44,10 @@ describe('worker routing', () => {
     const res = await worker.fetch(new Request('https://x.dev/api/flights'), env, ctx);
     expect(await res.text()).toBe('flights-ok');
     expect(flights).toHaveBeenCalledWith(expect.any(Request), ctx);
+  });
+  it('sends /api/flight-timetable to the airport timetable handler', async () => {
+    const res = await worker.fetch(new Request('https://x.dev/api/flight-timetable?direction=arrivals'), env, { waitUntil() {} });
+    expect(await res.text()).toBe('timetable-ok');
   });
   it('serves everything else from the assets binding', async () => {
     const res = await worker.fetch(new Request('https://x.dev/basemap/valencia.pmtiles'), env);

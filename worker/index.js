@@ -10,6 +10,7 @@ import telemetry from '../netlify/functions/telemetry.js';
 import region from '../netlify/functions/region.js';
 import serviceStatus from '../netlify/functions/service-status.js';
 import flights from '../server/flights/flights.js';
+import flightTimetable from '../server/flights/timetable.js';
 import { runDailyReport } from '../server/usage/dailyReport.js';
 
 export default {
@@ -22,6 +23,7 @@ export default {
     if (pathname === '/api/region') return region(request);
     if (pathname === '/api/service-status') return serviceStatus(request, ctx);
     if (pathname === '/api/flights') return flights(request, ctx);
+    if (pathname === '/api/flight-timetable') return flightTimetable(request, ctx);
     return env.ASSETS.fetch(request);
   },
   // The Usage Log's daily report (ADR-0029). It throws when the report fails, so Cloudflare shows the run as failed.

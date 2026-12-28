@@ -4,10 +4,11 @@
 // A read is claimed by writing `tried` before it starts, so other requests serve the last good answer and never await a promise
 // that belongs to another request (that fails them all with error 1101 when its request ends early). A request with no
 // good answer does not wait for a claim that is still running: it reads for itself, so a cold start gives no visitor No data.
+// With `single` it instead waits for that read, by looking at the shared state on its own timer, so a source is read once.
 //
 // `run()` gives an object, stored as the good read next to its time `at`. `settle(oldGood or null, newGood)` may turn a read that
 // succeeded into the good read to keep (flights use it to hold back answers of a lagging server, and keep their history in it). Returns the usable good read, or null.
-export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs }) => {
+export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs, single = false }) => {
   const memory = new Map();
   const url = (key) => `https://${name}.invalid/${key}`;
 
@@ -19,10 +20,18 @@ export const createClaimedReader = ({ name, now, cache, staleMs, timeoutMs }) =>
   }
 
   return async ({ key, run, ttlMs, settle }, ctx) => {
-    const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
-    let e = [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
+    const latest = async () => {
+      const shared = await cache?.match(url(key)).then(r => r?.json()).catch(() => null);
+      return [{ good: null, tried: -Infinity }, shared, memory.get(key)].filter(Boolean).reduce((a, b) => (b.tried > a.tried ? b : a));
+    };
+    let e = await latest();
     const usable = (g) => g && now() - g.at <= staleMs;
-    if (now() - e.tried >= ttlMs || (!usable(e.good) && e.busy && now() - e.tried < timeoutMs + 1000)) {
+    const running = () => !usable(e.good) && e.busy && now() - e.tried < timeoutMs + 1000;
+    while (single && running()) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      e = await latest();
+    }
+    if (now() - e.tried >= ttlMs || (!single && running())) {
       const attempt = (async () => {
         await save(key, { good: e.good, tried: now(), busy: true });
         let good = e.good;

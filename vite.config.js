@@ -6,6 +6,7 @@ import path from 'node:path'
 import { renfeUpstreamUrl, RENFE_USER_AGENT } from './netlify/functions/renfe-proxy.js'
 import serviceStatus from './netlify/functions/service-status.js'
 import flights from './server/flights/flights.js'
+import flightTimetable from './server/flights/timetable.js'
 import { mapViewChunk } from './scripts/mapPreload.mjs'
 import { workerUrl } from './scripts/maplibreWorker.cjs'
 import { collectLicenses } from './scripts/licensesCore.mjs'
@@ -96,6 +97,11 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use('/api/flights', async (req, res) => {
           const out = await flights(new Request('http://localhost/api/flights', { method: req.method }));
+          res.writeHead(out.status, Object.fromEntries(out.headers));
+          res.end(await out.text());
+        });
+        server.middlewares.use('/api/flight-timetable', async (req, res) => {
+          const out = await flightTimetable(new Request(new URL(req.originalUrl, 'http://localhost'), { method: req.method }));
           res.writeHead(out.status, Object.fromEntries(out.headers));
           res.end(await out.text());
         });

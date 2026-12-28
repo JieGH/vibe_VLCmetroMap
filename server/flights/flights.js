@@ -14,13 +14,18 @@ const NO_DATA = { checkedAt: null, flights: null };
 // A board is `stale` when its last good read is older than one read interval plus a margin: the read that was due failed.
 const STALE_MARK_MS = BOARD_TTL_MS + 5000;
 
+// The address is unique each time because Aena's cache serves the plain one up to 9 minutes old. No User-Agent: Aena answers without.
+export const askAena = async (fetch, type, t, days = '') => {
+  const res = await fetch(`https://www.aena.es/sites/Satellite?pagename=AENA_ConsultarVuelos&airport=VLC&flightType=${type}${days}&t=${t}`);
+  if (!res.ok) throw new Error(`Aena answered ${res.status}`);
+  return res;
+};
+
 export const createFlights = ({ fetch, now = Date.now, cache = globalThis.caches?.default } = {}) => {
   const claimed = createClaimedReader({ name: 'flights', now, cache, staleMs: STALE_MS, timeoutMs: TIMEOUT_MS });
 
-  // The address is unique each time because Aena's cache serves the plain one up to 9 minutes old. No User-Agent: Aena answers without.
   const run = (type) => async () => {
-    const res = await fetch(`https://www.aena.es/sites/Satellite?pagename=AENA_ConsultarVuelos&airport=VLC&flightType=${type}&dosDias=si&t=${now()}`);
-    if (!res.ok) throw new Error(`Aena answered ${res.status}`);
+    const res = await askAena(fetch, type, now(), '&dosDias=si');
     const rows = await res.json();
     if (!Array.isArray(rows)) throw new Error('not a list');
     const flights = readBoard(rows, type, now());
