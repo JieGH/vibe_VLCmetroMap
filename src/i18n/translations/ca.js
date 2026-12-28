@@ -432,6 +432,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemStreetNamesTitle: "Noms dels carrers menuts",
+    itemStreetNamesDesc: "Acosta el mapa i ara també voràs els noms dels carrers menuts, així és més fàcil trobar el camí a la teua parada.",
     itemMenuTitle: "Un menú més simple i una pantalla de Privacitat",
     itemMenuDesc: "El menú es queda en els teus ajustos, Contacte, Privacitat i Quant a. Privacitat té la seua pantalla: explica què envia l'app i on va, i comença per l'interruptor dels informes d'ús.",
     itemLanguageTitle: "Comença en l'idioma del teu mòbil",

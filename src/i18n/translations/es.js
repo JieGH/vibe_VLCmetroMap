@@ -432,6 +432,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemStreetNamesTitle: "Nombres de las calles pequeñas",
+    itemStreetNamesDesc: "Acerca el mapa y ahora también verás los nombres de las calles pequeñas, así es más fácil encontrar el camino a tu parada.",
     itemMenuTitle: "Un menú más simple y una pantalla de Privacidad",
     itemMenuDesc: "El menú se queda en tus ajustes, Contacto, Privacidad y Acerca de. Privacidad tiene su propia pantalla: explica qué envía la app y adónde va, y empieza por el interruptor de los informes de uso.",
     itemLanguageTitle: "Empieza en el idioma de tu móvil",
