@@ -11,7 +11,7 @@ import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
-import { sidePanelStyle } from '../utils/layout';
+import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
 import { useWindowLayout } from '../utils/useWindowLayout';
 import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
@@ -49,18 +49,16 @@ const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no secon
 
 const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Point');
 
-// Portrait expanded sheet: bottom edge is 12px + bottom inset, so its top edge
-// is 100dvh - 12 - bottom - height. Subtracting both insets plus 106px keeps that
-// top at (top inset + 94px), just below the top bar row (22px offset, up to 12px
-// more under an inset, 52px tall, 8px gap), including Dynamic Island devices.
-// Collapsed split-view sheet sits 8px lower than the default 12px gap.
+// Portrait sheets stand on the screen edge (BOTTOM_SHEET_STYLE), and both heights grow by --sheet-gap (12px + bottom
+// inset, index.css), so the top edge is at 100dvh - height + gap. Subtracting both insets plus 106px keeps the expanded
+// top at (top inset + 94px), just below the top bar row (22px offset, up to 12px more under an inset, 52px tall,
+// 8px gap), including Dynamic Island devices.
 // #107: the collapsed multimodal body uses one height on every tab so switching never resizes the sheet.
 export const MULTIMODAL_BODY_HEIGHT = 'min(50dvh, 400px)';
 
 /** Collapsed-sheet geometry for a multimodal tab (identical across All/Metro/EMT). */
 export function multimodalSheetGeometry(_tab, isExpanded) {
   return {
-    bottom: isExpanded ? 'calc(12px + env(safe-area-inset-bottom, 0px))' : SPLIT_SHEET_BOTTOM,
     bodyHeight: isExpanded ? '100%' : MULTIMODAL_BODY_HEIGHT,
   };
 }
@@ -69,10 +67,9 @@ export function multimodalSheetGeometry(_tab, isExpanded) {
 // metro column's borderRight, so 10 px padding each side matches the 10 px gap between two bus cards.
 export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, metroPadRight: 10, busPadLeft: 10 };
 
-export const SPLIT_SHEET_BOTTOM = 'calc(4px + env(safe-area-inset-bottom, 0px))';
-export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px)';
+export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px + var(--sheet-gap))';
 export const EXPANDED_SHEET_HEIGHT =
-  'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px))';
+  'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';
 
 const PILL_BUTTON_PADDING = '7px 0';
 
@@ -579,11 +576,7 @@ const StationPanel = ({
         ...(landscape
           ? sidePanelStyle({ isExpanded, sideways, wide: isMultimodal && activeTab === 'split' && !journey.open /* a Journey has one column */ })
           : {
-              left: 12,
-              right: 12,
-              bottom: isMultimodal
-                ? SPLIT_SHEET_BOTTOM
-                : 'calc(12px + env(safe-area-inset-bottom, 0px))',
+              ...BOTTOM_SHEET_STYLE,
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               height: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
@@ -778,8 +771,8 @@ const StationPanel = ({
                 overflowY: 'auto',
                 WebkitOverflowScrolling: 'touch',
                 ...(activeTab === 'split'
-                  ? { paddingRight: SPLIT_LAYOUT.metroPadRight, borderRight: '1px solid var(--border-color, rgba(255,255,255,0.08))' }
-                  : { padding: '8px 12px 10px' }),
+                  ? { paddingRight: SPLIT_LAYOUT.metroPadRight, borderRight: '1px solid var(--border-color, rgba(255,255,255,0.08))', paddingBottom: 'var(--sheet-end, 0px)' }
+                  : { padding: '8px 12px calc(10px + var(--sheet-end, 0px))' }),
               }}
             >
               <div style={{ display: activeTab === 'train' ? 'none' : 'block' }}>
@@ -812,7 +805,7 @@ const StationPanel = ({
                 minWidth: 0, // a 1fr column may shrink below its content: the cards wrap, nothing clips the sheet
                 overflowY: 'auto',
                 WebkitOverflowScrolling: 'touch',
-                ...(activeTab === 'split' ? { paddingLeft: SPLIT_LAYOUT.busPadLeft } : { padding: '8px 12px 10px' }),
+                ...(activeTab === 'split' ? { paddingLeft: SPLIT_LAYOUT.busPadLeft, paddingBottom: 'var(--sheet-end, 0px)' } : { padding: '8px 12px calc(10px + var(--sheet-end, 0px))' }),
               }}
             >
               <ConnectingBusSection
@@ -840,7 +833,7 @@ const StationPanel = ({
             minHeight: 0,
             height: '100%',
             overflowY: 'auto',
-            padding: '0 10px 8px',
+            padding: '0 10px calc(8px + var(--sheet-end, 0px))',
           }}
         >
           {view === 'timetable' ? (

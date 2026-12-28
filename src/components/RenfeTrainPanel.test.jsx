@@ -108,3 +108,25 @@ describe('RenfeTrainPanel (#218)', () => {
     });
   });
 });
+
+describe('RenfeTrainPanel shape (#476)', () => {
+  const card = (width, height) => {
+    window.innerWidth = width; window.innerHeight = height;
+    return render(<RenfeTrainPanel tripId="4049X24037C2" trains={[train()]} onClose={() => {}} />).container.querySelector('aside').style;
+  };
+  afterEach(() => { window.innerWidth = 1024; window.innerHeight = 768; });
+
+  it('ends on the screen edge on an upright phone', () => {
+    const style = card(375, 667);
+    expect(style.bottom).toBe('0px');
+    expect(style.borderRadius).toBe('var(--radius) var(--radius) 0 0');
+    expect(style.padding).toContain('var(--sheet-gap)');
+  });
+
+  it('stays a floating card in a wide window', () => {
+    const style = card(1024, 768);
+    expect(style.bottom).toBe('calc(12px + env(safe-area-inset-bottom, 0px))');
+    expect(style.borderRadius).toBe('var(--radius)');
+    expect(style.padding).toBe('12px 16px');
+  });
+});

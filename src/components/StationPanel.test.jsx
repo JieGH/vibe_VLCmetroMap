@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, SPLIT_LAYOUT, SPLIT_SHEET_BOTTOM, multimodalSheetGeometry } from './StationPanel';
+import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, COLLAPSED_SHEET_HEIGHT, SPLIT_LAYOUT, multimodalSheetGeometry } from './StationPanel';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
 import { translate } from '../i18n';
@@ -22,7 +22,7 @@ describe('StationPanel component', () => {
     expect(html).toBe('');
   });
 
-  it('renders as a floating card with margins and uniform rounded corners in portrait', () => {
+  it('ends on the screen edge in portrait, with side margins, round top corners and no bottom border', () => {
     const html = renderToStaticMarkup(
       <StationPanel station={sampleStation} theme="dark" onClose={() => {}} />
     );
@@ -33,11 +33,12 @@ describe('StationPanel component', () => {
     expect(html).toContain('station-panel');
     expect(html).toContain('data-landscape="false"');
 
-    // Floating card positioning matching the menu card: 12px gap from left/right/bottom
+    // 12 px gap left and right as the menu card; the bottom runs to the screen edge (#476)
     expect(html).toContain('left:12px');
     expect(html).toContain('right:12px');
-    expect(html).toContain('bottom:calc(12px + env(safe-area-inset-bottom, 0px))');
-    expect(html).toContain('border-radius:var(--radius)');
+    expect(html).toContain('bottom:0;');
+    expect(html).toContain('border-radius:var(--radius) var(--radius) 0 0');
+    expect(html).toContain('border-bottom:none');
 
     // Station name rendered
     expect(html).toContain('Xàtiva');
@@ -413,20 +414,23 @@ describe('StationPanel component', () => {
     expect(EXPANDED_SHEET_HEIGHT).toContain('env(safe-area-inset-bottom');
   });
 
-  it('split view weights the Bus column wider than Trains and sits lower while collapsed', () => {
+  it('both sheet heights reach down by the gap, so the top edge stays where the floating card had it', () => {
+    expect(COLLAPSED_SHEET_HEIGHT).toBe('calc(min(50dvh, 400px) + 60px + var(--sheet-gap))');
+    expect(EXPANDED_SHEET_HEIGHT).toMatch(/\+ var\(--sheet-gap\)\)$/);
+  });
+
+  it('split view weights the Bus column wider than Trains and ends on the screen edge like every sheet', () => {
     const html = renderToStaticMarkup(
       <StationPanel station={sampleStation} theme="dark" isPin onClose={() => {}} />
     );
     expect(html).toContain('grid-template-columns:1fr 1.25fr');
-    expect(html).toContain('bottom:' + SPLIT_SHEET_BOTTOM);
-    expect(SPLIT_SHEET_BOTTOM).toContain('env(safe-area-inset-bottom');
+    expect(html).toContain('bottom:0;');
   });
 
-  it('#107: collapsed sheet has identical bottom and height on All, Metro and EMT', () => {
+  it('#107: collapsed sheet has identical height on All, Metro and EMT', () => {
     const g = ['split', 'metro', 'bus'].map((t) => multimodalSheetGeometry(t, false));
     expect(g[1]).toEqual(g[0]);
     expect(g[2]).toEqual(g[0]);
-    expect(g[0].bottom).toBe(SPLIT_SHEET_BOTTOM);
     expect(g[0].bodyHeight).toBe('min(50dvh, 400px)');
   });
 

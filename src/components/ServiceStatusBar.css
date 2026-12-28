@@ -18,7 +18,7 @@
 /* The sheet is a BoardSheet; this is its content: the body scrolls with the foot fixed below it. */
 .ss-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--text-primary); }
 .ss-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; flex: 1; min-height: 0; }
-.ss-panel-foot { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px 8px; font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); flex-shrink: 0; }
+.ss-panel-foot { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px calc(8px + var(--sheet-end, 0px)); font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); flex-shrink: 0; }
 /* A phone turned sideways has about 300px of height: the content scrolls as one piece, so the notices get all the room. */
 @media (max-height: 500px) {
   .ss-panel { overflow-y: auto; overscroll-behavior: contain; }

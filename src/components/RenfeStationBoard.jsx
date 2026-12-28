@@ -34,7 +34,7 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
-import { MESSAGE_STYLE, sidePanelStyle } from '../utils/layout';
+import { MESSAGE_STYLE, sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
 import './RenfeStationBoard.css';
 
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
@@ -300,7 +300,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         ...(landscape
           ? sidePanelStyle({ isExpanded, sideways })
           : {
-              left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+              ...BOTTOM_SHEET_STYLE,
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               height: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               transition: isDragging ? 'none' : 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1), transform 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
@@ -357,7 +357,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       {journey.open && journeyDestination ? (
         <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} tripSheet={{ kind: 'renfe', key: journey.sheetKey, object: station }} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} onOpenSettings={journey.openSettings} />
       ) : (
-      <div ref={bodyRef} className="station-panel-body board-box" tabIndex={-1} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={bodyRef} className="station-panel-body board-box" tabIndex={-1} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px calc(8px + var(--sheet-end, 0px))' }}>
         {view === 'timetable' ? (
           <RenfeTimetable key={stationId} stationId={stationId} lines={station.lines ?? []} allTrains={allTrains} cancelKey={cancelKey} startArrivals={lastList.current === 'arrivals'} theme={theme} name={station.name} pill={tabs} query={search} />
         ) : (

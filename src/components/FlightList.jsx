@@ -79,7 +79,7 @@ export default function Board({ kind, board, now, flights, query, other, openKey
         <p role="status" className="fb-note" style={{ color: warn }}><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
       )}
       {query && other > 0 && <OtherMatches kind={kind} n={other} onClick={onShowOther} />}
-      <div ref={list} className="station-panel-body fb-scroll board-box" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={list} className="station-panel-body fb-scroll board-box" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px calc(8px + var(--sheet-end, 0px))' }}>
         {flights === null && (
           <>
             <p className="fb-message">{t(kind === 'departures' ? 'flights.noDataDepartures' : 'flights.noDataArrivals')}</p>

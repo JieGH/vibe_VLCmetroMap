@@ -895,6 +895,13 @@ button:active {
   }
 }
 
+/* A bottom sheet ends on the screen edge (#476): its height and its bottom padding grow by this gap, so its top edge
+   stays where the floating card had it. Registered, so journeySheet.js can read it in px. */
+@property --sheet-gap { syntax: '<length>'; inherits: true; initial-value: 12px; }
+:root { --sheet-gap: calc(12px + env(safe-area-inset-bottom, 0px)); }
+/* The space at the end of a bottom sheet's lists; a Side Panel leaves it unset. */
+.station-panel[data-landscape="false"] { --sheet-end: env(safe-area-inset-bottom, 0px); }
+
 .station-panel {
   animation: stationPanelSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }

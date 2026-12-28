@@ -333,7 +333,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   }
 
   return (
-    <div data-testid="journey-ui" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+    <div data-testid="journey-ui" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingBottom: 'var(--sheet-end, 0px)', display: 'flex', flexDirection: 'column' }}>
       {!selected && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px' }}>
           <button type="button" className="hit-area" onClick={onBack} aria-label={t('journey.backToSheet')} style={{ '--hit-r': '-5px', border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'inline-flex' }}>

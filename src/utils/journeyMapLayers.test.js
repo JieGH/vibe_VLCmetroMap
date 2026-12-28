@@ -317,9 +317,9 @@ describe('journeyMapLayers', () => {
       return map.fitBounds.mock.calls[0][1].padding.bottom;
     };
     const h = window.innerHeight;
-    expect(bottom('min')).toBe(Math.round(h * 0.15) + 20);
-    expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 60) + 20);
-    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 106)) + 20);
+    expect(bottom('min')).toBe(Math.round(h * 0.15 + 12) + 20);
+    expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 72) + 20);
+    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 106) + 12) + 20);
     expect(bottom(undefined)).toBe(bottom('medium'));
   });
 

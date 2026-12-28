@@ -1,3 +1,5 @@
+import { sheetGap } from './journeySheet';
+
 export const SIDE_PANEL_GAP_PX = 12;
 const SHEET_GAP_PX = 12;
 const VAR = '--side-panel-right';
@@ -37,9 +39,11 @@ export const watchSidePanelEdge = (stackRef, root = document, sheet = null) => {
       sheet?.onSide('none');
       return;
     }
-    const height = top.getBoundingClientRect().height;
+    // From the top edge down to the screen edge, less the safe area: the lifted nodes add that in their own `bottom`.
+    // A bottom sheet stands on the edge (bottom 0); the Renfe train card of a wide window floats above it.
+    const lift = top.getBoundingClientRect().height + (parseFloat(getComputedStyle(top).bottom) || 0) - (sheetGap() - SHEET_GAP_PX);
     const landscape = top.dataset.landscape === 'true';
-    nodes.forEach((n) => (landscape ? n?.style.removeProperty('--sheet-lift') : n?.style.setProperty('--sheet-lift', `${(height + SHEET_GAP_PX).toFixed(1)}px`)));
+    nodes.forEach((n) => (landscape ? n?.style.removeProperty('--sheet-lift') : n?.style.setProperty('--sheet-lift', `${lift.toFixed(1)}px`)));
     sheet.onSide(landscape ? 'landscape' : 'portrait');
   }
   function sync() {

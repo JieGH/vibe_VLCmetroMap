@@ -42,7 +42,7 @@ import {
 import { loadMetrobusTimetable } from '../services/stationTimetableData';
 import { serviceDayOf } from '../services/stationTimetable';
 import { visibleInterval } from '../utils/visibleInterval';
-import { sidePanelStyle } from '../utils/layout';
+import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
 
 const emptyMb = (id) => ({ id, returning: false, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
@@ -317,9 +317,7 @@ export const BusStopBoard = ({
         ...(landscape
           ? sidePanelStyle({ isExpanded, sideways })
           : {
-              left: 12,
-              right: 12,
-              bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+              ...BOTTOM_SHEET_STYLE,
               maxHeight: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               height: isExpanded ? EXPANDED_SHEET_HEIGHT : COLLAPSED_SHEET_HEIGHT,
               transition: 'max-height 0.36s cubic-bezier(0.32, 0.72, 0, 1), height 0.36s cubic-bezier(0.32, 0.72, 0, 1)',
@@ -483,7 +481,7 @@ export const BusStopBoard = ({
           flex: '1 1 auto',
           minHeight: 0,
           overflowY: 'auto',
-          padding: '0 10px 8px',
+          padding: '0 10px calc(8px + var(--sheet-end, 0px))',
         }}
       >
         {view === 'timetable' ? (

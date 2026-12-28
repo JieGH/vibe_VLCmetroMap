@@ -346,7 +346,7 @@ export const useDragToDismiss = ({
       startHeightRef.current = rect.height;
     } else {
       const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      startHeightRef.current = Math.min(viewportH * 0.5, 400) + 60;
+      startHeightRef.current = sheetPx('medium', viewportH);
     }
 
     const isInteractive = Boolean(
@@ -415,7 +415,7 @@ export const useDragToDismiss = ({
       // Reducing downward: height decreases from startHeight towards exact collapsed height
       const downwardDist = offset;
       const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const minH = Math.min(viewportH * 0.5, 400) + 60;
+      const minH = sheetPx('medium', viewportH);
       newHeight = Math.max(minH, startHeightRef.current - downwardDist);
       reducing = true;
     }

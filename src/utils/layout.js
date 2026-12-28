@@ -52,5 +52,8 @@ export function sidePanelStyle({ isExpanded, wide = false, sideways = false }) {
   };
 }
 
+/** Where a bottom sheet of an upright phone stands: on the screen edge, so no bottom corners and no bottom border. */
+export const BOTTOM_SHEET_STYLE = { left: 12, right: 12, bottom: 0, borderRadius: 'var(--radius) var(--radius) 0 0', borderBottom: 'none' };
+
 // The one-line message of a train board and of the Flight Board.
 export const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };

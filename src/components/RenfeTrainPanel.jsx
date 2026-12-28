@@ -4,6 +4,8 @@
 // leaves the feed it keeps the last data, in quiet text, and says so.
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useWindowLayout } from '../utils/useWindowLayout';
+import { BOTTOM_SHEET_STYLE } from '../utils/layout';
 import { useTranslation } from '../i18n';
 import stations from '../data/renfe/stations.json';
 import { trainNumber, renfeRawId } from '../utils/renfeTrainNumber';
@@ -19,6 +21,7 @@ const nameOf = new Map(stations.map((s) => [renfeRawId(s.id), s.name]));
 
 export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
   const { t } = useTranslation();
+  const { landscape } = useWindowLayout();
   const found = trains.find((x) => x.tripId === tripId);
   const last = useRef(found);
   if (found) last.current = found;
@@ -45,7 +48,13 @@ export const RenfeTrainPanel = ({ tripId, trains, onClose }) => {
     <aside
       className="glass-panel station-panel renfe-train-panel"
       aria-label={t('renfe.train.aria', { line: p.label })}
-      style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 'var(--radius)', padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420 }}
+      style={{
+        position: 'absolute', zIndex: 30, display: 'flex', gap: 12, alignItems: 'center', maxWidth: 420,
+        // An upright phone: a bottom sheet (#476). A wider window: a floating card.
+        ...(landscape
+          ? { left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius: 'var(--radius)', padding: '12px 16px' }
+          : { ...BOTTOM_SHEET_STYLE, padding: '12px 16px calc(12px + var(--sheet-gap))' }),
+      }}
     >
       <span className="station-line-badge" style={{ background: p.color, color: p.darkText ? '#1a1a1a' : '#fff', fontWeight: 900, borderRadius: 8, minWidth: 34, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', flexShrink: 0 }}>{p.label}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, ...(faded && { color: 'var(--text-secondary)' }) }}>

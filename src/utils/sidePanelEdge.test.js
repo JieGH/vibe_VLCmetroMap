@@ -106,9 +106,10 @@ describe('watchSidePanelEdge as a sheet lift (#411)', () => {
     const stop = watchSidePanelEdge({ current: stack }, document, { lift: [{ current: stack }, { current: credit }], onSide });
     const el = panel('bus-stop-board', { left: 0, landscape: 'false', host });
     el.getBoundingClientRect = () => ({ width: 366, height: 300 });
+    el.style.bottom = '0px'; // a bottom sheet: its height reaches the screen edge (#476)
     await frame();
-    expect(stack.style.getPropertyValue('--sheet-lift')).toBe('312.0px');
-    expect(credit.style.getPropertyValue('--sheet-lift')).toBe('312.0px');
+    expect(stack.style.getPropertyValue('--sheet-lift')).toBe('300.0px');
+    expect(credit.style.getPropertyValue('--sheet-lift')).toBe('300.0px');
     el.dataset.landscape = 'true'; // a side panel: the credit stays at its bottom left place
     await frame();
     expect(credit.style.getPropertyValue('--sheet-lift')).toBe('');
@@ -117,5 +118,25 @@ describe('watchSidePanelEdge as a sheet lift (#411)', () => {
     await frame();
     expect(onSide).toHaveBeenLastCalledWith('none');
     stop();
+  });
+
+  it.each([
+    ['a bottom sheet', 0, 300, 266], // 34 px of safe area: the node adds it again in its own `bottom`
+    ['a card that floats above the edge (the Renfe train card in a wide window)', 46, 120, 132],
+  ])('lifts by the top edge of %s', async (_name, bottom, height, lift) => {
+    document.body.innerHTML = '<div class="app-container"></div>';
+    document.documentElement.style.setProperty('--sheet-gap', '46px');
+    const host = document.querySelector('.app-container');
+    const credit = document.createElement('a');
+    host.append(credit);
+    const el = panel('renfe-train-panel', { left: 0, host });
+    delete el.dataset.landscape;
+    el.style.bottom = `${bottom}px`;
+    el.getBoundingClientRect = () => ({ width: 366, height });
+    const stop = watchSidePanelEdge({ current: null }, document, { lift: [{ current: credit }], onSide: vi.fn() });
+    await frame();
+    expect(credit.style.getPropertyValue('--sheet-lift')).toBe(`${lift}.0px`);
+    stop();
+    document.documentElement.style.removeProperty('--sheet-gap');
   });
 });
