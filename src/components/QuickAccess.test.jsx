@@ -38,7 +38,7 @@ describe('QuickAccess', () => {
     mount({ onSelectRenfe });
     fireEvent.click(screen.getByRole('button', { name: 'València-Estació del Nord' }));
     expect(onSelectRenfe).toHaveBeenCalledWith({
-      id: 'renfe:65000', name: 'València-Estació del Nord', lines: ['C1', 'C2', 'C3', 'C6'], allTrains: true, coordinates: [-0.3772239, 39.4669305],
+      id: 'renfe:65000', name: 'València-Estació del Nord', lines: ['C1', 'C2', 'C3', 'C5', 'C6'], allTrains: true, coordinates: [-0.3772239, 39.4669305],
     });
   });
 
