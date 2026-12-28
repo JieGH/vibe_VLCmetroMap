@@ -80,7 +80,7 @@ describe('BetaInvite', () => {
     expect(window.localStorage.getItem(KEY)).toBeNull();
 
     await send();
-    expect(screen.getByText('Thank you!')).toBeTruthy();
+    expect(screen.getByText('Thank you so much!')).toBeTruthy();
     expect(window.localStorage.getItem(KEY)).toBe('1');
     const [url, options] = fetchMock.mock.calls[1];
     expect(url).toBe('/api/feedback');

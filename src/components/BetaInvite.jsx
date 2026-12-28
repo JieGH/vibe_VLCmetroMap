@@ -111,7 +111,8 @@ const BetaInvite = ({ ready, idle }) => {
         <div className="app-banner-body">
           {sent ? <p>{t('betaInvite.thanksBody')}</p> : (
             <>
-              <p className="app-banner-intro">{t('betaInvite.body')}</p>
+              <p className="app-banner-intro">{t('betaInvite.why')}</p>
+              <p>{t('betaInvite.body')}</p>
               <form className="feedback-field" onSubmit={submit}>
                 <label htmlFor="beta-invite-email" className="feedback-label">{t('betaInvite.label')}</label>
                 <input
