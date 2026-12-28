@@ -432,6 +432,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemContrastTitle: "Un mapa més clar",
+    itemContrastDesc: "Els parcs, l'aigua, els carrers i els noms es veuen millor, en el tema clar i en el fosc. El mapa clar ara també mostra els noms de parcs i llocs.",
     itemStreetNamesTitle: "Noms dels carrers menuts",
     itemStreetNamesDesc: "Acosta el mapa i ara també voràs els noms dels carrers menuts, així és més fàcil trobar el camí a la teua parada.",
     itemMenuTitle: "Un menú més simple i una pantalla de Privacitat",

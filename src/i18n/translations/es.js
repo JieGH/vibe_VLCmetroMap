@@ -432,6 +432,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemContrastTitle: "Un mapa más claro",
+    itemContrastDesc: "Los parques, el agua, las calles y los nombres se ven mejor, en el tema claro y en el oscuro. El mapa claro ahora también muestra los nombres de parques y lugares.",
     itemStreetNamesTitle: "Nombres de las calles pequeñas",
     itemStreetNamesDesc: "Acerca el mapa y ahora también verás los nombres de las calles pequeñas, así es más fácil encontrar el camino a tu parada.",
     itemMenuTitle: "Un menú más simple y una pantalla de Privacidad",

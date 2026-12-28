@@ -436,6 +436,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemContrastTitle: "A clearer map",
+    itemContrastDesc: "Parks, water, streets and names stand out more, in the light and dark theme. The light map now also names parks and places.",
     itemStreetNamesTitle: "Names of small streets",
     itemStreetNamesDesc: "Zoom in and the map now names the small streets too, so the way to your stop is easier to find.",
     itemMenuTitle: "A simpler menu, and a Privacy screen",
