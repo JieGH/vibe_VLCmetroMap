@@ -215,11 +215,13 @@ async function settle(page, wire) {
 async function streetZoom(page, cdp, wire) {
   let lastPart = 0, parts = 0; const onPart = (r) => { if (/\/basemap\/parts\//.test(r.url())) { lastPart = Date.now(); parts++; } };
   page.on('requestfinished', onPart);
-  const t0 = Date.now(); const p0 = await page.evaluate(() => performance.now());
+  const p0 = await page.evaluate(() => performance.now()); const t0 = Date.now();
   await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 10, relativeSpeed: 4000, gestureSourceType: 'touch' });
   const end = Date.now() - t0;
-  for (let i = 0; i < 300; i++) { await sleep(200); if (Date.now() - wire.quietSince > 1500 && await page.evaluate(() => performance.now() - window.__b.lastDraw > 1500)) break; }
+  let quiet = false;
+  for (let i = 0; i < 300 && !quiet; i++) { await sleep(200); quiet = Date.now() - wire.quietSince > 1500 && await page.evaluate(() => performance.now() - window.__b.lastDraw > 1500); }
   page.off('requestfinished', onPart);
+  if (!quiet) throw new Error('the map did not come to rest after the zoom');
   const lastDraw = await page.evaluate(() => window.__b.lastDraw);
   const done = Math.max(lastPart ? lastPart - t0 : 0, lastDraw - p0);
   return { done, after: done - end, parts };
@@ -297,13 +299,13 @@ if (mode === 'load') {
     const pan = (async () => { for (let i = 0; i < 4; i++) await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 260, xDistance: i % 2 ? 180 : -180, yDistance: i % 2 ? 120 : -120, speed: 600, gestureSourceType: 'touch' }); })();
     const c = await metrics(); const t = await frames(2000); await pan; const d = await metrics();
     const gaps = t.slice(1).map((x, i) => x - t[i]);
-    const zoom = cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 0.4, relativeSpeed: 4000, gestureSourceType: 'touch' }).catch(() => null);
+    const zoom = cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 0.4, relativeSpeed: 400, gestureSourceType: 'touch' }).catch(() => null);
     const z = await frames(2000); await zoom;
     const zg = z.slice(1).map((x, i) => x - z[i]);
     const heap = (await metrics()).JSHeapUsedSize / 1e6;
     // The pause after a drag: the main thread right after the finger lifts, when `moveend` runs. The pinch above zoomed out
     // past the bus stops, so zoom in again first. Then drag in one direction, each time followed by 1.5 s of frames.
-    await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 2.5, relativeSpeed: 4000, gestureSourceType: 'touch' }).catch(() => null);
+    await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 260, scaleFactor: 2.5, relativeSpeed: 400, gestureSourceType: 'touch' }).catch(() => null);
     await sleep(1500);
     // Counts distinct elements: a marker moved inside the DOM is not a new one.
     await page.evaluate(() => {
