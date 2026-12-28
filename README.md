@@ -13,7 +13,7 @@
 
 <p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, find the way to your stop on a clear map with street names, read the station boards with departures, arrivals, platforms and delays, plan a journey door to door, and check the service status of every network. In English, Español and Valencià, on a phone or a computer.</p>
 
-<p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 5 minutes away; the station board in your pocket, with the platform"></p>
+<p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 1 minute away; the station board in your pocket, with the platform"></p>
 
 <table>
   <tr>
@@ -22,13 +22,13 @@
     <td width="33%"><img src="docs/screenshots/3-journey.webp" alt="Xarxa on a phone: a journey to the airport by EMT bus 94 and then metro line 3 or 5, with the transfer on the map and the steps below"></td>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/screenshots/4-station-boards.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday with a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
-    <td width="33%"><img src="docs/screenshots/5-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday with last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
+    <td width="33%"><img src="docs/screenshots/4-station-boards.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday, with tabs for departures, arrivals and timetable, a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
+    <td width="33%"><img src="docs/screenshots/5-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday, with tabs for departures, arrivals and timetable, last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
     <td width="33%"><img src="docs/screenshots/6-status.webp" alt="Xarxa on a phone: the service status sheet with a tab for each network and the EMT notices about changed routes"></td>
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/10-timeline.webp" width="100%" alt="How Xarxa grew, in 2026: find yourself (7 Sep), live metro trains (20 Oct), city buses (26 Oct), timetables and the journey planner (28 Nov), the trip follows you (30 Nov), MetroBus (15 Dec), Renfe trains (16 Dec), Nord and Sorolla (22 Dec), service status and airport flights (23 Dec), station-style boards (26 Dec)"></p>
+<p align="center"><img src="docs/screenshots/10-timeline.webp" width="100%" alt="How Xarxa grew, in 2026: find yourself (7 Sep), live metro trains (20 Oct), city buses (26 Oct), timetables and the journey planner (28 Nov), the trip follows you (30 Nov), MetroBus (15 Dec), Renfe trains (16 Dec), Nord and Sorolla (22 Dec), service status and airport flights (23 Dec), station-style boards (26 Dec), arrivals and timetables (28 Dec)"></p>
 
 <p align="center"><sub>The station, airport, nearby and journey screens show example data for a busy midday, not real delays or cancellations.</sub></p>
 

@@ -18,10 +18,10 @@ Xarxa es un mapa independiente y no oficial del transporte público de Valencia.
 QUÉ INCLUYE
 - Los trenes de metro y tranvía se mueven en el mapa y cada estación muestra sus próximas salidas.
 - Autobuses EMT y MetroBus: toca una parada para ver los próximos autobuses.
-- Renfe Cercanías: salidas con vía, hora y retraso estimado.
-- Aeropuerto de Valencia: salidas y llegadas con puerta, cinta y estado.
+- Renfe Cercanías: salidas, llegadas y horarios, con vía y retraso estimado. En Estació del Nord y Joaquín Sorolla, también los trenes de larga distancia.
+- Aeropuerto de Valencia: salidas, llegadas y horarios, con puerta, cinta y estado.
 - Avisos de servicio de cada red, con las palabras del operador.
-- Horarios de los próximos 8 días para estaciones de metro y paradas.
+- Horarios de los próximos 8 días para estaciones de metro, paradas y vuelos.
 
 CÓMO LLEGAR
 - Busca estaciones, paradas, líneas, direcciones y lugares.
@@ -64,10 +64,10 @@ Xarxa is an independent, unofficial map of public transport in Valencia. It is n
 WHAT YOU GET
 - Metro and tram trains move on the map, and every station shows its next departures.
 - EMT and MetroBus buses: tap a stop to see the next buses.
-- Renfe Cercanías: departures with platform, time and estimated delay.
-- Valencia Airport: departures and arrivals with gate, belt and status.
+- Renfe Cercanías: departures, arrivals and timetables, with platform and estimated delay. At Estació del Nord and Joaquín Sorolla, long-distance trains too.
+- Valencia Airport: departures, arrivals and timetables, with gate, belt and status.
 - Service notices of each network, in the operator's own words.
-- Timetables for the next 8 days for metro stations and stops.
+- Timetables for the next 8 days for metro stations, stops and flights.
 
 GETTING THERE
 - Search stations, stops, lines, addresses and places.
@@ -110,10 +110,10 @@ Xarxa és un mapa independent i no oficial del transport públic de València. N
 QUÈ INCLOU
 - Els trens de metro i tramvia es mouen en el mapa i cada estació mostra les pròximes eixides.
 - Autobusos EMT i MetroBus: toca una parada per a veure els pròxims autobusos.
-- Renfe Rodalia: eixides amb via, hora i retard estimat.
-- Aeroport de València: eixides i arribades amb porta, cinta i estat.
+- Renfe Rodalia: eixides, arribades i horaris, amb via i retard estimat. A l'Estació del Nord i Joaquín Sorolla, també els trens de llarga distància.
+- Aeroport de València: eixides, arribades i horaris, amb porta, cinta i estat.
 - Avisos de servei de cada xarxa, amb les paraules de l'operador.
-- Horaris dels pròxims 8 dies per a estacions de metro i parades.
+- Horaris dels pròxims 8 dies per a estacions de metro, parades i vols.
 
 COM ARRIBAR
 - Busca estacions, parades, línies, adreces i llocs.
@@ -151,9 +151,9 @@ La posició dels trens és una estimació a partir de les prediccions dels opera
 | Phone screenshots | Minimum 2, maximum 8 per device type; JPEG or 24-bit PNG (no alpha); each side 320 to 3840 px; the longer side at most twice the shorter (1080 x 1920 and 1080 x 2400 both fit). For recommendation surfaces Google suggests 4 or more at 1080 px minimum. |
 | 7-inch and 10-inch tablet screenshots | Optional, but needed to be featured on tablets. Same format rules; large-screen shots 1080 to 7680 px; 4 or more recommended for tablets and Chromebooks. All specs: https://support.google.com/googleplay/android-developer/answer/9866151 |
 
-Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made on 2026-12-27 from the v1.34.0 branch, with the boards recorded on 2026-12-26 and metro and bus times from the timetables). The English listing uses `feature-graphic-en.png` and `play-en-1.png` to `-5.png`, the Valencian one `feature-graphic-ca.png` and `play-ca-1.png` to `-5.png`. Tablet pictures, in Spanish: `tablet-es-1.png` to `-5.png` (2560 x 1440). The owner approved all of them on 2026-12-27. Alt texts: [store/alt-texts.md](store/alt-texts.md).
+Files, in upload order: [store/](store/) (`icon-512.png`, `feature-graphic.png`, `play-es-1.png` to `play-es-5.png`, 1080 x 1920, made on 2026-12-29 from v1.38.0, with the boards recorded on 2026-12-26 and metro and bus times from the timetables). The English listing uses `feature-graphic-en.png` and `play-en-1.png` to `-5.png`, the Valencian one `feature-graphic-ca.png` and `play-ca-1.png` to `-5.png`. Tablet pictures, in Spanish: `tablet-es-1.png` to `-5.png` (2560 x 1440). The owner approved the design on 2026-12-27; the pictures of 2026-12-29 keep it and show the current app. Alt texts: [store/alt-texts.md](store/alt-texts.md).
 
-The timetables inside the app have an end: bus stops 2027-01-21, metro stations 2027-06-30. After that the app marks them as out of date, so refresh them before.
+The timetables inside the app have an end: EMT bus stops 2027-01-21, Renfe 2027-01-24 (long-distance) and 2027-01-26 (Cercanías), metro stations 2027-06-30; MetroBus ended on 2026-12-21 and follows the weekday pattern since then. After that the app marks them as out of date, so refresh them before.
 
 ## Content rating and declarations
 
