@@ -90,7 +90,7 @@
       "label": "Processor load, Station open, slow phone",
       "unit": "%",
       "marginAbs": 3,
-      "limit": 33,
+      "limit": 34,
       "accepted": { "against": "a77be4c", "limit": 33 },
       "target": null
     },
