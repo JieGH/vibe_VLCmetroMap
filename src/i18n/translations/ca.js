@@ -433,6 +433,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemEdgeSheetsTitle: "Més espai per a les teues eixides",
+    itemEdgeSheetsDesc: "Amb el mòbil en vertical, els panells i els trajectes arriben ara fins a la vora de la pantalla, així que veus més part de la llista d'una vegada.",
     itemThreeTabsTitle: "Eixides, arribades i horaris",
     itemThreeTabsDesc: "Totes les estacions de tren i l'aeroport tenen ara tres pestanyes. Mira quins trens arriben i d'on, consulta els pròxims dies i busca un tren pel seu número o lloc.",
     itemContrastTitle: "Un mapa més clar",

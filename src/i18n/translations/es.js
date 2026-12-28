@@ -433,6 +433,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemEdgeSheetsTitle: "Más espacio para tus salidas",
+    itemEdgeSheetsDesc: "Con el móvil en vertical, los paneles y los trayectos llegan ahora hasta el borde de la pantalla, así que ves más parte de la lista de una vez.",
     itemThreeTabsTitle: "Salidas, llegadas y horarios",
     itemThreeTabsDesc: "Todas las estaciones de tren y el aeropuerto tienen ahora tres pestañas. Mira qué trenes llegan y de dónde, consulta los próximos días y busca un tren por su número o lugar.",
     itemContrastTitle: "Un mapa más claro",

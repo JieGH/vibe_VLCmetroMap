@@ -437,6 +437,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemEdgeSheetsTitle: "More room for your departures",
+    itemEdgeSheetsDesc: "On a phone held upright, boards and journeys now run down to the edge of the screen, so you see more of the list at once.",
     itemThreeTabsTitle: "Departures, arrivals and timetable",
     itemThreeTabsDesc: "Every train station and the airport now have three tabs. See which trains come in and from where, look up the coming days, and search a train by its number or place.",
     itemContrastTitle: "A clearer map",
