@@ -51,6 +51,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the rows', () => {
+  it('sit in the box whose width decides on the stacked row (BoardRow.css, #469)', async () => {
+    respond = () => answer(board([flight()]), board([flight({ no: 'IB2000' })]));
+    await mount();
+    expect(departures().querySelector('.board-table').closest('.board-box')).toBeTruthy();
+    showTab('Arrivals');
+    expect(arrivals().querySelector('.board-table').closest('.board-box')).toBeTruthy();
+  });
+
   it.each([[59, '59 min'], [60, '1h'], [70, '1h 10m'], [130, '2h 10m']])('writes a delay of %i minutes as %s', (min, text) => expect(delayText(min)).toBe(text));
 
   it('show flight number, city, time, gate and status of a departure, and belt for an arrival', async () => {

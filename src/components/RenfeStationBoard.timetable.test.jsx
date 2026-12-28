@@ -224,6 +224,8 @@ describe('keyboard and screen reader (#469)', () => {
 
   it('gives no focus to a pointer that did not have it', async () => {
     await open(silla);
+    tab('Arrivals'); // a click that leaves the focus alone, as in Safari
+    await advance();
     expect(document.activeElement).toBe(document.body);
   });
 

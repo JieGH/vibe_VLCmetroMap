@@ -33,4 +33,13 @@ describe('dictionaries', () => {
       expect(placeholders(dicts.ca[key]), `ca:${key}`).toEqual(placeholders(dicts.en[key]));
     });
   });
+
+  it('keep the chip words that the widths in StationTimetable.css are made for (#469)', () => {
+    const chips = ({ stationPanel: { ttFirst, tabNow, ttLast } }) => [ttFirst, tabNow, ttLast];
+    expect([en, es, ca].map(chips)).toEqual([
+      ['First trains', 'Now', 'Last trains'],
+      ['Primeros trenes', 'Ahora', 'Últimos trenes'],
+      ['Primers trens', 'Ara', 'Últims trens'],
+    ]);
+  });
 });

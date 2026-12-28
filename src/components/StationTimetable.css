@@ -1,6 +1,6 @@
 /* The compact bar of the train boards and the airport (#469). Metro, EMT and MetroBus keep their own rows.
    The three chips stay fully visible: the icons go where they do not fit, then the side padding shrinks, and only then do the chips take a second line.
-   Their texts are in rem, so the limits follow the Font size: 14.65rem in Spanish, 11.75 in Valencian, 10.35 in English.
+   Their texts (pinned in dictionaries.test.js) are in rem, so the limits follow the Font size: 14.65rem in Spanish, 11.75 in Valencian, 10.35 in English.
    The rest is px: 147 with icons, 90 without. The airport's one chip always fits. */
 .tt-chips { container-type: inline-size; padding: 3px 0 2px; } /* its -3px top margin is inline: the bar measures it there */
 .tt-chips > div { display: flex; flex-wrap: wrap; gap: 6px; }
