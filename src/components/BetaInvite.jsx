@@ -8,7 +8,7 @@ import { newAddressFor } from '../utils/movedNotice';
 import { trapFocus } from '../utils/trapFocus';
 
 const ANSWERED_KEY = 'metro_valencia_beta_invite_answered';
-const DELAY_MS = 30 * 1000;
+const DELAY_MS = 3 * 1000;
 
 const wasAnswered = () => {
   try {
@@ -31,7 +31,7 @@ const mayInvite = () => !Capacitor.isNativePlatform() && !newAddressFor(window.l
 
 /**
  * Website only: asks visitors to test the Android app and takes their Google Play email. It opens once the map has been ready
- * for 30 s and `idle` (nothing else open) holds; once open it stays. The email goes to /api/feedback and is kept nowhere here.
+ * for 3 s and `idle` (nothing else open) holds; once open it stays. The email goes to /api/feedback and is kept nowhere here.
  */
 const BetaInvite = ({ ready, idle }) => {
   const { t, language } = useTranslation();

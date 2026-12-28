@@ -10,7 +10,7 @@ const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); })
 const dialog = () => screen.queryByRole('dialog');
 const show = async (props = {}) => {
   const view = render(<BetaInvite ready idle {...props} />);
-  await wait(30000);
+  await wait(3000);
   return view;
 };
 const send = async () => {
@@ -22,9 +22,9 @@ beforeEach(() => { vi.useFakeTimers(); window.localStorage.clear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('BetaInvite', () => {
-  it('opens 30 s after the map is ready and then stays open when something else opens', async () => {
+  it('opens 3 s after the map is ready and then stays open when something else opens', async () => {
     const view = render(<BetaInvite ready idle />);
-    await wait(29999);
+    await wait(2999);
     expect(dialog()).toBeNull();
     await wait(1);
     expect(dialog()).not.toBeNull();
