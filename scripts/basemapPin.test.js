@@ -200,6 +200,21 @@ describe('a failed or wrong download', () => {
     expect(code).toBe(1);
     expect(out).toMatch(/npm run fetch:basemap/);
   });
+  it('stops the build when the archive is there and an icon sheet is missing (#457)', async () => {
+    const bytes = Buffer.from('the pinned archive'); const root = folder('http://127.0.0.1:1/valencia.pmtiles', bytes); const base = path.join(root, 'public/basemap');
+    fs.mkdirSync(path.join(base, 'sprites'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'valencia.pmtiles'), bytes);
+    const sheets = ['light', 'dark', 'light@2x', 'dark@2x'].flatMap((s) => [`${s}.json`, `${s}.png`]);
+    for (const f of sheets) fs.writeFileSync(path.join(base, 'sprites', f), 'x');
+    expect((await run(root, 'prepare_basemap.cjs', {})).code).toBe(0);
+    for (const f of sheets) {
+      fs.unlinkSync(path.join(base, 'sprites', f));
+      const { code, out } = await run(root, 'prepare_basemap.cjs', {});
+      expect(code, f).toBe(1);
+      expect(out).toMatch(/npm run fetch:basemap/);
+      fs.writeFileSync(path.join(base, 'sprites', f), 'x');
+    }
+  });
 });
 
 // The apps get dist/ copied whole; the trim script drops what they never read (#359).

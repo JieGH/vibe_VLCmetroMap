@@ -9,7 +9,7 @@ import gtfsData from '../data/gtfs_expanded.json';
 import { createRequire } from 'module';
 import { probeOfflineBasemap } from './basemapProbe';
 import { namedTheme } from 'protomaps-themes-base';
-import { buildVectorLabels, buildVectorNoLabels, OVERRIDES, RENFE_BASEMAP_STATIONS } from './mapStyle';
+import { buildVectorLabels, buildVectorNoLabels, OVERRIDES, RENFE_BASEMAP_STATIONS, SPRITE_SHEETS } from './mapStyle';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import renfeStations from '../data/renfe/stations.json';
 import { contrastRatio } from './readableText';
@@ -99,8 +99,8 @@ describe('MapLibre GL & Basemap Integrity', () => {
   });
 
   // public/basemap is git-ignored, so the check runs where `npm run fetch:basemap` has been run.
-  it.skipIf(!fs.existsSync('public/basemap/sprites/light.json'))('every icon the labels ask for is in the sprite sheet of its theme, at both pixel ratios (#457)', () => {
-    for (const [flavour, sheet] of [['white', 'light'], ['dark', 'dark']]) {
+  it.skipIf(!fs.existsSync('public/basemap/sprites'))('every icon the labels ask for is in the sprite sheet of its theme, at both pixel ratios (#457)', () => {
+    for (const [flavour, sheet] of Object.entries(SPRITE_SHEETS)) {
       const asked = buildVectorLabels(flavour, 'en').flatMap((l) => {
         const icon = l.layout?.['icon-image'];
         if (!icon) return [];

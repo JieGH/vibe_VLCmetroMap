@@ -36,9 +36,13 @@ export const OVERRIDES = {
 const themeOf = (flavour) => {
   const base = namedTheme(flavour);
   const over = OVERRIDES[flavour] ?? {};
-  // The library's blue for station names is 3.00:1 on the dark ground; only that colour changes. The white flavour has no places, so it takes the light ones.
-  return { ...base, ...over, ...(flavour === 'white' && { pois: namedTheme('light').pois }), ...(flavour === 'dark' && { pois: { ...base.pois, lapis: '#7c9bf2' } }) };
+  // The white flavour has no places, so it takes the light ones. The library's blue for station names is 3.00:1 on the dark ground; only that colour changes.
+  const pois = flavour === 'white' ? namedTheme('light').pois : flavour === 'dark' ? { ...base.pois, lapis: '#7c9bf2' } : base.pois;
+  return { ...base, ...over, pois };
 };
+
+/** The icon sheet of each flavour. 'white' has no place icons, so the light theme takes the 'light' sheet. */
+export const SPRITE_SHEETS = { dark: 'dark', white: 'light' };
 
 /**
  * The basemap's own spelling of the train stations that are Renfe Stations of ours (tile `pois` layer, kind "station").

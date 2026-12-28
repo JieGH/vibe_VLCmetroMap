@@ -19,6 +19,13 @@ if (fs.existsSync(archive)) {
     console.error('[prepare_basemap] public/basemap/valencia.pmtiles is not the archive scripts/basemap_pin.json names: run npm run fetch:basemap');
     process.exit(1);
   }
+  // A folder fetched before the app took a new sheet has the archive but not the icons.
+  const sheets = require('./fetch_basemap.cjs').SPRITES.flatMap((name) => ['.json', '.png', '@2x.json', '@2x.png'].map((end) => `${name}${end}`));
+  const missing = sheets.filter((sheet) => !fs.existsSync(path.join(root, 'public', 'basemap', 'sprites', sheet)));
+  if (missing.length) {
+    console.error(`[prepare_basemap] public/basemap/sprites lacks ${missing.join(', ')}: run npm run fetch:basemap`);
+    process.exit(1);
+  }
   if (isCurrent()) {
     console.log('[prepare_basemap] Basemap chunks are already up to date.');
   } else {

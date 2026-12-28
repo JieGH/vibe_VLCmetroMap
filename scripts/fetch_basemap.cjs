@@ -47,7 +47,7 @@ const ASSETS = 'https://protomaps.github.io/basemaps-assets';
 const FONTSTACKS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'];
 const RANGES = ['0-255', '256-511', '8192-8447'];
 
-// One sprite per theme the app builds a style for — see THEME_FLAVOURS in MapView.
+// One sprite per theme the app builds a style for — see SPRITE_SHEETS in src/utils/mapStyle.js.
 const SPRITES = ['light', 'dark'];
 
 const root = path.resolve(__dirname, '..');
@@ -231,7 +231,7 @@ const main = async () => {
   console.log('Done. `npm run build` then `npx cap sync ios` puts it in the app.');
 };
 
-module.exports = { fetchPinned, pinFor };
+module.exports = { fetchPinned, pinFor, SPRITES };
 
 if (require.main === module) {
   main().catch((error) => {
