@@ -165,7 +165,7 @@ Worker times are wall time inside workerd, in whole milliseconds, less the 3 ms 
 | Reads the list, isolate already warm | 200 | 3 / 9 ms | 3 / 9 ms |
 | Served from `caches.default` | 500 | 2 / 7 ms | 1 / 4 ms |
 
-The page's `readTimetable` (parse, eight days, `readBoard`): departures 4.2 ms (50th) and 5.5 ms (99th) over 200 calls, arrivals 4.1 and 4.4 ms, first call of a fresh process 8.4 and 8.7 ms over 50. It gives 955 departures and 952 arrivals, about 109 KB as JSON. A phone is several times slower, and this is once per opening of the Timetable tab.
+The page's `readTimetable` (parse, eight days, `readBoard`): departures 4.2 ms (50th) and 5.5 ms (99th) over 200 calls, arrivals 4.1 and 4.4 ms, first call of a fresh process 8.4 and 8.7 ms over 50. It gives 935 departures and 939 arrivals (Aena lists some flights twice; the second copies are left out), about 109 KB as JSON. A phone is several times slower, and this is once per opening of the Timetable tab.
 
 **Choice:** 2, because a choice 1 call that read the list on a cold isolate was far over the ticket's 8 ms (99th percentile). Its cost: the page gets 97 KB compressed behind Cloudflare (about 2.2 MB from the LAN server and Vite dev, which send it uncompressed) instead of about 10 KB, and the server can no longer tell a list with no usable row from a good one.
 
