@@ -1,6 +1,7 @@
 // Renfe Station board (#216, #232; ADR-0020 decisions 12, 13, 16, ADR-0021 decision 3): the BusStopBoard sheet with Departures, Arrivals and Timetable tabs (ADR-0032)
 // with Get me here (#233 timetable, #234 journey), without its EMT parts. Rows come from the bundled timetable at once; the live delay and the platform fill in when they arrive.
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
@@ -8,6 +9,9 @@ import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './Stati
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
 import BoardRow from './BoardRow';
+import BoardSearch, { OtherMatches } from './BoardSearch';
+import { searchActive, trainMatches } from '../utils/boardSearch';
+import { JOURNEY_BACK } from '../utils/androidBack';
 import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
@@ -33,6 +37,7 @@ import { useGetMeHere } from './journey/useGetMeHere';
 import { sidePanelStyle } from '../utils/layout';
 
 const TABS = [['departures', 'flights.departures'], ['arrivals', 'flights.arrivals'], ['timetable', 'stationPanel.tabTimetable']];
+const MESSAGE_STYLE = { padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 };
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
 
 // The long train names break on two lines inside their badge (ADR-0030); every other product, known or not, stays on one.
@@ -64,11 +69,12 @@ const BoardTable = ({ t, top, name, testId, arrivals, children }) => (
 // Before the first train of the next calendar day in Madrid.
 const TomorrowRow = ({ t }) => <tr><th colSpan={3} scope="colgroup" style={{ padding: '6px 10px 2px', textAlign: 'left', fontSize: '.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renfe.tomorrow')}</th></tr>;
 
+// A Cancelled Train leaves at its scheduled time, however late Adif would have shown it.
+const stillListed = (rows, cancelled, now) => rows.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
+
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
-const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, top, name, arrivals }) => {
+const AdifTable = ({ rows, now, seenAt, liveNumbers, cancelled, theme, t, top, name, arrivals }) => {
   const today = madridDay(now);
-  // A Cancelled Train leaves at its scheduled time, however late Adif would have shown it.
-  const rows = all.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
     <BoardTable t={t} top={top} name={name} arrivals={arrivals} testId="adif-table">
@@ -90,7 +96,7 @@ const AdifTable = ({ rows: all, now, seenAt, liveNumbers, cancelled, theme, t, t
 
 // The plan of the Timetable tab (#466, ADR-0032): StationTimetable brings the controls, this the rows, their filter and the switch.
 // Only a cancellation comes from live data: `cancelKey`, the numbers cancelled today.
-const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals, theme, name, pill }) => {
+const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals, theme, name, pill, query }) => {
   const { t } = useTranslation();
   const now = Date.now();
   const [arrivals, setArrivals] = useState(startArrivals);
@@ -108,7 +114,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   const longDistance = loaded?.longDistance;
   const serviceDay = serviceDayOf(new Date(now)).key;
   const days = useMemo(() => (loaded ? listDays(loaded.timetable.calendar, new Date(now)) : []), [loaded, serviceDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => {
+  const allRows = useMemo(() => {
     const cache = new Map();
     const cancelled = new Set(cancelKey.split(',').filter(Boolean));
     return (dayKey) => {
@@ -116,6 +122,13 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
       return cache.get(dayKey);
     };
   }, [loaded, stationId, arrivals, longDistance, serviceDay, cancelKey]);
+  const rows = useMemo(() => {
+    const cache = new Map();
+    return (dayKey) => {
+      if (!cache.has(dayKey)) cache.set(dayKey, allRows(dayKey).filter((r) => trainMatches(r, query)));
+      return cache.get(dayKey);
+    };
+  }, [allRows, query]);
   const products = useMemo(() => [...new Set(longDistance?.rows.map((r) => r.product))].sort(), [longDistance]);
   const badge = useCallback((key) => (lines.includes(key)
     ? <RenfeLineBadge line={key} size={24} style={{ fontSize: '.78rem' }} />
@@ -142,11 +155,12 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
               );
             })}
           </table>
-        ) : !ended && <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t('stationPanel.ttNoMore')}</p>}
+        ) : query ? <p role="status" style={MESSAGE_STYLE}>{t('renfe.noMatch', { q: query.trim() })}</p>
+          : !ended && <p style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>{t('stationPanel.ttNoMore')}</p>}
         {longDistance && <p data-testid="tt-note" style={NOTE_STYLE}>{ended && `${t('renfe.ttNotKnown')} `}{t('renfe.ttRenfeOnly')}</p>}
       </>
     );
-  }, [loaded, longDistance, arrivals, name, badge, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, longDistance, arrivals, name, badge, t, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let message = null;
   if (data === 'error') message = t('stationPanel.ttLoadError');
@@ -156,7 +170,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   const heading = <TimetableSwitch arrivals={arrivals} onChange={setArrivals} />;
 
   return (
-    <StationTimetable now={now} pill={pill} plan={{ days, message, rows, filters: [...lines, ...products], badge, list, listKey: arrivals, heading }} />
+    <StationTimetable now={now} pill={pill} plan={{ days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
   );
 };
 
@@ -192,15 +206,25 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const allTrains = Boolean(station.allTrains) && allTrainsOn();
   const adif = useAdifRows(stationId, allTrains, arrivals);
   const silent = !adif.rows && (adif.stalled || adif.failed);
-  const { rows: byNewTime, nowSec, cancelled, longDistanceEnded } = useRenfeBoard(stationId, station.lines, arrivals, silent);
+  const { rows: byNewTime, other: otherRows, nowSec, cancelled, longDistanceEnded } = useRenfeBoard(stationId, station.lines, arrivals, silent);
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   // What the sheet knows as cancelled today, for the Timetable tab: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.
   const cancelKey = view === 'timetable' && cancelled?.size ? [...new Set([...cancelled, ...adif.both().filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join() : '';
   const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
+  // The search (#473) filters the list on screen and keeps its text over the tabs. A query of only spaces or punctuation is no search.
+  const [query, setQuery] = useState('');
+  const search = searchActive(query) ? query : '';
+  const found = (list) => list?.filter((r) => trainMatches(r, search));
+  const adifFound = adif.rows && found(stillListed(adif.rows, cancelled, adif.now));
+  const shownRows = found(rows);
+  // The list that is not shown, for the offer of its matches.
+  const otherList = () => (adif.rows ? stillListed(adif.other() ?? [], cancelled, adif.now) : otherRows?.());
+  const others = search && view !== 'timetable' ? found(otherList())?.length ?? 0 : 0;
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
-  const tomorrowAt = allTrains && rows ? rows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
-  const pill = <ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />;
+  const tomorrowAt = allTrains && shownRows ? shownRows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
+  const tabs = <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} />} label={t('renfe.search')} query={query} onQuery={setQuery} />;
+  const noMatch = <p role="status" style={MESSAGE_STYLE}>{t('renfe.noMatch', { q: query.trim() })}</p>;
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
@@ -227,16 +251,24 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
     return () => ro.disconnect();
   }, [view]);
 
+  // With a journey open the field is not on screen: Escape and Back keep what they do there.
+  const searchToClear = Boolean(query) && !journeyIsOpen;
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       e.preventDefault();
-      guardRef.current(triggerDismiss);
+      if (searchToClear) setQuery('');
+      else guardRef.current(triggerDismiss);
     };
+    // Android Back clears the search before the board closes: a cancelled event means it did.
+    const onBack = (e) => { if (searchToClear) { setQuery(''); e.preventDefault(); } };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [triggerDismiss]);
+    window.addEventListener(JOURNEY_BACK, onBack);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(JOURNEY_BACK, onBack); };
+  }, [triggerDismiss, searchToClear]);
+  // The button that calls this is on the list that goes out of sight, so the focus moves to the scroll area.
+  const showOther = () => { flushSync(() => changeView(arrivals ? 'departures' : 'arrivals')); bodyRef.current?.focus(); };
 
   return (
     <>
@@ -310,17 +342,18 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       {journey.open && journeyDestination ? (
         <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} tripSheet={{ kind: 'renfe', key: journey.sheetKey, object: station }} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} onOpenSettings={journey.openSettings} />
       ) : (
-      <div ref={bodyRef} className="station-panel-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
+      <div ref={bodyRef} className="station-panel-body" tabIndex={-1} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 10px 8px' }}>
         {view === 'timetable' ? (
-          <RenfeTimetable key={stationId} stationId={stationId} lines={station.lines ?? []} allTrains={allTrains} cancelKey={cancelKey} startArrivals={lastList.current === 'arrivals'} theme={theme} name={station.name} pill={pill} />
+          <RenfeTimetable key={stationId} stationId={stationId} lines={station.lines ?? []} allTrains={allTrains} cancelKey={cancelKey} startArrivals={lastList.current === 'arrivals'} theme={theme} name={station.name} pill={tabs} query={search} />
         ) : (
           <>
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
-          {pill}
+          {tabs}
         </div>
+        {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>
-            <AdifTable rows={adif.rows} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} arrivals={arrivals} />
+            {search && !adifFound.length ? noMatch : <AdifTable rows={adifFound} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} arrivals={arrivals} />}
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
@@ -329,10 +362,10 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
           <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
           adif.failed ? null : <p data-testid="no-live-arrivals" style={{ padding: '24px 16px', textAlign: 'center', fontSize: '.88rem', color: 'var(--text-secondary)', margin: 0 }}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
-        ) : (
+        ) : search && !shownRows.length ? noMatch : (
           <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
             {/* A row with no line is a bundled long-distance train: operator badge and number, no live mark. */}
-            {rows.map((r, i) => (
+            {shownRows.map((r, i) => (
               <React.Fragment key={r.key}>
               {i === tomorrowAt && <TomorrowRow t={t} />}
               <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />}

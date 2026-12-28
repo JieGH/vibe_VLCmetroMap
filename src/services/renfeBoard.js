@@ -51,7 +51,7 @@ const longDistanceOn = ({ first, rows }, k, add, arrivals) => {
     const number = r.number.split('|')[0];
     const min = r[time] + add;
     const destination = arrivals ? r.from : r.to;
-    return { key: `ld-${number}-${min}`, product: r.product, company: 'Renfe', number, destination, shortName: SHORT_NAMES[destination], min, scheduledMin: min, delayMin: 0, live: false, tomorrow: add > 0 };
+    return { key: `ld-${number}-${min}`, product: r.product, company: 'Renfe', number, numbers: r.number.split('|'), destination, shortName: SHORT_NAMES[destination], min, scheduledMin: min, delayMin: 0, live: false, tomorrow: add > 0 };
   });
 };
 
@@ -66,6 +66,7 @@ export function renfeTimetableRows({ timetable, stationId, dayKey, arrivals = fa
       ...(arrivals && { next: undefined, start: undefined, lineLast: undefined }),
       destination: arrivals ? stationNames.get(d.stops[0]) : d.headsign,
       number: numbers[0],
+      numbers,
       cancelled: numbers.some((n) => cancelled.has(n)),
     };
   });

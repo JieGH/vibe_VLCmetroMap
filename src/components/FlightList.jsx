@@ -9,6 +9,7 @@ import { madridDay } from '../utils/operatorNotices';
 import { useKeepPlace } from '../utils/keepPlace';
 import { BoardHead } from './ArrivalsTableParts';
 import BoardRow from './BoardRow';
+import { OtherMatches } from './BoardSearch';
 
 const AENA_PAGE = 'https://www.aena.es/es/infovuelos.html'; // Aena's own flight page (Spanish only; the English and Valencian addresses do not exist)
 const NOTE_STYLE = { padding: '10px 16px', textAlign: 'center', fontSize: '.78rem', color: 'var(--text-secondary)', margin: 0 };
@@ -77,9 +78,7 @@ export default function Board({ kind, board, now, flights, query, other, openKey
       {board.stale && (
         <p role="status" className="fb-note" style={{ color: warn }}><TriangleAlert size={18} aria-hidden="true" />{t('flights.stale', { time: clock(Date.parse(board.checkedAt)) })}</p>
       )}
-      {query && other > 0 && (
-        <button type="button" className="fb-other" onClick={onShowOther}>{t('flights.matchesIn', { board: t(`flights.${kind === 'departures' ? 'arrivals' : 'departures'}`), n: other })}</button>
-      )}
+      {query && other > 0 && <OtherMatches kind={kind} n={other} onClick={onShowOther} />}
       <div ref={list} className="station-panel-body fb-scroll" role="group" aria-label={title} tabIndex={0} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '0 10px 8px' }}>
         {flights === null && (
           <>

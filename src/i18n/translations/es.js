@@ -678,6 +678,8 @@ export default {
     platformHead: 'Vía',
     departuresCaption: 'Salidas en {{station}}',
     arrivalsCaption: 'Llegadas en {{station}}',
+    search: 'Buscar trenes',
+    noMatch: 'Ningún tren coincide con «{{q}}».',
     noArrivals: 'No hay llegadas que mostrar',
     tomorrow: 'Mañana',
     cancelled: 'Cancelado',

@@ -678,6 +678,8 @@ export default {
     platformHead: 'Via',
     departuresCaption: 'Eixides a {{station}}',
     arrivalsCaption: 'Arribades a {{station}}',
+    search: 'Cerca trens',
+    noMatch: 'Cap tren coincideix amb «{{q}}».',
     noArrivals: 'No hi ha arribades per a mostrar',
     tomorrow: 'Demà',
     cancelled: 'Cancel·lat',

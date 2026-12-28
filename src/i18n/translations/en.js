@@ -682,6 +682,8 @@ export default {
     platformHead: 'Platform',
     departuresCaption: 'Departures at {{station}}',
     arrivalsCaption: 'Arrivals at {{station}}',
+    search: 'Search trains',
+    noMatch: 'No trains match "{{q}}".',
     noArrivals: 'No arrivals to show',
     tomorrow: 'Tomorrow',
     cancelled: 'Cancelled',

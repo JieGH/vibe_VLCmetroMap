@@ -1,7 +1,7 @@
 // The contents of the Flight Board sheet (#303, ADR-0027): Valencia Airport's departures and arrivals, one list at a time, and the Timetable (#468, ADR-0032). Loaded only when opened.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { X, TriangleAlert, Search } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlightTimetable, useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
@@ -10,6 +10,7 @@ import { flightMatches, searchActive } from '../utils/flightSearch';
 import { countdownHeat } from '../utils/countdownHeat';
 import { ViewPill } from './StationPanel';
 import Board from './FlightList';
+import BoardSearch from './BoardSearch';
 import FlightTimetable from './FlightTimetable';
 import { reportUsage } from '../utils/telemetry';
 import './FlightBoard.css';
@@ -28,7 +29,6 @@ export default function FlightBoard({ theme }) {
   const timetable = useFlightTimetable(view === 'timetable' && !off ? ttDirection : null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null); // the key of the one flight that is open
-  const field = useRef(null);
   const root = useRef(null);
   const toggle = useCallback((key) => setOpen((o) => (o === key ? null : key)), []);
   // Escape and Android Back come here from the sheet: the open flight, then the search text, then the board. A press used here is cancelled.
@@ -80,15 +80,8 @@ export default function FlightBoard({ theme }) {
     }
     body = (
       <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 6px', padding: '0 10px', background: 'var(--bg-panel-solid)' }}>
-          <div className="fb-pill"><ViewPill view={view} onChange={showList} t={t} tabs={TABS} label="flights.showAria" /></div>
-          <label className="fb-find" data-has-text={query ? '' : undefined}>
-            <Search size={20} aria-hidden="true" />
-            <input ref={field} type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t('flights.search')} placeholder={t('flights.search')}
-              enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-            {query && <button type="button" className="fb-clear" aria-label={t('flights.searchClear')} onClick={() => { setQuery(''); field.current.focus(); }}><X size={18} aria-hidden="true" /></button>}
-          </label>
-        </div>
+        <BoardSearch pill={<ViewPill view={view} onChange={showList} t={t} tabs={TABS} label="flights.showAria" />} label={t('flights.search')} query={query} onQuery={setQuery}
+          style={{ padding: '0 10px', background: 'var(--bg-panel-solid)' }} />
         {content}
       </>
     );

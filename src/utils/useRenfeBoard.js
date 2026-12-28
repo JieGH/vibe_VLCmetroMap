@@ -39,11 +39,13 @@ export const useRenfeBoard = (stationId, lines, arrivals = false, withLongDistan
     if (withLongDistance) loadRenfeLongDistance().then((d) => { if (alive) setAvld(d); }).catch(() => {});
     return () => { alive = false; };
   }, [withLongDistance]);
-  const rows = useMemo(() => {
+  const rowsOf = (towards) => {
     if (!timetable) return null;
     const longDistance = withLongDistance && avld?.stations[stationId] ? { first: avld.first, rows: avld.stations[stationId] } : undefined;
-    return renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled, arrivals, longDistance });
-  }, [timetable, stationId, now, live, arrivals, withLongDistance, avld]);
+    return renfeBoardRows({ timetable, stationId, now: new Date(now), trains: live.trains, salidas: live.salidas, cancelled: live.cancelled, arrivals: towards, longDistance });
+  };
+  const rows = useMemo(() => rowsOf(arrivals), [timetable, stationId, now, live, arrivals, withLongDistance, avld]); // eslint-disable-line react-hooks/exhaustive-deps
   const longDistanceEnded = withLongDistance && Boolean(avld) && serviceDayOf(new Date(now)).key > avld.lastDay;
-  return { rows, nowSec: secondsOfDay(new Date(now)), cancelled: live.cancelled, longDistanceEnded };
+  // other(): the rows of the list that is not shown, for the search's offer (#473).
+  return { rows, other: () => rowsOf(!arrivals), nowSec: secondsOfDay(new Date(now)), cancelled: live.cancelled, longDistanceEnded };
 };

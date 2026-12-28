@@ -156,6 +156,7 @@ export function adifBoardRows(board, nowMs, arrivals = false) {
       key: n ? `${id}-${n}` : id,
       day: madridDay(scheduledMs),
       number: main?.numbers?.[0] ?? '',
+      numbers: ids.flatMap((x) => x.numbers ?? []), // every joined number, for the search (#473)
       technicalNumber: t.technical_number_planif ?? null, // a road replacement has its own commercial number (84041) but the train's technical one (24041)
       product: line ?? main?.product ?? '',
       company: t.company,

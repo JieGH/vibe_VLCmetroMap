@@ -165,7 +165,8 @@ const pad = (n) => String(n).padStart(2, '0');
 // plan: the caller's own rows per day, used by the Renfe boards instead of the Metro and bus data (#466). It brings the compact controls.
 //   { days: [{ key, date }], message: string | null, rows(dayKey) => every row of the day in time order, the same array for the same day
 //     ({ min, line: what the filter and Last trains group by }), filters: [keys], badge(key), list(dayKey, rows, lastSet) => node whose
-//     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter }
+//     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter,
+//     allRows(dayKey): where rows() is searched, the whole day with the same row objects, for Last (#473) }
 //   For flights (#468): chips: the chips shown; nowMin: now in minutes of a calendar day, so the days run from 00:00 and not from
 //     the Service Day's 04:00; back: the event of Escape and Android Back, which then close the day sheet first.
 const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, extra, plan }) => {
@@ -227,8 +228,9 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra, plan?.rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = deps; // whole day; a pick only scrolls
-  const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(deps)) : null), [pick.last, deps]);
   const dayKey = days[pick.dayIndex]?.key;
+  // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
+  const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
   // A day of a train station is long: the list is drawn again only when its rows change.
   const planList = useMemo(() => (plan && dayKey ? plan.list(dayKey, rows, lastSet) : null), [plan?.list, dayKey, rows, lastSet]); // eslint-disable-line react-hooks/exhaustive-deps
   // A compact bar that would leave no full row under it gives way (#466, ADR-0032 decision 4): the tabs always stay, the hour stepper

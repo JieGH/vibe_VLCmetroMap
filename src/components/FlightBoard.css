@@ -1,27 +1,4 @@
 /* The Flight Board (#303, ADR-0027) sits in the station sheet and takes its colours from the app. Only what inline styles cannot say is here. */
-/* The row of the tabs (#468): the pill is as wide as its three words on one line, so the search stays beside it where they fit and takes
-   the next line where they would not. The buttons are narrow for that, also at 320 px. */
-.fb-pill { flex: 1000 1 auto; min-width: 0; }
-.fb-pill [role='tab'] { padding-inline: 4px !important; }
-@media (max-width: 359px) { .fb-pill [role='tab'] { padding-inline: 1px !important; } }
-
-/* The search (#305): a 44 px magnifier beside the pill; it opens to a field when focused or filled and then takes its own line.
-   The font is at least 16 px, or iPhone zooms the page on focus. */
-.fb-find { position: relative; order: 1; flex: 1 0 44px; height: 44px; display: block; container-type: inline-size; }
-.fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--text-secondary); pointer-events: none; }
-.fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: var(--radius-control); background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
-.fb-find input::placeholder { color: var(--text-secondary); opacity: 1; }
-.fb-find input::-webkit-search-cancel-button { display: none; }
-/* Narrow and closed, it is the round button. On a line of its own it is wide and shows its words. */
-@container (max-width: 100px) {
-  input:not(:focus, :not(:placeholder-shown)) { padding: 0 !important; cursor: pointer; }
-  input:not(:focus, :not(:placeholder-shown))::placeholder { color: transparent !important; }
-}
-.fb-find:is(:focus-within, [data-has-text]) { order: 2; flex: 1 0 100%; margin-bottom: 4px; }
-.fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
-.fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
-.fb-other { margin: 0 10px 4px; min-height: 44px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--accent-ui); font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
-
 .fb-scroll { overscroll-behavior: contain; min-height: 0; }
 .fb-note { margin: 0; padding: 4px 12px; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .fb-note svg { flex: none; }

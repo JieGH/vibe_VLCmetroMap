@@ -40,5 +40,6 @@ export const useAdifRows = (code, enabled, arrivals = false) => {
   const failed = lost && (errored || timedOut);
   // Departures and arrivals of the board together: the Timetable tab knows a cancellation from either (#466).
   const both = () => (board ? [...adifBoardRows(board, now), ...adifBoardRows(board, now, true)] : []);
-  return { rows: hasRows ? rows : null, both, now, seenAt, failed, waiting: lost && !failed, stalled };
+  const other = () => (board ? adifBoardRows(board, now, !arrivals) : null);
+  return { rows: hasRows ? rows : null, other, both, now, seenAt, failed, waiting: lost && !failed, stalled };
 };
