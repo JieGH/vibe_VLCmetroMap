@@ -387,7 +387,8 @@ describe('flights', () => {
     const fecha = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid' }).format(Date.now());
     upstream.mockImplementation(async () => new Response(JSON.stringify([{ numVuelo: '1', fecha, horaProgramada: '23:59' }]), { headers: { 'Content-Type': 'application/json' } }));
     const res = await get('/api/flight-timetable?direction=arrivals');
-    expect((await res.json()).flights).toHaveLength(1);
+    expect(await res.json()).toHaveLength(1);
+    expect(Date.parse(res.headers.get('x-checked-at'))).toBeGreaterThan(0);
     expect(upstream.mock.calls[0][0]).toContain('flightType=L');
     expect((await get('/api/flight-timetable?direction=x')).status).toBe(400);
   });

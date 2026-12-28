@@ -142,13 +142,13 @@ Replayed 30 s apart (the same answers, so time is compressed to half): jumps bac
 - `caches.default` shares a value between requests in one location.
 - Only the Madrid location was measured, so how several locations at once behave is not known.
 
-## Processor time of the timetable route (#467), local only
+## Processor time of the timetable route (#467)
 
-**To be confirmed on a preview deployment.** Measured 2026-12-28 on the owner's Mac (Apple M5) in workerd 1.20261019.1 (Miniflare from an installed wrangler), with nothing uploaded. The input was Aena's long list of departures read that day: 2,230,500 bytes, 2,034 rows, 14 days (97 KB gzip). Arrivals: 2,176,736 bytes, 2,033 rows. The answer for the eight days is 109 KB before compression.
+Measured 2026-12-28 on the owner's Mac (Apple M5), with nothing uploaded: the Worker in workerd 1.20261019.1 (Miniflare from an installed wrangler), the page's function in Node 26.7.0. The input was Aena's long list of departures read that day: 2,230,500 bytes, 2,034 rows, 14 days (97 KB gzip). Arrivals: 2,176,736 bytes, 2,033 rows. Cloudflare's processors are likely slower than this Mac, and no preview deployment was measured.
 
-`server/flights/timetable.js` builds the small answer on the server: rows outside the days it can ever serve are dropped before `readBoard` (today to the seventh day after the day 24 hours from now, so 9 days, 10 across the spring clock change), and each day is kept as ready-made JSON.
+Worker times are wall time inside workerd, in whole milliseconds, less the 3 ms that an empty request showed (the clock only moves on I/O, so each sample waits twice). Network and decompression of Aena's answer are not in them.
 
-Times are wall time inside workerd, in whole milliseconds, less the 3 ms that an empty request showed (the clock only moves on I/O, so each sample waits twice). Network and decompression of Aena's answer are not in them.
+**Choice 1, the small answer made on the server** (rows outside the days dropped before `readBoard`). Tried first and rejected:
 
 | Call | Samples | 50th | 99th |
 | --- | --- | --- | --- |
@@ -157,7 +157,17 @@ Times are wall time inside workerd, in whole milliseconds, less the 3 ms that an
 | `JSON.parse` of the list alone, warm | 200 | 3 ms | 4 ms |
 | Served from `caches.default` | 500 | 1 ms | 4 ms |
 
-**Choice:** 1, the small answer made on the server, as the ticket asked to build first. It is **not yet shown to meet the rule** (99th percentile at most 8 ms): a call that reads the list on a cold isolate is well over it, and Cloudflare's processors are likely slower than this Mac. How often that happens decides the overall 99th percentile: a location reads at most once an hour per direction, so with few visitors many requests are such reads. If the preview measurement is over 8 ms, change to choice 2: pass Aena's answer through (97 KB compressed) and let the page use `readBoard`.
+**Choice 2, the list passed through** (built). The server decodes only its two ends and keeps the bytes as a cache entry of their own. "Body read" means the measuring Worker also read the whole answer into JavaScript; the app's Worker only streams it, so "body left" is the closer figure.
+
+| Call | Samples | Body read: 50th / 99th | Body left: 50th / 99th |
+| --- | --- | --- | --- |
+| Reads the list, first request of a fresh workerd | 100 | 7 / 8 ms | 6 / 7 ms |
+| Reads the list, isolate already warm | 200 | 3 / 9 ms | 3 / 9 ms |
+| Served from `caches.default` | 500 | 2 / 7 ms | 1 / 4 ms |
+
+The page's `readTimetable` (parse, eight days, `readBoard`): departures 4.2 ms (50th) and 5.5 ms (99th) over 200 calls, arrivals 4.1 and 4.4 ms, first call of a fresh process 8.4 and 8.7 ms over 50. It gives 955 departures and 952 arrivals, about 109 KB as JSON. A phone is several times slower, and this is once per opening of the Timetable tab.
+
+**Choice:** 2, because a choice 1 call that read the list on a cold isolate was far over the ticket's 8 ms (99th percentile). Its cost: the page gets 97 KB compressed instead of about 10 KB, and the server can no longer tell a list with no usable row from a good one.
 
 ## Map limit
 

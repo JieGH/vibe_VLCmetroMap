@@ -338,7 +338,7 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
       }
       if (pathname === '/api/flight-timetable') {
         return void flightTimetable(new Request(new URL(req.url, 'http://localhost'), { method: req.method })).then(async out => {
-          const body = await out.text();
+          const body = Buffer.from(await out.arrayBuffer()); // bytes, passed through
           res.writeHead(out.status, { ...Object.fromEntries(out.headers), 'Content-Length': Buffer.byteLength(body) });
           res.end(body);
         }).catch(() => sendText(res, 502, '{"error":"flight timetable failed"}'));

@@ -1,50 +1,41 @@
-// The airport's Timetable (#467, ADR-0032 decision 9): the planned flights of one direction for today and the next seven days in Madrid,
-// for Cloudflare, the LAN server and Vite dev. Only the plan leaves the server, because the kept copy may be hours old.
+// The airport's Timetable (#467, ADR-0032 decision 9): Aena's long list of one direction, passed through unread, for Cloudflare, the LAN
+// server and Vite dev. Reading it here took more processor time than a request has; the page does it (src/utils/flightTimetable.js).
 import { createClaimedReader } from '../claimedRead.js';
-import { readBoard } from './aenaBoard.js';
 import { askAena } from './flights.js';
-import { madridDay } from '../../src/utils/operatorNotices.js';
 
 const TTL_MS = 60 * 60_000; // also how long a failed read waits before the next try
 const STALE_MS = 24 * 60 * 60_000;
 const TIMEOUT_MS = 10_000; // the long list is about 2.2 MB
-const DAYS = 8;
 const TYPES = { departures: 'S', arrivals: 'L' };
 const NO_DATA = '{"checkedAt":null,"flights":null}';
 
-const addDays = (day, n) => new Date(Date.parse(`${day}T00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-const plan = ({ no, also, airline, scheduled, iata, city }) => ({ no, also, airline, scheduled, iata, city });
+// A list with something in it, complete to its end. Only the two ends are decoded.
+const isWholeList = (bytes) => {
+  const ends = (from, to) => new TextDecoder().decode(bytes.subarray(from, to)).replace(/\s/g, '');
+  return ends(0, 64).startsWith('[{') && ends(-64).endsWith('}]');
+};
 
 export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.caches?.default } = {}) => {
   const claimed = createClaimedReader({ name: 'flight-timetable', now, cache, staleMs: STALE_MS, timeoutMs: TIMEOUT_MS, single: true });
 
-  // Each day is kept as ready-made JSON, so serving it costs next to no processor time (Cloudflare's free plan allows 10 ms a request).
-  const run = (type) => async () => {
-    const res = await askAena(fetch, type, now()); // without dosDias=si Aena sends 14 days
-    if (!res.headers.get('Content-Type')?.includes('json')) throw new Error('not JSON');
-    const rows = await res.json();
-    if (!Array.isArray(rows)) throw new Error('not a list');
-    const at = now();
-    const wanted = new Map(); // Aena's `fecha` -> that day's rows. Kept past the eight days by what an answer can age.
-    for (let day = madridDay(at), last = addDays(madridDay(at + STALE_MS), DAYS - 1); day <= last; day = addDays(day, 1)) {
-      wanted.set(day.split('-').reverse().join('/'), { day, rows: [] });
-    }
-    for (const row of rows) wanted.get(row?.fecha)?.rows.push(row);
-    const days = {};
-    for (const { day, rows: of } of wanted.values()) {
-      const flights = readBoard(of, type, at);
-      if (flights.length) days[day] = JSON.stringify(flights.map(plan)).slice(1, -1);
-    }
-    if (!Object.keys(days).length) throw new Error('no readable row');
-    return { days };
+  // The list is an entry of its own, with its time, so that the claim stays small: parsing 2.2 MB of it per request is what we avoid.
+  const memory = new Map();
+  const listUrl = (direction) => `https://flight-timetable.invalid/${direction}/list`;
+  const keep = async (direction, bytes, at) => {
+    const entry = () => new Response(bytes, { headers: { 'Cache-Control': `max-age=${STALE_MS / 1000}`, 'X-Checked-At': at } });
+    memory.set(direction, entry);
+    try { await cache?.put(listUrl(direction), entry()); } catch { /* memory still has it */ }
   };
+  const kept = async (direction) => (await cache?.match(listUrl(direction)).catch(() => null)) ?? memory.get(direction)?.();
 
-  const body = (good) => {
-    if (!good) return NO_DATA;
-    const today = madridDay(now());
-    const last = addDays(today, DAYS - 1);
-    const flights = Object.entries(good.days).filter(([day]) => day >= today && day <= last).map(([, json]) => json);
-    return `{"checkedAt":"${new Date(good.at).toISOString()}","flights":[${flights.join(',')}]}`;
+  const run = (direction) => async () => {
+    const at = new Date(now()).toISOString();
+    const res = await askAena(fetch, TYPES[direction], now()); // without dosDias=si Aena sends 14 days
+    if (!res.headers.get('Content-Type')?.includes('json')) throw new Error('not JSON');
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (!isWholeList(bytes)) throw new Error('not a whole list');
+    await keep(direction, bytes, at);
+    return {};
   };
 
   return async (req, ctx) => {
@@ -53,8 +44,11 @@ export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.cach
     if (process.env.FLIGHT_BOARD_OFF === '1') return new Response('{"off":true}', { headers });
     const direction = new URL(req.url).searchParams.get('direction');
     if (!Object.hasOwn(TYPES, direction)) return new Response('{"error":"direction must be departures or arrivals"}', { status: 400, headers });
-    const good = await claimed({ key: direction, ttlMs: TTL_MS, run: run(TYPES[direction]) }, ctx).catch(() => null);
-    return new Response(body(good), { headers });
+    const good = await claimed({ key: direction, ttlMs: TTL_MS, run: run(direction) }, ctx).catch(() => null);
+    const list = good && await kept(direction);
+    const at = list?.headers.get('X-Checked-At');
+    if (!at || now() - Date.parse(at) > STALE_MS) return new Response(NO_DATA, { headers });
+    return new Response(list.body, { headers: { ...headers, 'X-Checked-At': at, 'Access-Control-Expose-Headers': 'X-Checked-At' } });
   };
 };
 
