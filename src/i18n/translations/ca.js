@@ -434,6 +434,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemBackTitle: "Arrere fa el que esperes",
+    itemBackDesc: "En un mòbil Android, Arrere tanca ara una cosa cada vegada, també en la web: primer la línia, després la parada i tornes al mapa.",
     itemEdgeSheetsTitle: "Més espai per a les teues eixides",
     itemEdgeSheetsDesc: "Amb el mòbil en vertical, els panells i els trajectes arriben ara fins a la vora de la pantalla, així que veus més part de la llista d'una vegada.",
     itemThreeTabsTitle: "Eixides, arribades i horaris",

@@ -438,6 +438,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemBackTitle: "Back does what you expect",
+    itemBackDesc: "On an Android phone, Back now closes one thing at a time, on the website too: first the line, then the stop, then you are back on the map.",
     itemEdgeSheetsTitle: "More room for your departures",
     itemEdgeSheetsDesc: "On a phone held upright, boards and journeys now run down to the edge of the screen, so you see more of the list at once.",
     itemThreeTabsTitle: "Departures, arrivals and timetable",
