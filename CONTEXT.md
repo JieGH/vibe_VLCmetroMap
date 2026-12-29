@@ -251,6 +251,10 @@ _Avoid_: Sidebar, drawer, sheet (the sheet is the bottom panel of an upright pho
 The panel at the bottom of an upright phone that shows what the Side Panel shows elsewhere. It ends on the screen edge, with no map below it, and its lists keep the safe area free after the last row.
 _Avoid_: Floating card, drawer
 
+**Back**:
+The Android Back button or gesture. One press closes the layer on top, one step at a time, and always does something the user can see. With nothing open it leaves: the app goes to the background, the website goes to the page before (ADR-0009, addendum of 2026-12-29).
+_Avoid_: Escape (the keyboard key on a computer), the back arrow inside a panel
+
 **Sideways Phone**:
 A window from 769 px wide and at most 500 px high. Its Side Panel starts at the top beside the top bar, takes the width that is left (at most 400 px) and stays clear of the notch (ADR-0031).
 _Avoid_: Landscape, horizontal mode

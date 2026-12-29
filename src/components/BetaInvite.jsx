@@ -33,7 +33,7 @@ const mayInvite = () => !Capacitor.isNativePlatform() && !newAddressFor(window.l
  * Website only: asks visitors to test the Android app and takes their Google Play email. The menu row opens it on request
  * (`requested`); by itself it opens once the map has been ready for 3 s and `idle` (nothing else open) holds, and then stays.
  */
-const BetaInvite = ({ ready, idle, requested = false, onClose }) => {
+const BetaInvite = ({ ready, idle, requested = false, onClose, onBackChange }) => {
   const [due, setDue] = useState(false);
   const [open, setOpen] = useState(false);
   // Opening once, either way, uses up the automatic opening.
@@ -57,7 +57,15 @@ const BetaInvite = ({ ready, idle, requested = false, onClose }) => {
     onClose?.();
   };
 
-  return open || requested ? <InviteDialog close={close} /> : null;
+  // A layer for Back (#487): App gets the "Not now" of an open pop-up.
+  const visible = open || requested;
+  useEffect(() => {
+    if (!visible) return undefined;
+    onBackChange?.(() => close);
+    return () => onBackChange?.(null);
+  }, [visible]);
+
+  return visible ? <InviteDialog close={close} /> : null;
 };
 
 /** Mounted only while open, so it opens empty each time. The email goes to /api/feedback and is kept nowhere here. */

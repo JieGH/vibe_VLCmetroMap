@@ -35,3 +35,9 @@ The separate native Kotlin app (`android-native/`) was removed from `main` in 1.
 The Material 3 skin (`src/android.css`) is switched off: the Capacitor app draws the same interface as the website and the iOS app, and has the same theme choice (Auto by default since v1.34.0, #418). The website is the reference; the other platforms follow it. The back button, the location rationale and the settings shortcut remain Android-only behaviour. `src/android.css` and its tests were deleted in v1.34.0 (#436); git history has the skin.
 
 > Note, 2026-12-25 (#359): the apps no longer carry `valencia.pmtiles`; they read the basemap in 64 KiB parts through its manifest, so the range workaround above is not used on a device. The text above is left as it was written.
+
+## Addendum (2026-12-29, #484): Back also works on the website, in Android browsers
+
+Decided, built in #487. Back was Android-app-only, so on the website it left the site while a sheet was open. In an Android browser the website follows the same rules (`src/utils/androidBack.js`) and the same handler as the app. The website's tester pop-up and "site has moved" notice are layers above all others, and the welcome screen is none.
+
+The browser reports Back through `CloseWatcher`, one at a time and only while a layer is open, so Back still leaves the site when nothing is open. History entries were rejected: Chrome's Back skips entries that a page adds without a tap, so several Backs in a row could leave the site. Only the Flight Board keeps its entry, for Forward and for links. Desktop and iPhone browsers are left alone, although some know `CloseWatcher`, and an Android browser without it behaves as before.

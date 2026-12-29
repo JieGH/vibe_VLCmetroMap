@@ -9,12 +9,19 @@ import { trapFocus } from '../utils/trapFocus';
  * On a retired address: say the site has moved and link to the same page on the new one. It opens on every
  * visit, and after "Not now" it comes back an hour later if the page is still open.
  */
-const MovedNotice = () => {
+const MovedNotice = ({ onBackChange }) => {
   const { t } = useTranslation();
   const target = typeof window !== 'undefined' && !Capacitor.isNativePlatform() ? newAddressFor(window.location) : null;
   const [open, setOpen] = useState(Boolean(target));
 
   const later = () => setOpen(false);
+
+  // A layer for Back (#487): App gets the "Not now" of the open notice.
+  useEffect(() => {
+    if (!open || !target) return undefined;
+    onBackChange?.(() => later);
+    return () => onBackChange?.(null);
+  }, [open, target]);
 
   // Hidden for now: ask again in an hour.
   useEffect(() => {

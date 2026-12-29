@@ -8,6 +8,8 @@ describe('resolveBackAction', () => {
   });
   it('closes each layer on its own', () => {
     expect(resolveBackAction({ rationaleOpen: true })).toBe('decline-rationale');
+    expect(resolveBackAction({ inviteOpen: true, aboutOpen: true })).toBe('close-invite');
+    expect(resolveBackAction({ movedNoticeOpen: true, aboutOpen: true })).toBe('close-moved-notice');
     expect(resolveBackAction({ feedbackOpen: true })).toBe('close-feedback');
     expect(resolveBackAction({ whatsNewOpen: true })).toBe('close-whats-new');
     expect(resolveBackAction({ updateOpen: true, sidebarOpen: true })).toBe('close-update');

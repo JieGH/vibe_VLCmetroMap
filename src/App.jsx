@@ -37,7 +37,7 @@ import { pendingTrip } from './utils/tripStore';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import LocationRationale from './components/LocationRationale';
-import { isAndroid, updatesFromGitHub } from './utils/platform';
+import { isAndroid, isAndroidWebWithBack, updatesFromGitHub } from './utils/platform';
 import UpdateCard from './components/UpdateCard';
 import { useAppUpdate } from './services/useAppUpdate';
 import { resolveBackAction, JOURNEY_BACK, END_TRIP_BACK, ABOUT_BACK } from './utils/androidBack';
@@ -897,8 +897,7 @@ function App() {
   // Over a bottom sheet (any sheet, however late its board mounts) the locate button and the map credit lift above the one on top.
   useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef], onSide: setSheetSide }), []);
 
-  // Android system back button: peel one layer per press, leave the app last.
-  // The listener is registered once and reads the latest state from a ref.
+  // Android Back, in the app and on the website in Android browsers: peel one layer per press, leave last.
   const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
   const [pickAsk, setPickAsk] = useState(null); // { run } waiting on End your trip?
   // Update check (GitHub APK only, not the Google Play build). The prompt waits until nothing else is on screen: no welcome, rationale,
@@ -908,11 +907,18 @@ function App() {
     && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
     && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine;
   const update = useAppUpdate({ enabled: updatesFromGitHub(), idle });
+  const [inviteBack, setInviteBack] = useState(null); // "Not now" of the tester pop-up while it is open
+  const [movedBack, setMovedBack] = useState(null); // and of the "site has moved" notice
   const backStateRef = useRef({});
   backStateRef.current = {
     onTrip: Boolean(journeyOverlay?.onTrip),
     rationale,
+    rationaleOpen: Boolean(rationale),
     closeUpdate: () => update?.closeCard(),
+    inviteOpen: Boolean(inviteBack),
+    closeInvite: inviteBack,
+    movedNoticeOpen: Boolean(movedBack),
+    closeMovedNotice: movedBack,
     searchOpen: isSearchOpen,
     feedbackOpen: isFeedbackOpen,
     whatsNewOpen: isWhatsNewOpen,
@@ -1030,44 +1036,48 @@ function App() {
     options?.centrePin ? handleSelectStation(station, options, ctx) : guarded('map', handleSelectStation)(station, options, ctx);
   const runBackCloseRef = useRef(runBackClose);
   runBackCloseRef.current = runBackClose;
+  const handleBackRef = useRef();
+  handleBackRef.current = () => {
+    const st = backStateRef.current;
+    const active = document.activeElement;
+    // A focused field is no layer: it loses the focus and the same press goes on (Android has closed its keyboard by itself).
+    // Its suggestion list is one: the blur closes it, and that is all this press does.
+    if (active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA') {
+      const listOpen = active.dataset.listOpen === 'true';
+      active.blur();
+      if (listOpen) return;
+    }
+    if (!st.rationale && !st.inviteOpen && !st.movedNoticeOpen && !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) return; // an open End your trip? answers first
+    const action = resolveBackAction(st);
+    switch (action) {
+      case 'close-invite': st.closeInvite(); break;
+      case 'close-moved-notice': st.closeMovedNotice(); break;
+      case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
+      case 'close-feedback': setIsFeedbackOpen(false); break;
+      case 'close-whats-new': handleCloseWhatsNew(); break;
+      case 'close-update': st.closeUpdate(); break;
+      case 'close-about': if (window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true }))) setIsAboutOpen(false); break;
+      case 'dismiss-welcome': setShowWelcome(false); break;
+      case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
+      case 'exit-dashboard': selectModeRef.current('map'); break;
+      case 'close-search': setIsSearchOpen(false); break;
+      case 'close-status-panel': setStatusNetwork(null); break;
+      case 'close-sidebar': setIsSidebarOpen(false); break;
+      case 'close-bus-stop': case 'close-station': case 'close-renfe':
+        if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
+        if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
+        break;
+      case 'close-renfe-train': setSelectedRenfeTrain(null); break;
+      case 'close-bus-line': setActiveBusLine(null); break;
+      case 'clear-filter': setActiveLineFilter([]); break;
+      default: if (android) CapApp.minimizeApp(); // not exitApp: the app stays alive, so the next start shows the same map
+    }
+  };
   useEffect(() => {
     if (!android) return undefined;
     let handle = null;
     let cancelled = false;
-    CapApp.addListener('backButton', () => {
-      const st = backStateRef.current;
-      const active = document.activeElement;
-      // A focused field is no layer: it loses the focus and the same press goes on (Android has closed its keyboard by itself).
-      // Its suggestion list is one: the blur closes it, and that is all this press does.
-      if (active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA') {
-        const listOpen = active.dataset.listOpen === 'true';
-        active.blur();
-        if (listOpen) return;
-      }
-      if (!st.rationale && !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) return; // an open End your trip? answers first
-      const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale) });
-      switch (action) {
-        case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
-        case 'close-feedback': setIsFeedbackOpen(false); break;
-        case 'close-whats-new': handleCloseWhatsNew(); break;
-        case 'close-update': st.closeUpdate(); break;
-        case 'close-about': if (window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true }))) setIsAboutOpen(false); break;
-        case 'dismiss-welcome': setShowWelcome(false); break;
-        case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
-        case 'exit-dashboard': selectModeRef.current('map'); break;
-        case 'close-search': setIsSearchOpen(false); break;
-        case 'close-status-panel': setStatusNetwork(null); break;
-        case 'close-sidebar': setIsSidebarOpen(false); break;
-        case 'close-bus-stop': case 'close-station': case 'close-renfe':
-          if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
-          if (st.onTrip) setBackCloseAsk(action); else runBackCloseRef.current(action);
-          break;
-        case 'close-renfe-train': setSelectedRenfeTrain(null); break;
-        case 'close-bus-line': setActiveBusLine(null); break;
-        case 'clear-filter': setActiveLineFilter([]); break;
-        default: CapApp.minimizeApp(); // not exitApp: the app stays alive, so the next start shows the same map
-      }
-    }).then((h) => {
+    CapApp.addListener('backButton', () => handleBackRef.current()).then((h) => {
       if (cancelled) h.remove();
       else handle = h;
     });
@@ -1076,6 +1086,29 @@ function App() {
       handle?.remove();
     };
   }, [android]);
+
+  // The website has one CloseWatcher while a layer is open and none otherwise, so Back still leaves the site then. The welcome screen is no layer.
+  const watcherRef = useRef(null);
+  const dropWatcher = () => {
+    watcherRef.current?.destroy();
+    watcherRef.current = null;
+  };
+  const syncWatcher = () => {
+    if (!isAndroidWebWithBack()) return;
+    const st = backStateRef.current;
+    if (st.welcomeVisible || resolveBackAction(st) === 'exit') return dropWatcher();
+    if (watcherRef.current) return;
+    const watcher = new window.CloseWatcher();
+    watcher.onclose = () => {
+      watcherRef.current = null;
+      // Rendered and watched again at once: a fast second Back must not fall between two watchers. An inner step renders nothing here.
+      flushSync(() => handleBackRef.current());
+      syncWatcher();
+    };
+    watcherRef.current = watcher;
+  };
+  useEffect(syncWatcher);
+  useEffect(() => dropWatcher, []);
 
   const handleSelectLine = (lineId) => {
     // null clears selection
@@ -1241,10 +1274,10 @@ function App() {
 
 
       {/* On a retired address (Netlify, workers.dev): ask the visitor to move to xarxa.net */}
-      {!showWelcome && <MovedNotice />}
+      {!showWelcome && <MovedNotice onBackChange={setMovedBack} />}
 
       {/* Website only: invites visitors to test the Android app */}
-      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} requested={isAppDownloadOpen} onClose={() => setIsAppDownloadOpen(false)} />
+      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} requested={isAppDownloadOpen} onClose={() => setIsAppDownloadOpen(false)} onBackChange={setInviteBack} />
 
       {/* One dismissible chip per active Line filter */}
       {!isSearchOpen && !searchFocused && activeLineFilter.length > 0 && (

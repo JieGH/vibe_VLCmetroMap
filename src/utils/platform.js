@@ -12,6 +12,9 @@ export const isAndroid = () => {
   }
 };
 
+/** The website in an Android browser that reports Back through CloseWatcher. */
+export const isAndroidWebWithBack = () => !Capacitor.isNativePlatform() && /Android/i.test(navigator.userAgent) && 'CloseWatcher' in window;
+
 /** The Google Play build (scripts/build-play-aab.sh), not the GitHub APK. */
 export const isPlayBuild = () => import.meta.env.VITE_PLAY === '1';
 
