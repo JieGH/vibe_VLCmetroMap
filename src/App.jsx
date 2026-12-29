@@ -1108,7 +1108,16 @@ function App() {
     watcherRef.current = watcher;
   };
   useEffect(syncWatcher);
-  useEffect(() => dropWatcher, []);
+  // A page left with a live watcher makes Chrome (133) ignore the watchers of every later page in that tab (#488).
+  useEffect(() => {
+    window.addEventListener('pagehide', dropWatcher);
+    window.addEventListener('pageshow', syncWatcher); // from the back/forward cache, with its sheets still open
+    return () => {
+      window.removeEventListener('pagehide', dropWatcher);
+      window.removeEventListener('pageshow', syncWatcher);
+      dropWatcher();
+    };
+  }, []);
 
   const handleSelectLine = (lineId) => {
     // null clears selection

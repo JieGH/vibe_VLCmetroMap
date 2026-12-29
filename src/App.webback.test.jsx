@@ -149,6 +149,17 @@ describe('the watcher follows the layers', () => {
     expect(watchers).toHaveLength(1);
   });
 
+  // Chrome 133: a page left with a live watcher makes Back ignore the watchers of every later page in that tab (#488).
+  it('is gone when the page is left, and back when the page returns from the cache', async () => {
+    await renderApp();
+    await openSheet();
+    await act0(() => window.dispatchEvent(new Event('pagehide')));
+    expect(live()).toHaveLength(0);
+    await act0(() => window.dispatchEvent(new Event('pageshow')));
+    expect(live()).toHaveLength(1);
+    expect(screen.queryByTestId('station-sheet')).not.toBeNull();
+  });
+
   it('takes two Backs with nothing between them', async () => {
     await renderApp();
     await openSheet();
