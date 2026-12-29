@@ -24,8 +24,6 @@ import LocateButton from './components/LocateButton';
 import ZoomButtons from './components/ZoomButtons';
 import HubChips from './components/HubChips';
 import WelcomeScreen from './components/WelcomeScreen';
-import { AppDownloadSheet } from './components/AppDownloadBanner';
-import { isIosDevice } from './utils/appDownload';
 import FeedbackModal from './components/FeedbackModal';
 import WhatsNewModal from './components/WhatsNewModal';
 import { markWhatsNewSeen } from './utils/whatsNew';
@@ -915,7 +913,6 @@ function App() {
     feedbackOpen: isFeedbackOpen,
     whatsNewOpen: isWhatsNewOpen,
     updateOpen: Boolean(update?.cardOpen),
-    downloadOpen: isAppDownloadOpen,
     aboutOpen: isAboutOpen,
     welcomeVisible: showWelcome,
     flightBoardOpen: flightsOpen,
@@ -1045,7 +1042,6 @@ function App() {
         case 'close-feedback': setIsFeedbackOpen(false); break;
         case 'close-whats-new': handleCloseWhatsNew(); break;
         case 'close-update': st.closeUpdate(); break;
-        case 'close-download': setIsAppDownloadOpen(false); break;
         case 'close-about': if (window.dispatchEvent(new Event(ABOUT_BACK, { cancelable: true }))) setIsAboutOpen(false); break;
         case 'dismiss-welcome': setShowWelcome(false); break;
         case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
@@ -1239,7 +1235,7 @@ function App() {
       {!showWelcome && <MovedNotice />}
 
       {/* Website only: invites visitors to test the Android app */}
-      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} />
+      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} requested={isAppDownloadOpen} onClose={() => setIsAppDownloadOpen(false)} />
 
       {/* One dismissible chip per active Line filter */}
       {!isSearchOpen && !searchFocused && activeLineFilter.length > 0 && (
@@ -1430,14 +1426,6 @@ function App() {
 
       {update?.cardOpen && (
         <UpdateCard version={update.version} installed={update.installed} onClose={update.closeCard} />
-      )}
-
-      {/* App Download Sheet */}
-      {isAppDownloadOpen && (
-        <AppDownloadSheet
-          ios={typeof navigator !== 'undefined' && isIosDevice(navigator.userAgent, navigator.maxTouchPoints)}
-          onClose={() => setIsAppDownloadOpen(false)}
-        />
       )}
 
       {flightsOpen && (

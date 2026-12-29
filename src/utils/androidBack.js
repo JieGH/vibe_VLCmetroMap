@@ -6,7 +6,6 @@ export const BACK_PRIORITY = [
   ['feedbackOpen', 'close-feedback'],
   ['whatsNewOpen', 'close-whats-new'],
   ['updateOpen', 'close-update'],
-  ['downloadOpen', 'close-download'],
   ['aboutOpen', 'close-about'],
   ['welcomeVisible', 'dismiss-welcome'], // web only, where there is no Back button
   ['dashboardMode', 'exit-dashboard'],

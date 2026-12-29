@@ -30,16 +30,14 @@ const rememberAnswered = () => {
 const mayInvite = () => !Capacitor.isNativePlatform() && !newAddressFor(window.location) && !navigator.webdriver && !wasAnswered();
 
 /**
- * Website only: asks visitors to test the Android app and takes their Google Play email. It opens once the map has been ready
- * for 3 s and `idle` (nothing else open) holds; once open it stays. The email goes to /api/feedback and is kept nowhere here.
+ * Website only: asks visitors to test the Android app and takes their Google Play email. The menu row opens it on request
+ * (`requested`); by itself it opens once the map has been ready for 3 s and `idle` (nothing else open) holds, and then stays.
  */
-const BetaInvite = ({ ready, idle }) => {
-  const { t, language } = useTranslation();
+const BetaInvite = ({ ready, idle, requested = false, onClose }) => {
   const [due, setDue] = useState(false);
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
-
+  // Opening once, either way, uses up the automatic opening.
+  const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!ready || !mayInvite()) return undefined;
     const timer = setTimeout(() => setDue(true), DELAY_MS);
@@ -47,26 +45,34 @@ const BetaInvite = ({ ready, idle }) => {
   }, [ready]);
 
   // Adjusted during render: opening is one-way, so `idle` turning false later cannot close it.
-  if (due && idle) {
-    setDue(false);
+  if (requested && !shown) setShown(true);
+  if (due && idle && !shown && !requested) {
+    setShown(true);
     setOpen(true);
   }
 
   const close = () => {
     rememberAnswered();
     setOpen(false);
+    onClose?.();
   };
 
+  return open || requested ? <InviteDialog close={close} /> : null;
+};
+
+/** Mounted only while open, so it opens empty each time. The email goes to /api/feedback and is kept nowhere here. */
+const InviteDialog = ({ close }) => {
+  const { t, language } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
+
   useEffect(() => {
-    if (!open) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();

@@ -143,9 +143,9 @@ describe('Sidebar rows', () => {
     expect(html).not.toContain('Jie');
   });
 
-  it('names the Android app row without the word Capacitor', () => {
+  it('names the Google Play app row without the word Capacitor', () => {
     const html = markup({});
-    expect(html).toContain('Android app');
+    expect(html).toContain('Google Play app');
     expect(html).not.toContain('Capacitor');
   });
 });

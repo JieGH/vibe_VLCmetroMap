@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Info, LayoutDashboard, MessageSquare, Minus, Plus, Sun, Moon, SunMoon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { FONT_SIZE_CONFIG, FONT_SIZES } from '../utils/fontSize';
 import { MOBILE_BREAKPOINT_PX, currentWindow, fitsDashboard } from '../utils/layout';
@@ -9,8 +8,7 @@ import { useTranslation, SUPPORTED_LANGUAGES, languageCode } from '../i18n';
 import { isAndroid } from '../utils/platform';
 import { Capacitor } from '@capacitor/core';
 import AppBadge from './AppBadge';
-import { AndroidIcon, AppDownloadSheet } from './AppDownloadBanner';
-import { isIosDevice } from '../utils/appDownload';
+import { AndroidIcon } from './AppDownloadBanner';
 
 // Icon-only buttons: sun, moon, and a half-sun-half-moon for "follow the phone".
 const THEME_MODES = [
@@ -63,7 +61,6 @@ const Sidebar = ({
   onSelectTheme,
 }) => {
   const isMobile = useIsMobile();
-  const [internalDownloadOpen, setInternalDownloadOpen] = useState(false);
 
   const handleClose = useCallback(() => {
     if (onClose) {
@@ -74,15 +71,6 @@ const Sidebar = ({
   }, [onClose, onToggleSidebar]);
 
   const offerable = typeof navigator !== 'undefined' && !Capacitor.isNativePlatform() && !isAndroid();
-  const ios = typeof navigator !== 'undefined' && isIosDevice(navigator.userAgent, navigator.maxTouchPoints);
-
-  const handleOpenDownload = () => {
-    if (onOpenAppDownload) {
-      onOpenAppDownload();
-    } else {
-      setInternalDownloadOpen(true);
-    }
-  };
   // On Android the open sidebar is a modal navigation drawer; say so to TalkBack. Closed, it is no dialog: a hidden one would still stop Escape from closing the sheets (they skip while any dialog exists).
   const drawerAria = isAndroid() && isOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xarxa' } : {};
   // Not trapFocus: the menu stays in the page when it is closed. Opening moves the focus into the menu, closing gives it back to what opened it (the menu button), unless the focus went elsewhere on purpose.
@@ -277,7 +265,7 @@ const Sidebar = ({
           {offerable && (
             <button
               type="button"
-              onClick={handleOpenDownload}
+              onClick={onOpenAppDownload}
               className="menu-row sidebar-android-btn pressable"
               aria-label={t('sidebar.androidAppAria')}
               title={t('sidebar.androidApp')}
@@ -295,11 +283,6 @@ const Sidebar = ({
               </div>
               <ChevronRight size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />
             </button>
-          )}
-
-          {internalDownloadOpen && createPortal(
-            <AppDownloadSheet ios={ios} onClose={() => setInternalDownloadOpen(false)} />,
-            document.body
           )}
 
           <MenuRow onClick={onOpenFeedback} icon={<MessageSquare size={16} color="var(--accent-blue, #007AFF)" aria-hidden="true" />} label={t('sidebar.contact')} chevron />

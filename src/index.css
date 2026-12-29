@@ -2143,11 +2143,6 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 @media (max-width: 340px) { .search-suggest-dots { display: none; } } /* no room: the dots would split the names */
 
 .app-banner-intro { font-weight: 600; }
-.app-banner-benefits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.app-banner-benefits li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-primary); }
-.app-banner-benefits svg { flex-shrink: 0; margin-top: 2px; color: #3DDC84; }
-.app-banner-steps-title { margin: 4px 0 0; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); }
-.app-banner-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-primary); }
 
 /* ── Sidebar signature ─────────────────────────────────────────────────── */
 .sidebar-signature {
