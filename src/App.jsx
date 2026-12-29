@@ -1032,11 +1032,15 @@ function App() {
     CapApp.addListener('backButton', () => {
       const st = backStateRef.current;
       const active = document.activeElement;
-      const searchFocused = Boolean(
-        st.searchOpen || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))
-      );
+      // A focused field is no layer: it loses the focus and the same press goes on (Android has closed its keyboard by itself).
+      // Its suggestion list is one: the blur closes it, and that is all this press does.
+      if (active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA') {
+        const listOpen = active.dataset.listOpen === 'true';
+        active.blur();
+        if (listOpen) return;
+      }
       if (!st.rationale && !window.dispatchEvent(new Event(END_TRIP_BACK, { cancelable: true }))) return; // an open End your trip? answers first
-      const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale), searchFocused });
+      const action = resolveBackAction({ ...st, rationaleOpen: Boolean(st.rationale) });
       switch (action) {
         case 'decline-rationale': st.rationale.resolve(false); setRationale(null); break;
         case 'close-feedback': setIsFeedbackOpen(false); break;
@@ -1046,7 +1050,7 @@ function App() {
         case 'dismiss-welcome': setShowWelcome(false); break;
         case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
         case 'exit-dashboard': selectModeRef.current('map'); break;
-        case 'close-search': active?.blur?.(); setIsSearchOpen(false); break;
+        case 'close-search': setIsSearchOpen(false); break;
         case 'close-status-panel': setStatusNetwork(null); break;
         case 'close-sidebar': setIsSidebarOpen(false); break;
         case 'close-bus-stop': case 'close-station': case 'close-renfe':

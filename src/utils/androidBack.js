@@ -9,7 +9,7 @@ export const BACK_PRIORITY = [
   ['aboutOpen', 'close-about'],
   ['welcomeVisible', 'dismiss-welcome'], // web only, where there is no Back button
   ['dashboardMode', 'exit-dashboard'],
-  ['searchFocused', 'close-search'],
+  ['searchOpen', 'close-search'], // the search overlay; a focused field elsewhere is no layer
   ['statusPanelOpen', 'close-status-panel'], // a sheet like the Flight Board, above the menu, under the search and the dialogs
   ['sidebarOpen', 'close-sidebar'],
   // The Flight Board is a sheet like the others, drawn over them: the menu, search, status sheet and dialogs are above it. It peels its own

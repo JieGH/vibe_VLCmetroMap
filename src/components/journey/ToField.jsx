@@ -66,6 +66,8 @@ export default function ToField({ destination, onPick }) {
   // A second search (ADR-0029): empty only when the addresses answered, and the places file is in.
   useNoResultsReport(q, rows.length > 0 ? 'results' : wantsAddr && addrState === 'ok' && landmarks.length > 0 ? 'empty' : 'waiting');
 
+  const listOpen = query !== null && rows.length + (wantsAddr ? 1 : 0) > 0;
+
   const onKeyDown = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); setQuery(null); e.currentTarget.blur(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setHl((h) => Math.min(h + 1, rows.length - 1)); }
@@ -78,6 +80,7 @@ export default function ToField({ destination, onPick }) {
       <input
         type="text"
         data-testid="to-field"
+        data-list-open={listOpen} // Android Back closes the list first (App.jsx)
         aria-label={t('journey.toField')}
         placeholder={t('journey.toField')}
         value={query ?? destination.name}
@@ -87,7 +90,7 @@ export default function ToField({ destination, onPick }) {
         onKeyDown={onKeyDown}
         style={{ width: '100%', boxSizing: 'border-box', padding: '6px 14px', borderRadius: 'var(--radius-control)', border: `1px solid ${query !== null ? 'var(--accent-ui)' : 'var(--border-color)'}`, outline: 'none', background: CARD_BG, color: 'var(--text-primary)', font: 'inherit', fontWeight: 700, fontSize: '.85rem' }}
       />
-      {query !== null && rows.length + (wantsAddr ? 1 : 0) > 0 && (
+      {listOpen && (
         <div role="listbox" onMouseDown={(e) => e.preventDefault()} style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 5, background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius)', padding: '4px 0', maxHeight: 280, overflowY: 'auto', boxShadow: '0 4px 14px rgba(0,0,0,.3)' }}>
           {rows.map((r, i) => (
             <ResultOption key={r.key} idx={i} highlighted={hl === i} onPick={() => pick(r.place)} onHover={setHl}>
