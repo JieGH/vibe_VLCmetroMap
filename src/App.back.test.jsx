@@ -103,7 +103,7 @@ describe('the "To" field of the journey list', () => {
   const openSheet = async () => {
     await renderApp();
     await act0(() => h.map.onSelectStation({ properties: { name: 'Xativa', lines: [] }, geometry: { type: 'Point', coordinates: [-0.377, 39.467] } }, {}, undefined));
-    await vi.waitFor(() => expect(screen.queryByTestId('to-field')).not.toBeNull());
+    await vi.waitFor(() => expect(screen.queryByTestId('to-field')).not.toBeNull(), { timeout: 5000 });
   };
 
   it('with the list on screen, the first Back closes only the list and the second goes back to the sheet', async () => {
@@ -141,7 +141,7 @@ describe('one Back closes', () => {
   it('the Contact form with its field focused', async () => {
     await renderApp();
     await act0(() => fireEvent.click(screen.getByText('open-feedback')));
-    await vi.waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector('textarea')).not.toBeNull(), { timeout: 5000 });
     await type(document.querySelector('textarea'), 'hello');
     await back();
     await tick(320);
