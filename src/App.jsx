@@ -352,7 +352,7 @@ function App() {
   };
 
   // The split-view hub a stop/station was opened from; closing that view
-  // returns to it (#105). Any other way of selecting something clears it.
+  // returns to it (#105). A line card opened over the stop keeps it (#486); any other way of selecting something clears it.
   const returnCtxRef = useRef(null);
   // State twin of the ref, so effects (centre-mode exit) derive from state rather than reading the ref.
   const [hasReturnContext, setHasReturnContext] = useState(false);
