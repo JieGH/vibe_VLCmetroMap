@@ -34,7 +34,8 @@ describe('Sidebar for keyboard and screen reader', () => {
     const side = container.querySelector('.sidebar');
     expect(side.hasAttribute('inert')).toBe(false);
     expect(side.contains(document.activeElement)).toBe(true);
-    fireEvent.keyDown(window, { key: 'Escape' });
+    // Used up (false): in an Android browser the same Escape would also fire the CloseWatcher of the layer under the menu (#487).
+    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(false);
     expect(side.hasAttribute('inert')).toBe(true);
     expect(document.activeElement).toBe(button);
   });

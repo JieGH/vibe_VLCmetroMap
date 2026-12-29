@@ -1,6 +1,6 @@
 // What Android Back does, in the app and in Android browsers, as a pure decision. The first
 // open layer wins, top-most first, so back peels the interface one layer at a
-// time and only sends the app to the background when nothing is left to close.
+// time. With nothing left to close the app goes to the background and the website leaves the site.
 export const BACK_PRIORITY = [
   // The website's pop-ups cover everything else.
   ['inviteOpen', 'close-invite'],
@@ -10,7 +10,7 @@ export const BACK_PRIORITY = [
   ['whatsNewOpen', 'close-whats-new'],
   ['updateOpen', 'close-update'],
   ['aboutOpen', 'close-about'],
-  ['welcomeVisible', 'dismiss-welcome'], // web only, where there is no Back button
+  ['welcomeVisible', 'dismiss-welcome'], // never by Back: the Android app has no welcome screen and the website opens no watcher over it
   ['dashboardMode', 'exit-dashboard'],
   ['searchOpen', 'close-search'], // the search overlay; a focused field elsewhere is no layer
   ['statusPanelOpen', 'close-status-panel'], // a sheet like the Flight Board, above the menu, under the search and the dialogs
@@ -40,7 +40,7 @@ export const END_TRIP_BACK = 'endTrip:back';
 
 /**
  * @param {object} state booleans named in BACK_PRIORITY
- * @returns {string} an action name, or 'exit' (the app goes to the background) when nothing is open
+ * @returns {string} an action name, or 'exit' when nothing is open: the app goes to the background, the website opens no watcher and Back leaves the site
  */
 export const resolveBackAction = (state = {}) => {
   for (const [flag, action] of BACK_PRIORITY) {

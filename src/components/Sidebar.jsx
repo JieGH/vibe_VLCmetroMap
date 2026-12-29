@@ -105,6 +105,7 @@ const Sidebar = ({
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
         if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]:not(.sidebar)')) return;
+        e.preventDefault(); // or the same press also fires the CloseWatcher of the layer under the menu (#487)
         handleClose();
       }
     };

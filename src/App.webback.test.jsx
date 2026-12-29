@@ -14,12 +14,16 @@ vi.mock('@capacitor/app', () => ({
 }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" />; } }));
 vi.mock('./components/Sidebar', () => ({ default: (p) => <><button onClick={p.onOpenAppDownload}>open-invite</button><button onClick={() => p.onOpenAbout()}>open-about</button><button onClick={p.onToggleSidebar}>toggle-sidebar</button></> }));
+// The three sheets a trip can run in share one stub.
+function SheetStub(p) {
+  return <div data-testid="station-sheet"><button onClick={() => p.onJourneyOverlayChange({ onTrip: true })}>start-trip</button><button onClick={p.onClose}>close-sheet</button></div>;
+}
 vi.mock('./components/StationPanel', async (orig) => ({
   ...(await orig()), // the Flight Board's sheet takes its heights from here
-  default: function SheetStub(p) {
-    return <div data-testid="station-sheet"><button onClick={() => p.onJourneyOverlayChange({ onTrip: true })}>start-trip</button><button onClick={p.onClose}>close-sheet</button></div>;
-  },
+  default: (p) => <SheetStub {...p} />,
 }));
+vi.mock('./components/BusStopBoard', () => ({ default: (p) => <SheetStub {...p} /> }));
+vi.mock('./components/RenfeStationBoard', () => ({ default: (p) => <SheetStub {...p} /> }));
 // A board with two layers of its own, an open flight over a search text, that answer Back like the real ones.
 vi.mock('./components/FlightBoard', () => ({
   default: function BoardStub() {
@@ -35,7 +39,7 @@ vi.mock('./components/FlightBoard', () => ({
 vi.mock('./components/SearchBar', () => ({ default: () => <input aria-label="search-overlay" autoFocus />, ResultOption: ({ children }) => <div role="option">{children}</div> }));
 vi.mock('./components/DashboardBoard', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: (p) => <button onClick={p.onComplete}>start</button> }));
-vi.mock('./utils/movedNotice', () => ({ newAddressFor: () => h.movedTo, MOVED_REMIND_MS: 300 }));
+vi.mock('./utils/movedNotice', () => ({ newAddressFor: () => h.movedTo, MOVED_REMIND_MS: 3600000 }));
 vi.mock('./components/LocateButton', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
@@ -86,8 +90,8 @@ const renderApp = async ({ welcome = false } = {}) => {
   if (!welcome) await click('start');
 };
 const selectStation = () => act0(() => h.map.onSelectStation({ properties: { name: 'Xativa', lines: [] }, geometry: { type: 'Point', coordinates: [-0.377, 39.467] } }, {}, undefined));
-const openSheet = async () => {
-  await selectStation();
+const openSheet = async (select = selectStation) => {
+  await select();
   await vi.waitFor(() => expect(screen.queryByTestId('station-sheet')).not.toBeNull(), { timeout: 5000 });
 };
 const invite = () => document.getElementById('beta-invite-title');
@@ -183,7 +187,8 @@ describe('no watcher', () => {
 describe('the Flight Board', () => {
   const openButton = () => document.querySelector('.quick-access button[aria-label="Airport flights"]');
   const board = () => screen.queryByTestId('board');
-  const boardUp = () => vi.waitFor(() => expect(board()).not.toBeNull(), { timeout: 5000 });
+  // The lazy board can be in the page before its Back listener is: the tick runs its effects.
+  const boardUp = async () => { await vi.waitFor(() => expect(board()).not.toBeNull(), { timeout: 5000 }); await tick(); };
   const landed = () => vi.waitFor(() => expect(window.history.state?.flightBoard).toBeFalsy(), { timeout: 5000 });
 
   it('closes the flight, then the text, then the board, using one history step', async () => {
@@ -238,9 +243,13 @@ describe('the Flight Board', () => {
 });
 
 describe('a trip', () => {
-  it('asks first on Back, and the next Back keeps it', async () => {
+  it.each([
+    ['Metro', selectStation],
+    ['bus stop', () => act0(() => h.map.onSelectBusStop({ id: '1', name: 'Colón', coordinates: [-0.37, 39.47] }))],
+    ['Renfe', () => act0(() => h.map.onSelectRenfeStation({ id: 'renfe:65000', name: 'Nord', coordinates: [-0.377, 39.466] }))],
+  ])('on the %s sheet asks first on Back, and the next Back keeps it', async (_, select) => {
     await renderApp();
-    await openSheet();
+    await openSheet(select);
     await click('start-trip');
     await back();
     expect(screen.queryByRole('alertdialog')).not.toBeNull();
@@ -267,23 +276,27 @@ describe('the pop-ups', () => {
   it('the tester pop-up that opens by itself has a watcher, which Not now destroys', async () => {
     await renderApp();
     await act0(() => h.map.onReady?.());
-    await vi.waitFor(() => expect(invite()).not.toBeNull(), { timeout: 5000 });
-    expect(live()).toHaveLength(1);
+    // The watcher, not the dialog: the pop-up is in the page before App has heard of it.
+    await vi.waitFor(() => expect(live()).toHaveLength(1), { timeout: 8000 });
+    expect(invite()).not.toBeNull();
     await back();
     expect(invite()).toBeNull();
     expect(live()).toHaveLength(0);
-  }, 10000);
+  }, 15000);
 
   it('Back closes the notice that the site has moved, and watches again when it returns', async () => {
     h.movedTo = 'https://xarxa.net/';
     await renderApp();
     expect(notice()).not.toBeNull();
     expect(live()).toHaveLength(1);
+    const timers = vi.spyOn(globalThis, 'setTimeout');
     await back();
     expect(notice()).toBeNull();
     expect(live()).toHaveLength(0);
-    await vi.waitFor(() => expect(notice()).not.toBeNull(), { timeout: 5000 });
-    await tick();
+    // An hour later, without waiting for it.
+    const [remind] = timers.mock.calls.find(([, ms]) => ms === 3600000);
+    await act0(() => remind());
+    expect(notice()).not.toBeNull();
     expect(live()).toHaveLength(1);
   });
 });
