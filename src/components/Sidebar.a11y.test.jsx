@@ -41,7 +41,7 @@ describe('Sidebar for keyboard and screen reader', () => {
   });
 
   // The same Escape would also fire the CloseWatcher of the layer under the menu (#487).
-  it.each([[true, 'uses up the Escape that closes it in an Android browser'], [false, 'leaves Escape as it was elsewhere']])('%s: %s', (webBack) => {
+  it.each([[true, 'uses up the Escape that closes it in an Android browser'], [false, 'leaves Escape as it was elsewhere']])('$1', (webBack) => {
     h.webBack = webBack;
     render(<Host />);
     fireEvent.click(screen.getByText('open-menu'));

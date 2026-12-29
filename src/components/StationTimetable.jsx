@@ -196,7 +196,6 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const [host, setHost] = useState(null); // the panel's scrolling body
   // Capture, and stopped here: the board under the day sheet must not peel a layer of its own for the same press.
   const sheetOpen = draft !== null;
-  const backEvent = plan?.back ?? JOURNEY_BACK; // Metro and bus stop boards are station sheets (#488)
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const close = (e) => {
@@ -205,10 +204,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       e.stopImmediatePropagation();
       setDraft(null);
     };
-    const types = plan?.back ? [backEvent, 'keydown'] : [backEvent]; // Escape on a computer stays as it was on these two boards (#484)
+    // Metro and bus stop boards are station sheets; Escape on a computer stays as it was on these two (#484, #488).
+    const types = plan?.back ? [plan.back, 'keydown'] : [JOURNEY_BACK];
     types.forEach((type) => window.addEventListener(type, close, true));
     return () => types.forEach((type) => window.removeEventListener(type, close, true));
-  }, [sheetOpen, backEvent, plan?.back]);
+  }, [sheetOpen, plan?.back]);
   useEffect(() => {
     for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
       if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); break; }
