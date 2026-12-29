@@ -51,8 +51,8 @@ describe('returnContext', () => {
       expect(reconcileReturnContext(ctx, { selectedBusStop: { stopCode: '1' } })).toBe(ctx);
       expect(reconcileReturnContext(ctx, { selectedStation: metro })).toBe(ctx);
     });
-    it('drops it when a line inspector opens over the stop', () => {
-      expect(reconcileReturnContext(ctx, { selectedBusStop: { stopCode: '1' }, activeBusLine: { id: 'c1' } })).toBeNull();
+    it('keeps it while a line card is open over the stop (#486)', () => {
+      expect(reconcileReturnContext(ctx, { selectedBusStop: { stopCode: '1' }, activeBusLine: { id: 'c1' } })).toBe(ctx);
     });
     it('drops it when the sidebar/closing leaves nothing selected', () => {
       expect(reconcileReturnContext(ctx, {})).toBeNull();

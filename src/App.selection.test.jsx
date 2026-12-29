@@ -5,7 +5,7 @@ import React from 'react';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, renfe: null, line: null }));
+const h = vi.hoisted(() => ({ map: null, sheet: null, board: null, auto: null, back: null, locate: null, renfe: null, line: null, card: null }));
 
 vi.mock('./utils/webgl2', () => ({ webgl2Supported: () => true })); // jsdom has no WebGL2
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
@@ -24,7 +24,7 @@ vi.mock('./data/metrobusLineView', () => ({ getMetrobusLineView: () => new Promi
 vi.mock('./components/BusStopBoard', () => ({
   default: (p) => { h.board = p; return <div data-testid="stop-sheet"><button onClick={p.onClose}>x-stop</button></div>; },
 }));
-vi.mock('./components/BusLineInspector', () => ({ default: (p) => <button data-testid="line-sheet" onClick={p.onClose}>x-line</button> }));
+vi.mock('./components/BusLineInspector', () => ({ default: (p) => { h.card = p; return <button data-testid="line-sheet" onClick={p.onClose}>x-line</button>; } }));
 vi.mock('./components/Sidebar', () => ({
   default: (p) => (
     <div data-testid="sidebar" data-open={String(p.isOpen)}>
@@ -136,14 +136,98 @@ describe('Android Back is the X (N2, N8)', () => {
     await act0(() => h.map.onSelectBusStop(STOP));
     await act0(() => h.board.onSelectLine('1'));
     expect(sheets().line).toBe(true);
-    await back(); // the stop board is drawn on top of the inspector
-    expect(sheets()).toEqual({ station: false, stop: false, line: true });
+    await back(); // the card opened last, so it closes first (#486)
+    expect(sheets()).toEqual({ station: false, stop: true, line: false });
     await back();
-    expect(sheets().line).toBe(false);
+    expect(sheets().stop).toBe(false);
     expect(CapApp.minimizeApp).not.toHaveBeenCalled();
     await back(); // nothing left to close: the app goes to the background, it does not end
     expect(CapApp.minimizeApp).toHaveBeenCalledTimes(1);
     expect(CapApp.exitApp).not.toHaveBeenCalled();
+  });
+});
+
+describe('Back with a bus stop and a line card: the one opened last closes first (#486)', () => {
+  const PIN = { isPin: true, properties: { name: 'Map Ping', lines: [], isPin: true }, geometry: { type: 'Point', coordinates: [-0.37, 39.47] } };
+  const PIN_AT = { isMapClick: true, status: 'located', coordinates: [-0.37, 39.47] };
+  const STOP_B = { id: '2', name: 'Stop B', coordinates: [-0.371, 39.471] };
+  const open = (station = false, stop = false, line = false) => ({ station, stop, line });
+  const pinStopLine = async () => {
+    const { App: CapApp } = await import('@capacitor/app');
+    CapApp.minimizeApp.mockClear();
+    await renderApp();
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: PIN_AT }));
+    await act0(() => h.sheet.onSelectFeederStop(STOP));
+    await act0(() => h.board.onSelectLine('1'));
+    expect(sheets()).toEqual(open(false, true, true));
+    return CapApp;
+  };
+
+  it('pin sheet, stop, line: Back gives stop, pin sheet, map, then the background', async () => {
+    const CapApp = await pinStopLine();
+    await back();
+    expect(sheets()).toEqual(open(false, true));
+    await back();
+    expect(sheets()).toEqual(open(true));
+    expect(h.map.centrePinActive).toBe(true); // centre mode and the pin outlived the line card
+    expect(screen.getByTestId('map').dataset.pin).toBe('yes');
+    await back();
+    expect(sheets()).toEqual(open());
+    expect(screen.getByTestId('map').dataset.pin).toBe('no');
+    expect(CapApp.minimizeApp).not.toHaveBeenCalled();
+    await back();
+    expect(CapApp.minimizeApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('line, stop from its list: Back gives line, then map', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectBusStop(STOP));
+    await act0(() => h.board.onSelectLine('1'));
+    await act0(() => h.card.onSelectStop(STOP_B));
+    expect(sheets()).toEqual(open(false, true, true));
+    await back();
+    expect(sheets()).toEqual(open(false, false, true));
+    await back();
+    expect(sheets()).toEqual(open());
+  });
+
+  it('pin sheet, stop, line, another stop from the list: Back closes that stop, then the line, then the map', async () => {
+    await pinStopLine();
+    await act0(() => h.card.onSelectStop(STOP_B));
+    await back();
+    expect(sheets()).toEqual(open(false, false, true));
+    await back();
+    expect(sheets()).toEqual(open()); // the new stop had no sheet to return to
+  });
+
+  it('the X on the stop, with the card open, brings the pin sheet back under it', async () => {
+    await pinStopLine();
+    await act0(() => fireEvent.click(screen.getByText('x-stop')));
+    expect(sheets()).toEqual(open(true, false, true));
+    await back(); // #189: the card before the station sheet
+    expect(sheets()).toEqual(open(true));
+  });
+
+  it('the X on the card closes only the card; the stop still returns to the pin sheet', async () => {
+    await pinStopLine();
+    await act0(() => fireEvent.click(screen.getByText('x-line')));
+    expect(sheets()).toEqual(open(false, true));
+    await act0(() => fireEvent.click(screen.getByText('x-stop')));
+    expect(sheets()).toEqual(open(true));
+  });
+
+  it('a MetroBus line, which opens later than the tap, closes before the stop, then the pin sheet returns', async () => {
+    await renderApp();
+    await act0(() => h.map.onSelectStation(PIN, { userLocation: PIN_AT }));
+    await act0(() => h.sheet.onSelectFeederStop(STOP));
+    await act0(() => h.board.onSelectLine('L1', 'metrobus'));
+    expect(sheets().line).toBe(false);
+    await act0(() => h.line({ id: 'L1', network: 'metrobus' }));
+    expect(sheets()).toEqual(open(false, true, true));
+    await back();
+    expect(sheets()).toEqual(open(false, true));
+    await back();
+    expect(sheets()).toEqual(open(true));
   });
 });
 

@@ -15,10 +15,12 @@ export const BACK_PRIORITY = [
   // The Flight Board is a sheet like the others, drawn over them: the menu, search, status sheet and dialogs are above it. It peels its own
   // inner layers (open flight, then search) before this closes it, so one Back never skips one.
   ['flightBoardOpen', 'close-flight-board'],
+  // The line card is in front of the stop board, but whichever of the two opened last closes first (#486).
+  ['busLineOnTop', 'close-bus-line'],
   ['busStopOpen', 'close-bus-stop'],
   ['renfeOpen', 'close-renfe'],
   ['renfeTrainOpen', 'close-renfe-train'],
-  // The inspector card is drawn after the station sheet and before the stop board.
+  // The line card closes before a station sheet (#189).
   ['busLineOpen', 'close-bus-line'],
   ['stationOpen', 'close-station'],
   ['lineFilterActive', 'clear-filter'],

@@ -65,11 +65,11 @@ export const resolveReturn = (ctx, currentLocation = null) => {
 
 /**
  * The context is only meaningful while the stop/station it was opened from is
- * the thing showing. Any other navigation (line inspector, sidebar, a new GPS
- * hub, a closed view) leaves it stale, so it is dropped.
+ * open, also under a line card. Any other navigation (sidebar, a new GPS hub,
+ * a closed view) leaves it stale, so it is dropped.
  */
-export const reconcileReturnContext = (ctx, { selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation } = {}) => {
-  if (!ctx || activeBusLine) return null;
+export const reconcileReturnContext = (ctx, { selectedStation, selectedBusStop, selectedRenfeStation } = {}) => {
+  if (!ctx) return null;
   if (selectedRenfeStation && !selectedStation && !selectedBusStop) return ctx; // a Connecting Trains card (#231)
   if (selectedBusStop && !selectedStation) return ctx;
   if (selectedStation && !selectedBusStop && !isHubStation(selectedStation)) return ctx;

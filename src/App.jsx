@@ -135,6 +135,8 @@ function App() {
   const flightsOff = useFlightBoardOff();
   const [activeBusLine, setActiveBusLine] = useState(null);
   const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open
+  // A bus stop and a line card can be open together; Back closes the one opened last (#486).
+  const [lineOnTop, setLineOnTop] = useState(false);
   const activeBusLineRef = useRef(null);
   activeBusLineRef.current = activeBusLine;
   const [selectedBusStop, setSelectedBusStop] = useState(() => restoredSheet('busStop'));
@@ -301,6 +303,7 @@ function App() {
     if (busLine) reportUsage('feature_open', { feature: 'bus_line', name: usageLineName(busLine) });
     registerPick();
     setActiveBusLine(busLine);
+    setLineOnTop(true);
     setSelectedStation(null);
     setSelectedRenfeStation(null);
   };
@@ -360,14 +363,15 @@ function App() {
 
   // Drop the context once what it was opened from is no longer what is showing.
   useEffect(() => {
-    setReturnCtx(reconcileReturnContext(returnCtxRef.current, { selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation }));
-  }, [selectedStation, selectedBusStop, activeBusLine, selectedRenfeStation]);
+    setReturnCtx(reconcileReturnContext(returnCtxRef.current, { selectedStation, selectedBusStop, selectedRenfeStation }));
+  }, [selectedStation, selectedBusStop, selectedRenfeStation]);
 
   const openBusStop = (busStop, ctx) => {
     if (busStop) { reportUsage('feature_open', { feature: 'bus_stop', name: usageStopName(busStop) }); registerPick(); }
     setReturnCtx(ctx || null);
     setSelectedBusStop(busStop);
     if (busStop) {
+      setLineOnTop(false);
       setSelectedStation(null);
       setSelectedRenfeStation(null);
       if (!ctx && userLocationRef.current?.isMapClick) {
@@ -923,6 +927,7 @@ function App() {
     renfeOpen: Boolean(selectedRenfeStation),
     renfeTrainOpen: Boolean(selectedRenfeTrain),
     busLineOpen: Boolean(activeBusLine),
+    busLineOnTop: Boolean(activeBusLine) && lineOnTop,
     stationOpen: Boolean(selectedStation),
     lineFilterActive: Array.isArray(activeLineFilter) && activeLineFilter.length > 0,
   };

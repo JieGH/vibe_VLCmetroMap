@@ -29,7 +29,8 @@ describe('resolveBackAction', () => {
     }
     expect(resolveBackAction({ flightBoardOpen: true, busStopOpen: true, renfeOpen: true, busLineOpen: true, stationOpen: true, lineFilterActive: true })).toBe('close-flight-board');
   });
-  it('the line inspector closes under the stop board and over the station sheet (#189 N8)', () => {
+  it('of the stop board and the line card the one opened last closes first (#486); the card closes before the station sheet (#189 N8)', () => {
+    expect(resolveBackAction({ busLineOpen: true, busLineOnTop: true, busStopOpen: true })).toBe('close-bus-line');
     expect(resolveBackAction({ busLineOpen: true, busStopOpen: true })).toBe('close-bus-stop');
     expect(resolveBackAction({ busLineOpen: true, stationOpen: true })).toBe('close-bus-line');
     expect(resolveBackAction({ busLineOpen: true, lineFilterActive: true })).toBe('close-bus-line');
