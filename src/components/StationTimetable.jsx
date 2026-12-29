@@ -10,6 +10,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
+import { JOURNEY_BACK } from '../utils/androidBack';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour,
 } from '../services/stationTimetable';
@@ -195,9 +196,9 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const [host, setHost] = useState(null); // the panel's scrolling body
   // Capture, and stopped here: the board under the day sheet must not peel a layer of its own for the same press.
   const sheetOpen = draft !== null;
-  const backEvent = plan?.back;
+  const backEvent = plan?.back ?? JOURNEY_BACK; // Metro and bus stop boards are station sheets (#488)
   useEffect(() => {
-    if (!sheetOpen || !backEvent) return undefined;
+    if (!sheetOpen) return undefined;
     const close = (e) => {
       if (e.type === 'keydown' && e.key !== 'Escape') return;
       e.preventDefault();
