@@ -5,7 +5,7 @@ import { MOBILE_BREAKPOINT_PX, currentWindow, fitsDashboard } from '../utils/lay
 import { APP_RELEASE } from '../utils/appRelease';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation, SUPPORTED_LANGUAGES, languageCode } from '../i18n';
-import { isAndroid } from '../utils/platform';
+import { isAndroid, isAndroidWebWithBack } from '../utils/platform';
 import { Capacitor } from '@capacitor/core';
 import AppBadge from './AppBadge';
 import { AndroidIcon } from './AppDownloadBanner';
@@ -105,7 +105,7 @@ const Sidebar = ({
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
         if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]:not(.sidebar)')) return;
-        e.preventDefault(); // or the same press also fires the CloseWatcher of the layer under the menu (#487)
+        if (isAndroidWebWithBack()) e.preventDefault(); // or the same press also fires the CloseWatcher of the layer under the menu (#487)
         handleClose();
       }
     };

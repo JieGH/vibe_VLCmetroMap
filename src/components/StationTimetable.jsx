@@ -205,10 +205,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       e.stopImmediatePropagation();
       setDraft(null);
     };
-    const types = [backEvent, 'keydown'];
+    const types = plan?.back ? [backEvent, 'keydown'] : [backEvent]; // Escape on a computer stays as it was on these two boards (#484)
     types.forEach((type) => window.addEventListener(type, close, true));
     return () => types.forEach((type) => window.removeEventListener(type, close, true));
-  }, [sheetOpen, backEvent]);
+  }, [sheetOpen, backEvent, plan?.back]);
   useEffect(() => {
     for (let el = topRef.current?.parentElement; el; el = el.parentElement) {
       if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) { setHost(el); break; }

@@ -6,7 +6,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 afterEach(cleanup);
 import Sidebar from './Sidebar';
 
-vi.mock('../utils/platform', () => ({ isAndroid: () => true, updatesFromGitHub: () => false }));
+const h = vi.hoisted(() => ({ webBack: false }));
+vi.mock('../utils/platform', () => ({ isAndroid: () => true, isAndroidWebWithBack: () => h.webBack, updatesFromGitHub: () => false }));
 
 const Host = () => {
   const [open, setOpen] = useState(false);
@@ -34,9 +35,16 @@ describe('Sidebar for keyboard and screen reader', () => {
     const side = container.querySelector('.sidebar');
     expect(side.hasAttribute('inert')).toBe(false);
     expect(side.contains(document.activeElement)).toBe(true);
-    // Used up (false): in an Android browser the same Escape would also fire the CloseWatcher of the layer under the menu (#487).
-    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(false);
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(side.hasAttribute('inert')).toBe(true);
     expect(document.activeElement).toBe(button);
+  });
+
+  // The same Escape would also fire the CloseWatcher of the layer under the menu (#487).
+  it.each([[true, 'uses up the Escape that closes it in an Android browser'], [false, 'leaves Escape as it was elsewhere']])('%s: %s', (webBack) => {
+    h.webBack = webBack;
+    render(<Host />);
+    fireEvent.click(screen.getByText('open-menu'));
+    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(!webBack);
   });
 });
