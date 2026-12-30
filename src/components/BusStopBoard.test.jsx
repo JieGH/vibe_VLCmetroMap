@@ -73,12 +73,12 @@ describe('BusStopBoard component', () => {
     expect(badge).toContain('padding:0 2px');
   });
 
-  it('renders expand and close buttons matching StationPanel design', () => {
+  it('has no expand button in the bottom sheet: the drag handle is the size button', () => {
     const html = renderToStaticMarkup(
       <BusStopBoard stop={sampleStop} theme="dark" onClose={() => {}} />
     );
 
-    expect(html).toContain('station-panel-expand');
+    expect(html).not.toContain('station-panel-expand');
     expect(html).toContain('station-panel-close');
     expect(html).toContain('aria-label="Expand station panel"');
   });

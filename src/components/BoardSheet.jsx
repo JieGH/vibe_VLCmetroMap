@@ -8,6 +8,7 @@ import { useWindowLayout } from '../utils/useWindowLayout';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
+import SheetHandle from './SheetHandle';
 
 export default function BoardSheet({ onClose, className, label, title, meta, mark, closeLabel, action, children }) {
   const { t } = useTranslation();
@@ -53,9 +54,7 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
       }}
     >
       {!landscape && (
-        <div className="sheet-drag-handle-wrap" data-testid="station-drag-handle" data-drag-surface="true" style={{ padding: '6px 0 2px' }} {...handleProps}>
-          <div className="sheet-drag-handle" />
-        </div>
+        <SheetHandle isExpanded={isExpanded} onToggle={() => setIsExpanded((v) => !v)} handleProps={handleProps} />
       )}
       <header
         className="station-panel-header"
@@ -70,16 +69,18 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0, marginLeft: 'auto' }}>
           {action}
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="station-panel-expand pressable"
-            aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
-            title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-          >
-            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
+          {landscape && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="station-panel-expand pressable"
+              aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
+              title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
+            >
+              {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          )}
           <button
             type="button"
             onClick={triggerDismiss}

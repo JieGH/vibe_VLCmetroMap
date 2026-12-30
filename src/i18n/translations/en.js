@@ -193,7 +193,6 @@ export default {
     addressesUnavailable: 'Addresses unavailable',
     retry: 'Try again',
     navigate: 'Navigate',
-    nav: 'Nav',
     getMeHere: 'Go',
     to: 'To {{name}}',
     backToSheet: 'Back',

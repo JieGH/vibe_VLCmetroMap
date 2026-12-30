@@ -34,6 +34,7 @@ import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 import GetMeHereButton from './journey/GetMeHereButton';
+import SheetHandle from './SheetHandle';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
@@ -319,9 +320,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       }}
     >
       {!landscape && (
-        <div className="sheet-drag-handle-wrap" data-testid="station-drag-handle" data-drag-surface="true" style={{ padding: '6px 0 2px' }} onClick={journeySheet.handleClick} {...(journeySheet.snappable && { role: 'button', 'aria-label': t('journey.sheetToggle') })} {...handleProps}>
-          <div className="sheet-drag-handle" />
-        </div>
+        <SheetHandle isExpanded={isExpanded} onToggle={() => setIsExpanded((v) => !v)} journey={journeySheet} handleProps={handleProps} />
       )}
       <header
         className="station-panel-header"
@@ -341,16 +340,18 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0, marginLeft: 'auto' }}>
           {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="station-panel-expand pressable"
-            aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
-            title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-          >
-            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
+          {landscape && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setIsExpanded((v) => !v); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="station-panel-expand pressable"
+              aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
+              title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
+            >
+              {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          )}
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}
             onPointerDown={(e) => e.stopPropagation()}

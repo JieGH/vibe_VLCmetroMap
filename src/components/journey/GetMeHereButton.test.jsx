@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe('GetMeHereButton looks', () => {
   it.each([
-    ['navigate', 'Nav', 'rgb(22, 24, 29)'],
+    ['navigate', '', 'rgb(22, 24, 29)'], // an up arrow alone, named for a screen reader
     ['go', 'Go', 'rgb(255, 255, 255)'],
     ['onTrip', 'On trip', 'rgb(255, 255, 255)'],
   ])('%s reads %s', (mode, label, color) => {
@@ -17,6 +17,8 @@ describe('GetMeHereButton looks', () => {
     const b = screen.getByTestId('get-me-here');
     expect(b.textContent.trim()).toBe(label);
     expect(b.getAttribute('aria-label')).toBe(mode === 'navigate' ? 'Navigate' : null);
+    expect(b.getAttribute('title')).toBe(mode === 'navigate' ? 'Navigate' : null);
+    expect(b.querySelector('svg.lucide-arrow-up')).toBeTruthy();
     expect(b.style.color).toBe(color);
     expect(b.style.background).toBe(mode === 'navigate' ? 'rgb(250, 204, 21)' : 'rgb(46, 125, 50)');
     fireEvent.click(b);

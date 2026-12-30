@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
+import SheetHandle from './SheetHandle';
 import NoticeLine from './NoticeLine';
 import { useCurrentNotices, useStopNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
@@ -292,6 +293,8 @@ export const BusStopBoard = ({
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
   const stopCode = cleanCode ? `P-${cleanCode}` : '';
 
+  // Two marks side by side leave a sheet or a panel no room for the name, as in a sideways phone's panel.
+  const stacked = sideways || (hasEmt && hasMetrobus);
   const view = viewState.id === cleanCode ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
@@ -352,17 +355,7 @@ export const BusStopBoard = ({
     >
       {/* Top drag handle indicator for swipe-down to dismiss in portrait mode */}
       {!landscape && (
-        <div
-          className="sheet-drag-handle-wrap"
-          data-testid="station-drag-handle"
-          data-drag-surface="true"
-          style={{ padding: '6px 0 2px' }}
-          onClick={journeySheet.handleClick}
-          {...(journeySheet.snappable && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
-          {...handleProps}
-        >
-          <div className="sheet-drag-handle" />
-        </div>
+        <SheetHandle isExpanded={isExpanded} onToggle={() => setIsExpanded((v) => !v)} journey={journeySheet} handleProps={handleProps} />
       )}
 
       {/* Header: stop emblem, stop name, line icons underneath, and live status */}
@@ -376,8 +369,8 @@ export const BusStopBoard = ({
         {...(!landscape ? handleProps : {})}
       >
         <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-          {/* A sideways phone's panel is about 300 px wide: the marks stand one above the other and the code under the name, else no name is left. */}
-          <div style={sideways ? { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 } : { display: 'contents' }}>
+          {/* Narrow (two marks, or a sideways phone's panel): the marks stand one above the other and the code under the name, else no name is left. */}
+          <div style={stacked ? { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 } : { display: 'contents' }}>
           {isMetrobusOnly ? (
             <MetrobusMark
               className="bus-stop-header-emblem"
@@ -400,7 +393,7 @@ export const BusStopBoard = ({
           </div>
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: sideways ? '2px 6px' : 6, minWidth: 0, flexWrap: sideways ? 'wrap' : 'nowrap' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: stacked ? '2px 6px' : 6, minWidth: 0, flexWrap: stacked ? 'wrap' : 'nowrap' }}>
               <h2 style={{
                 fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15,
                 letterSpacing: 0,
@@ -461,19 +454,21 @@ export const BusStopBoard = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsExpanded((v) => !v);
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="station-panel-expand pressable"
-            aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
-            title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-          >
-            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
+          {landscape && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsExpanded((v) => !v);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="station-panel-expand pressable"
+              aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
+              title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
+            >
+              {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          )}
 
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}

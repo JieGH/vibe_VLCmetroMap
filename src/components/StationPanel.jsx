@@ -25,6 +25,7 @@ import { warmNetwork } from '../services/journeyPlanner';
 import { feedersForNetwork } from '../utils/feedersForNetwork';
 import { lazyPart } from './lazyPart';
 import LoadFailed from './LoadFailed';
+import SheetHandle from './SheetHandle';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 const RenfeConnectingTrains = lazyPart(() => import('./RenfeConnectingTrains'), (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ padding: 12 }} />);
@@ -65,9 +66,9 @@ export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px + var(--she
 export const EXPANDED_SHEET_HEIGHT =
   'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';
 
-const PILL_BUTTON_PADDING = '7px 0';
 
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
+// Two tabs make a compact switch: equal halves as wide as the longer word, 34 px high, its hit area 44 px.
 // With three tabs a tab is as wide as its word needs and the strip takes a second line (large Font sizes on a small phone).
 const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
 export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => {
@@ -77,7 +78,8 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
       role="tablist"
       aria-label={t(label)}
       style={{
-        display: 'flex', flexWrap: wraps ? 'wrap' : undefined, padding: 3, margin: '10px 0 6px',
+        ...(wraps ? { display: 'flex', flexWrap: 'wrap', margin: '10px 0 6px' } : { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', width: 'fit-content', margin: '10px auto 6px' }),
+        padding: 3,
         borderRadius: wraps ? 'var(--radius-control-wrap)' : 'var(--radius-control)',
         background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
       }}
@@ -85,13 +87,13 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
       {tabs.map(([id, key]) => (
         <button
           key={id}
-          className="pressable"
+          className={wraps ? 'pressable' : 'pressable hit-area'}
           type="button"
           role="tab"
           aria-selected={view === id}
           onClick={(e) => { e.stopPropagation(); onChange(id); }}
           style={{
-            flex: wraps ? '1 1 auto' : 1, minHeight: 40, padding: wraps ? '7px 8px' : PILL_BUTTON_PADDING, borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
+            ...(wraps ? { flex: '1 1 auto', minHeight: 40, padding: '7px 8px' } : { minHeight: 26, padding: '2px 16px', '--hit-t': '-9px', '--hit-b': '-9px', '--hit-l': '0px', '--hit-r': '0px' }), borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
             fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
             background: view === id ? 'var(--accent-ui)' : 'transparent',
             color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
@@ -596,16 +598,7 @@ const StationPanel = ({
     >
       {/* Top drag handle indicator for swipe-down to dismiss in portrait mode */}
       {!landscape && (
-        <div
-          className="sheet-drag-handle-wrap"
-          data-testid="station-drag-handle"
-          data-drag-surface="true"
-          style={{ padding: '6px 0 2px' }}
-          onClick={journeySheet.handleClick}
-          {...(journeySheet.snappable && { role: 'button', 'aria-label': t('journey.sheetToggle') })}
-        >
-          <div className="sheet-drag-handle" />
-        </div>
+        <SheetHandle isExpanded={isExpanded} onToggle={() => setIsExpanded((v) => !v)} journey={journeySheet} handleProps={handleProps} />
       )}
 
       {/* Header: when isPinPlace, tabs + actions in a single compact row; otherwise station name & lines + actions */}
@@ -694,18 +687,20 @@ const StationPanel = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
           {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsExpanded((v) => !v);
-            }}
-            className="station-panel-expand pressable"
-            aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
-            title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
-          >
-            {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
+          {landscape && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsExpanded((v) => !v);
+              }}
+              className="station-panel-expand pressable"
+              aria-label={isExpanded ? t('stationPanel.collapsePanelAria') : t('stationPanel.expandPanelAria')}
+              title={isExpanded ? t('stationPanel.minimizeTitle') : t('stationPanel.maximizeTitle')}
+            >
+              {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          )}
 
           <button
             onClick={() => journeySheet.guard(triggerDismiss)}

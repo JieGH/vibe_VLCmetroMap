@@ -359,9 +359,9 @@ describe('StationPanel component', () => {
     expect(idxMetro).toBeGreaterThan(idxAll);
     expect(idxBus).toBeGreaterThan(idxMetro);
 
-    // Expand toggle is a compact visual Maximize/Minimize button integrated next to the close button
-    expect(gpsHtml).toContain('station-panel-expand');
-    expect(gpsHtml).toContain('lucide-maximize-2');
+    // No expand button in a bottom sheet: the drag handle is the size button
+    expect(gpsHtml).not.toContain('station-panel-expand');
+    expect(gpsHtml).toContain('aria-label="Expand station panel"');
     expect(gpsHtml).toContain('station-panel-close');
 
     // In split view, stop walk distances and foot icons are hidden to preserve UI space
@@ -381,7 +381,7 @@ describe('StationPanel component', () => {
     expect(pingHtml).not.toContain('Map Ping');
     expect(pingHtml).not.toContain('5 min walk');
     expect(pingHtml).toContain('>Bus<');
-    expect(pingHtml).toContain('station-panel-expand');
+    expect(pingHtml).not.toContain('station-panel-expand');
     expect(pingHtml).toContain('station-panel-close');
   });
 
@@ -400,7 +400,7 @@ describe('StationPanel component', () => {
     expect(html).toContain('Xàtiva');
     expect(html).toContain('station-header-meta');
     expect(html).toContain('station-header-icon');
-    expect(html).toContain('station-panel-expand');
+    expect(html).not.toContain('station-panel-expand');
     expect(html).toContain('station-panel-close');
 
     // Shows only metro arrivals table

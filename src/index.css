@@ -566,6 +566,13 @@ textarea {
   opacity: 0.7;
 }
 
+/* A board's handle is a button (SheetHandle): a tap changes the sheet's size. Its touch area reaches 12px into the header, under the header's buttons. */
+button.sheet-drag-handle-wrap { position: relative; border: 0; }
+button.sheet-drag-handle-wrap, button.sheet-drag-handle-wrap:hover, button.sheet-drag-handle-wrap:active { background: none; transform: none; } /* not the look of a button */
+button.sheet-drag-handle-wrap::after { content: ''; position: absolute; inset: 0 0 -12px; }
+button.sheet-drag-handle-wrap:focus-visible { outline: none; }
+button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; background: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
 .mobile-only-drag-handle {
   display: none;
 }
@@ -2333,12 +2340,12 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   .planning-train-run { animation: none; }
 }
 
-/* Header actions: Nav, minimise and close, 36px high, no wider in all than the 136px they had at 32px (70px without Nav). Their touch area is 48px high (the end of this file). */
+/* Header actions: Nav and close (and minimise, only in a side panel), 36px high. Their touch area is 48px high (the end of this file). */
 .station-panel-expand, .station-panel-close, .sidebar-close-btn {
   position: relative; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.station-panel-close { margin-right: -2px; } /* keeps the pair at 70px without Nav, the width it had at 32px + 6px gap + 32px */
+.station-panel-close { margin-right: -2px; } /* keeps minimise and close at 70px, the width they had at 32px + 6px gap + 32px */
 
 /* The whole non-interactive header is a drag surface; overflowing chip strips
    retain horizontal panning, and arrival lists below retain vertical scrolling. */

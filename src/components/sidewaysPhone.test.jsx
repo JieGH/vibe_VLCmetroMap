@@ -61,5 +61,9 @@ it('a Bus Stop with two networks leaves the room to its name: the marks stand on
   cleanup(); at(390, 844);
   const b = render(<BusStopBoard stop={both} theme="dark" onClose={() => {}} />);
   await act(async () => {});
-  expect(mark(b.container)).not.toBe('column');
+  expect(mark(b.container)).toBe('column'); // an upright phone and a wide panel too
+  cleanup();
+  const one = render(<BusStopBoard stop={{ ...stop, network: 'emt' }} theme="dark" onClose={() => {}} />);
+  await act(async () => {});
+  expect(mark(one.container)).toBe(''); // one mark stays as it was
 });

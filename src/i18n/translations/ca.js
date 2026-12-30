@@ -189,7 +189,6 @@ export default {
     addressesUnavailable: 'Adreces no disponibles',
     retry: 'Torna-ho a provar',
     navigate: 'Navegar',
-    nav: 'Nav',
     getMeHere: 'Anar',
     to: 'A {{name}}',
     backToSheet: 'Torna',
