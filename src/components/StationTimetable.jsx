@@ -384,7 +384,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, blockNotices.length, reading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);

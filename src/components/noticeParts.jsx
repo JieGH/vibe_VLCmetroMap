@@ -16,9 +16,9 @@ const wordsOf = (n, t, network, mixed) => {
 };
 
 /** The button and the opened cards, apart, for a board that stands them in two places. `notices`: what noticesAt says counts on this
- *  board, at least one, most serious first. `otherLines`: the board also lists lines of another network, so the badges always show.
+ *  board, at least one, most serious first.
  *  `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. */
-export const noticeParts = ({ network, notices, boardLines, also, otherLines, now, open, onToggle, words, block, t, language }) => {
+export const noticeParts = ({ network, notices, boardLines, also, now, open, onToggle, words, block, t, language }) => {
   const [top] = notices;
   const Icon = KIND_ICON[top.kind];
   // Two nights of one kind name their lines together; the badges show only when some of the board's lines are left out.
@@ -34,7 +34,7 @@ export const noticeParts = ({ network, notices, boardLines, also, otherLines, no
   const more = notices.length - 1;
   const long = words ?? wordsOf(top, t, netOf(top), mixed);
   const short = block && t((mixed ? 'serviceStatus.kind.change' : noticeWord(top)).replace('.kind.', '.short.'));
-  const chips = !top.here && (otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />);
+  const chips = !top.here && leftOut && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />);
   // What no card says itself: that the night, or the special day, is not in the timetable.
   const unsaid = block ? [...new Set(notices
     .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && netOf(n) === 'metrovalencia'))

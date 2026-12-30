@@ -8,6 +8,8 @@ vi.mock('../services/stationTimetableData', () => ({
   loadStationTimetable: () => new Promise(() => {}),
   loadStopTimetable: () => new Promise(() => {}),
 }));
+const notices = vi.hoisted(() => ({ metrobus: [] }));
+vi.mock('../services/useServiceStatus', () => ({ useNotices: (network) => notices[network] ?? [], useCurrentNotices: () => [] }));
 import StationTimetable from './StationTimetable';
 
 afterEach(cleanup);
@@ -26,6 +28,25 @@ describe('StationTimetable scroll to now', () => {
     expect(host.scrollTop).toBe(0);
     rerender(ui([{ line: '170', headsign: 'Lliria', min: 11 * 60, start: 11 * 60, lineLast: 1700, network: 'metrobus' }]));
     expect(host.scrollTop).toBe(999);
+  });
+
+  // The block can wrap under the switch then, so the bar is taller and the picked row must be placed again.
+  it('places the list again when a MetroBus notice arrives', () => {
+    const now = new Date(2026, 5, 15, 12, 0).getTime();
+    const departures = [{ line: '170', headsign: 'Lliria', min: 11 * 60, start: 11 * 60, lineLast: 1700, network: 'metrobus' }];
+    const ui = () => (
+      <div data-host style={{ overflowY: 'auto' }}>
+        <StationTimetable kind="bus" stopId="9001" lineIds={[]} now={now} pill={null} extra={{ lines: ['170'], departures }} />
+      </div>
+    );
+    const { container, rerender } = render(ui());
+    const host = container.querySelector('[data-host]');
+    Object.defineProperty(host, 'scrollHeight', { value: 999, configurable: true });
+    host.scrollTop = 0;
+    notices.metrobus = [{ id: 'mb', kind: null, lines: ['170'], start: null, end: null, texts: { es: { title: 'Desvío por obras', body: 'x' }, en: { title: 'Desvío por obras', body: 'x' } } }];
+    rerender(ui());
+    expect(host.scrollTop).toBe(999);
+    notices.metrobus = [];
   });
 });
 

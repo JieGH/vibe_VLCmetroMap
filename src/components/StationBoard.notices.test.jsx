@@ -166,6 +166,10 @@ it('an EMT line takes no notice of the MetroBus line of the same number, and the
     cleanup();
     resetServiceStatusSwitch();
   }
+  // Notices do arrive on this board: without this, the two nulls above would pass with none loaded.
+  networks = { emt: [notice('e', 'Desvío por obras', ['19'])] };
+  await show(bus());
+  expect(line().textContent).toContain('Diversion');
 });
 
 describe('a Renfe board', () => {
