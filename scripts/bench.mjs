@@ -25,6 +25,7 @@ import http2 from 'node:http2';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { parseHeaders, cacheControlFor, shiftDate, zoomSummary } from './benchCore.mjs';
+import { median as mid } from './speedGateCore.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -271,11 +272,11 @@ async function zoomOutFrames(page, center) {
     await new Promise((ok) => setTimeout(ok, 50));
     if (!(m.loaded() && m.areTilesLoaded())) await new Promise((ok) => m.once('idle', ok));
     await new Promise((ok) => setTimeout(ok, 400));
-    // The Region Picture (#511) counts only while its layer draws it.
+    // The Region Picture (#511) counts only while its layer draws it. MapLibre calls a picture that failed "loaded", so ask for the image too.
     const picture = () => {
       const layer = m.getLayersOrder().map((id) => m.getLayer(id)).find((l) => l.source === 'region-picture');
       const source = m.getSource('region-picture'); const z = m.getZoom();
-      if (!layer || !source?.loaded() || z < (layer.minzoom ?? 0) || z >= (layer.maxzoom ?? 24) || m.getLayoutProperty(layer.id, 'visibility') === 'none') return null;
+      if (!layer || !source?.loaded() || !source.image || z < (layer.minzoom ?? 0) || z >= (layer.maxzoom ?? 24) || m.getLayoutProperty(layer.id, 'visibility') === 'none') return null;
       const lng = source.coordinates.map((c) => c[0]); const lat = source.coordinates.map((c) => c[1]);
       return [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)];
     };
@@ -441,11 +442,10 @@ if (mode === 'load') {
       const places = [];
       for (const center of [[-0.62, 39.62], [-0.45, 39.17], [-0.75, 39.35], [-0.3, 39.75]]) {
         const frames = await zoomOutFrames(p, center);
-        places.push({ place: center.join(' '), ...zoomSummary(frames), done: Math.round(frames.findLast((f, i) => f.ready && !frames[i - 1]?.ready).t) });
+        places.push({ place: center.join(' '), ...zoomSummary(frames) });
       }
       console.table(places);
-      const mid = (k) => { const s = places.map((x) => x[k]).sort((a, b) => a - b); return (s[1] + s[2]) / 2; }; // four places: the mean of the middle two
-      return { ...Object.fromEntries(['emptyMs', 'emptyPct', 'roughMs', 'late', 'done'].map((k) => [k, mid(k)])), slowCores };
+      return { ...Object.fromEntries(['emptyMs', 'emptyPct', 'roughMs', 'late', 'done'].map((k) => [k, k === 'emptyPct' ? Math.max(...places.map((x) => x[k])) : mid(places.map((x) => x[k]))])), slowCores };
     } },
     // The map draws in a worker the probe cannot see, so `done` is from the start of the drags to the last map part (/basemap/parts) that arrived; `parts` counts them.
     panAfterStation: { optIn: true, run: async (p, wire) => {

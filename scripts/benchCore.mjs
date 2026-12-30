@@ -58,5 +58,7 @@ export function zoomSummary(frames) {
     worst = Math.max(worst, empty);
     if (f.dt > 34) late++;
   }
-  return { emptyMs: Math.round(emptyMs), emptyPct: Math.round(worst * 100), roughMs: Math.round(roughMs), late };
+  // `ready` can come and go while tiles are asked for; done is the start of the last stretch.
+  const settled = frames.findLast((f, i) => f.ready && !frames[i - 1]?.ready);
+  return { emptyMs: Math.round(emptyMs), emptyPct: Math.round(worst * 100), roughMs: Math.round(roughMs), late, done: settled ? Math.round(settled.t) : null };
 }

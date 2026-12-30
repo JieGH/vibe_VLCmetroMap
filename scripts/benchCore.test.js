@@ -68,13 +68,17 @@ describe('zoomSummary', () => {
   const frame = (dt, tiles, picture = null) => ({ dt, view, tiles, picture });
 
   it('counts nothing when a tile covers the screen, and the late frames', () => {
-    expect(zoomSummary([frame(16, whole), frame(35, whole), frame(34, whole)])).toEqual({ emptyMs: 0, emptyPct: 0, roughMs: 0, late: 1 });
+    expect(zoomSummary([frame(16, whole), frame(35, whole), frame(34, whole)])).toEqual({ emptyMs: 0, emptyPct: 0, roughMs: 0, late: 1, done: null });
   });
   it('counts the time with an Empty Map and its largest share', () => {
-    expect(zoomSummary([frame(20, []), frame(30, west), frame(16, whole)])).toEqual({ emptyMs: 50, emptyPct: 100, roughMs: 0, late: 0 });
+    expect(zoomSummary([frame(20, []), frame(30, west), frame(16, whole)])).toEqual({ emptyMs: 50, emptyPct: 100, roughMs: 0, late: 0, done: null });
+  });
+  it('is done when the tiles are there for good, not at the end of the watching', () => {
+    const at = (t, ready) => ({ ...frame(10, whole), t, ready });
+    expect(zoomSummary([at(10, false), at(20, true), at(30, false), at(40.4, true), at(50, true)]).done).toBe(40);
   });
   it('tells picture only from empty', () => {
     const eastHalf = [(view[0] + view[2]) / 2, view[1], view[2], view[3]];
-    expect(zoomSummary([frame(20, [], view), frame(30, west, eastHalf), frame(10, [], eastHalf)])).toEqual({ emptyMs: 10, emptyPct: 50, roughMs: 60, late: 0 });
+    expect(zoomSummary([frame(20, [], view), frame(30, west, eastHalf), frame(10, [], eastHalf)])).toEqual({ emptyMs: 10, emptyPct: 50, roughMs: 60, late: 0, done: null });
   });
 });
