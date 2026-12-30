@@ -7,7 +7,7 @@ import RenfeLineBadge from './RenfeLineBadge';
 import { lineColor } from '../utils/lineColor';
 import { readableText } from '../utils/readableText';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
-import { safeLink, pickText, splitText, madridDay, noticeHours } from '../utils/operatorNotices';
+import { safeLink, pickText, splitText, madridDay, noticePeriod } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
 const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check, allNight: Moon };
@@ -60,7 +60,7 @@ export const dateOf = (iso, language, now) => {
 const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 // The hours of each of those days, in digits only, so no language needs its own words.
 const hours = (n) => {
-  const h = noticeHours(n);
+  const h = noticePeriod(n).hours;
   return h ? `${clock(h.from)}–${h.to === null ? '' : clock(h.to)}` : '';
 };
 

@@ -560,6 +560,11 @@ describe('hours that belong to something else (decision 6)', () => {
     two('Desvío de la línea 5 por un concierto que empieza a partir de las 12:00 h.', ''),
     two('Desvío de la línea 5.', 'Consulta horarios a partir de las 20:00 h.'),
     two('Desvío de la línea 5.', 'Entre las 10:00 y las 12:00 h. Parada Colón suprimida todo el día.'),
+    two('Desvío de la línea 5 entre las 8:00 y las 10:00 h y de 18:00 a 22:00 h.', ''),
+    two('Entre las 8:00 y las 10:00 h se corta la calle Colón y la línea 4 se desvía el resto de la jornada.', ''),
+    two('Desvío entre las 8:00 y las 10:00 h. Los sábados, todo el día.', ''),
+    two('Línea 4 desviada con motivo del mercado, abierto entre las 8:00 y las 10:00 h.', ''),
+    text('Desvío entre las 8:00 y las 10:00 h.', 'Desviament durant tot el dia.'),
   ])('takes the whole day: %o', (n) => expect(noticeHours(n)).toBeNull());
 
   it('reads hours said in the sentence of the change itself', () => {
@@ -571,6 +576,24 @@ describe('hours that belong to something else (decision 6)', () => {
     const n = { kind: null, lines: ['1'], start: '2026-12-29T23:00:00.000Z', end: null, ...two('Circulación interrumpida entre Empalme y Seminari.', 'Se prevé restablecer el servicio a partir de las 18:00 horas.') };
     expect(networkStatus([n], t('2026-12-30T12:00:00Z')).level).toBe('disrupted');
   });
+});
+
+describe('a disruption is never timed by hours (decision 6)', () => {
+  it.each([
+    'Circulación interrumpida, se reanudará a partir de las 18:00 h.',
+    'Servicio suspendido por avería, normalidad prevista a partir de las 18:00 h.',
+    'Servicio suspendido entre las 8:00 y las 10:00 h y desde las 14:00 h.',
+    'Servicio interrumpido entre las 22:00 y las 02:00 h.',
+  ])('is Disrupted at 15:00: %s', (body) => {
+    const n = { kind: null, lines: ['1'], start: '2026-12-30T23:00:00.000Z', end: '2026-12-31T22:59:59.999Z', ...text(body) };
+    expect(networkStatus([n], t('2026-12-31T14:00:00Z')).level).toBe('disrupted');
+  });
+});
+
+it('keeps a disruption from 22:00 to 02:00 until 02:00 of the next day', () => {
+  const n = { kind: null, lines: ['1'], start: '2026-12-30T23:00:00.000Z', end: '2026-12-31T22:59:59.999Z', ...text('Servicio interrumpido entre las 22:00 y las 02:00 h.') };
+  expect(networkStatus([n], t('2027-01-01T00:59:00Z')).level).toBe('disrupted');
+  expect(networkStatus([n], t('2027-01-01T01:01:00Z')).notices).toEqual([]);
 });
 
 describe('dates and hours at the edges (decisions 6 and 7)', () => {
@@ -613,8 +636,9 @@ describe('dates and hours at the edges (decisions 6 and 7)', () => {
 
 describe('a cause after the station keeps the disruption (decision 9)', () => {
   const es = 'Los trenes circulan por la vía 2 en la estación de Alameda';
-  it.each(['por incendio', 'por avería', 'por accidente', 'por arrollamiento', 'debido a un incendio', 'a causa de un incendio']
+  it.each(['por incendio', 'por avería', 'por accidente', 'por arrollamiento', 'debido a un incendio', 'a causa de un incendio', 'lentamente', 'averiada']
     .map((c) => `${es} ${c}.`).concat([
+      'Los trenes con destino Marítim demorados circulan por la vía 2.',
       'Els trens circulen per la via 2 en l\'estació d\'Alameda per incendi.',
       'Els trens circulen per la via 2 en l\'estació d\'Alameda a causa d\'una avaria.',
     ]))('%s', (s) => expect(noticeKind(fgv(s))).toBe('disruption'));

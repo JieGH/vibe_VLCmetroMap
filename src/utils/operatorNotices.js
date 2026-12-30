@@ -75,7 +75,7 @@ const repeats = (title, body) => { const stem = title.replace(/(?<![\sâ€¦])[\sâ€
 export const fullText = (t) => (repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`);
 
 // FGV names another platform and nothing else (ADR-0033 decision 9). A whole clause must be this sentence: any other word keeps the disruption.
-const WORD = "(?:(?!(?:por|per|debido|causa|due|because|tras|after|despues|despres|con|amb|sin|sense|with|without|no|not|y|i|and|o|solo|nomes|hasta|fins|desde)(?![a-z])|retras|retard|delay|supri|cancel|cort|tall|susp|interr|parad)[a-z][a-z'.-]*)";
+const WORD = "(?:(?!(?:por|per|debido|causa|due|because|tras|after|despues|despres|con|amb|sin|sense|with|without|no|not|y|i|and|o|solo|nomes|hasta|fins|desde)(?![a-z])|retras|retard|delay|supri|cancel|cort|tall|susp|interr|parad|demor|lent|evacu|limit|averi|reduc)[a-z][a-z'.-]*)";
 const NAME = `${WORD}(?: ${WORD}){0,3}`;
 const PLATFORM = new RegExp('^(?:(?:por|per|debido a|due to) (?:trabajos|treballs|obras|obres|works?)(?: de (?:reparacion|reparacio|mejora|millora|mantenimiento|manteniment))?(?: (?:en|on) (?:el |l\'|the )?(?:anden|andana|platform))?, )?'
   + `(?:(?:(?:los |els )?(?:trenes|trens|trains|tranvias|tramvies|trams))(?: (?:con destino|amb destinacio|direccion|direccio|hacia|cap a|to|towards) ${NAME})? )?`
@@ -203,7 +203,9 @@ const minutes = (h, m = '0') => (Number(m) < 60 && Number(h) * 60 + Number(m) <=
 // except the headline above a sentence of hours alone.
 const HOUR_END = /(\d ?(?:h|horas|hores))\.(?=\s|$)/gi; // "14:00 h. Consulta" ends a sentence, although "h." reads as an abbreviation
 const FILLER = /(?:aproximadamente|aproximadament|approximately|aprox|[\s.,;:()~-])+/g;
-const ELSEWHERE = /(?<![a-z])(?:que|qui|cuando|quan|which|that|when|consult\w*|oficina|restabl\w*)(?![a-z])/;
+const ELSEWHERE = /(?<![a-z])(?:que|qui|cuando|quan|which|that|when|consult\w*|oficina|abiert\w*|obert\w*|restabl\w*)(?![a-z])/;
+// Other times beside the hours we read: another clock time, or "the rest of the day".
+const MORE_TIMES = /(?<!\d)\d{1,2}[:.]\d\d(?!\d)|(?<![a-z])(?:todo el dia|tot el dia|all day|jornada)(?![a-z])/;
 const saysChange = (s) => ['change', 'disruption'].includes(clauseKind(s));
 const isHours = ([, , m1, u1, , m2, u2, h3, m3, u3]) => !!(h3 ? m3 || u3 : m1 || u1 || m2 || u2); // "entre las 2 y las 3 paradas" are not hours
 
@@ -212,6 +214,7 @@ export function noticeHours({ texts }) {
   const found = new Map();
   for (const text of Object.values(texts ?? {})) {
     const sentences = clauses(fullText(text).replace(HOUR_END, '$1\n'));
+    if (sentences.some((s) => MORE_TIMES.test(s.replace(HOURS, '')))) return null;
     const hits = sentences.map((s) => [...s.matchAll(HOURS)].filter(isHours));
     if (!hits.some((h) => h.length)) continue;
     let alone = true;
@@ -252,8 +255,12 @@ export function noticePeriod(notice) {
   const start = instant(notice.start);
   let end = instant(notice.end);
   let hours = noticeHours(notice);
-  if (start === null && hours?.to === null) hours = null; // "from 22:00" of no known day is the whole day
+  // "From 22:00" of no known day is the whole day. A disruption always is: its hours may be those of the repair, and a wrong hour would hide it.
+  const disrupted = noticeKind(notice) === 'disruption';
+  const night = disrupted && hours?.to > 1440 ? hours.to : 0;
+  if (disrupted || (start === null && hours?.to === null)) hours = null;
   if (end !== null && start !== null && end < start) end = hours ? madridTime(madridDay(start), 1440) - 1 : null;
+  if (night && end !== null && dayOnly(end)) end = madridTime(madridDay(end), night); // it runs into the day after its last
   return { start, end, hours };
 }
 
