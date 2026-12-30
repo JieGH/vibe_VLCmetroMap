@@ -132,8 +132,6 @@ describe('the panel', () => {
     const text = screen.getByText(/Obras entre Valencia y Sagunt\./);
     expect(text.closest('[lang]').getAttribute('lang')).toBe('es');
     expect(screen.getByTitle('Text in ES, not translated').textContent).toBe('ES');
-    expect(screen.queryByText(/Hay autobuses/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Obras entre Valencia/ }));
     expect(screen.getByText(/Obras entre Valencia y Sagunt\. Hay autobuses\./)).toBeTruthy();
     expect(screen.getAllByText(/Obras entre Valencia y Sagunt\./)).toHaveLength(1);
   });

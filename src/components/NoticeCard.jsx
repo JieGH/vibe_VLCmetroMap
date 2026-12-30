@@ -28,6 +28,7 @@ export const formatsFor = (language) => {
   return formats[language];
 };
 const MAX_CHIPS = 6;
+const SHOWN_WHOLE = 140; // characters: three or four lines on a 390 px phone
 
 export const LineChips = ({ network, lines, t }) => {
   if (!lines?.length) return null;
@@ -81,8 +82,10 @@ export const Notice = ({ network, n, language, now, t }) => {
   const text = pickText(n.texts, language);
   const { head, rest } = text ? splitText(text) : { head: '', rest: '' };
   const link = safeLink(text?.link ?? n.link);
+  const whole = rest ? `${head.replace(/…$/, '')}${rest.startsWith('.') ? '' : ' '}${rest}` : head;
+  const folds = whole.length > SHOWN_WHOLE;
   const body = text && (
-    <span lang={text.lang}>{open && rest ? `${head.replace(/…$/, '')}${rest.startsWith('.') ? '' : ' '}${rest}` : head} <LangTag shown={text.lang} wanted={language} t={t} /></span>
+    <span lang={text.lang}>{folds && !open ? head : whole} <LangTag shown={text.lang} wanted={language} t={t} /></span>
   );
   return (
     <article className={`ss-notice ss-group-${n.group}`}>
@@ -91,7 +94,7 @@ export const Notice = ({ network, n, language, now, t }) => {
         <span className="ss-date">{[dates(n, language, now, t), hoursOf(n)].filter(Boolean).join(' · ')}</span>
       </div>
       <LineChips network={network} lines={n.lines} t={t} />
-      {rest ? (
+      {folds ? (
         <button type="button" className="ss-text ss-text-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />
         </button>
