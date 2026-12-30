@@ -270,7 +270,7 @@ The state of one network, shown in the sheet of the Status quick button in the t
 _Avoid_: Service level, traffic light, Network Sync
 
 **Notice Line**:
-The one line on a board that says which Operator Notice applies to the day, the lines or the stop shown there. It opens in place to the full notice. A board where nothing applies has none.
+The one line on a board that says which Operator Notice applies to the day, the lines or the stop shown there. It opens in place to the full notice. A board where nothing applies has none. On boards with the Now | Timetable switch it is the **notice block** beside the switch: the sign and one word (#523).
 _Avoid_: Banner, alert, warning
 
 **Line Mark**:

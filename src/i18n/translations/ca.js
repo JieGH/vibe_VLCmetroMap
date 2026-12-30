@@ -119,6 +119,7 @@ export default {
     net: { metrovalencia: 'Metrovalencia', emt: 'EMT', metrobus: 'MetroBus', renfe: 'Renfe', airport: 'Aeroport' },
     level: { normal: 'Servei normal', new: 'Canvis nous', active: 'Avisos actius', disrupted: 'Amb incidències', nodata: 'Sense dades' },
     kind: { disruption: 'Incidència', change: 'Canvi', diversion: 'Desviament', access: 'Accessibilitat', info: 'Informació', resolved: 'Resolt', allNight: 'Servici tota la nit', special: 'Horari especial' },
+    short: { disruption: 'Incidència', change: 'Canvi', diversion: 'Desviament', access: 'Accés', info: 'Info', resolved: 'Resolt', allNight: 'Nocturn', special: 'Especial' },
     moreNotice: '1 avís més',
     moreNotices: '{{n}} avisos més',
     ariaLevel: '{{network}}: {{level}}',

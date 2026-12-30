@@ -82,13 +82,13 @@ describe('broken lifts', () => {
   it('show at their Station, counted, on both tabs, with no mark', async () => {
     networks = { metrovalencia: [lift(35), lift(16)] };
     await show(station('Beniferri'));
-    expect(words()).toBe('Accessibility');
+    expect(words()).toBe('Access');
     expect(lines()[0].textContent).toContain('+1');
     expect(document.querySelector('.line-mark')).toBeNull();
     fireEvent.click(lines()[0]);
     expect(screen.getAllByRole('article')).toHaveLength(2);
     await timetable();
-    expect(words()).toBe('Accessibility');
+    expect(words()).toBe('Access');
   });
 
   it('show at no other Station', async () => {

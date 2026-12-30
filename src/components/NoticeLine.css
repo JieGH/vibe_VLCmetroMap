@@ -11,6 +11,15 @@
 .notice-line-more { flex-shrink: 0; padding: 1px 7px; border: 1px solid var(--border-color); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
 [aria-expanded='true'] > .notice-line-chev { transform: rotate(90deg); }
 .notice-line-open { margin-top: 4px; }
+/* The block beside Now | Timetable (#523): 34px high like the switch, one word, never cut. Where it does not fit it wraps under the
+   switch; the 14px between the two rows keep their 48px touch areas apart. */
+.notice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 8px; margin: 10px 0 6px; }
+.notice-row > [role='tablist'] { margin: 0 !important; }
+.notice-line-btn.notice-block { width: auto; min-height: 34px; gap: 4px; padding: 0 8px; border-radius: var(--radius-control); font-size: .8rem; white-space: nowrap; --hit-t: -10px; --hit-b: -6px; --hit-l: 0px; --hit-r: 0px; }
+/* Its ring stands outside: inside, a 34px pill has no room for it. */
+.notice-line-btn.notice-block:focus-visible { outline-offset: 1px; }
+.notice-block > .notice-line-more { position: absolute; bottom: calc(100% - 9px); right: -4px; padding: 0 5px; background: var(--bg-panel-solid); font-size: .68rem; line-height: 1.35; }
+.notice-line-said { margin: 0 4px 6px; font-size: .84rem; font-weight: 700; }
 /* The Line Card floats over the map with no height of its own: opened notices scroll inside it. */
 .bus-line-inspector .notice-line { margin: 0; }
 .bus-line-inspector .notice-line-open { max-height: 40vh; overflow-y: auto; }

@@ -119,6 +119,7 @@ export default {
     net: { metrovalencia: 'Metrovalencia', emt: 'EMT', metrobus: 'MetroBus', renfe: 'Renfe', airport: 'Aeropuerto' },
     level: { normal: 'Servicio normal', new: 'Cambios nuevos', active: 'Avisos activos', disrupted: 'Con incidencias', nodata: 'Sin datos' },
     kind: { disruption: 'Incidencia', change: 'Cambio', diversion: 'Desvío', access: 'Accesibilidad', info: 'Información', resolved: 'Resuelto', allNight: 'Servicio toda la noche', special: 'Horario especial' },
+    short: { disruption: 'Incidencia', change: 'Cambio', diversion: 'Desvío', access: 'Acceso', info: 'Info', resolved: 'Resuelto', allNight: 'Nocturno', special: 'Especial' },
     moreNotice: '1 aviso más',
     moreNotices: '{{n}} avisos más',
     ariaLevel: '{{network}}: {{level}}',

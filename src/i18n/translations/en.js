@@ -123,6 +123,7 @@ export default {
     net: { metrovalencia: 'Metrovalencia', emt: 'EMT', metrobus: 'MetroBus', renfe: 'Renfe', airport: 'Airport' },
     level: { normal: 'Normal service', new: 'New changes', active: 'Active notices', disrupted: 'Disrupted', nodata: 'No data' },
     kind: { disruption: 'Disruption', change: 'Change', diversion: 'Diversion', access: 'Accessibility', info: 'Information', resolved: 'Resolved', allNight: 'All-night service', special: 'Special timetable' },
+    short: { disruption: 'Disruption', change: 'Change', diversion: 'Diversion', access: 'Access', info: 'Info', resolved: 'Resolved', allNight: 'All night', special: 'Special' },
     moreNotice: '1 more notice',
     moreNotices: '{{n}} more notices',
     ariaLevel: '{{network}}: {{level}}',

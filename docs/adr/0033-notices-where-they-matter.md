@@ -32,6 +32,7 @@ Facts checked on 2026-12-30:
 1. **A notice shows where it applies, and nowhere else:** on its day, its line or its stop. The Status sheet stays the full list.
 2. **Normal is silent.** No "everything is running" text on boards: the Status button already says it. With No data the boards say nothing either, and the Status button says No data.
 3. **One Notice Line per board at most:** icon, a few words in the user's language, line badges where needed, and "+2" when there are more. Order: disruption, All-night Service, change, special timetable, accessibility. A change that says vehicles take another route for now is called "Diversion" ("Change" is vague). Only the word differs: a route changed for good, a closed stop or new timetables stay "Change", as does a line that has both.
+   - 2026-12-30 (#523): on the Metro Station and bus stop boards (the two-tab switch) the line has no row of its own. It is a block to the right of Now | Timetable, in both tabs, with one word (Disruption, Diversion, Change, Special, All night, Access, Info) and no badges or hours; those stay in its accessible name and at the top of the opened cards. The Timetable's line of a day is left out when it would only repeat the block. Other boards keep the line.
 4. **A tap opens the notice in place,** with the same card as the Status sheet (dates, the operator's text, the link). It does not open the Status sheet, because that would close the board.
 
 ### Which notices count
