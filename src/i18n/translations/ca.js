@@ -442,7 +442,7 @@ export default {
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
     itemMetroRetryTitle: "Els temps del metro tornen abans",
-    itemMetroRetryDesc: "Quan els temps en directe del metro fallen un moment, l'app torna a preguntar als dos segons. Abans, una estació podia quedar-se sense temps prop d'un minut.",
+    itemMetroRetryDesc: "Quan els temps en directe del metro fallen un moment, l'app torna a preguntar als dos segons. Abans, una estació podia quedar-se sense temps durant quasi un minut.",
     itemMbBadgeTitle: "Les línies de MetroBus mantenen el seu color",
     itemMbBadgeDesc: "En la llista d'autobusos pròxims, les línies de MetroBus ixen en groc des del principi, també mentre carreguen els seus temps. Una parada d'EMT i una de MetroBus amb el mateix número ja no mostren els autobusos de l'altra.",
     itemNoticeSignsTitle: "Incidències i canvis en les teues línies",

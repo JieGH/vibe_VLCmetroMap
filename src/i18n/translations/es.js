@@ -442,7 +442,7 @@ export default {
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
     itemMetroRetryTitle: "Los tiempos del metro vuelven antes",
-    itemMetroRetryDesc: "Cuando los tiempos en directo del metro fallan un momento, la app vuelve a preguntar a los dos segundos. Antes, una estación podía quedarse sin tiempos cerca de un minuto.",
+    itemMetroRetryDesc: "Cuando los tiempos en directo del metro fallan un momento, la app vuelve a preguntar a los dos segundos. Antes, una estación podía quedarse sin tiempos durante casi un minuto.",
     itemMbBadgeTitle: "Las líneas de MetroBus mantienen su color",
     itemMbBadgeDesc: "En la lista de autobuses cercanos, las líneas de MetroBus salen en amarillo desde el principio, también mientras cargan sus tiempos. Una parada de EMT y una de MetroBus con el mismo número ya no muestran los autobuses de la otra.",
     itemNoticeSignsTitle: "Incidencias y cambios en tus líneas",

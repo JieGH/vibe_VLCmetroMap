@@ -119,6 +119,7 @@ const ARRIVAL_COUNTDOWN_LEAD_MS = ARRIVAL_COUNTDOWN_LEAD_SECONDS * 1000;
 const FGV_ATTEMPT_TIMEOUT_MS = 4000;
 const FGV_ATTEMPTS = 2;
 // Slow spells pass in seconds: on 2026-12-30 three Stations got a 502 at once and trains again 3 s later.
+// shortcut: the pause holds its request slot, and the relay's 1 s spacing does not count the retry; release the slot if an outage makes taps wait.
 const SERVER_ERROR_RETRY_MS = 2000;
 
 /**
