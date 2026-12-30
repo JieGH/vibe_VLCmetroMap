@@ -115,6 +115,25 @@ describe('the Timetable tab of the airport', () => {
     expect(screen.getByText(/Flights: Aena/)).toBeTruthy();
   });
 
+  it('steps an hour, and keeps the focus on +1h at the last hour, where it does nothing', async () => {
+    await mount();
+    await openTimetable();
+    const when = () => screen.getByRole('button', { name: 'Choose day and time' }).textContent;
+    const fwd = screen.getByRole('button', { name: 'Forward 1 hour' });
+    const start = when();
+    fireEvent.click(fwd);
+    expect(when()).not.toBe(start);
+    fireEvent.click(screen.getByRole('button', { name: 'Back 1 hour' }));
+    expect(when()).toBe(start);
+    fwd.focus();
+    for (let i = 0; i < 400 && fwd.getAttribute('aria-disabled') !== 'true'; i += 1) fireEvent.click(fwd);
+    expect(fwd.getAttribute('aria-disabled')).toBe('true');
+    const last = when();
+    fireEvent.click(fwd);
+    expect(when()).toBe(last);
+    expect(document.activeElement).toBe(fwd);
+  });
+
   it('lists the day with city, numbers and time, and a row does not open', async () => {
     timetables.departures = [row('28/12/2026', '11:00', { numVuelo: '2', codigosCompania: '' }), row('28/12/2026', '11:00', { numVuelo: '22', iataCompania: 'IB' })];
     await mount();

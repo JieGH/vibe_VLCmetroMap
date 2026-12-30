@@ -4,7 +4,7 @@ export default {
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
   itemNoticeBlockTitle: "Los avisos ocupan menos",
-  itemNoticeBlockDesc: "En las estaciones de metro y las paradas de autobús, el aviso está ahora junto a Ahora y Horarios con una sola palabra, como \"Desvío\", y así ves más salidas. Tócalo para leer el aviso completo y a qué líneas afecta. En los horarios, una sola fila de botones muestra el día, y la hora se elige en el calendario.",
+  itemNoticeBlockDesc: "En las estaciones de metro y las paradas de autobús, el aviso está ahora junto a Ahora y Horarios con una sola palabra, como \"Desvío\", y así ves más salidas. Tócalo para leer el aviso completo y a qué líneas afecta. En los horarios, también en las estaciones de tren, una sola fila de botones muestra el día, y la hora se elige en el calendario.",
   itemNarrowHeaderTitle: 'Más sitio para el nombre de la parada',
   itemNarrowHeaderDesc: "En un móvil estrecho ya se leen el nombre, el código y las líneas de la parada. Arrastra o toca la barra de arriba para agrandar el panel; el botón amarillo calcula la ruta. Las paradas de la EMT ya muestran bien las líneas C2 y C3. El número de parada va ahora debajo del logo de EMT o MetroBus, el botón amarillo lleva ahora un icono de ruta y el botón del GPS es más discreto.",
   itemZoomOutTitle: "El mapa ya no se vacía al alejarlo",

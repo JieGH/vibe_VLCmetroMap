@@ -179,7 +179,7 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
           <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>
           </td>
-          <td style={{ ...text, padding: '4px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : undefined, fontVariantNumeric: 'tabular-nums' }}>
+          <td style={{ ...text, padding: '4px 6px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : undefined, fontVariantNumeric: 'tabular-nums' }}>
             {formatMinutes(r.min)}
           </td>
         </tr>
@@ -385,7 +385,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.querySelector('[data-tt-keep]').offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, blockNotices.length, reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, blockNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stepper = Boolean(plan?.chips); // the airport
   const nextVis = stepper ? visibleOn(pick.dayIndex + 1) : null;
