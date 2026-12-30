@@ -445,6 +445,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemMetroRetryTitle: "Metro times come back sooner",
+    itemMetroRetryDesc: "When Metro's live times fail for a moment, the app asks once more after two seconds. Before, a station could stay without times for about a minute.",
     itemMbBadgeTitle: "MetroBus lines keep their colour",
     itemMbBadgeDesc: "In the list of buses near you, MetroBus lines are yellow from the start, also while their times load. An EMT stop and a MetroBus stop with the same number no longer show each other's buses.",
     itemNoticeSignsTitle: "Disruptions and changes on your lines",
