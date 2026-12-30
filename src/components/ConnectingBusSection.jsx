@@ -342,6 +342,7 @@ export const ConnectingBusSection = ({
                     destination: '...',
                     dueSeconds: null,
                     isLive: false,
+                    network: stop.network,
                   }))
                 : [];
 

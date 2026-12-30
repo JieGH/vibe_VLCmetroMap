@@ -48,3 +48,45 @@ describe('ConnectingBusSection with MetroBus (#199)', () => {
     expect(h.emt).not.toHaveBeenCalled();
   });
 });
+
+// The badge colour and number of each row, card by card.
+const badgesOf = (container) => [...container.querySelectorAll('.bus-badge')].map((b) => `${b.querySelector('span').textContent} ${b.style.background}`);
+const MB = 'rgb(255, 170, 0)';
+const EMT = 'rgb(214, 40, 40)';
+const never = () => new Promise(() => {});
+
+describe('rows without an answer keep their network colour (#504)', () => {
+  it('while the answers are pending', async () => {
+    h.emt.mockImplementation(never);
+    h.mb.mockImplementation(never);
+    const { container } = render(<ConnectingBusSection feeders={[mbOnly, emtOnly]} />);
+    await flush();
+    expect(badgesOf(container)).toEqual([`161 ${MB}`, `4 ${EMT}`]);
+  });
+
+  it('beyond the first 4 stops, which are not asked yet', async () => {
+    const four = ['1', '2', '3', '4'].map((stopCode) => ({ ...emtOnly, stopCode }));
+    const { container } = render(<ConnectingBusSection feeders={[...four, mbOnly]} />);
+    await flush();
+    expect(h.mb).not.toHaveBeenCalled();
+    expect(badgesOf(container).at(-1)).toBe(`161 ${MB}`);
+  });
+
+  it('on a card whose rows have all expired', async () => {
+    h.mb.mockResolvedValue([{ ...row('161', 0), targetTimestamp: Date.now() - 600_000 }]);
+    const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
+    await flush();
+    expect(container.textContent).toContain('...');
+    expect(badgesOf(container)).toEqual([`161 ${MB}`]);
+  });
+
+  it('with the MetroBus Line Mark of its line', async () => {
+    h.mb.mockImplementation(never);
+    const texts = { es: { title: 'Desvío por obras', body: 'Desvío' } };
+    const answer = { metrobus: { checkedAt: new Date().toISOString(), notices: [{ id: 'w', kind: null, lines: ['161'], start: null, end: null, texts }] } };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ networks: answer }) })));
+    const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
+    await vi.waitFor(() => expect(container.querySelector('.bus-badge .line-mark')?.dataset.kind).toBe('change'));
+    vi.unstubAllGlobals();
+  });
+});
