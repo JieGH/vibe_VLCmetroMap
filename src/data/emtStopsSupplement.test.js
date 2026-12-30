@@ -7,7 +7,7 @@ import MB_STOPS from './metrobus/stops.json';
 import METRO from './gtfs_expanded.json';
 import { getRealBusLines } from './emtData';
 
-const { supplementStops, stopLines, applyLines } = createRequire(import.meta.url)('../../scripts/fetch_emt_stops.cjs');
+const { supplementStops, stopLines, applyLines, coversWeek } = createRequire(import.meta.url)('../../scripts/fetch_emt_stops.cjs');
 
 describe('EMT stop supplement (#251)', () => {
   const have = { stopCode: '1', stopName: 'Layer 226 name', coordinates: [-0.1, 39.1], lines: ['9'], qrUrl: 'x' };
@@ -51,6 +51,12 @@ describe('the lines of an EMT stop follow the timetable', () => {
     expect(stopLines([tt('7', '0', '1')], dates, '20261217')).toEqual({ 1: ['7'] });
   });
 
+  it('covers a week only with a Service Day seven days ahead or later, over a month end too', () => {
+    expect(coversWeek(dates, '20261224')).toBe(true);
+    expect(coversWeek(dates, '20261225')).toBe(false);
+    expect(coversWeek({ 20270103: ['0'] }, '20261227')).toBe(true);
+  });
+
   it('replaces the city lines, and renames the sublines of a stop without a timetable line', () => {
     const city = [
       { stopCode: '1', lines: ['79', '80', '4'] },
@@ -78,24 +84,20 @@ describe('the committed EMT stop lines', () => {
       }
     }
   }
-  // Every line there stopped before the build (or it never had one): it keeps the city's lines.
-  const NO_CURRENT_LINE = ['2313']; // 9, 59 and 73 call there only until 23 December
+  // The day of the build is not stored, so find it: a day from which every stop that still has a line lists exactly those lines.
+  // A stop without one keeps the city's lines; there are only a few of them.
+  const problems = (day) => REAL_EMT_STOPS.flatMap(({ stopCode, lines }) => {
+    const current = Object.entries(last[stopCode] ?? {}).filter(([, d]) => d >= day).map(([l]) => l);
+    if (!current.length) return [`${stopCode}: no line from ${day}`];
+    return current.length === lines.length && current.every((l) => lines.includes(l)) ? [] : [`${stopCode}: lists ${lines}, the timetable has ${current}`];
+  });
 
   it('lists at every stop the lines that call there from the day of the build, and no other', () => {
-    let oldestListed = '99999999';
-    let newestLeftOut = '';
-    const unknown = [];
-    for (const { stopCode, lines } of REAL_EMT_STOPS.filter((s) => !NO_CURRENT_LINE.includes(s.stopCode))) {
-      for (const l of lines) {
-        const day = last[stopCode]?.[l];
-        if (!day) unknown.push(`${stopCode}:${l}`);
-        else if (day < oldestListed) oldestListed = day;
-      }
-      for (const [l, day] of Object.entries(last[stopCode] ?? {})) if (!lines.includes(l) && day > newestLeftOut) newestLeftOut = day;
-    }
-    expect(unknown).toEqual([]);
-    expect(newestLeftOut < oldestListed, `left out until ${newestLeftOut}, listed although it ended ${oldestListed}`).toBe(true);
-    for (const code of NO_CURRENT_LINE) expect(Object.values(last[code] ?? {}).filter((d) => d >= oldestListed)).toEqual([]);
+    const days = [...new Set(Object.values(lastDayOfService))].sort();
+    const found = days.map((day) => problems(day)).map((all) => ({ wrong: all.filter((p) => !p.includes(': no line')), without: all.filter((p) => p.includes(': no line')) }));
+    const best = found.reduce((a, b) => (b.wrong.length + b.without.length < a.wrong.length + a.without.length ? b : a));
+    expect(best.wrong).toEqual([]);
+    expect(best.without.length, best.without.join('; ')).toBeLessThan(REAL_EMT_STOPS.length / 100);
   });
 
   it('offers C2 and C3 in line search, not the city sublines', () => {
@@ -120,11 +122,13 @@ describe('MetroBus and Metro stop lines have a timetable there, and the other wa
   };
 
   it('MetroBus', () => {
-    expect(mismatches('metrobus-timetables', MB_STOPS.map((s) => [s.stopCode, s.lines]))).toEqual(['3088:433B without a timetable']);
+    const known = '3088:433B without a timetable'; // allowed, not required: a data refresh may close it
+    expect(mismatches('metrobus-timetables', MB_STOPS.map((s) => [s.stopCode, s.lines])).filter((m) => m !== known)).toEqual([]);
   });
 
   it('Metro', () => {
     const stations = METRO.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.properties.lines.map(String)]);
-    expect(mismatches('station-timetables', stations)).toEqual(['100:4 without a timetable']); // Fira València, ADR-0003
+    const known = '100:4 without a timetable'; // Fira València, ADR-0003; allowed, not required
+    expect(mismatches('station-timetables', stations).filter((m) => m !== known)).toEqual([]);
   });
 });

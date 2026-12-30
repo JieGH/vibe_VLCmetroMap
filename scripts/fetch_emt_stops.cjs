@@ -42,6 +42,12 @@ const applyLines = (stops, linesByStop) => stops.map((s) => {
   return same ? s : { ...s, lines };
 });
 
+/** True when the timetable has a Service Day a week from `today` or later. Without one, stop lines would fall back to the city's. */
+const coversWeek = (dates, today) => {
+  const day = new Date(Date.UTC(+today.slice(0, 4), +today.slice(4, 6) - 1, +today.slice(6) + 7)).toISOString().slice(0, 10).replaceAll('-', '');
+  return Object.keys(dates).some((d) => d >= day);
+};
+
 /** stops + every stop in `linesByStop` ({ code: [lines] }) that is missing, taken from `gtfsStops` ({ code: { name, lat, lon } }). Existing stops stay untouched. */
 const supplementStops = (stops, linesByStop, gtfsStops) => {
   const have = new Set(stops.map((s) => s.stopCode));
@@ -137,7 +143,12 @@ https.get(GEOJSON_URL, (res) => {
 
 if (require.main === module) {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date()).replaceAll('-', '');
+  const { dates } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/data/stop-timetables/calendar.json'), 'utf8'));
+  if (!coversWeek(dates, today)) {
+    console.error(`The stop timetables end on ${Object.keys(dates).sort().pop()}, less than a week from today. Run \`npm run build:stop-timetables\` first. ${OUTPUT_FILE} is unchanged.`);
+    process.exit(1);
+  }
   if (process.argv.includes('--supplement-only')) supplementFile(today);
   else fetchLayer(today);
 }
-module.exports = { supplementStops, stopLines, applyLines };
+module.exports = { supplementStops, stopLines, applyLines, coversWeek };
