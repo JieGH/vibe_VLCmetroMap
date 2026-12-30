@@ -38,7 +38,8 @@ const themeOf = (flavour) => {
   const over = OVERRIDES[flavour] ?? {};
   // The white flavour has no places, so it takes the light ones. The library's blue for station names is 3.00:1 on the dark ground; only that colour changes.
   const pois = flavour === 'white' ? namedTheme('light').pois : flavour === 'dark' ? { ...base.pois, lapis: '#7c9bf2' } : base.pois;
-  return { ...base, ...over, pois };
+  // Seen where tiles are not ready yet; the library's dark one is lighter than the land and flashed on a zoom-out (#509).
+  return { ...base, ...over, background: over.earth ?? base.earth, pois };
 };
 
 /** The icon sheet of each flavour. 'white' has no place icons, so the light theme takes the 'light' sheet. */

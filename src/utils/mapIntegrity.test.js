@@ -268,3 +268,12 @@ describe('Valencia Metro Transit GeoJSON & Station Integrity', () => {
     expect(gtfsData.features.length).toBeGreaterThan(50);
   });
 });
+
+describe('Empty Map (#509)', () => {
+  it.each(['dark', 'white'])('has the colour of the land in %s, so nothing flashes while tiles load', (flavour) => {
+    const layers = buildVectorNoLabels(flavour);
+    const land = layers.find((l) => l.id === 'earth').paint['fill-color'];
+    expect(land).toMatch(/^#/);
+    expect(layers.find((l) => l.type === 'background').paint['background-color']).toBe(land);
+  });
+});
