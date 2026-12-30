@@ -95,6 +95,8 @@ describe('the notice block', () => {
     expect(block().textContent).toContain(long);
     fireEvent.click(block());
     expect(document.querySelector('.notice-line-said').textContent).toBe(long);
+    await tab('Timetable');
+    expect(dayLine().querySelector('.notice-line-text').textContent).toBe(long);
   });
 
   it('names its lines for a screen reader', async () => {
