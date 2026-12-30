@@ -11,7 +11,7 @@
 
 <p align="center"><b>Valencia's public transport, live in one map</b></p>
 
-<p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, find the way to your stop on a clear map with street names, read the station boards with departures, arrivals, platforms and delays, plan a journey door to door, and check the service status of every network. In English, Español and Valencià, on a phone or a computer.</p>
+<p align="center">Metro, tram, EMT and MetroBus buses, Renfe trains and airport flights. See what leaves near you and when, find the way to your stop on a clear map with street names, read the station boards with departures, arrivals, platforms and delays, plan a journey door to door, and check the service status of every network, with disruptions and changes marked on the lines they affect. In English, Español and Valencià, on a phone or a computer.</p>
 
 <p align="center"><img src="docs/screenshots/0-banner.webp" width="100%" alt="Xarxa: all of Valencia, live. Metro, tram, EMT bus, MetroBus, Cercanías, AVE, flights and walking; one plan from door to door; see your bus coming, 1 minute away; the station board in your pocket, with the platform"></p>
 
