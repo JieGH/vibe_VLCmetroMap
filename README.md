@@ -24,7 +24,7 @@
   <tr>
     <td width="33%"><img src="docs/screenshots/4-station-boards.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday, with tabs for departures, arrivals and timetable, a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
     <td width="33%"><img src="docs/screenshots/5-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday, with tabs for departures, arrivals and timetable, last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
-    <td width="33%"><img src="docs/screenshots/6-status.webp" alt="Xarxa on a phone: the service status sheet with a tab for each network and the EMT notices about changed routes"></td>
+    <td width="33%"><img src="docs/screenshots/6-status.webp" alt="Xarxa on a phone: the service status sheet with a tab for each network and the EMT notices about diversions"></td>
   </tr>
 </table>
 
