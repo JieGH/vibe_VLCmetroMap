@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemNarrowHeaderTitle: 'More room for the stop name',
+  itemNarrowHeaderDesc: "On a narrow phone you can now read the stop's name, code and lines. Drag or tap the bar at the top to make the board bigger; the yellow arrow plans the route. EMT stops now show lines C2 and C3 correctly.",
   itemZoomOutTitle: "The map stays filled when you zoom out",
   itemZoomOutDesc: "You see a rough map of the region at once, and it gets sharp a moment later. Before, large parts were empty for a moment, and grey in the dark theme.",
   itemMetroRetryTitle: "Metro times come back sooner",
