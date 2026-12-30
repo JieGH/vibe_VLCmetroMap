@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { parseHeaders, cacheControlFor, shiftDate, DEFAULT_CACHE_CONTROL } from './benchCore.mjs';
+import { parseHeaders, cacheControlFor, shiftDate, zoomSummary, DEFAULT_CACHE_CONTROL } from './benchCore.mjs';
 
 const FILE = `# a comment
 /
@@ -55,5 +55,26 @@ describe('shiftDate', () => {
     await new Promise((ok) => setTimeout(ok, 120));
     expect(Date.now() - a).toBeGreaterThanOrEqual(100);
     expect(Date.now() - a).toBeLessThan(2000);
+  });
+});
+
+describe('zoomSummary', () => {
+  // The view is exactly tile 8/126/97 (Web Mercator); the two halves are its western children.
+  const lng = (x, z) => (x / 2 ** z) * 360 - 180;
+  const lat = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+  const view = [lng(126, 8), lat(98, 8), lng(127, 8), lat(97, 8)];
+  const whole = [[8, 126, 97]];
+  const west = [[9, 252, 194], [9, 252, 195]];
+  const frame = (dt, tiles, picture = null) => ({ dt, view, tiles, picture });
+
+  it('counts nothing when a tile covers the screen, and the late frames', () => {
+    expect(zoomSummary([frame(16, whole), frame(35, whole), frame(34, whole)])).toEqual({ emptyMs: 0, emptyPct: 0, roughMs: 0, late: 1 });
+  });
+  it('counts the time with an Empty Map and its largest share', () => {
+    expect(zoomSummary([frame(20, []), frame(30, west), frame(16, whole)])).toEqual({ emptyMs: 50, emptyPct: 100, roughMs: 0, late: 0 });
+  });
+  it('tells picture only from empty', () => {
+    const eastHalf = [(view[0] + view[2]) / 2, view[1], view[2], view[3]];
+    expect(zoomSummary([frame(20, [], view), frame(30, west, eastHalf), frame(10, [], eastHalf)])).toEqual({ emptyMs: 10, emptyPct: 50, roughMs: 60, late: 0 });
   });
 });

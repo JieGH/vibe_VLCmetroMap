@@ -32,3 +32,31 @@ export function shiftDate(offsetMs) {
     apply: () => new globalThis.Date().toString(),
   });
 }
+
+// The zoomOut task. One frame: { dt, view, tiles: [[z, x, y], ...], picture }, where view and picture are
+// [west, south, east, north]; picture is null while the Region Picture does not show. A grid of 10 x 20 points of the
+// view is empty (no tile, no picture) or rough (picture only); the times count the frames with more than 2 % of it.
+const mercX = (lng) => (lng + 180) / 360;
+const mercY = (lat) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
+function shares({ view, tiles, picture }) {
+  const [x0, x1, y0, y1] = [mercX(view[0]), mercX(view[2]), mercY(view[3]), mercY(view[1])];
+  const p = picture && [mercX(picture[0]), mercX(picture[2]), mercY(picture[3]), mercY(picture[1])];
+  let empty = 0, rough = 0;
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 20; j++) {
+    const x = x0 + ((x1 - x0) * (i + 0.5)) / 10, y = y0 + ((y1 - y0) * (j + 0.5)) / 20;
+    if (tiles.some(([z, tx, ty]) => Math.floor(x * 2 ** z) === tx && Math.floor(y * 2 ** z) === ty)) continue;
+    if (p && x >= p[0] && x <= p[1] && y >= p[2] && y <= p[3]) rough++; else empty++;
+  }
+  return { empty: empty / 200, rough: rough / 200 };
+}
+export function zoomSummary(frames) {
+  let emptyMs = 0, roughMs = 0, worst = 0, late = 0;
+  for (const f of frames) {
+    const { empty, rough } = shares(f);
+    if (empty > 0.02) emptyMs += f.dt;
+    if (rough > 0.02) roughMs += f.dt;
+    worst = Math.max(worst, empty);
+    if (f.dt > 34) late++;
+  }
+  return { emptyMs: Math.round(emptyMs), emptyPct: Math.round(worst * 100), roughMs: Math.round(roughMs), late };
+}

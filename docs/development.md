@@ -44,6 +44,8 @@ npm run bench -- compare      # the speed gate: HEAD against origin/main and the
 
 `streetZoom` (#451) pinches in from the start view to street level (zoom about 16); `done` is the time from the start of the gesture until the last map part or draw, `parts` and `kB` what it loaded. It is `optIn` too, but the speed gate names it, because it is what more map data makes slower. `render --only street` drags at that level on a slow phone; it is not in the gate, because zoom 13 and zoom 14 data both gave 0 late frames.
 
+`tasks --only zoomOut` (#510) zooms from zoom 15.5 to 11 in 0.6 s at 4 places not seen before and reports the empty time (`emptyMs`, neither tile nor Region Picture), its largest share (`emptyPct`), the picture-only time (`roughMs`), late frames and `done`. The browser is held on the Mac's slow cores (`taskpolicy -b`), because Chrome's CPU throttle does not reach the map worker. It is not a phone, and it is not in the speed gate.
+
 `npm run bench -- compare [--against <commit>] [--only ...]` builds HEAD and the live commit (default `origin/main`) from `git archive` in temporary folders, runs the bench against both, alternating, and prints one table.
 
 - Each line must be within its margin of the last version and under its `limit` in `scripts/speed_limits.json`. `target` is the goal of the roadmap ticket; lower `limit` when a ticket reaches it.

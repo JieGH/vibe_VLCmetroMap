@@ -9,6 +9,7 @@
 //                                                  routeWarm [--warm 8000] [--save-data] [--locate]: the route task after the Station stayed open that many ms; --locate: the person is already located (#363)
 //                                                  secondStation [--gap 1000] [--second 1] [--log-requests], panAfterStation [--gap 1000]: what the background load costs while the arrivals of a second Station or new map parts load (#363). Not in the default tasks.
 //                                                  streetZoom: the map is pinched in to street level (zoom about 16, small street names); done = from the start of the gesture to the last map part or draw, after = done minus the gesture's end, parts = map parts loaded. In the speed gate (#451), not in the default tasks.
+//                                                  zoomOut (#510): 0.6 s from zoom 15.5 to 11 at 4 places not seen before, 3 passes (about a minute). emptyMs: time with more than 2 % of the screen on neither a tile nor the Region Picture; emptyPct: its largest share; roughMs: picture only; late: frames over 34 ms; done: until the tiles are there. The browser is held on the Mac's slow cores (taskpolicy -b), because Chrome's CPU throttle does not reach the map worker; it is not a phone. Runs alone, not in the default tasks or the speed gate.
 //   npm run bench -- render  [--reps 3] [--cpu 12] [--only dpr2,...]                                    frames and main-thread cost
 //                                                  street: the same drags after a pinch in to street level, no Station tapped. Not in `record`.
 //   npm run bench -- session [--cycles 40]                                                              memory after long use
@@ -23,7 +24,7 @@ import path from 'node:path';
 import http2 from 'node:http2';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { parseHeaders, cacheControlFor, shiftDate } from './benchCore.mjs';
+import { parseHeaders, cacheControlFor, shiftDate, zoomSummary } from './benchCore.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -37,7 +38,12 @@ const mode = process.argv[2];
 if (mode === 'compare') await import('./benchCompare.mjs'); // runs the others as child processes and exits
 if (!['load', 'tasks', 'render', 'session', 'record'].includes(mode)) { console.error('usage: npm run bench -- load|tasks|render|session|record|compare'); process.exit(1); }
 const recording = Boolean(process.env.BENCH_RECORD_TO); // set only by the record mode for its child runs: an unknown path goes to the live site once and is kept
-const reps = Number(arg('reps', mode === 'render' ? 3 : 5));
+// zoomOut needs its own browser and a hook into the map, so it runs alone.
+const zoomOut = mode === 'tasks' && arg('only', '').split(',').includes('zoomOut');
+if (zoomOut && arg('only') !== 'zoomOut') { console.error('zoomOut runs alone: --only zoomOut'); process.exit(1); }
+const slowCores = zoomOut && fs.existsSync('/usr/sbin/taskpolicy');
+if (zoomOut && !slowCores) console.error('taskpolicy is missing: zoomOut runs on all cores, so its numbers do not compare with a slow-core run.');
+const reps = Number(arg('reps', zoomOut ? 3 : mode === 'render' ? 3 : 5));
 
 // ── conditions ──
 const NETS = {
@@ -91,6 +97,15 @@ async function api(p, method) {
   return { ...a, body: Buffer.from(a.body, 'base64') };
 }
 
+// zoomOut reads the map object: the served map chunk hands it to the page. dist/ and the published build stay as they are.
+let hooked = null;
+if (zoomOut) {
+  const name = fs.readdirSync(path.join(dist, 'assets')).find((n) => /^MapView-.*\.js$/.test(n));
+  const parts = name ? fs.readFileSync(path.join(dist, 'assets', name), 'utf8').split(/new ([\w$]+)\(\{container:/) : [];
+  if (parts.length !== 3) { console.error('zoomOut: `new X({container:` is not in the MapView chunk exactly once, so the map cannot be reached.'); process.exit(1); }
+  hooked = { path: `/assets/${name}`, body: Buffer.from(`${parts[0]}window.__m=new ${parts[1]}({container:${parts[2]}`) };
+}
+
 // A path with no file gets index.html with status 200, as the hosting's single-page fallback does (wrangler.jsonc).
 function file(p) {
   const f = path.join(dist, p === '/' ? 'index.html' : p);
@@ -109,7 +124,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
       res.writeHead(a.status, { 'content-type': a.type || 'application/json', 'cache-control': 'no-store' });
       return res.end(a.body);
     }
-    const { body, ext } = file(p);
+    const { body, ext } = hooked?.path === p ? { body: hooked.body, ext: '.js' } : file(p);
     const etag = `"${crypto.createHash('md5').update(body).digest('hex')}"`;
     const headers = { 'cache-control': cacheControlFor(rules, p), etag, 'content-type': types[ext] || 'application/octet-stream' };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
@@ -158,7 +173,10 @@ function playwright() {
   for (const d of fs.readdirSync(npx)) { const p = path.join(npx, d, 'node_modules/playwright-core'); if (fs.existsSync(p)) return req(p); }
   throw new Error('Playwright not found: run `npx playwright --version` once');
 }
-const browser = await playwright().chromium.launch({ channel: 'chromium', headless: true, args: [
+const { chromium } = playwright();
+let launcher; // Playwright starts an executable, so a small script puts taskpolicy in front of the browser
+if (slowCores) { launcher = path.join(tmp, 'slow-chromium.sh'); fs.writeFileSync(launcher, `#!/bin/sh\nexec /usr/sbin/taskpolicy -b "${chromium.executablePath()}" "$@"\n`, { mode: 0o755 }); }
+const browser = await chromium.launch({ ...(launcher ? { executablePath: launcher } : { channel: 'chromium' }), headless: true, args: [
   '--use-angle=metal', `--ignore-certificate-errors-spki-list=${spki}`, '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost', '--enable-gpu'] });
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -195,7 +213,7 @@ async function open(net, opt = {}, context = null) {
   cdp.on('Network.requestWillBeSent', () => { wire.requests++; alive(); });
   const n = NETS[net];
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: n.rtt, downloadThroughput: n.mbps * 125000, uploadThroughput: n.mbps * 62500 });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(arg('cpu', n.cpu)) });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(arg('cpu', slowCores ? 1 : n.cpu)) }); // on the slow cores the page needs no throttle of its own
   return { context, page, cdp, wire };
 }
 
@@ -243,6 +261,36 @@ async function tapStation(page) {
   await (arg('view') === 'desktop' ? page.mouse.click(at.x, at.y) : page.touchscreen.tap(at.x, at.y));
   for (let i = 0; i < 150; i++) { await sleep(100); if (await page.evaluate(() => window.__tap.rows)) break; }
   return page.evaluate(() => { const T = window.__tap; return { tapToSheet: T.sheet - T.down, tapToArrivals: T.rows ? T.rows - T.down : null }; });
+}
+
+// One zoom out from street level to a city view; returns one entry per animation frame until the tiles are there.
+async function zoomOutFrames(page, center) {
+  return page.evaluate(async (center) => {
+    const m = window.__m;
+    m.jumpTo({ center, zoom: 15.5 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    if (!(m.loaded() && m.areTilesLoaded())) await new Promise((ok) => m.once('idle', ok));
+    await new Promise((ok) => setTimeout(ok, 400));
+    // The Region Picture (#511) counts only while its layer draws it.
+    const picture = () => {
+      const layer = m.getLayersOrder().map((id) => m.getLayer(id)).find((l) => l.source === 'region-picture');
+      const source = m.getSource('region-picture'); const z = m.getZoom();
+      if (!layer || !source?.loaded() || z < (layer.minzoom ?? 0) || z >= (layer.maxzoom ?? 24) || m.getLayoutProperty(layer.id, 'visibility') === 'none') return null;
+      const lng = source.coordinates.map((c) => c[0]); const lat = source.coordinates.map((c) => c[1]);
+      return [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)];
+    };
+    const tiles = () => { const tm = m.style.tileManagers.protomaps; return tm.getRenderableIds().map((id) => tm.getTileByID(id)).filter((t) => t?.hasData()).map(({ tileID: { canonical: c } }) => [c.z, c.x, c.y]); };
+    const frames = []; const t0 = performance.now(); let prev = t0;
+    m.easeTo({ zoom: 11, duration: 600, essential: true });
+    for (;;) {
+      await new Promise(requestAnimationFrame);
+      const now = performance.now(); const b = m.getBounds();
+      frames.push({ t: now - t0, dt: now - prev, view: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], tiles: tiles(), picture: picture(), ready: !m.isMoving() && m.areTilesLoaded() });
+      prev = now;
+      if (frames.at(-1).ready && now - t0 > 1200) return frames;
+      if (now - t0 > 15000) throw new Error('the tiles did not load after the zoom out');
+    }
+  }, center);
 }
 
 const rows = [];
@@ -389,6 +437,16 @@ if (mode === 'load') {
       if (!z.parts) throw new Error('the zoom loaded no map parts');
       return z;
     } },
+    zoomOut: { optIn: true, run: async (p) => {
+      const places = [];
+      for (const center of [[-0.62, 39.62], [-0.45, 39.17], [-0.75, 39.35], [-0.3, 39.75]]) {
+        const frames = await zoomOutFrames(p, center);
+        places.push({ place: center.join(' '), ...zoomSummary(frames), done: Math.round(frames.findLast((f, i) => f.ready && !frames[i - 1]?.ready).t) });
+      }
+      console.table(places);
+      const mid = (k) => { const s = places.map((x) => x[k]).sort((a, b) => a - b); return (s[1] + s[2]) / 2; }; // four places: the mean of the middle two
+      return { ...Object.fromEntries(['emptyMs', 'emptyPct', 'roughMs', 'late', 'done'].map((k) => [k, mid(k)])), slowCores };
+    } },
     // The map draws in a worker the probe cannot see, so `done` is from the start of the drags to the last map part (/basemap/parts) that arrived; `parts` counts them.
     panAfterStation: { optIn: true, run: async (p, wire) => {
       await openStationAndWait(p);
@@ -434,7 +492,7 @@ if (mode === 'load') {
     (got[`${net}|${name}`] ??= []).push(m); raw({ k: `${net}|${name}`, ...m });
     await context.close();
   }, 120000);
-  for (const [k, runs] of Object.entries(got)) { const [net, task] = k.split('|'); rows.push({ net, task, n: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((m) => [m, median(runs.map((x) => x[m]))])), doneRange: `${q(runs.map((x) => x.done), 0)}-${q(runs.map((x) => x.done), 1)}` }); }
+  for (const [k, runs] of Object.entries(got)) { const [net, task] = k.split('|'); rows.push({ net, task, n: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((m) => [m, typeof runs[0][m] === 'boolean' ? runs[0][m] : median(runs.map((x) => x[m]))])), doneRange: `${q(runs.map((x) => x.done), 0)}-${q(runs.map((x) => x.done), 1)}` }); }
 } else if (mode === 'session') {
   const cycles = Number(arg('cycles', 40));
   const { page, cdp, wire } = await open('wifi');
