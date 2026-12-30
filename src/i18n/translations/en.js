@@ -219,7 +219,7 @@ export default {
     endTripConfirm: 'End trip',
     keepGoing: 'Keep going',
     backToDetail: 'Back to journey options',
-    sheetToggle: 'Show or hide trip details',
+    sheetToggle: 'Change the size of trip details',
     arriveAt: 'Arrive {{time}}',
     minLeft: '{{n}} min left',
     arrived: 'Arrived',

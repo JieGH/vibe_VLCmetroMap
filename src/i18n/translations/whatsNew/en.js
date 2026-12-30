@@ -4,7 +4,7 @@ export default {
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
   itemNarrowHeaderTitle: 'More room for the stop name',
-  itemNarrowHeaderDesc: "On a narrow phone you can now read the stop's name, code and lines. Drag or tap the bar at the top to make the board bigger; the yellow button plans the route. EMT stops now show lines C2 and C3 correctly.",
+  itemNarrowHeaderDesc: "On a narrow phone you can now read the stop's name, code and lines. Drag or tap the bar at the top to make the board bigger; the yellow button plans the route. EMT stops now show lines C2 and C3 correctly. The stop number now stands under the EMT or MetroBus logo, the yellow button shows a route, and the GPS button is calmer.",
   itemZoomOutTitle: "The map stays filled when you zoom out",
   itemZoomOutDesc: "You see a rough map of the region at once, and it gets sharp a moment later. Before, large parts were empty for a moment, and grey in the dark theme.",
   itemMetroRetryTitle: "Metro times come back sooner",

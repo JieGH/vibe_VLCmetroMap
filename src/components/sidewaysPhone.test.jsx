@@ -7,12 +7,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 vi.mock('../services/emtArrivalService', async (orig) => ({ ...(await orig()), fetchStopArrivals: vi.fn(async () => []), getEmtCachedArrivals: () => null }));
 import StationPanel from './StationPanel';
 import BusStopBoard from './BusStopBoard';
+import { keepTap } from './SheetHandle';
 
 const station = { properties: { name: 'Xàtiva', lines: ['3', '5', '9'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.377, 39.465] } };
 const stop = { stopCode: '760', stopName: 'S', coordinates: [-0.4, 39.5], lines: ['150'], network: 'emt' };
 const at = (w, h) => { window.innerWidth = w; window.innerHeight = h; };
 afterEach(cleanup);
 
+const clickHandler = (el) => el[Object.keys(el).find((k) => k.startsWith('__reactProps'))].onClick;
 const swipeUp = async (c) => {
   const head = c.querySelector('.station-panel-header');
   fireEvent.pointerDown(head, { clientY: 300, pointerId: 1, isPrimary: true, button: 0 });
@@ -39,6 +41,16 @@ describe.each([
     await act(async () => {});
     expect(await swipeUp(container)).toMatch(/px$/);
   });
+  it('a tap on the name in the header does not resize the sheet, and the header takes the tap itself', async () => {
+    at(390, 844);
+    const { container, getByTestId } = render(ui());
+    await act(async () => {});
+    const head = container.querySelector('.station-panel-header');
+    expect(clickHandler(head)).toBe(keepTap); // all jsdom can show of it: Chrome's touch targeting is not there
+    const before = getByTestId('station-drag-handle').getAttribute('aria-expanded');
+    fireEvent.click(head.querySelector('h2'));
+    expect(getByTestId('station-drag-handle').getAttribute('aria-expanded')).toBe(before);
+  });
   it('the header mark is not a button that says it expands the view', async () => {
     at(844, 390);
     const { container } = render(ui());
@@ -51,7 +63,7 @@ describe.each([
   });
 });
 
-it('a Bus Stop with two networks leaves the room to its name: the marks stand one above the other', async () => {
+it('a Bus Stop leaves the room to its name: the marks of two networks, and the stop code with one, stand one above the other', async () => {
   const both = { ...stop, network: 'emt', metrobusLines: ['150'] };
   const mark = (c) => c.querySelector('[data-testid="station-header-icon"]').parentElement.style.flexDirection;
   at(844, 390);

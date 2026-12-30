@@ -2351,14 +2351,12 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   -webkit-user-select: none;
 }
 /* Big system text: the name takes the whole line and the buttons go under it, so the name never breaks inside a word (the name's own flex: 1 is inline). */
-:root[data-text-zoom='big'] .station-panel-header { flex-wrap: wrap; }
 :root[data-text-zoom='big'] .station-panel-header > div:first-child { flex: 1 1 auto !important; }
 /* The bar has two rows now, so the expanded sheet starts a few px lower to keep the gap under it (EXPANDED_SHEET_HEIGHT). */
 :root[data-text-zoom='big'] { --sheet-top-extra: 8px; }
 /* Privacy: a pill this tall has no room for four lines of label at its round ends. */
 :root[data-text-zoom='big'] { --switch-radius: 16px; }
-/* The stop name: no two-line cut, the stop code goes under it if it does not fit beside it (the clamp and nowrap are inline). */
-:root[data-text-zoom='big'] .station-panel-header div:has(> h2) { flex-wrap: wrap !important; }
+/* The name: no cut after two or three lines (the clamp is inline). */
 :root[data-text-zoom='big'] .station-panel-header h2 { display: block !important; }
 /* Metro and bus boards: the destination wraps rather than end in "Albo…", and on a phone it has the whole line with the time under it (as BoardRow.css does for Renfe and flights). */
 :root[data-text-zoom='big'] .station-arrivals-table:not(.board-table) tbody > tr > td:nth-child(2) > div,

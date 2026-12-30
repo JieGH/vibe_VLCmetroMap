@@ -478,7 +478,7 @@ describe('Big system text (#425)', () => {
 
   it('lets the boards and the stop name wrap and gives the sheet a gap under the two-row bar', () => {
     expect(css).toContain(".station-arrivals-table:not(.board-table) tbody > tr > td:nth-child(2) > div,");
-    expect(css).toContain(":root[data-text-zoom='big'] .station-panel-header div:has(> h2) { flex-wrap: wrap !important; }");
+    expect(css).toContain(":root[data-text-zoom='big'] .station-panel-header h2 { display: block !important; }");
     expect(css).toContain(":root[data-text-zoom='big'] { --sheet-top-extra: 8px; }");
   });
 

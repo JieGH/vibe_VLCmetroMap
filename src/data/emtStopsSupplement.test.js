@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import REAL_EMT_STOPS from './emt_stops.json';
 import MB_STOPS from './metrobus/stops.json';
@@ -130,5 +132,20 @@ describe('MetroBus and Metro stop lines have a timetable there, and the other wa
     const stations = METRO.features.filter((f) => f.geometry.type === 'Point').map((f) => [String(f.properties.stop_id), f.properties.lines.map(String)]);
     const known = '100:4 without a timetable'; // Fira València, ADR-0003; allowed, not required
     expect(mismatches('station-timetables', stations).filter((m) => m !== known)).toEqual([]);
+  });
+});
+
+describe('fetch_emt_stops with stop timetables that end too soon', () => {
+  it('exits 1 and leaves emt_stops.json unchanged', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emt-stops-')); // a copy of the scripts, so the real data is never at risk
+    const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+    for (const f of ['scripts/fetch_emt_stops.cjs', 'scripts/build_stop_timetables.cjs', 'scripts/lib/holidays.cjs']) put(f, fs.readFileSync(f, 'utf8'));
+    put('src/data/stop-timetables/calendar.json', JSON.stringify({ dates: { 20200101: [] } }));
+    put('src/data/emt_stops.json', 'untouched');
+    const run = spawnSync(process.execPath, [path.join(root, 'scripts/fetch_emt_stops.cjs'), '--supplement-only'], { encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('less than a week from today');
+    expect(fs.readFileSync(path.join(root, 'src/data/emt_stops.json'), 'utf8')).toBe('untouched');
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });

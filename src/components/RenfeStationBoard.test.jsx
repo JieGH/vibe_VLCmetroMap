@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-li
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { setRenfeRoute, resetRenfeRouteSwitch } from '../utils/renfeRouteSwitch';
 import RenfeStationBoard from './RenfeStationBoard';
+import { keepTap } from './SheetHandle';
 
 const hook = vi.hoisted(() => ({ useRenfeBoard: vi.fn() }));
 vi.mock('../utils/useRenfeBoard', () => hook);
@@ -75,13 +76,32 @@ describe('RenfeStationBoard (#232)', () => {
     expect(screen.queryByText('End of service')).toBeNull();
   });
 
-  it('says End of service on a special timetable day too', () => {
-    status.notices = [{ id: 's', kind: null, lines: ['C1'], start: null, end: null, texts: { es: { title: `Horario especial del ${new Date().getDate()} de ${new Date().toLocaleDateString('es', { month: 'long' })}`, body: '' } } }];
+  // Just after midnight the Service Day is still the day before.
+  it.each([[17, 12, 0], [18, 0, 3]])('says End of service on a special timetable day too (December %i, %i:%i)', (day, hour, min) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, day, hour, min));
+    status.notices = [{ id: 's', kind: null, lines: ['C1'], start: null, end: null, texts: { es: { title: 'Horario especial del 17 de diciembre', body: '' } } }];
     hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     expect(screen.getByRole('button', { name: /Special timetable/ })).toBeTruthy();
     expect(screen.getByText('End of service')).toBeTruthy();
     status.notices = [];
+    vi.useRealTimers();
+  });
+
+  it('a tap on the name in the header does not resize the sheet, and the header takes the tap itself', () => {
+    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+    const width = window.innerWidth;
+    window.innerWidth = 390; // a bottom sheet, which has the handle
+    const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    window.innerWidth = width;
+    const head = container.querySelector('.station-panel-header');
+    const props = head[Object.keys(head).find((k) => k.startsWith('__reactProps'))];
+    expect(props.onClick).toBe(keepTap); // all jsdom can show of it: Chrome's touch targeting is not there
+    const handle = screen.getByTestId('station-drag-handle');
+    const before = handle.getAttribute('aria-expanded');
+    fireEvent.click(head.querySelector('h2'));
+    expect(handle.getAttribute('aria-expanded')).toBe(before);
   });
 
   it('has the Renfe mark before the name, silent for a screen reader (#380)', () => {

@@ -215,7 +215,7 @@ export default {
     endTripConfirm: 'Terminar trayecto',
     keepGoing: 'Continuar',
     backToDetail: 'Volver a las opciones',
-    sheetToggle: 'Mostrar u ocultar el detalle del viaje',
+    sheetToggle: 'Cambiar el tamaño de los detalles del viaje',
     arriveAt: 'Llegas a las {{time}}',
     minLeft: 'faltan {{n}} min',
     arrived: 'Has llegado',
