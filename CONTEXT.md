@@ -309,6 +309,14 @@ _Avoid_: Loaded, ready, first live Vehicle (Vehicles show only after a selection
 The moment after opening the app when the street map in view has also finished drawing.
 _Avoid_: Fully loaded, idle
 
+**Empty Map**:
+A part of the map on screen that shows neither the street map nor the Region Picture, because its data is not ready yet.
+_Avoid_: Loading, white tiles, blank
+
+**Region Picture**:
+The rough picture of the whole region, without names, Lines or stops, that lies under the street map and shows until the sharp map is ready (ADR-0034).
+_Avoid_: Preview, placeholder, thumbnail
+
 **Tap to Arrivals**:
 The time from tapping a Station to its first live arrival. It includes the operator's own answer time, which the app cannot shorten.
 _Avoid_: Response time, sheet open time
