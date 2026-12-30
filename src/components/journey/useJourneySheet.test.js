@@ -50,22 +50,18 @@ describe('useJourneySheet', () => {
     expect(result.current.sheet.height).toBeNull();
   });
 
-  it('a handle tap steps down from large and medium, and back up to medium from minimized', () => {
+  it('a handle tap walks every size: medium, large, minimized, medium', () => {
     const { result, onOverlayChange } = setup();
     act(() => result.current.sheet.onOverlay({ view: 'trip' }));
-    act(() => result.current.sheet.dragProps.onExpand()); // large
-    act(() => result.current.sheet.handleClick());
-    expect(last(onOverlayChange).sheetSize).toBe('medium');
-    act(() => result.current.sheet.handleClick());
-    expect(last(onOverlayChange).sheetSize).toBe('min');
-    act(() => result.current.sheet.handleClick());
-    expect(last(onOverlayChange).sheetSize).toBe('medium');
+    const sizes = [1, 2, 3, 4].map(() => { act(() => result.current.sheet.handleClick()); return last(onOverlayChange).sheetSize; });
+    expect(sizes).toEqual(['large', 'min', 'medium', 'large']);
   });
 
   it('minimized resets when the journey UI closes, and landscape keeps its own layout', () => {
     const { result, onOverlayChange } = setup();
     act(() => result.current.sheet.onOverlay({ view: 'list' }));
-    act(() => result.current.sheet.handleClick()); // medium -> min
+    act(() => result.current.sheet.handleClick()); // medium -> large
+    act(() => result.current.sheet.handleClick()); // large -> min
     expect(last(onOverlayChange).sheetSize).toBe('min');
     act(() => result.current.sheet.onOverlay(null));
     act(() => result.current.sheet.onOverlay({ view: 'list' }));

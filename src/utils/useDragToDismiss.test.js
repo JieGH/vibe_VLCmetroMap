@@ -313,6 +313,18 @@ describe('useDragToDismiss gesture lifecycle', () => {
     expect(onExpand).toHaveBeenCalledTimes(1);
   });
 
+  it('the drag handle, a button, takes the pointer at once: one fast move is not lost', () => {
+    const onExpand = vi.fn();
+    const hook = mountHook({ onExpand, threshold: 70 });
+    const currentTarget = { setPointerCapture: vi.fn() };
+    const target = { closest: (sel) => (sel.includes('button') || sel === '[data-drag-handle]' ? {} : null) };
+    hook.handleProps.onPointerDown({ clientY: 200, pointerId: 1, target, currentTarget });
+    expect(currentTarget.setPointerCapture).toHaveBeenCalledWith(1);
+    hook.handleProps.onPointerMove({ clientY: 80, pointerId: 1 });
+    hook.handleProps.onPointerUp({ clientY: 80, pointerId: 1, currentTarget: {} });
+    expect(onExpand).toHaveBeenCalledTimes(1);
+  });
+
   it('triggers onExpand when dragged up past threshold', () => {
     const onExpand = vi.fn();
     const onDismiss = vi.fn();

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
-import SheetHandle from './SheetHandle';
+import SheetHandle, { keepTap } from './SheetHandle';
 import NoticeLine from './NoticeLine';
 import { useCurrentNotices, useStopNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
@@ -293,7 +293,7 @@ export const BusStopBoard = ({
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
   const stopCode = cleanCode ? `P-${cleanCode}` : '';
 
-  // Two marks side by side leave a sheet or a panel no room for the name, as in a sideways phone's panel.
+  // Two marks side by side leave a sheet or a panel no room for the name, as in a sideways phone's panel. The code goes under a name it does not fit beside.
   const stacked = sideways || (hasEmt && hasMetrobus);
   const view = viewState.id === cleanCode ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
@@ -361,15 +361,17 @@ export const BusStopBoard = ({
       {/* Header: stop emblem, stop name, line icons underneath, and live status */}
       <header
         className="station-panel-header"
+        onClick={keepTap}
         data-drag-surface="true"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          gap: 12, padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)',
+          flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '0 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)',
         }}
         {...(!landscape ? handleProps : {})}
       >
-        <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
-          {/* Narrow (two marks, or a sideways phone's panel): the marks stand one above the other and the code under the name, else no name is left. */}
+        {/* As wide as the longest word of the name, then it grows: when that does not fit, the buttons go to a second line and no word breaks (as in the Renfe board). */}
+        <div style={{ minWidth: 0, width: 'min-content', display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 auto', overflow: 'hidden' }}>
+          {/* Narrow (two marks, or a sideways phone's panel): the marks stand one above the other, else no name is left. */}
           <div style={stacked ? { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 } : { display: 'contents' }}>
           {isMetrobusOnly ? (
             <MetrobusMark
@@ -393,15 +395,15 @@ export const BusStopBoard = ({
           </div>
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: stacked ? '2px 6px' : 6, minWidth: 0, flexWrap: stacked ? 'wrap' : 'nowrap' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 6px', minWidth: 0, flexWrap: 'wrap' }}>
               <h2 style={{
                 fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15,
                 letterSpacing: 0,
                 display: '-webkit-box',
-                WebkitLineClamp: sideways ? 3 : 2,
+                WebkitLineClamp: 3,
                 WebkitBoxOrient: 'vertical',
                 overflow: 'hidden',
-                wordBreak: 'break-word',
+                overflowWrap: 'break-word',
                 minWidth: 0, margin: 0,
               }}>
                 {displayName}
@@ -430,7 +432,7 @@ export const BusStopBoard = ({
                 alignItems: 'center',
                 gap: 5,
                 flexWrap: 'nowrap',
-                overflowX: 'auto', overflowY: 'hidden',
+                width: 0, minWidth: '100%', overflowX: 'auto', overflowY: 'hidden', // the badge row scrolls, it does not widen the column
                 scrollbarWidth: 'none',
               }}
             >
@@ -452,7 +454,7 @@ export const BusStopBoard = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0, marginLeft: 'auto' }}>
           {journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           {landscape && (
             <button

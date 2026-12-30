@@ -8,7 +8,7 @@ import { useWindowLayout } from '../utils/useWindowLayout';
 import { FLIGHT_BACK } from '../utils/flightBoard';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT } from './StationPanel';
 import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
-import SheetHandle from './SheetHandle';
+import SheetHandle, { keepTap } from './SheetHandle';
 
 export default function BoardSheet({ onClose, className, label, title, meta, mark, closeLabel, action, children }) {
   const { t } = useTranslation();
@@ -58,8 +58,9 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
       )}
       <header
         className="station-panel-header"
+        onClick={keepTap}
         data-drag-surface="true"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '0 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
         {...(!landscape ? handleProps : {})}
       >
         {mark}

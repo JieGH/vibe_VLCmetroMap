@@ -45,7 +45,7 @@ export function useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverla
     dragProps: active
       ? { isExpanded: size === 'large', canCollapse: size !== 'min', onExpand: up, onCollapse: down, allowDismiss: onTripActive, confirmDismiss: () => setPending({ run: () => onClose?.() }) }
       : onTripActive ? { confirmDismiss: () => setPending({ run: () => onClose?.() }) } : null, // landscape: one swipe still asks before it ends a trip
-    // Tap: minimized goes back up to medium; large and medium step down one size.
-    handleClick: active ? () => (min ? up() : down()) : undefined,
+    // Tap (or Enter) walks all three sizes, up one at a time and from large back to minimized: the handle is the only way up without a drag.
+    handleClick: active ? () => { if (!isExpanded || min) up(); else { setIsExpanded(false); setMin(true); } } : undefined,
   };
 }

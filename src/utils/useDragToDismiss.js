@@ -349,7 +349,8 @@ export const useDragToDismiss = ({
       startHeightRef.current = sheetPx('medium', viewportH);
     }
 
-    const isInteractive = Boolean(
+    // The drag handle is a button, but a drag surface first: captured at once, or a fast mouse drag is lost. A tap still clicks it.
+    const isInteractive = !e.target?.closest?.('[data-drag-handle]') && Boolean(
       e.target?.closest?.('button, a, [role="button"], [role="tab"], [data-testid="metro-card"], [data-testid="bus-feeder-card"]')
     );
     if (isInteractive) {

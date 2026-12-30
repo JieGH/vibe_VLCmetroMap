@@ -566,10 +566,9 @@ textarea {
   opacity: 0.7;
 }
 
-/* A board's handle is a button (SheetHandle): a tap changes the sheet's size. Its touch area reaches 12px into the header, under the header's buttons. */
-button.sheet-drag-handle-wrap { position: relative; border: 0; }
+/* A board's handle is a button (SheetHandle): a tap changes the sheet's size. Its touch area is its own strip, 20px high: reaching into the header, it took taps on the name. */
+button.sheet-drag-handle-wrap { border: 0; }
 button.sheet-drag-handle-wrap, button.sheet-drag-handle-wrap:hover, button.sheet-drag-handle-wrap:active { background: none; transform: none; } /* not the look of a button */
-button.sheet-drag-handle-wrap::after { content: ''; position: absolute; inset: 0 0 -12px; }
 button.sheet-drag-handle-wrap:focus-visible { outline: none; }
 button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; background: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
@@ -2501,6 +2500,7 @@ a:focus-visible,
 }
 .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .ss-tab { --hit-l: 0px; --hit-r: 0px; } /* side by side, so only upwards and downwards */
 .get-me-here { --hit-r: -2px; }
+.get-me-here[data-mode='navigate'] { --hit-l: -4px; --hit-r: -4px; } /* the circle: 44px wide around its centre, 4px to the close button */
 .search-close-btn { --hit-l: 0px; } /* the search field is beside it */
 .station-panel-expand { --hit-l: -2px; --hit-r: 0px; }
 .station-panel-close { --hit-l: 0px; --hit-r: -12px; } /* up to the edge of the sheet */

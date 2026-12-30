@@ -34,7 +34,7 @@ import { useJourneySheet } from './journey/useJourneySheet';
 import EndTripDialog from './journey/EndTripDialog';
 import { renfeRouteOn } from '../utils/renfeRouteSwitch';
 import GetMeHereButton from './journey/GetMeHereButton';
-import SheetHandle from './SheetHandle';
+import SheetHandle, { keepTap } from './SheetHandle';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
 import { useGetMeHere } from './journey/useGetMeHere';
@@ -324,8 +324,9 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
       )}
       <header
         className="station-panel-header"
+        onClick={keepTap}
         data-drag-surface="true"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', padding: !landscape ? '0 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)' }}
         {...(!landscape ? handleProps : {})}
       >
         <RenfeMark size={34} data-testid="station-header-icon" style={{ marginRight: -2 }} />{/* 10 px to the name, as in the Metro sheet; the header's gap is 12 */}

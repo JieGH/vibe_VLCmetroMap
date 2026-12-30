@@ -25,7 +25,7 @@ import { warmNetwork } from '../services/journeyPlanner';
 import { feedersForNetwork } from '../utils/feedersForNetwork';
 import { lazyPart } from './lazyPart';
 import LoadFailed from './LoadFailed';
-import SheetHandle from './SheetHandle';
+import SheetHandle, { keepTap } from './SheetHandle';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 const RenfeConnectingTrains = lazyPart(() => import('./RenfeConnectingTrains'), (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ padding: 12 }} />);
@@ -66,9 +66,8 @@ export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px + var(--she
 export const EXPANDED_SHEET_HEIGHT =
   'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 106px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';
 
-
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
-// Two tabs make a compact switch: equal halves as wide as the longer word, 34 px high, its hit area 44 px.
+// Two tabs make a compact switch: equal halves as wide as the longer word, 34 px high, its hit area 48 px (more above, where the margin is).
 // With three tabs a tab is as wide as its word needs and the strip takes a second line (large Font sizes on a small phone).
 const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
 export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => {
@@ -93,7 +92,7 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
           aria-selected={view === id}
           onClick={(e) => { e.stopPropagation(); onChange(id); }}
           style={{
-            ...(wraps ? { flex: '1 1 auto', minHeight: 40, padding: '7px 8px' } : { minHeight: 26, padding: '2px 16px', '--hit-t': '-9px', '--hit-b': '-9px', '--hit-l': '0px', '--hit-r': '0px' }), borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
+            ...(wraps ? { flex: '1 1 auto', minHeight: 40, padding: '7px 8px' } : { minHeight: 26, padding: '2px 16px', '--hit-t': '-13px', '--hit-b': '-9px', '--hit-l': '0px', '--hit-r': '0px' }), borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
             fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
             background: view === id ? 'var(--accent-ui)' : 'transparent',
             color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',
@@ -604,16 +603,18 @@ const StationPanel = ({
       {/* Header: when isPinPlace, tabs + actions in a single compact row; otherwise station name & lines + actions */}
       <header
         className="station-panel-header"
+        onClick={keepTap}
         data-drag-surface="true"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          gap: 12, padding: !landscape ? '2px 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)',
+          flexWrap: isPinPlace ? 'nowrap' : 'wrap', gap: '4px 12px', padding: !landscape ? '0 16px 12px' : '12px 16px 12px', borderBottom: '1px solid var(--border-color)',
         }}
       >
         {isPinPlace ? (
           renderMultimodalTabs(true)
         ) : (
-          <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
+          // As wide as the longest word of the name, then it grows: when that does not fit, the buttons go to a second line and no word breaks (as in the Renfe board).
+          <div style={{ minWidth: 0, width: 'min-content', display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 auto', overflow: 'hidden' }}>
             <MetroMark
               className="station-header-icon"
               data-testid="station-header-icon"
@@ -623,7 +624,7 @@ const StationPanel = ({
             />
 
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '2px 6px', minWidth: 0 }}>
                 <h2 style={{
                   fontSize: '1.14rem', fontWeight: 600, lineHeight: 1.15,
                   letterSpacing: 0,
@@ -631,7 +632,7 @@ const StationPanel = ({
                   WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
-                  wordBreak: 'break-word',
+                  overflowWrap: 'break-word',
                   minWidth: 0, margin: 0,
                 }}>
                   {shownName}
@@ -662,7 +663,7 @@ const StationPanel = ({
                   alignItems: 'center',
                   gap: 5,
                   flexWrap: 'nowrap',
-                  overflowX: 'auto', overflowY: 'hidden',
+                  width: 0, minWidth: '100%', overflowX: 'auto', overflowY: 'hidden', // the badge row scrolls, it does not widen the column
                   scrollbarWidth: 'none',
                 }}
               >
@@ -685,7 +686,7 @@ const StationPanel = ({
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0, marginLeft: 'auto' }}>
           {station.properties?.name !== "Where you're at" && journeyDestination && <GetMeHereButton mode={journeySheet.mode} onClick={() => { if (journeySheet.mode === 'navigate') journey.start(); else journeySheet.go(); }} />}
           {landscape && (
             <button
