@@ -384,9 +384,17 @@ export function allNightOn(days, now, firstTrain) {
 
 const ORDER = ['disruption', 'allNight', 'change', 'special', 'access']; // access: by station name, not yet on boards (#499)
 
+/** Two networks' notices as one list, in the order of a board. */
+export const noticesBySeriousness = (list) => [...list].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+
+/** `{ line: 'disruption' | 'change' }` of what noticesAt says counts now: the Line Mark (ADR-0033, decision 10). One network's list. */
+export const lineMarks = (counted) => Object.fromEntries(counted.filter((n) => n.kind === 'disruption' || n.kind === 'change')
+  .reverse().flatMap((n) => n.lines.map((l) => [l, n.kind]))); // most serious first, so the last write wins
+
 /** The notices that count on a board of `lines` of one network, most serious first: on the Service Day `day` (YYYYMMDD), or else at `now`
- *  (ADR-0033, decisions 3, 5, 6, 13 and 16a). The one rule for the Notice Lines, the day dots and the Line Mark. */
-export function noticesAt(notices, lines, now, { day, firstTrain } = {}) {
+ *  (ADR-0033, decisions 3, 5, 6, 13 and 16a). The one rule for the Notice Lines, the day dots and the Line Mark.
+ *  `anyAge`: the Line Card also lists the older changes. */
+export function noticesAt(notices, lines, now, { day, firstTrain, anyAge } = {}) {
   const wanted = lines.map(String);
   if (!wanted.length) return [];
   const today = serviceDay(now).day;
@@ -410,8 +418,9 @@ export function noticesAt(notices, lines, now, { day, firstTrain } = {}) {
       return covers ? { ...n, kind: 'special', longer: special.longer, group: group ?? 'older' } : null;
     }
     if (kind !== 'disruption' && kind !== 'change') return null;
-    if (kind === 'change' && first !== null && daysBetween(first, shown) > NEW_DAYS) return null;
-    if (!day) return activeIn(period, now) ? { ...n, kind, group: kind === 'change' ? 'new' : kind } : null;
+    const old = kind === 'change' && first !== null && daysBetween(first, shown) > NEW_DAYS;
+    if (old && !anyAge) return null;
+    if (!day) return activeIn(period, now) ? { ...n, kind, group: old ? 'older' : kind === 'change' ? 'new' : kind } : null;
     if (first === null ? shown !== today : shown < first) return null; // no start: today only
     if (last !== null ? shown > last : kind === 'disruption' && shown > today && shown !== first) return null;
     return { ...n, kind, group: group ?? (kind === 'change' ? 'new' : kind) };

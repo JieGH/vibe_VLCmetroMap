@@ -8,6 +8,8 @@ import { lineColor } from '../utils/lineColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
+import LineMark, { marked } from './LineMark';
+import { useLineMarks } from '../services/useServiceStatus';
 import { WALK_RADIUS_METRO_METRES, walkRadiusMinutes } from '../utils/walkRadius';
 import { SPLIT_HEADER, badgeGridStyle, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 
@@ -32,6 +34,7 @@ const CompactMetroSection = ({
   const unitText = (seconds) =>
     compact && countdownUnit(seconds) === 'min' ? '′' : t(`common.${countdownUnit(seconds)}`);
 
+  const marks = useLineMarks('metrovalencia', [...new Set([...arrivals, ...nearbyMetro.flatMap((m) => m.arrivals || [])].map((a) => String(a.line)))], now ?? Date.now());
   const isPin = Boolean(
     isPinMode ||
     stationName === 'Map Ping' ||
@@ -251,9 +254,11 @@ const CompactMetroSection = ({
                               padding: compact ? '0 2px' : '0 3px',
                               flexShrink: 0,
                               ...(compact ? { border: '1px solid rgba(255, 255, 255, 0.25)', boxSizing: 'border-box' } : {}),
+                              ...marked(marks[arr.line]),
                             }}
                           >
                             {arr.line}
+                            <LineMark kind={marks[arr.line]} small />
                           </span>
                           <span
                             style={{
@@ -443,9 +448,11 @@ const CompactMetroSection = ({
                   ...(compact
                     ? { border: '1px solid rgba(255, 255, 255, 0.25)', boxSizing: 'border-box' }
                     : { boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }),
+                  ...marked(marks[arrival.line]),
                 }}
               >
                 {arrival.line}
+                <LineMark kind={marks[arrival.line]} small={compact} />
               </span>
 
               <span

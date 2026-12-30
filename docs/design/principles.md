@@ -42,6 +42,10 @@ How colour works in this app, and what to check before adding or changing a scre
 - The tint of every second row is `--bg-stripe` in the same file. `src/statusColours.test.js` checks the contrast of every plain text on the panel, the tint and an opened row. A new role, value or tint must pass it in both themes.
 - Before adding a role, check whether an existing one already has that meaning. A new role, or a new meaning for a colour, is a design decision: ask the owner and record it in an ADR.
 
+## The Line Mark
+
+A disruption or a change of a line, while it is in force, is a sign on the top right corner of that line's badge in live rows: a triangle with "!" for a disruption, a square with a turning arrow for a change (ADR-0033 decision 10). It is neutral ink (`--text-primary`), so it takes no heat, delay or live colour, and absolute, so no row, column or text moves. 11 px, 9 px on the 18 px badges, in px because badges do not grow with the Font size. The Notice Line and its card show the same two signs, and a screen reader hears the word with the line. Not on badges in headers, filters, the map, timetable rows or Journeys. The code is `LineMark.jsx`.
+
 ## Controls and surfaces
 
 Shape follows the same idea as colour: one shape for each kind of thing, so a touch target is recognised before it is read.

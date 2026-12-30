@@ -45,6 +45,8 @@ import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import NoticeLine from './NoticeLine';
+import LineMark, { marked } from './LineMark';
+import { lineMarks } from '../utils/operatorNotices';
 
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
@@ -355,6 +357,7 @@ const StationPanel = ({
   const fetchErrorText = focus.fetchError && focus.fetchError.startsWith('arrivals.errors.') ? t(focus.fetchError) : focus.fetchError;
 
   const stationLines = focus.servedLines || [];
+  const marks = lineMarks(liveNotices);
   const stationId = station.properties?.name;
   const view = viewState.id === stationId ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
@@ -889,9 +892,11 @@ const StationPanel = ({
                               minWidth: BADGE_PX, height: BADGE_PX, padding: '0 6px', borderRadius: 8,
                               background: lineColor(a.line), color: '#fff',
                               fontSize: '.95rem', fontWeight: 800, lineHeight: 1,
+                              ...marked(marks[a.line]),
                             }}
                           >
                             {a.line}
+                            <LineMark kind={marks[a.line]} />
                           </span>
                         </td>
                         <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>

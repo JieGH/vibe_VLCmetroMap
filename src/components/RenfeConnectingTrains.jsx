@@ -8,6 +8,8 @@ import { formatClock } from '../services/journeyPlanner/journeyShape';
 import { countdownLabel, countdownUnit, CANCELLED_NAME_STYLE } from '../utils/countdownHeat';
 import { timeRole } from '../utils/boardRoles';
 import { Label } from './BoardRow';
+import LineMark, { marked } from './LineMark';
+import { useLineMarks } from '../services/useServiceStatus';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
@@ -25,6 +27,7 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
+  const marks = useLineMarks('renfe', station.lines ?? [], Date.now());
   const rows = all ? all.slice(0, MAX_ROWS) : [];
   const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, allTrains: !!station.allTrains, coordinates: [station.lon, station.lat] });
 
@@ -52,9 +55,10 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
           <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span
               className="station-line-badge"
-              style={{ minWidth: 22, padding: '1px 3px', textAlign: 'center', borderRadius: 5, fontSize: '0.7rem', fontWeight: 900, lineHeight: 1.3, flexShrink: 0, ...renfeLineStyle(r.line) }}
+              style={{ minWidth: 22, padding: '1px 3px', textAlign: 'center', borderRadius: 5, fontSize: '0.7rem', fontWeight: 900, lineHeight: 1.3, flexShrink: 0, ...renfeLineStyle(r.line), ...marked(marks[r.line]) }}
             >
               {r.line}
+              <LineMark kind={marks[r.line]} small />
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
             <Time role={role}>

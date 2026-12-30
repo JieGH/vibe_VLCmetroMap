@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { noticesAt, noticeKind } from './operatorNotices';
+import { noticesAt, noticeKind, lineMarks } from './operatorNotices';
 import { allNight, fira } from './__fixtures__/metroNotices.json'; // the live answer of 2026-12-30
 
 const NOW = Date.parse('2026-12-30T11:00:00Z'); // 12:00 in Madrid
@@ -159,5 +159,23 @@ describe('noticesAt: special timetable', () => {
 
   it('is not a permanent change of hours with a start date only', () => {
     expect(daysOf(notice('La línea 62 adapta sus horarios al horario lectivo', { start: from(1) }), ['20261230'])).toEqual([]);
+  });
+});
+
+describe('Line Mark', () => {
+  const strike = notice('Huelga: servicio interrumpido', { lines: ['3'] });
+  const marks = (list, lines) => lineMarks(noticesAt(list, lines, NOW));
+
+  it('gives each line its most serious kind, and only for a change or a disruption', () => {
+    expect(marks([works({ lines: ['3', '5'] }), strike], ['3', '5', '9'])).toEqual({ 3: 'disruption', 5: 'change' });
+    expect(marks([allNight, fira], ['4'])).toEqual({});
+    expect(marks(undefined, ['3'])).toEqual({});
+  });
+
+  it('keeps a change of any age for the Line Card, only while in force', () => {
+    const old = works({ start: from(1) });
+    expect(noticesAt([old], ['3'], NOW)).toEqual([]);
+    expect(noticesAt([old], ['3'], NOW, { anyAge: true })).toMatchObject([{ kind: 'change', group: 'older' }]);
+    expect(noticesAt([works({ start: from(1), end: till(29) })], ['3'], NOW, { anyAge: true })).toEqual([]);
   });
 });

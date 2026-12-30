@@ -20,7 +20,10 @@ const timetable = vi.hoisted(() => ({
 }));
 vi.mock('../services/stationTimetableData', () => timetable);
 const status = vi.hoisted(() => ({ notices: [] }));
-vi.mock('../services/useServiceStatus', () => ({ useNotices: () => status.notices }));
+vi.mock('../services/useServiceStatus', async () => {
+  const { noticesAt } = await import('../utils/operatorNotices');
+  return { useNotices: () => status.notices, useCurrentNotices: (network, lines, now, opts) => noticesAt(status.notices, lines, now, opts) };
+});
 vi.mock('./journey/JourneyUI', () => ({ default: ({ destination }) => <div data-testid="journey-ui">{JSON.stringify(destination)}</div> }));
 
 afterEach(() => { cleanup(); hook.useRenfeBoard.mockReset(); }); // the reset after the unmount: a late render would read it

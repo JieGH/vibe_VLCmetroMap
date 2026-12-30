@@ -1,10 +1,10 @@
 // Asks our /api/service-status when the app opens, when it comes back to the screen and every 5 minutes while visible; never in the
 // background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, or null before the first answer.
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { setFlightBoardOff } from './flightBoardOff';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
-import { usableEntry } from '../utils/operatorNotices';
+import { usableEntry, noticesAt, lineMarks } from '../utils/operatorNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -78,4 +78,21 @@ export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ?
 export function useNotices(network, lines, now) {
   const { networks } = useServiceStatus(lines.length > 0);
   return lines.length ? usableEntry(networks?.[network], now)?.notices : undefined;
+}
+
+/** What noticesAt says counts now: read again per answer and per minute, not on each one-second tick. */
+export function useCurrentNotices(network, lines, now, { firstTrain, anyAge } = {}) {
+  const list = useNotices(network, lines, now);
+  const minute = Math.floor(now / 60_000);
+  const key = lines.join();
+  return useMemo(
+    () => noticesAt(list, lines, now, { firstTrain, anyAge }),
+    [list, key, minute, firstTrain, anyAge], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+}
+
+/** The Line Mark of each of `lines` of one network that has one now. */
+export function useLineMarks(network, lines, now) {
+  const current = useCurrentNotices(network, lines, now);
+  return useMemo(() => lineMarks(current), [current]);
 }

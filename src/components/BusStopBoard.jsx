@@ -3,6 +3,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
+import NoticeLine from './NoticeLine';
+import { useCurrentNotices } from '../services/useServiceStatus';
+import { lineMarks, noticesBySeriousness } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
 import { useWindowLayout } from '../utils/useWindowLayout';
@@ -269,6 +272,14 @@ export const BusStopBoard = ({
     ...mbLines.map((l) => [l, METROBUS]),
   ];
   const emtLineIds = hasEmt ? stopLines : [];
+  // Line Marks and the Notice Line (ADR-0033 decision 10), each network within its own lines.
+  const emtNotices = useCurrentNotices('emt', emtLineIds, now);
+  const mbNotices = useCurrentNotices(METROBUS, mbLines, now);
+  const emtMarks = lineMarks(emtNotices);
+  const mbMarks = lineMarks(mbNotices);
+  const notices = Object.keys(emtMarks).length || Object.keys(mbMarks).length // without a mark the board is as before
+    ? noticesBySeriousness([...emtNotices.map((n) => ({ ...n, network: 'emt' })), ...mbNotices.map((n) => ({ ...n, network: METROBUS }))])
+    : [];
   // Nothing loads while live rows show: no lines are handed in.
   const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
   if (!stop) return null;
@@ -491,6 +502,10 @@ export const BusStopBoard = ({
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
+        {notices.length > 0 && (
+          <NoticeLine key={cleanCode} notices={notices} now={now}
+            {...(hasEmt ? { network: 'emt', boardLines: emtLineIds, also: hasMetrobus ? { network: METROBUS, lines: mbLines } : undefined } : { network: METROBUS, boardLines: mbLines })} />
+        )}
         {liveFailure && (
           <LiveFailureBanner
             kind={liveFailure}
@@ -547,6 +562,7 @@ export const BusStopBoard = ({
                       <BusBadge
                         line={a.line}
                         network={a.network}
+                        mark={(isMetrobus(a.network) ? mbMarks : emtMarks)[a.line]}
                         className="station-line-badge"
                         style={{
                           ...busBadgeBox(24),

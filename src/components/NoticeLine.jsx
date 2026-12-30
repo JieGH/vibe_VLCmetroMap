@@ -14,23 +14,28 @@ const wordsOf = (n, t, network) => {
 };
 
 /** `notices`: what noticesAt says counts on this board, at least one, most serious first. `otherLines`: the board also lists lines of
- *  another network, so the badges always show. `open` and `onToggle`: for a board that moves when the cards open. */
-const NoticeLine = ({ network, notices, boardLines, otherLines, now, open: held, onToggle }) => {
+ *  another network, so the badges always show. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. `open` and `onToggle`: for a board that moves when the cards open. */
+const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open: held, onToggle }) => {
   const { t, language } = useTranslation();
   const [own, setOwn] = useState(false);
   const open = held ?? own;
   const [top] = notices;
   const Icon = KIND_ICON[top.kind];
   // Two nights of one kind name their lines together; the badges show only when some of the board's lines are left out.
-  const same = new Set(notices.filter((n) => n.kind === top.kind).flatMap((n) => n.lines));
-  const named = boardLines.map(String).filter((l) => same.has(l));
+  const netOf = (n) => n.network ?? network;
+  const boards = [{ network, lines: boardLines }, ...(also ? [also] : [])];
+  const named = boards.map((b) => {
+    const same = new Set(notices.filter((n) => n.kind === top.kind && netOf(n) === b.network).flatMap((n) => n.lines));
+    return { network: b.network, lines: b.lines.map(String).filter((l) => same.has(l)) };
+  });
+  const leftOut = named.some((b, i) => b.lines.length < boards[i].lines.length);
   const more = notices.length - 1;
   return (
     <div className="notice-line">
       <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
-        <span className="notice-line-text">{wordsOf(top, t, network)}</span>
-        {(otherLines || named.length < boardLines.length) && <LineChips network={network} lines={named} t={t} />}
+        <span className="notice-line-text">{wordsOf(top, t, netOf(top))}</span>
+        {(otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />)}
         {more > 0 && (
           <>
             <span className="notice-line-more" aria-hidden="true">+{more}</span>
@@ -39,7 +44,7 @@ const NoticeLine = ({ network, notices, boardLines, otherLines, now, open: held,
         )}
         <ChevronRight size={18} aria-hidden="true" className="notice-line-chev" />
       </button>
-      {open && <div className="notice-line-open">{notices.map((n) => <Notice key={n.id} network={network} n={n} language={language} now={now} t={t} />)}</div>}
+      {open && <div className="notice-line-open">{notices.map((n) => <Notice key={`${netOf(n)}-${n.id}`} network={netOf(n)} n={n} language={language} now={now} t={t} />)}</div>}
     </div>
   );
 };

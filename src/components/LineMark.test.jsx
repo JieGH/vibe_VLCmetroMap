@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+// The Line Mark on the badges and the Notice Line of the bus boards (#498, ADR-0033 decision 10).
+import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
+import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
+import BusStopBoard from './BusStopBoard';
+import BusLineInspector from './BusLineInspector';
+import CompactMetroSection from './CompactMetroSection';
+import ConnectingBusSection from './ConnectingBusSection';
+import RenfeConnectingTrains from './RenfeConnectingTrains';
+import RenfeStationBoard from './RenfeStationBoard';
+import StationPanel from './StationPanel';
+import { Notice } from './NoticeCard';
+import arrivalStore from '../services/arrivalStore';
+
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
+vi.mock('../services/emtArrivalService', async (orig) => ({
+  ...(await orig()),
+  fetchStopArrivals: vi.fn(async () => [{ line: '19', destination: 'X', seconds: 300 }, { line: 'C1', destination: 'Y', seconds: 400 }]),
+}));
+vi.mock('../services/metrobusArrivalService', async (orig) => ({
+  ...(await orig()),
+  fetchMetrobusArrivals: vi.fn(async () => [{ line: '130B', destination: 'Z', seconds: 500 }]),
+  fetchMetrobusTimetable: vi.fn(async () => []),
+}));
+
+const notice = (id, title, lines, over) => ({ id, kind: null, lines, start: null, end: null, texts: { en: { title, body: title }, es: { title, body: title } }, ...over });
+const works = (...lines) => notice(`w${lines}`, 'Desvío por obras', lines);
+const strike = (...lines) => notice(`s${lines}`, 'Huelga: servicio interrumpido', lines);
+let networks;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-30T11:00:00Z'));
+  localStorage.clear();
+  localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+  resetServiceStatusSwitch();
+  globalThis.fetch = vi.fn(async (url) => {
+    if (!String(url).includes('service-status')) throw new Error('offline');
+    const answer = Object.fromEntries(Object.entries(networks).map(([k, notices]) => [k, { checkedAt: new Date().toISOString(), notices }]));
+    return { ok: true, json: async () => ({ networks: answer }) };
+  });
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const show = async (node) => {
+  const out = render(<I18nProvider>{node}</I18nProvider>);
+  await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+  return out;
+};
+// "19:change" for each badge of the found elements, "19" for one without a mark.
+const badges = (sel) => [...document.querySelectorAll(sel)].map((b) => {
+  const sign = b.querySelector('.line-mark');
+  const name = b.textContent.replace(/ (Change|Disruption)$/, '');
+  if (!sign) return name;
+  expect(sign.getAttribute('aria-hidden')).toBe('true');
+  expect(b.textContent).toBe(`${name} ${sign.dataset.kind === 'change' ? 'Change' : 'Disruption'}`);
+  return `${name}:${sign.dataset.kind}`;
+});
+const line = () => document.querySelector('.notice-line-btn');
+
+describe('a bus stop board', () => {
+  const stop = { stopCode: '20', name: 'Stop', lines: ['19', 'C1'], metrobusLines: ['130B'] };
+  const board = () => <BusStopBoard stop={stop} onClose={() => {}} />;
+
+  it('marks each line within its own network and says why above the departures', async () => {
+    networks = { emt: [works('19'), works('130B')], metrobus: [strike('130B')], renfe: [strike('C1')] };
+    await show(board());
+    expect(badges('.station-arrival-row .station-line-badge')).toEqual(['19:change', 'C1', '130B:disruption']);
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Disruption');
+    expect(line().querySelector('.ss-chips').textContent).toBe('130B');
+    expect(line().textContent).toContain('+1');
+    fireEvent.click(line());
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(document.querySelector('.station-header-meta .line-mark')).toBeNull();
+  });
+
+  it('is as today while nothing of its lines applies', async () => {
+    networks = { emt: [notice('sp', 'Horarios especiales el 30 de diciembre', ['19'])], metrobus: [] };
+    await show(board());
+    expect(line()).toBeNull();
+    expect(document.querySelector('.line-mark')).toBeNull();
+  });
+});
+
+it('the Connecting Buses cards mark their rows by network', async () => {
+  networks = { emt: [works('19')], metrobus: [works('C1')] };
+  await show(<ConnectingBusSection feeders={[{ stopCode: '20', stopName: 'S', walkMin: 2, lines: ['19', 'C1'], metrobusLines: ['130B'] }]} />);
+  expect(badges('.bus-badge')).toEqual(['19:change', 'C1', '130B']);
+});
+
+it('the trains of a placed pin mark their rows, not the header badges of a card', async () => {
+  networks = { metrovalencia: [works('3')] };
+  const arrivals = [{ line: '3', destination: 'X', seconds: 300 }];
+  await show(<CompactMetroSection isPinMode nearbyMetro={[{ name: 'Colón', lines: ['3'], arrivals, walkMin: 2 }]} />);
+  expect(badges('.line-mark').length).toBe(1);
+  expect(document.querySelector('[data-testid="metro-card"] > div:first-child .line-mark')).toBeNull();
+});
+
+it('the Metro live board marks its rows', async () => {
+  networks = { metrovalencia: [works('3')] };
+  const at = Date.now();
+  arrivalStore.memory.set('10', { stationId: 10, stationName: 'Xàtiva', fetchedAt: at, arrivals: [
+    { line: '3', destination: 'Rafelbunyol', targetTimestamp: at + 120_000 }, { line: '5', destination: 'Aeroport', targetTimestamp: at + 300_000 }] });
+  const station = { properties: { name: 'Xàtiva', lines: ['3', '5'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.3774, 39.4667] } };
+  await show(<StationPanel station={station} theme="dark" onClose={() => {}} />);
+  expect(badges('.station-arrival-row .station-line-badge').slice(0, 2)).toEqual(['3:change', '5']);
+});
+
+it('the Connecting Trains cards and the Renfe board mark Cercanías lines', async () => {
+  networks = { renfe: [works('C1', 'C2', 'C3', 'C5', 'C6')], emt: [] };
+  await show(<RenfeConnectingTrains coords={[-0.3774, 39.4667]} />);
+  const cards = badges('.renfe-connecting-trains .station-line-badge');
+  expect(cards.length).toBeGreaterThan(0);
+  expect(cards.every((b) => b.endsWith(':change'))).toBe(true);
+  cleanup();
+  resetServiceStatusSwitch();
+  await show(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1', 'C2', 'C3', 'C5', 'C6'] }} onClose={() => {}} />);
+  const rows = badges('.station-arrival-row .station-line-badge').filter((b) => /^C\d/.test(b));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((b) => b.endsWith(':change'))).toBe(true);
+});
+
+it('the Line Card lists every change and disruption in force for its line', async () => {
+  const old = notice('old', 'Desvío por obras', ['19'], { start: '2026-11-01T00:00:00Z' });
+  networks = { emt: [old, strike('19'), works('7')] };
+  await show(<BusLineInspector line={{ id: '19', name: 'Line 19' }} onClose={() => {}} />);
+  expect(line().textContent).toContain('Disruption');
+  expect(line().textContent).toContain('+1');
+});
+
+it('a notice of one day shows its date once', () => {
+  const n = { ...notice('d', 'Desvío', []), kind: 'change', group: 'new', start: '2026-12-29T23:00:00Z', end: '2026-12-30T22:59:00Z' };
+  render(<Notice network="emt" n={n} language="en" now={Date.now()} t={(k, v) => (k === 'serviceStatus.range' ? `${v.from} to ${v.to}` : k)} />);
+  expect(document.querySelector('.ss-date').textContent).toBe('30 Dec');
+});

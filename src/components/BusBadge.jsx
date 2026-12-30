@@ -3,6 +3,7 @@
 import React from 'react';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
+import LineMark from './LineMark';
 
 /**
  * @param {{
@@ -24,7 +25,8 @@ export const BusBadge = ({
   size = 'md',
   showIcon = false,
   className = '',
-  style = {}
+  style = {},
+  mark
 }) => {
   const lineStr = String(line || '').trim();
   const isCircular = type === 'circular' || lineStr.startsWith('C');
@@ -85,6 +87,7 @@ export const BusBadge = ({
         </span>
       )}
       <span>{lineStr}</span>
+      <LineMark kind={mark} small={size === 'sm'} />
     </span>
   );
 };

@@ -10,7 +10,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
-import { useNotices } from '../services/useServiceStatus';
+import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine from './NoticeLine';
 import { noticesAt } from '../utils/operatorNotices';
 import { JOURNEY_BACK } from '../utils/androidBack';
@@ -86,17 +86,17 @@ const offTimetable = (n, network) => n.kind === 'allNight' || (network === 'metr
 
 /** The notices to tell a board of these lines about right now (ADR-0033). */
 export const useLiveNotices = (stationProps, network, lines, nowMs) => {
-  const list = useNotices(network, lines, nowMs);
   const { key } = serviceDayOf(new Date(nowMs));
+  const all = useCurrentNotices(network, lines, nowMs, { firstTrain: Infinity });
   // The morning after an All-night Service: it stays until the first timetabled train here, so only then is the Metro timetable read.
   const morning = network === 'metrovalencia'
-    && noticesAt(list, lines, nowMs, { firstTrain: Infinity }).some((n) => n.kind === 'allNight' && !n.days.includes(key));
+    && all.some((n) => n.kind === 'allNight' && !n.days.includes(key));
   const data = useStationTimetableData(morning ? lines.join(',') : '', morning ? loadStationTimetable : null);
   const first = useMemo(
     () => (morning && data && data !== 'error' ? departuresFor(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), key)[0]?.min : undefined),
     [morning, data, key, stationProps?.name], // eslint-disable-line react-hooks/exhaustive-deps -- once a day, not per second tick
   );
-  return noticesAt(list, lines, nowMs, { firstTrain: first });
+  return useCurrentNotices(network, lines, nowMs, { firstTrain: first });
 };
 
 const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, now: nowMs }) => {

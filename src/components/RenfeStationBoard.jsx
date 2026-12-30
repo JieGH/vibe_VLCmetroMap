@@ -15,6 +15,7 @@ import { JOURNEY_BACK } from '../utils/androidBack';
 import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
+import { lineMarks } from '../utils/operatorNotices';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
@@ -74,7 +75,7 @@ const TomorrowRow = ({ t }) => <tr><th colSpan={3} scope="colgroup" style={{ pad
 const stillListed = (rows, cancelled, now) => rows.filter((r) => !(isCancelledAdifRow(r, cancelled, now) && r.scheduledMs < now));
 
 // Rows of the live Adif board: C rows keep the line chip, every other train gets a badge in its operator's colour. Rows are not tappable.
-const AdifTable = ({ rows, now, seenAt, liveNumbers, cancelled, theme, t, top, name, arrivals }) => {
+const AdifTable = ({ rows, marks, now, seenAt, liveNumbers, cancelled, theme, t, top, name, arrivals }) => {
   const today = madridDay(now);
   const tomorrowAt = rows.findIndex((r) => r.day > today); // the first train of the next calendar day in Madrid
   return (
@@ -86,8 +87,8 @@ const AdifTable = ({ rows, now, seenAt, liveNumbers, cancelled, theme, t, top, n
         return (
           <React.Fragment key={r.key}>
           {i === tomorrowAt && <TomorrowRow t={t} />}
-          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.sector && r.platform && r.platform !== 'BUS' ? r.platform + r.sector : r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now} arrival={arrivals}
-            node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />} />
+          <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${r.company}|${theme}|${marks[r.line]}`} destination={r.destination} shortName={r.shortName} number={r.number} platform={r.sector && r.platform && r.platform !== 'BUS' ? r.platform + r.sector : r.platform} note={r.note} scheduledMs={r.scheduledMs} delayMin={r.delayMin} cancelled={off} live={live} now={now} arrival={arrivals}
+            node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} mark={marks[r.line]} /> : <AdifBadge row={r} theme={theme} />} />
           </React.Fragment>
         );
       })}
@@ -242,6 +243,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   useEffect(() => { if (view !== 'timetable' && bodyRef.current) bodyRef.current.scrollTop = 0; }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cercanías lines only: a long-distance train gets no notice.
   const liveNotices = useLiveNotices(undefined, 'renfe', station.lines ?? [], Date.now());
+  const marks = lineMarks(liveNotices);
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -372,7 +374,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>
-            {search && !adifFound.length ? noMatch : <AdifTable rows={adifFound} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} arrivals={arrivals} />}
+            {search && !adifFound.length ? noMatch : <AdifTable rows={adifFound} marks={marks} now={adif.now} seenAt={adif.seenAt} liveNumbers={liveNumbers} cancelled={cancelled} theme={theme} t={t} top={pillHeight} name={station.name} arrivals={arrivals} />}
             <p data-testid="adif-footnote" style={NOTE_STYLE}>{t('renfe.adifFootnote')}</p>
           </>
         ) : (
@@ -387,7 +389,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
             {shownRows.map((r, i) => (
               <React.Fragment key={r.key}>
               {i === tomorrowAt && <TomorrowRow t={t} />}
-              <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} /> : <AdifBadge row={r} theme={theme} />}
+              <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}|${marks[r.line]}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} mark={marks[r.line]} /> : <AdifBadge row={r} theme={theme} />}
                 destination={r.destination} shortName={r.shortName} number={r.line ? undefined : r.number} platform={r.platform}
                 scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={r.line ? { isLive: r.live } : undefined} now={serviceMs(nowSec / 60)} arrival={arrivals} />
               </React.Fragment>

@@ -8,3 +8,6 @@
 .notice-line-more { flex-shrink: 0; padding: 1px 7px; border: 1px solid var(--border-color); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
 [aria-expanded='true'] > .notice-line-chev { transform: rotate(90deg); }
 .notice-line-open { margin-top: 4px; }
+/* The Line Card floats over the map with no height of its own: opened notices scroll inside it. */
+.bus-line-inspector .notice-line { margin: 0; }
+.bus-line-inspector .notice-line-open { max-height: 40vh; overflow-y: auto; }
