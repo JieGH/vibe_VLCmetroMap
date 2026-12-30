@@ -12,10 +12,11 @@ const wordsOf = (n, t) => {
   return [t(`serviceStatus.kind.${n.kind}`), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
-/** `notices`: what noticesAt says counts on this board, at least one, most serious first. */
-const NoticeLine = ({ network, notices, boardLines, now }) => {
+/** `notices`: what noticesAt says counts on this board, at least one, most serious first. `open` and `onToggle`: for a board that moves when the cards open. */
+const NoticeLine = ({ network, notices, boardLines, now, open: held, onToggle }) => {
   const { t, language } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = held ?? own;
   const [top] = notices;
   const Icon = KIND_ICON[top.kind];
   // Two nights of one kind name their lines together; the badges show only when some of the board's lines are left out.
@@ -24,7 +25,7 @@ const NoticeLine = ({ network, notices, boardLines, now }) => {
   const more = notices.length - 1;
   return (
     <div className="notice-line">
-      <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
         <span className="notice-line-text">{wordsOf(top, t)}</span>
         {named.length < boardLines.length && <LineChips network={network} lines={named} t={t} />}

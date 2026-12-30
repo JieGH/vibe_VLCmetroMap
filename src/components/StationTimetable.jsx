@@ -287,8 +287,12 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // with them where a row still shows under both, and the rest scrolls away with the list.
   const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
   const [tabsHeight, setTabsHeight] = useState(0);
+  // The opened Notice Line cannot be read in a bar that stays: it goes under the tabs and the bar scrolls, until it is closed or a time is picked.
+  const [readingPick, setReadingPick] = useState(null);
+  const reading = readingPick === pick;
+  const stays = reading ? 'tabs' : keep;
   useEffect(() => {
-    if (!plan || !host || typeof ResizeObserver === 'undefined') return undefined;
+    if (!plan || reading || !host || typeof ResizeObserver === 'undefined') return undefined;
     const parts = [...topRef.current.children];
     const [tabs, , stepper] = parts;
     let timer;
@@ -305,11 +309,18 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(decide, 100); });
     [host, ...parts].forEach((el) => ro.observe(el));
     return () => { ro.disconnect(); clearTimeout(timer); };
-  }, [host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reading, host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle). When only the bar changed (a rotation, a resize),
   // a user who has scrolled since stays where they are (#466 review).
   const placed = useRef(null); // { why: what a scroll was for, top: where it went }
   useEffect(() => {
+    if (reading) {
+      placed.current = null; // closed again, the list goes back to the picked time
+      const [tabs] = topRef.current.children;
+      const line = topRef.current.querySelector('.notice-line');
+      if (host && line) host.scrollTop += line.getBoundingClientRect().top - host.getBoundingClientRect().top - tabs.offsetHeight;
+      return;
+    }
     if (!rows.length) { placed.current = null; return; } // an emptied list is at the top: go to Now again when rows return
     if (!host || !topRef.current) return;
     const why = [pick, picked, host, ready, plan?.listKey];
@@ -325,7 +336,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
@@ -442,13 +453,13 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   return (
     <>
       {/* display contents: the tabs and the stepper then stick on their own, and the rest scrolls away. */}
-      <div ref={topRef} style={keep !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        {plan ? <div style={{ display: 'flow-root', ...(keep !== 'all' && stuck(0, 3)) }}>{pill}</div> : pill}
+      <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
+        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{pill}</div>
         {!message && (
           <>
             {/* A plan's chips never scroll sideways: StationTimetable.css fits them to the width. */}
             {plan ? <div className="tt-chips" style={{ marginTop: -3 }}><div className={chips.length > 2 ? 'tt-three' : undefined}>{chips}</div></div> : <div style={scrollRow}>{chips}</div>}
-            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(keep === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
+            <div style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(stays === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')}>{/* a plan may list arrivals */}
               <button type="button" className={`pressable${hitClass}`} aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1, ...hit('-2px', '-1.5px') }} onClick={() => setPick(back)}>−1h</button>
               <button
                 type="button" className={plan ? 'hit-area' : undefined} aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}
@@ -476,7 +487,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} />}
+            {dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
             {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>

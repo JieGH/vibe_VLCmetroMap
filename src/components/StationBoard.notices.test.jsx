@@ -125,3 +125,15 @@ describe('a Renfe board', () => {
     expect(line()).toBeNull();
   });
 });
+
+it('opened in the Timetable, the cards scroll with the board; a picked time closes them', async () => {
+  networks = { metrovalencia: [works] };
+  await show(metro());
+  const bar = () => line().closest('[style*="sticky"], [style*="contents"]');
+  expect(bar().style.position).toBe('sticky');
+  fireEvent.click(line());
+  expect(line().getAttribute('aria-expanded')).toBe('true');
+  expect(line().closest('.notice-line').parentElement.style.display).toBe('contents');
+  fireEvent.click(screen.getByRole('button', { name: 'Forward 1 hour' }));
+  expect(line().getAttribute('aria-expanded')).toBe('false');
+});
