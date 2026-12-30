@@ -7,7 +7,7 @@ import RenfeLineBadge from './RenfeLineBadge';
 import { lineColor } from '../utils/lineColor';
 import { readableText } from '../utils/readableText';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
-import { safeLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
+import { safeLink, pickText, splitText, madridDay, noticeHours } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
 const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check, allNight: Moon };
@@ -57,6 +57,13 @@ export const dateOf = (iso, language, now) => {
   return (madridDay(ms).slice(0, 4) === madridDay(now).slice(0, 4) ? f.date : f.dateYear).format(ms);
 };
 
+const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+// The hours of each of those days, in digits only, so no language needs its own words.
+const hours = (n) => {
+  const h = noticeHours(n);
+  return h ? `${clock(h.from)}–${h.to === null ? '' : clock(h.to)}` : '';
+};
+
 const dates = (n, language, now, t) => {
   const a = n.start && dateOf(n.start, language, now);
   const b = n.end && dateOf(n.end, language, now);
@@ -79,7 +86,7 @@ export const Notice = ({ network, n, language, now, t }) => {
     <article className={`ss-notice ss-group-${n.group}`}>
       <div className="ss-notice-head">
         <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(`serviceStatus.kind.${n.kind}`)}</span>
-        <span className="ss-date">{dates(n, language, now, t)}</span>
+        <span className="ss-date">{[dates(n, language, now, t), hours(n)].filter(Boolean).join(' · ')}</span>
       </div>
       <LineChips network={network} lines={n.lines} t={t} />
       {rest ? (

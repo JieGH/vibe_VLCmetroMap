@@ -1,7 +1,7 @@
 // One route for Operator Notices of all five networks (#293, ADR-0026). Browsers cannot read most operator sources,
 // so this reads them, reduces them to one small JSON and serves every host (Cloudflare, Netlify, LAN, Vite dev).
 // No user input reaches an upstream URL. Each operator has its reader in ../status-sources/.
-import { STALE_MS } from '../../src/utils/operatorNotices.js';
+import { STALE_MS, fullText, seriousness } from '../../src/utils/operatorNotices.js';
 import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
 import { metrovalenciaFeed, metrovalenciaAlerts, metrovalenciaPage } from '../status-sources/metrovalencia.js';
@@ -35,17 +35,21 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
     return claimed({ key, ttlMs, run: async () => { const out = await read(fetch); return Array.isArray(out) ? { notices: out } : out; } }, ctx);
   }
 
-  // A notice that repeats an earlier one of its network is dropped: Metrovalencia's incident is in the feed and on the home page. It is the same when
-  // the Spanish (else first) text and its language, and the lines, are. A notice with no text is never a repeat, and one that only has Valencian
-  // is no repeat of one that only has Spanish (EMT keeps unpaired sections of the two languages apart).
+  // One text is one notice (ADR-0033 decision 8), with the lines joined and the more serious kind: FGV sends an incident once per line, and the
+  // home page lists it again. The text is Spanish's, else the first: an entry with a Valencian text only is no repeat of one that only has Spanish
+  // (EMT keeps unpaired sections of the two languages apart). Other dates, another notice.
+  const flat = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
   function withoutRepeats(notices) {
-    const seen = new Set();
-    return notices.filter(n => {
+    const byText = new Map();
+    for (const n of notices) {
       const [lang, t] = n.texts?.es ? ['es', n.texts.es] : Object.entries(n.texts ?? {})[0] ?? [];
-      if (!t) return true;
-      const key = JSON.stringify([lang, t.title, t.body, n.lines]);
-      return !seen.has(key) && seen.add(key);
-    });
+      const key = t ? JSON.stringify([lang, flat(fullText(t)), n.start, n.end]) : n;
+      const first = byText.get(key);
+      if (!first) { byText.set(key, n); continue; }
+      const lines = [...new Set([...first.lines ?? [], ...n.lines ?? []])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      byText.set(key, { ...first, lines, ...(seriousness(n) > seriousness(first) && { kind: n.kind }) });
+    }
+    return [...byText.values()];
   }
 
   // The time is that of the oldest part. `partial`: a part could not be read, so an empty list does not mean Normal.

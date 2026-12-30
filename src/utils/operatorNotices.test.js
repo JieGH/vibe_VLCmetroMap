@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NETWORKS, noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
+import { NETWORKS, noticeHours, noticePeriod, noticeActive, allNightsAt, noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
 const at = (iso) => ({ es: { title: iso, body: iso } });
@@ -372,4 +372,181 @@ it('reads a long run of letters after a line label at once', () => {
   expect(`Línea ${'ie'.repeat(40)}`.replace(LABEL, '')).toBe(`Línea ${'ie'.repeat(40)}`);
   expect('Líneas C1, C2 y C6. Tren'.replace(LABEL, '')).toBe('Tren');
   expect(performance.now() - start).toBeLessThan(200);
+});
+
+// The five incidents the recorder caught on FGV's feed (#297), es / ca / en as sent. The English copy of the last one is Valencian.
+const INCIDENTS = [
+  ['Los tranvías circulan con retraso. Disculpen las molestias.', 'Els tramvies circulen amb retard. Disculpen les molèsties.', 'Trams are running late. Sorry for the inconvenience.'],
+  ['Por reorganización del servicio los tranvías de L4 pueden circular con retraso.', 'Per reorganització del servici els tramvies de L4 poden circular amb retard.', 'Due to service reorganization, L4 trams may run late.'],
+  ['Los tranvías pueden circular con retraso. Disculpen las molestias.', 'Els tramvies poden circular amb retard. Disculpeu les molèsties.', 'Trams may be running late. Sorry for the inconvenience.'],
+  ['Los tranvías circulan con retraso por vía interceptada por un vehículo. Disculpen las molestias.', 'Els tramvies circulen amb retard per via interceptada per un vehicle. Disculpeu les molèsties.', 'Tram services are running late because a vehicle was blocking the track. We apologize for the inconvenience.'],
+];
+const PLATFORM = [
+  'Por trabajos de reparación en el andén, los trenes con destino Marítim circulan por la vía 2 en la estación de Alameda.',
+  'Per treballs de reparació en l\'andana, els trens amb destinació Marítim circulen per la via 2 en l\'estació d\'Alameda.',
+];
+// As the route sends a feed entry: a long text is cut for the title and the body holds all of it.
+const feed = (text) => ({ title: text.length > 90 ? `${text.slice(0, text.lastIndexOf(' ', 90))}…` : text, body: text.length > 90 ? text : '' });
+const fgv = (es, ca = es, en = es) => ({ kind: 'disruption', texts: { es: feed(es), ca: feed(ca), en: feed(en) } });
+
+describe('an FGV incident that only names another platform (ADR-0033 decision 9)', () => {
+  it('is a change, although the source calls it a disruption', () => {
+    expect(noticeKind(fgv(PLATFORM[0], PLATFORM[1], PLATFORM[1]))).toBe('change');
+    expect(noticeKind(fgv('Circulan por la vía 2.'))).toBe('change');
+    expect(noticeKind(fgv(`${PLATFORM[0]} Disculpen las molestias.`, PLATFORM[1], 'Trains to Marítim run on platform 2 at Alameda station. Sorry for the inconvenience.'))).toBe('change');
+    expect(noticeKind({ ...fgv(PLATFORM[0]), kind: null })).toBe('change');
+  });
+
+  it.each(INCIDENTS)('a recorded delay stays a disruption: %s', (es, ca, en) => {
+    expect(noticeKind(fgv(es, ca, en))).toBe('disruption');
+  });
+
+  it.each([
+    'Los trenes circulan con retraso por la vía 2 en la estación de Alameda.',
+    'Los trenes con destino Marítim con retraso circulan por la vía 2.',
+    'Los trenes con destino Marítim circulan por la vía 2 en la estación de Alameda con retrasos.',
+    'Los trenes circulan por la vía 2 en Alameda y no paran en Colón.',
+    'Los trenes circulan por la vía 2. Servicio suspendido entre Alameda y Marítim.',
+    'Los trenes circulan por la vía 2. Algo que nadie ha escrito antes.',
+    'Los trenes circulan por vía única en Alameda.',
+    'Disculpen las molestias.',
+  ])('anything else beside the platform stays a disruption: %s', (text) => {
+    expect(noticeKind(fgv(text))).toBe('disruption');
+  });
+
+  it('a delay in one language is enough', () => {
+    expect(noticeKind(fgv(PLATFORM[0], INCIDENTS[0][1], PLATFORM[1]))).toBe('disruption');
+  });
+
+  it('reads 32,000 characters at once', () => {
+    const t0 = performance.now();
+    noticeKind(fgv(`los trenes con destino ${'a '.repeat(16_000)}`));
+    noticeKind(fgv('Circulan por la vía 2 en Alameda. '.repeat(1000)));
+    expect(performance.now() - t0).toBeLessThan(100);
+  });
+});
+
+// The real EMT texts of 30 December 2026, with the dates as the route sends them (Madrid midnight to the last millisecond of the end day).
+const emtSays = (title, body, start, end, lines = ['4']) => ({ id: title, kind: 'incident', lines, start, end, texts: { es: { title, body } }, link: null });
+const KINGS = emtSays('Modificación de recorridos por la Cabalgata de Reyes hasta la Pl. del Ayuntamiento.', 'Entre las 17:30 y las 22:00 h, aproximadamente. Consulta los detalles.',
+  '2027-01-04T23:00:00.000Z', '2026-12-05T22:59:59.999Z'); // the end is before the start, as EMT wrote it
+const EVE = emtSays('Nuevos recorridos por corte de la Pl. del Ayuntamiento en Nochevieja.', 'Entre las 10:00 y las 02:30 h, aproximadamente. Consulta las opciones.',
+  '2026-12-30T23:00:00.000Z', '2026-12-31T22:59:59.999Z');
+const CASTLE = emtSays('Modificación de recorridos por castillo en el puente de Monteolivete.', 'A partir de las 20:30 h, aproximadamente. Consulta las opciones.',
+  '2026-12-30T23:00:00.000Z', '2026-12-31T22:59:59.999Z');
+const t = (iso) => Date.parse(iso);
+const text = (body, ca) => ({ texts: { es: { title: body, body }, ...(ca && { ca: { title: ca, body: ca } }) } });
+
+describe('the hours a notice names (ADR-0033 decision 6)', () => {
+  it.each([
+    [EVE.texts.es.body, 600, 1590],
+    [KINGS.texts.es.body, 1050, 1320],
+    ['Entre les 10:00 i les 02:30 h, aproximadament.', 600, 1590],
+    [CASTLE.texts.es.body, 1230, null],
+    ['A partir de les 20:30 h, aproximadament.', 1230, null],
+    ['Entre las 10 y las 14 h.', 600, 840],
+  ])('reads %s', (body, from, to) => {
+    expect(noticeHours(text(body))).toEqual({ from, to });
+  });
+
+  it('takes the same hours said in two languages once', () => {
+    expect(noticeHours(text(EVE.texts.es.body, 'Entre les 10:00 i les 02:30 h.'))).toEqual({ from: 600, to: 1590 });
+  });
+
+  it.each([
+    'Consulta los horarios.',
+    'Desde el 1 de enero hasta el 31 de diciembre de 2026.',
+    'Entre las 2 y las 3 paradas.',
+    'A partir del 10 de diciembre.',
+    'Entre las 27:00 y las 28:00 h.',
+    'Entre las 10:00 y las 12:00 h y entre las 16:00 y las 18:00 h.',
+    'Entre las 10:00 y las 12:00 h. A partir de las 20:00 h.',
+  ])('takes the whole day when the hours cannot be read or differ: %s', (body) => {
+    expect(noticeHours(text(body))).toBeNull();
+  });
+
+  it('reads 32,000 characters at once', () => {
+    const t0 = performance.now();
+    noticeHours(text(`entre las ${'1'.repeat(32_000)}`));
+    noticeHours(text('entre las 10:00 y las '.repeat(1500)));
+    noticeHours(text(`a partir de las${' '.repeat(32_000)}`));
+    expect(performance.now() - t0).toBeLessThan(100);
+  });
+});
+
+describe('when a notice is in force', () => {
+  it('keeps an end that is not before the start', () => {
+    expect(noticePeriod(EVE)).toEqual({ start: t(EVE.start), end: t(EVE.end), hours: { from: 600, to: 1590 } });
+    expect(noticePeriod(KINGS).end).toBeNull();
+  });
+
+  it('runs an end after midnight into the next day', () => {
+    expect(noticeActive(EVE, t('2026-12-31T08:59:00Z'))).toBe(false); // 09:59 in Madrid
+    expect(noticeActive(EVE, t('2026-12-31T09:00:00Z'))).toBe(true);
+    expect(noticeActive(EVE, t('2027-01-01T01:30:00Z'))).toBe(true); // 02:30 on 1 January
+    expect(noticeActive(EVE, t('2027-01-01T01:31:00Z'))).toBe(false);
+    expect(noticeActive(EVE, t('2026-12-31T00:30:00Z'))).toBe(false); // 01:30 on the first day: that night is not one of its nights
+  });
+
+  it('means the hours on each day of several, not one long period', () => {
+    const days = { ...KINGS, end: '2027-01-06T22:59:59.999Z' };
+    expect(noticeActive(days, t('2027-01-05T17:00:00Z'))).toBe(true);
+    expect(noticeActive(days, t('2027-01-06T09:00:00Z'))).toBe(false);
+    expect(noticeActive(days, t('2027-01-06T17:00:00Z'))).toBe(true);
+    expect(noticeActive(days, t('2027-01-07T17:00:00Z'))).toBe(false);
+  });
+
+  it('starts "from 20:30" on the first day and then goes on', () => {
+    const long = { ...CASTLE, end: '2027-01-02T22:59:59.999Z' };
+    expect(noticeActive(long, t('2026-12-31T19:29:00Z'))).toBe(false);
+    expect(noticeActive(long, t('2026-12-31T19:30:00Z'))).toBe(true);
+    expect(noticeActive(long, t('2027-01-01T08:00:00Z'))).toBe(true);
+    expect(noticeActive(long, t('2027-01-03T08:00:00Z'))).toBe(false);
+  });
+
+  it('takes the whole of its days without readable hours', () => {
+    const plain = emtSays('Obras', 'Obras.', '2027-01-04T23:00:00.000Z', '2027-01-05T22:59:59.999Z');
+    expect(noticeActive(plain, t('2027-01-04T23:00:00Z'))).toBe(true);
+    expect(noticeActive(plain, t('2027-01-05T23:00:00Z'))).toBe(false);
+  });
+
+  // The clocks go forward on 28 March 2027 and back on 31 October 2027; no test depends on the zone of the device.
+  it.each([
+    ['2027-03-28', '2027-03-27T23:00:00.000Z', '2027-03-28T21:59:59.999Z', '2027-03-28T08:00:00Z'],
+    ['2027-10-31', '2027-10-30T22:00:00.000Z', '2027-10-31T22:59:59.999Z', '2027-10-31T09:00:00Z'],
+  ])('keeps Madrid hours on %s', (_, start, end, ten) => {
+    const n = emtSays('Obras', 'Entre las 10:00 y las 14:00 h.', start, end);
+    expect(noticeActive(n, t(ten) - 1)).toBe(false);
+    expect(noticeActive(n, t(ten))).toBe(true);
+    expect(noticeActive(n, t(ten) + 4 * 36e5)).toBe(true);
+    expect(noticeActive(n, t(ten) + 4 * 36e5 + 1)).toBe(false);
+  });
+});
+
+describe('the Status sheet and the hours', () => {
+  const at = (notices, iso) => networkStatus(notices, t(iso));
+
+  it('shows the Three Kings parade, which the end before the start hid', () => {
+    const st = at([KINGS], '2026-12-30T12:00:00Z');
+    expect(st.notices).toMatchObject([{ group: 'soon', end: null, start: KINGS.start }]);
+    expect(at([KINGS], '2027-01-05T17:00:00Z').level).toBe('new');
+  });
+
+  it('lists a change outside its hours on its day, and does not count it', () => {
+    expect(at([EVE], '2026-12-31T07:00:00Z')).toMatchObject({ level: 'normal', count: 0, notices: [{ group: 'soon' }] });
+    expect(at([EVE], '2026-12-31T12:00:00Z')).toMatchObject({ level: 'new', count: 1 });
+    const past = { ...KINGS, start: '2027-01-04T23:00:00.000Z', end: '2027-01-05T22:59:59.999Z' };
+    expect(at([past], '2027-01-05T22:00:00Z')).toMatchObject({ level: 'normal', notices: [{ group: 'soon' }] });
+    expect(at([past], '2027-01-05T23:00:00Z').notices).toEqual([]);
+  });
+
+  it('keeps the New Year\'s Eve detour past midnight until 02:30', () => {
+    expect(at([EVE], '2027-01-01T00:30:00Z')).toMatchObject({ level: 'new', count: 1 });
+    expect(at([EVE], '2027-01-01T01:31:00Z').notices).toEqual([]);
+  });
+
+  it('ignores a bad end for an All-night Service too', () => {
+    const night = { id: 'n', kind: null, lines: ['3'], start: '2027-01-04T23:00:00Z', end: '2026-12-05T00:00:00Z', ...text('Servicio ininterrumpido la noche del 5 de enero.') };
+    expect(allNightsAt([night], ['3'], t('2027-01-05T17:00:00Z'))).toMatchObject([{ notice: { end: null } }]);
+  });
 });

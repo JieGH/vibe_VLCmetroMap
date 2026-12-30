@@ -357,9 +357,28 @@ describe('a network that repeats itself', () => {
   const ask = async (notices, extra = {}) => (await (await createServiceStatus({ sources: [{ key: 'a', network: 'n', read: async () => notices }], cache: null, ...extra })(new Request('http://x/api/service-status'))).json()).networks.n.notices;
   const n = (id, es, lines = [], texts) => ({ id, lines, texts: texts ?? { es: { title: es, body: '' } } });
 
-  it('drops a notice with the same Spanish title, body and lines as an earlier one', async () => {
-    const out = await ask([n('feed', 'Corte', ['3']), n('home', 'Corte', ['3']), n('other-line', 'Corte', ['4'])]);
-    expect(out.map(x => x.id)).toEqual(['feed', 'other-line']);
+  // The real Alameda text of 30 December 2026 (#495): the feed's two lines and the home page's one for both, long enough to have a cut title.
+  const ALAMEDA = 'Por trabajos de reparación en el andén, los trenes con destino Marítim circulan por la vía 2 en la estación de Alameda.';
+  const cut = { es: { title: `${ALAMEDA.slice(0, 89)}…`, body: ALAMEDA } };
+
+  it('makes one notice of one text, with the lines joined in line order', async () => {
+    const out = await ask([n('l5', null, ['5'], cut), n('l7', null, ['7'], cut), n('home', null, ['5', '7'], cut), n('l10', null, ['10'], cut), n('l2', null, ['2'], cut)]);
+    expect(out.map(x => [x.id, x.lines])).toEqual([['l5', ['2', '5', '7', '10']]]);
+  });
+
+  it('counts a repeat that differs only in the title cut, whitespace or accents as the same text', async () => {
+    const out = await ask([n('a', null, ['5'], cut), n('b', null, ['7'], { es: { title: ALAMEDA.replace('andén', 'anden').replace(' 2 ', '  2 '), body: '' } })]);
+    expect(out.map(x => [x.id, x.lines])).toEqual([['a', ['5', '7']]]);
+  });
+
+  it('keeps the more serious kind', async () => {
+    const out = await ask([{ ...n('page', 'Corte', ['3']), kind: null }, { ...n('feed', 'Corte', ['4']), kind: 'disruption' }]);
+    expect(out).toMatchObject([{ id: 'page', kind: 'disruption', lines: ['3', '4'] }]);
+  });
+
+  it('keeps notices with other dates apart', async () => {
+    const out = await ask([n('a', 'Obras', ['3']), { ...n('b', 'Obras', ['3']), start: '2027-01-01T00:00:00Z' }, { ...n('c', 'Obras', ['3']), end: '2027-01-02T00:00:00Z' }]);
+    expect(out.map(x => x.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('keeps two lifts of one station that differ in the body, and notices without Spanish apart', async () => {

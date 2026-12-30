@@ -71,16 +71,36 @@ const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
 const repeats = (title, body) => { const stem = title.replace(/(?<![\s…])[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
+/** Everything a notice says in one language, a cut title not twice. */
+export const fullText = (t) => (repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`);
+
+// FGV names another platform and nothing else (ADR-0033 decision 9). A whole clause must be this sentence: any other word keeps the disruption.
+const WORD = "(?:(?!(?:con|amb|sin|sense|with|without|no|not|y|i|and|o|solo|nomes|hasta|fins|desde)(?![a-z])|retras|retard|delay|supri|cancel|cort|tall|susp|interr|parad)[a-z][a-z'.-]*)";
+const NAME = `${WORD}(?: ${WORD}){0,3}`;
+const PLATFORM = new RegExp('^(?:(?:por|per|debido a|due to) (?:trabajos|treballs|obras|obres|works?)(?: de (?:reparacion|reparacio|mejora|millora|mantenimiento|manteniment))?(?: (?:en|on) (?:el |l\'|the )?(?:anden|andana|platform))?, )?'
+  + `(?:(?:(?:los |els )?(?:trenes|trens|trains|tranvias|tramvies|trams))(?: (?:con destino|amb destinacio|direccion|direccio|hacia|cap a|to|towards) ${NAME})? )?`
+  + '(?:circulan|circulen|circularan|run|will run) (?:por|per|on|from) (?:la |el )?(?:via|platform|anden|andana) \\d{1,2}'
+  + `(?: (?:en|at) (?:(?:la )?estacion (?:de |del )?|l'estacio (?:de |d')|the )?${NAME})?[.]?$`);
+const APOLOGY = /^(?:disculpe[nu] l[ae]s mol[ea]stias?|disculp(?:en|eu) les molesties|lamentamos las molestias|(?:we apologi[sz]e|sorry) for (?:the|any) inconvenience)[.!]?$/;
+const onlyPlatform = (texts) => {
+  const all = Object.values(texts ?? {}).flatMap((t) => clauses(fullText(t).replace(/[´’]/g, "'")));
+  return all.some((c) => PLATFORM.test(c)) && all.every((c) => PLATFORM.test(c) || APOLOGY.test(c));
+};
 
 /** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
  *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5), or `fallback`. */
 export function noticeKind({ kind, texts }, fallback = 'change') {
-  if (['disruption', 'access', 'info', 'resolved'].includes(kind)) return kind;
+  if (['access', 'info', 'resolved'].includes(kind)) return kind;
+  if (onlyPlatform(texts)) return 'change'; // also over FGV's own "disruption"
+  if (kind === 'disruption') return kind;
   return Object.values(texts ?? {})
-    .flatMap((t) => clauses(repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`))
+    .flatMap((t) => clauses(fullText(t)))
     .map(clauseKind)
     .reduce((top, k) => (RANK.indexOf(k) > RANK.indexOf(top) ? k : top), null) ?? fallback;
 }
+
+/** How serious a notice is, to compare two of them. */
+export const seriousness = (notice) => RANK.indexOf(noticeKind(notice));
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
 /** The Madrid calendar day of an instant, as YYYY-MM-DD. */
@@ -163,12 +183,71 @@ export function allNightService(notice, now) {
 
 /** Every All-night Service still listed that names one of `lines`, each with its notice ready for the card. */
 export function allNightsAt(notices, lines, now) {
-  return (notices ?? []).flatMap((n) => {
-    if ((n.end && Date.parse(n.end) < now) || !n.lines?.some((l) => lines.includes(l))) return [];
+  return (notices ?? []).flatMap((raw) => {
+    if (!raw.lines?.some((l) => lines.includes(l))) return [];
+    const { end } = noticePeriod(raw);
+    if (over(raw, end, now)) return [];
+    const n = shownAs(raw, end);
     const night = allNightService(n, now);
     return night ? [{ ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } }] : [];
   });
 }
+
+// The hours of a day (ADR-0033 decision 6): a range, or "from" an hour. Any other wording means the whole day.
+const CLOCK = '(\\d{1,2})(?:[:.](\\d\\d))?( ?h(?:oras|ores)?(?![a-z]))?';
+const HOURS = new RegExp(`(?<![a-z])(?:entre (?:las|les) ${CLOCK} (?:y|i) (?:las|les) ${CLOCK}|a partir (?:de las|de les|de la) ${CLOCK})(?!\\d)`, 'g');
+const minutes = (h, m = '0') => (Number(m) < 60 && Number(h) * 60 + Number(m) <= 1440 ? Number(h) * 60 + Number(m) : NaN);
+
+/** `{ from, to }` in minutes after midnight, `to` past 1440 when it is in the next day and null for "from"; null when the text has no hours we read, or several. */
+export function noticeHours({ texts }) {
+  const found = new Map();
+  for (const text of Object.values(texts ?? {})) {
+    for (const [, h1, m1, u1, h2, m2, u2, h3, m3, u3] of fullText(text).toLowerCase().replace(/\s+/g, ' ').matchAll(HOURS)) {
+      if (h3 ? !(m3 || u3) : !(m1 || u1 || m2 || u2)) continue; // "entre las 2 y las 3 paradas" are not hours
+      const from = minutes(h3 ?? h1, h3 ? m3 : m1);
+      let to = h3 ? null : minutes(h2, m2);
+      if (to !== null && to <= from) to += 1440;
+      if (Number.isNaN(from) || Number.isNaN(to)) return null;
+      found.set(`${from}-${to}`, { from, to });
+    }
+  }
+  return found.size === 1 ? [...found.values()][0] : null;
+}
+
+const clockFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+/** The instant at which Madrid's clock shows `mins` minutes after the start of `day`; past 1440 is the next day. */
+function madridTime(day, mins) {
+  const wall = Date.parse(`${day}T00:00Z`) + mins * 60_000;
+  const shown = new Date(wall).toISOString().slice(0, 16).replace('T', ' ');
+  // Madrid is 2 or 1 hours ahead. An hour that the spring change skips has neither: it counts as the winter one.
+  return [wall - 72e5, wall - 36e5].find((at) => clockFormat.format(at) === shown) ?? wall - 36e5;
+}
+const dayBefore = (day) => new Date(Date.parse(`${day}T00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+
+/** The dates and hours of a notice, for every "in force" question: `start` and `end` in ms or null, and `hours` (noticeHours).
+ *  An end before the start is a typing error and is ignored (decision 7). */
+export function noticePeriod(notice) {
+  const start = notice.start ? Date.parse(notice.start) : null;
+  const end = notice.end ? Date.parse(notice.end) : null;
+  return { start, end: end !== null && start !== null && end < start ? null : end, hours: noticeHours(notice) };
+}
+
+/** Is it in force at `now`? A range of hours holds on each of its days, and may run into the day after; "from" an hour holds from then on. */
+export function noticeActive(notice, now) {
+  const { start, end, hours } = noticePeriod(notice);
+  const today = madridDay(now);
+  if (hours?.to != null) {
+    return [today, dayBefore(today)].some((day) => (start === null || day >= madridDay(start)) && (end === null || day <= madridDay(end))
+      && now >= madridTime(day, hours.from) && now <= madridTime(day, hours.to));
+  }
+  const from = hours ? madridTime(start === null ? today : madridDay(start), hours.from) : start;
+  return (from === null || now >= from) && (end === null || now <= end);
+}
+
+// Over: its last day has passed, and so have the hours that ran past it.
+const over = (notice, end, now) => end !== null && end < now && !noticeActive(notice, now);
+// The notice as it is shown: without an end that was ignored.
+const shownAs = (notice, end) => (notice.end && end === null ? { ...notice, end: null } : notice);
 
 const GROUP = { disruption: 0, allnight: 1, new: 2, soon: 3, older: 4 };
 
@@ -179,12 +258,13 @@ export function networkStatus(notices, now, partial = false) {
   const today = madridDay(now);
   const shown = [];
   const folded = [];
-  for (const n of notices) {
-    const end = n.end ? Date.parse(n.end) : null;
-    if (end !== null && end < now) continue; // ended
-    const start = n.start ? Date.parse(n.start) : null;
+  for (const raw of notices) {
+    const { start, end, hours } = noticePeriod(raw);
+    if (over(raw, end, now)) continue;
+    const n = shownAs(raw, end);
     const kind = noticeKind(n);
-    const soon = start !== null && start > now;
+    // Outside its hours a disruption or a change is listed with those that start soon: it does not count yet (ADR-0026 decision 3, "in force").
+    const soon = (start !== null && start > now) || (hours !== null && ['disruption', 'change'].includes(kind) && !noticeActive(n, now));
     let group;
     if (allNightService(n, now)) { shown.push({ ...n, kind: 'allNight', group: 'allnight' }); continue; } // good news: listed, never counted
     if (kind === 'info' || kind === 'resolved') { folded.push({ ...n, kind }); continue; }

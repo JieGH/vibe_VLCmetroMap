@@ -118,6 +118,14 @@ describe('the panel', () => {
     expect(within(panel).getAllByRole('link').every((a) => a.target === '_blank' && /noopener/.test(a.rel))).toBe(true);
   });
 
+  it('says the hours a notice names beside its dates, also outside them', async () => {
+    const body = 'Entre las 17:30 y las 22:00 h, aproximadamente.';
+    respond = () => answer([renfe({ texts: { es: { title: body, body } } })]);
+    await mount();
+    openOn('Renfe');
+    expect(within(sheet()).getByText(/22 Dec.* · 17:30–22:00$/)).toBeTruthy();
+  });
+
   it('shows Spanish with a visible tag and lang attribute when the text is not in the user’s language; the title is not said twice', async () => {
     await mount();
     openOn('Renfe');
