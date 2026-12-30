@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Route } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
 const LOOKS = {
@@ -9,7 +9,7 @@ const LOOKS = {
   onTrip: { color: '#FFFFFF', background: '#2E7D32', label: 'journey.onTrip' },
 };
 
-// The header button that opens the journey UI (an arrow in a circle), then the pill that starts the trip. 36 px high like the other header actions; the hit area comes from .get-me-here.
+// The header button that opens the journey UI (a route in a circle; an arrow would look like the Diversion sign), then the pill that starts the trip. 36 px high like the other header actions; the hit area comes from .get-me-here.
 export default function GetMeHereButton({ onClick, mode = 'navigate' }) {
   const { t } = useTranslation();
   const { color, background, label, aria } = LOOKS[mode];
@@ -29,7 +29,7 @@ export default function GetMeHereButton({ onClick, mode = 'navigate' }) {
         fontSize: '.72rem', fontWeight: 700, whiteSpace: 'nowrap',
       }}
     >
-      <ArrowUp size={label ? 14 : 20} aria-hidden="true" />{label && <> {t(label)}</>}
+      {label ? <><ArrowUp size={14} aria-hidden="true" /> {t(label)}</> : <Route size={20} strokeWidth={2.4} aria-hidden="true" />}
     </button>
   );
 }

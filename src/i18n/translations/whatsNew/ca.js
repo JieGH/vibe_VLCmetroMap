@@ -4,7 +4,7 @@ export default {
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
   itemNarrowHeaderTitle: 'Més lloc per al nom de la parada',
-  itemNarrowHeaderDesc: "En un mòbil estret ja es lligen el nom, el codi i les línies de la parada. Arrossega o toca la barra de dalt per a fer gran el panell; la fletxa groga calcula la ruta. Les parades de l’EMT ja mostren bé les línies C2 i C3.",
+  itemNarrowHeaderDesc: "En un mòbil estret ja es lligen el nom, el codi i les línies de la parada. Arrossega o toca la barra de dalt per a fer gran el panell; el botó groc calcula la ruta. Les parades de l’EMT ja mostren bé les línies C2 i C3.",
   itemZoomOutTitle: "El mapa ja no es buida en allunyar-lo",
   itemZoomOutDesc: "Veus de seguida un mapa senzill de la zona, i un moment després es veu nítid. Abans, gran part quedava buida un instant, i en gris amb el tema fosc.",
   itemMetroRetryTitle: "Els temps del metro tornen abans",
