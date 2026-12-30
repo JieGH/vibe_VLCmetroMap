@@ -475,13 +475,6 @@ const buildRasterStyle = (tiles, tileSourceId) => ({
   ],
 });
 
-// Protomaps' basemap flavours. 'white' gives the clean near-white ground the
-// app already had; 'dark' rather than 'black' for the other, because 'black'
-// paints earth #141414 under roads #333333 and the structure of the city simply
-// does not survive that little contrast — it reads as an empty screen with
-// Lines floating on it. The light theme keeps the 'white' colours but takes the 'light' sprite sheet,
-// because 'white' has no place icons (park, station, ...).
-
 const buildVectorStyle = (flavour) => ({
   version: 8,
   glyphs: `${BASEMAP_DIR}/fonts/{fontstack}/{range}.pbf`,
