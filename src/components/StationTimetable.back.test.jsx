@@ -18,7 +18,7 @@ const back = () => { const e = new Event(JOURNEY_BACK, { cancelable: true }); ac
 describe.each(['metro', 'bus'])('the day sheet of the %s timetable', (kind) => {
   it('takes one Back, and no more; Escape on a computer leaves it alone', () => {
     // extra: departures that show without the bundled timetable, so the bar with the day button is there.
-    const departures = [{ line: '170', headsign: 'Lliria', min: 660, start: 660, lineLast: 1700 }];
+    const departures = [{ line: '170', headsign: 'Lliria', min: 660, start: 660, lineLast: 1700, network: 'metrobus' }];
     render(<div style={{ overflowY: 'auto' }}><StationTimetable kind={kind} stopId="1" now={Date.now()} pill={null} extra={{ lines: ['170'], departures }} /></div>);
     fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
     expect(screen.queryByRole('dialog')).not.toBeNull();

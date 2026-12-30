@@ -4,7 +4,7 @@ import React from 'react';
 import BusBadge from './BusBadge';
 import NoticeLine from './NoticeLine';
 import { useCurrentNotices } from '../services/useServiceStatus';
-import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
+import { busNetworkOf } from '../services/journeyPlanner/legMode';
 import { X, MapPin, ArrowRight } from 'lucide-react';
 import { Live } from './journey/journeyParts';
 import { MetrobusMark } from './ModeMarks';
@@ -18,7 +18,7 @@ export const BusLineInspector = ({
 }) => {
   const { t } = useTranslation();
   // Every change and disruption in force for this line, older ones too: the user asked about this line (ADR-0033 decision 5).
-  const network = isMetrobus(line?.network) ? METROBUS : 'emt';
+  const network = busNetworkOf(line);
   const ids = line ? [String(line.id)] : [];
   const notices = useCurrentNotices(network, ids, Date.now(), { anyAge: true }).filter((n) => n.kind === 'change' || n.kind === 'disruption');
   if (!line) return null;
@@ -53,7 +53,7 @@ export const BusLineInspector = ({
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-          <BusBadge line={line.id} color={line.color} type={line.type} network={line.network} size="lg" />
+          <BusBadge line={line.id} color={line.color} type={line.type} network={network} size="lg" />
           <div style={{ minWidth: 0, flex: 1 }}>
             <h3
               style={{

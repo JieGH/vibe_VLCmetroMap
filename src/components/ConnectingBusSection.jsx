@@ -27,9 +27,10 @@ import { stopKey } from '../data/metrobusData';
 import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
-import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
+import { EMT, METROBUS, busNetworkOf, isMetrobus } from '../services/journeyPlanner/legMode';
 
 const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: METROBUS }));
+const asEmt = (rows) => rows.map((a) => ({ ...a, network: EMT }));
 const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || stop.id);
 // A stop is its network plus its code (ADR-0018 decision 7): EMT and MetroBus both have a 721. EMT and Shared
 // Stops keep the plain number, so the EMT cache and in-flight checks take the key as it is.
@@ -45,17 +46,17 @@ const feederFetcher = (feeders) => {
     const stop = byKey.get(key);
     const code = stop ? stopCodeOf(stop) : key; // a prefetched EMT stop is not a feeder: its key is its number
     const mbLines = isMetrobus(stop?.network) ? stop.lines : stop?.metrobusLines;
-    if (!mbLines?.length) return fetchStopArrivals(code, options);
+    if (!mbLines?.length) return fetchStopArrivals(code, options).then(asEmt);
     const mbRows = fetchMetrobusArrivals(code, { lines: mbLines.map(String) }).then(asMetrobus, () => []);
     if (isMetrobus(stop.network)) return mbRows;
-    const [emt, mb] = await Promise.all([fetchStopArrivals(code, options), mbRows]);
+    const [emt, mb] = await Promise.all([fetchStopArrivals(code, options).then(asEmt), mbRows]);
     return [...emt, ...mb].sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
   };
 };
 
 // The networks a stop is asked on: EMT for EMT stops, MetroBus for MetroBus-only ones, both for a Shared Stop.
 const stopNetworks = (stop) => [
-  ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: (r) => r }]),
+  ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: asEmt }]),
   ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure, tag: asMetrobus }] : []),
 ];
 
@@ -341,7 +342,7 @@ export const ConnectingBusSection = ({
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals
-          : Array.isArray(stop.arrivals)
+          : (Array.isArray(stop.arrivals)
             ? stop.arrivals
             : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
               ? stop.lines
@@ -351,9 +352,9 @@ export const ConnectingBusSection = ({
                     destination: '...',
                     dueSeconds: null,
                     isLive: false,
-                    network: stop.network,
                   }))
-                : [];
+                : []
+          ).map((a) => ({ network: busNetworkOf(stop), ...a }));
 
         return (
           <div

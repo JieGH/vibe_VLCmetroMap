@@ -4,13 +4,14 @@ import React from 'react';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import LineMark from './LineMark';
+import { EMT, METROBUS } from '../services/journeyPlanner/legMode';
 
 /**
  * @param {{
  *   line: string,
  *   type?: 'circular' | 'radial' | 'night' | 'trunk',
  *   color?: string,
- *   network?: 'emt' | 'metrobus',
+ *   network: 'emt' | 'metrobus',
  *   size?: 'sm' | 'md' | 'lg',
  *   showIcon?: boolean,
  *   className?: string,
@@ -21,7 +22,7 @@ export const BusBadge = ({
   line,
   type,
   color,
-  network = 'emt',
+  network,
   size = 'md',
   showIcon = false,
   className = '',
@@ -29,6 +30,10 @@ export const BusBadge = ({
   mark
 }) => {
   const lineStr = String(line || '').trim();
+  // A silent default once drew MetroBus lines in EMT red (#504). Published builds still draw: a wrong colour beats a broken board.
+  if (import.meta.env.DEV && network !== EMT && network !== METROBUS) {
+    throw new Error(`BusBadge: line ${lineStr} has no known network (got ${network})`);
+  }
   const isCircular = type === 'circular' || lineStr.startsWith('C');
 
   // Font and padding dimensions based on size
@@ -39,7 +44,7 @@ export const BusBadge = ({
   }[size] || { ...busBadgeBox(24), fontSize: '0.80rem', iconSize: 12 };
 
   // Unified EMT red branding matching the stop marker badge on the map
-  const isMetrobus = network === 'metrobus';
+  const isMetrobus = network === METROBUS;
   const badgeColor = isMetrobus ? METROBUS_COLOR : '#D62828';
 
   return (

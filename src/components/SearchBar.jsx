@@ -8,6 +8,7 @@ import { COMMON_STOPS, resolveCommonStops } from '../utils/commonStops';
 import { lineColor } from '../utils/lineColor';
 import { getRealBusLines, getAllBusStops } from '../data/emtData';
 import BusBadge from './BusBadge';
+import { busNetworkOf } from '../services/journeyPlanner/legMode';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark } from './ModeMarks';
 import { useMetrobus } from '../data/useMetrobus';
 import { mergeMetrobusStops, metrobusSearchLines } from '../data/metrobusData';
@@ -326,7 +327,7 @@ const SearchBar = ({
     }),
     busLine: (b) => ({
       key: `bus-${b.network || 'emt'}-${b.id}`,
-      mark: <BusBadge line={b.id} color={b.color} type={b.type} network={b.network} size="sm" />,
+      mark: <BusBadge line={b.id} color={b.color} type={b.type} network={busNetworkOf(b)} size="sm" />,
       name: b.name,
       weight: 600,
       sub: b.network === 'metrobus' ? 'MetroBus' : `EMT València · ${t('journey.stops', { n: b.stops.length })}`,

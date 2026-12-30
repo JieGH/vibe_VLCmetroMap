@@ -12,7 +12,7 @@ import { quiet } from './journeyStyles';
 import { formatClock } from '../../services/journeyPlanner/journeyShape';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import { formatKm } from '../../utils/formatKm';
-import { isBusLeg, isMetrobus, isRenfe, networkOf } from '../../services/journeyPlanner/legMode';
+import { busNetworkOf, isBusLeg, isMetrobus, isRenfe, networkOf } from '../../services/journeyPlanner/legMode';
 
 // Signal waves. Green and solid: real time. Yellow and dotted: a timetable time. Nothing when `on` is null: a walk, or a summary of departures that carry their own mark.
 export function Live({ on }) {
@@ -50,7 +50,7 @@ const countStyle = { fontWeight: 900, fontSize: '1.15em', color: 'var(--text-pri
 // A Renfe Ride Leg takes the Renfe chip, glyph and train number; the rest of its card is a Metro's.
 export const LegBadge = ({ leg, ...props }) => {
   const Badge = isBusLeg(leg) ? BusLineBadge : isRenfe(leg.mode) ? RenfeLineBadge : MetroLineBadge;
-  return <Badge {...props} network={networkOf(leg)} />;
+  return <Badge {...props} network={isBusLeg(leg) ? busNetworkOf(leg) : networkOf(leg)} />;
 };
 
 export const PlaceMark = ({ place }) => (place.kind === 'station' ? (isRenfe(place.network) ? <RenfeMark /> : <MetroMark />) : place.kind === 'busStop' ? (isMetrobus(place.network) ? <MetrobusMark /> : <EmtMark />) : null);

@@ -6,6 +6,7 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
+import { EMT, METROBUS } from '../services/journeyPlanner/legMode';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
@@ -19,6 +20,9 @@ import { JOURNEY_BACK } from '../utils/androidBack';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour, serviceDayOf,
 } from '../services/stationTimetable';
+
+// Bundled bus times are EMT's; MetroBus rows come in already tagged (`extra`).
+const asEmt = (rows) => rows.map((d) => ({ ...d, network: EMT }));
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
 export const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to BusStopBoard's ROW_HEIGHT_PX
@@ -151,7 +155,8 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
   const ready = data && data !== 'error';
   const stopId = ready ? (bus ? busStopId : resolveStopId(data.calendar, stationProps)) : null;
   // extraRows: MetroBus departures (#197), from the API rather than the bundle, so they show even without bundled data.
-  const rows = [...(ready ? timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs)) : []), ...extraRows].sort((a, b) => a.min - b.min);
+  const bundled = ready ? timetableFill(data.lines, data.calendar, stopId, arrivals, new Date(nowMs)) : [];
+  const rows = [...(bus ? asEmt(bundled) : bundled), ...extraRows].sort((a, b) => a.min - b.min);
   if (rows.length === 0) return null;
   // Cell styles mirror the live arrival rows (StationPanel or BusStopBoard) so both line up.
   const text = { fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem', color: 'var(--text-primary)' };
@@ -279,7 +284,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ex = i === 0 && extra ? extra.departures : [];
     const emtOk = ready && stopId && days[i];
     if (!emtOk && !ex.length) return null;
-    const base = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
+    const found = emtOk ? departuresFor(data.lines, data.calendar, stopId, days[i].key) : [];
+    const base = bus ? asEmt(found) : found;
     return shown(ex.length ? [...base, ...ex].sort((a, b) => a.min - b.min) : base);
   };
   const deps = useMemo(() => visibleOn(pick.dayIndex) || [], [ready, data, stopId, days, pick.dayIndex, picked, extra, plan?.rows]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -503,7 +509,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                       ...hit('-0.5px', '-0.5px', '-2px'),
                     }}
                   >
-                    {badge(l, extra?.lines.includes(l) ? 'metrobus' : undefined)}
+                    {badge(l, extra?.lines.includes(l) ? METROBUS : EMT)}
                   </button>
                 ))}
               </div>

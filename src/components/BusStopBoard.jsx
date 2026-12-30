@@ -22,7 +22,7 @@ import { ArrivalsHead, ArrivalDueCell, ARRIVAL_ROW_HEIGHT_PX as ROW_HEIGHT_PX } 
 import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
-import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
+import { EMT, METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
 import {
   fetchStopArrivals,
@@ -253,7 +253,7 @@ export const BusStopBoard = ({
       ? stop.lines
       : null;
   // Counted to the clock tick, so rows expire even when every poll fails.
-  const emtArrivals = !hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []);
+  const emtArrivals = (!hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || [])).map((a) => ({ ...a, network: EMT }));
   const mbArrivals = hasMetrobus && mbReady ? projectEmtArrivals(mb.arrivals, now).map((a) => ({ ...a, network: METROBUS })) : [];
   const arrivals = hasMetrobus
     ? [...emtArrivals, ...mbArrivals].sort((a, b) => dueOf(a) - dueOf(b))
@@ -561,7 +561,7 @@ export const BusStopBoard = ({
                       height: ROW_HEIGHT_PX,
                       cursor: onSelectLine ? 'pointer' : 'default',
                     }}
-                    onClick={() => onSelectLine && onSelectLine(a.line, a.network ?? 'emt')} // #198 opens the MetroBus line view
+                    onClick={() => onSelectLine && onSelectLine(a.line, a.network)} // #198 opens the MetroBus line view
                   >
                     <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                       <BusBadge
