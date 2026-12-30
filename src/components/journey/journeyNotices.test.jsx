@@ -179,8 +179,8 @@ describe('what a Journey says Metro does in an all-night period', () => {
   });
 
   const busOnly = { ...SAMPLE_JOURNEY_PLAN, journeys: [SAMPLE_JOURNEY_PLAN.journeys[1]] };
-  const showPlan = async (plan, iso) => {
-    lists = { metrovalencia: [allNight] };
+  const showPlan = async (plan, iso, metro = allNight) => {
+    lists = { metrovalencia: [metro] };
     planJourney.mockResolvedValueOnce(plan);
     await show(iso);
     await settle();
@@ -204,6 +204,11 @@ describe('what a Journey says Metro does in an all-night period', () => {
     ['by day', '2026-12-31T12:00:00+01:00', true],
   ])('says No service now %s', async (_, iso, said) => {
     await showPlan({ ...busOnly, status: 'noServiceNow' }, iso);
+    expect(Boolean(screen.queryByText('No service now'))).toBe(said);
+  });
+
+  it.each([['5', false], ['4', true]])('longer hours on line %s only: No service now is said for a Journey on 5 and 7: %s', async (line, said) => {
+    await showPlan({ ...SAMPLE_JOURNEY_PLAN, status: 'noServiceNow' }, '2027-01-01T01:00:00+01:00', { ...longer, lines: [line] });
     expect(Boolean(screen.queryByText('No service now'))).toBe(said);
   });
 });

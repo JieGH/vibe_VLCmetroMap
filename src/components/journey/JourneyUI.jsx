@@ -76,13 +76,15 @@ const METRO_LINES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 // all-night one the list says Metro runs, and that its trains are missing (ADR-0033 decision 17).
 function ServiceLines({ status, journeys, now }) {
   const { t } = useTranslation();
-  const metro = journeys.flatMap((j) => j.legs).find((l) => l.mode === 'metro');
+  const legs = journeys.flatMap((j) => j.legs).filter((l) => l.mode === 'metro');
+  const metro = legs[0];
   const off = useLiveNotices(metro && { stop_id: metro.from.id, name: metro.from.name }, 'metrovalencia', METRO_LINES, now)
     .filter((n) => offTimetable(n, 'metrovalencia'));
   const night = off.filter((n) => n.kind === 'allNight');
+  const runs = night.length > 0 || off.some((n) => legs.some((l) => l.lines.some((line) => n.lines.includes(line)))); // longer hours count only for a Line of these Journeys
   return (
     <>
-      {status === 'noServiceNow' && !off.length && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
+      {status === 'noServiceNow' && !runs && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
       {night.length > 0 && <NoticeLine network="metrovalencia" notices={night} boardLines={METRO_LINES} now={now} words={t(journeys.length ? 'journey.allNight' : 'journey.allNightOnly')} />}
     </>
   );
