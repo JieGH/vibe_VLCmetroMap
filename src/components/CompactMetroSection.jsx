@@ -329,6 +329,7 @@ const CompactMetroSection = ({
                 ) : (
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '2px 4px' }}>
                     <ServiceEndedText
+                      compact={compact}
                       stationProps={m.feature?.properties || { name: stName }}
                       lineIds={stLines.map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id) : l))}
                       now={now}
@@ -349,9 +350,9 @@ const CompactMetroSection = ({
   if (!arrivals || arrivals.length === 0) {
     return (
       <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-        <p style={{ fontSize: '0.84rem', margin: 0 }}>
+        <div style={{ fontSize: '0.84rem' }}>
           <ServiceEndedText stationProps={stationProps} lineIds={lineIds} now={now}>{t('stationPanel.noLiveTrains')}</ServiceEndedText>
-        </p>
+        </div>
       </div>
     );
   }

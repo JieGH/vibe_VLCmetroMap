@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allNightService, allNightAt, networkStatus } from './operatorNotices';
+import { allNightService, allNightsAt, networkStatus } from './operatorNotices';
 import { allNight, fira } from './__fixtures__/metroNotices.json'; // the live answer of 2026-12-30
 
 const NOW = Date.parse('2026-12-30T12:00:00Z');
@@ -65,12 +65,97 @@ describe('allNightService', () => {
   });
 });
 
-describe('allNightAt', () => {
-  it('finds the notice that names one of the lines, ready for the card', () => {
-    expect(allNightAt([fira, allNight], ['3', '9'], NOW)).toMatchObject({ days: ['20261231'], notice: { id: allNight.id, kind: 'allNight' } });
-    expect(allNightAt([{ ...allNight, lines: ['4'] }], ['3', '9'], NOW)).toBeNull();
-    expect(allNightAt([{ ...allNight, end: '2026-12-01T00:00:00Z' }], ['3'], NOW)).toBeNull();
-    expect(allNightAt(undefined, ['3'], NOW)).toBeNull();
+const march = say('Servicio ininterrumpido desde la noche del 17 de marzo hasta la mañana del 18 de marzo.');
+
+describe('allNightsAt', () => {
+  it('finds the notices that name one of the lines, ready for the card', () => {
+    expect(allNightsAt([fira, allNight], ['3', '9'], NOW)).toMatchObject([{ days: ['20261231'], notice: { id: allNight.id, kind: 'allNight' } }]);
+    expect(allNightsAt([{ ...allNight, lines: ['4'] }], ['3', '9'], NOW)).toEqual([]);
+    expect(allNightsAt([{ ...allNight, end: '2026-12-01T00:00:00Z' }], ['3'], NOW)).toEqual([]);
+    expect(allNightsAt(undefined, ['3'], NOW)).toEqual([]);
+  });
+
+  // An old notice still listed must not hide another one.
+  it.each(['2026-12-31T21:00:00Z', '2027-01-02T12:00:00Z', '2027-03-17T21:00:00Z'])('gives the nights of both notices, in either order, on %s', (at) => {
+    for (const list of [[allNight, march], [march, allNight]]) {
+      expect(allNightsAt(list, ['3'], Date.parse(at)).flatMap((n) => n.days).map((d) => d.slice(4)).sort()).toEqual(['0317', '1231']);
+    }
+  });
+});
+
+describe('words that are not about the trains', () => {
+  it.each([
+    'Atención al cliente: servicio 24 horas en el 900 46 10 46 del 15 al 20 de marzo',
+    'Atención telefónica: servicio ininterrumpido del 15 al 20 de marzo',
+    'Venta de billetes: servicio 24 horas en máquinas del 15 al 20 de marzo',
+  ])('is null for %s', (text) => {
+    expect(allNightService(say(text), NOW)).toBeNull();
+  });
+
+  it('a phone or an app in another sentence changes nothing', () => {
+    expect(allNightService(say('Servicio ininterrumpido del 15 al 20 de marzo. Más información en el 900 46 10 46 o en la app'), NOW)?.days).toHaveLength(5);
+  });
+});
+
+describe('dates in the next sentence', () => {
+  const fifteen = ['15', '16', '17', '18', '19'].map((d) => `202703${d}`);
+  const titled = (title, body) => ({ ...say(''), texts: { es: { title, body } } });
+
+  it('are read when that sentence starts with them', () => {
+    expect(allNightService(say('Servicio ininterrumpido en Fallas. Del 15 al 20 de marzo.'), NOW)?.days).toEqual(fifteen);
+    expect(allNightService(titled('Servicio ininterrumpido en Fallas.', 'Del 15 al 20 de marzo.'), NOW)?.days).toEqual(fifteen);
+    expect(allNightService(titled('Servicio ininterrumpido en Fallas', 'Del 15 al 20 de marzo.'), NOW)?.days).toEqual(fifteen);
+  });
+
+  it('are not read further on, or later in that sentence', () => {
+    expect(allNightService(say('Servicio ininterrumpido en Fallas. Consulta los horarios. Del 15 al 20 de marzo.'), NOW)).toBeNull();
+    expect(allNightService(say('Servicio ininterrumpido en Fallas. Obras del 15 al 20 de marzo.'), NOW)).toBeNull();
+    const { title } = fira.texts.es;
+    expect(allNightService(say(`Obras en Colón. ${title}`), NOW)).toBeNull();
+    expect(allNightService(say(`Servicio ininterrumpido en Fallas. ${title}`), NOW)).toBeNull();
+  });
+});
+
+describe('a denial', () => {
+  const dates = 'desde la noche del 31 de diciembre hasta la mañana del 1 de enero';
+
+  it.each([
+    `Servicio ininterrumpido ${dates} sin transbordos`,
+    `Servicio ininterrumpido ${dates}, no te preocupes`,
+  ])('is not: %s', (text) => {
+    expect(allNightService(say(text), NOW)?.days).toEqual(['20261231']);
+  });
+
+  it('nor is an hour before the first date', () => {
+    expect(allNightService(say('Servicio ininterrumpido desde las 5:00 del 15 de marzo hasta la madrugada del 20'), NOW)?.days).toHaveLength(5);
+  });
+
+  it.each([
+    `No habrá servicio ininterrumpido ${dates}`,
+    `Sin servicio ininterrumpido ${dates}`,
+    `No se prestará servicio nocturno ininterrumpido ${dates}`,
+    `Se cancela el servicio ininterrumpido ${dates}`,
+    `El servicio ininterrumpido ${dates} queda suspendido`,
+    `El servicio ininterrumpido ${dates} no se prestará`,
+    `El servicio ininterrumpido ${dates} queda sin efecto`,
+    'Sense servici ininterromput des de la nit del 31 de desembre fins la matinada de l´1 de gener',
+    "Es cancel·la el servici ininterromput des de la nit del 31 de desembre fins la matinada de l'1 de gener",
+    "El servici ininterromput des de la nit del 31 de desembre fins la matinada de l'1 de gener no s'oferirà",
+    "El servici ininterromput des de la nit del 31 de desembre fins la matinada de l'1 de gener queda anul·lat",
+    'There is no non-stop service from the evening of 31 December until the morning of 1 January',
+    'The non-stop service from the evening of 31 December until the morning of 1 January will not run',
+    'The non-stop service from the evening of 31 December until the morning of 1 January has been cancelled',
+  ])('is: %s', (text) => {
+    expect(allNightService(say(text), NOW)).toBeNull();
+  });
+});
+
+describe('a long text', () => {
+  it.each(['all night ', 'servicio 24 horas ', '.', 'del 1 ', 'no ', 'toda la noche del 1 de marzo. ', 'app ', ' '])('is read fast: %j', (part) => {
+    const notice = say(`Servicio ininterrumpido ${part.repeat(Math.ceil(32_000 / part.length))}x`);
+    const t0 = performance.now();
+    allNightService(notice, NOW);
+    expect(performance.now() - t0).toBeLessThan(100);
   });
 });
 

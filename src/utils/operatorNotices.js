@@ -66,11 +66,11 @@ function clauseKind(c) {
 // Sentence ends (not after "av.", "P. Pío" or before "Se encuentra fuera de servicio", which needs its subject; "9:20" and "3.5" have no space), line breaks, ";" and " pero / però / but / mientras".
 const ABBREVIATION = /(?<![a-z])([a-z]|av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta)\./g;
 const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
-  .split(/[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  .split(/(?<![.!?])[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
 const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
-const repeats = (title, body) => { const stem = title.replace(/[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
+const repeats = (title, body) => { const stem = title.replace(/(?<![\s…])[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
 
 /** 'disruption' | 'change' | 'access' | 'info' | 'resolved'. The source's kind wins when it says disruption, access, info or resolved (FGV's incident feed);
  *  otherwise the most serious clause of the text does, and a text where no clause is recognised is a change (ADR-0026 decision 5), or `fallback`. */
@@ -93,12 +93,19 @@ const ALL_NIGHT = '(?:servi(?:cio|ci|ei) (?:ininterrump\\w*|ininterromp\\w*)|non
   + '|(?:circul\\w*|servicio|servei|servici) (?:las |les )?24 (?:horas|hores)|(?:run|runs|running|operat\\w*) (?:for )?24 hours|24-hour service)';
 const HERE = new RegExp(ALL_NIGHT);
 const NOT = '(?<![a-z])(?:no|not|sin|sense|without|cancel\\w*|suspe\\w*|anul\\w*)(?![a-z])';
-const DENIED = new RegExp(`${NOT}(?: [a-z']+){0,3} ${ALL_NIGHT}|${ALL_NIGHT}[^.!?\\n]*?${NOT}`);
+// After the words only what calls them off counts: "sin transbordos" and "no te preocupes" do not.
+const OFF = '(?<![a-z])(?:cancel\\w*|suspe\\w*|anul\\w*|sin efecto|sense efecte'
+  + "|(?:no|not) (?:(?:se|es|sera|va|a|be) ){0,3}(?:s')?(?:prest|ofrec|ofer|ofir|realiz|habra|hi haura|havera|tendra|tindra|estara|funcion|circul|run|operat|provid|offer|availab|tak|disponib))";
+const DENIED = new RegExp(`${NOT}(?: [a-z']+){0,3} ${ALL_NIGHT}|${ALL_NIGHT}[^.!?\\n]{0,300}?${OFF}`);
+// A phone line, a machine or a desk open 24 hours is not the trains, when it is named before the words.
+const NOT_TRAINS = new RegExp(`(?<![a-z])(?:${LISTS.thing}|atencion telefonica|atencio telefonica|telefon|telephone|phone)`);
 // "All night" alone may be about works or a closed station: it counts only where something runs.
 const ONLY_NIGHT = /toda la noche|tota la nit|all night/;
 const RUNS = /(?<![a-z])(?:circul|metro|servi|tren|tranvi|trams?|trains?|run|operat|durante|durant|during|throughout)/;
 const SHUT = /(?<![a-z])(?:cerrad|cierre|tancad|tancament|clos(?:ed|ure)|obras|obres|works|fuera de servicio|fora de serve?i|out of service|sin servicio|sense servei)/;
 
+// The lookbehind here and in the two below lets a run of dots or spaces be tried from its start only, not from each of its characters.
+const SENTENCE = /(?<![.!?…])[.!?…]+(?:\s|$)|\n/;
 const MONTHS = ['enero|gener|january', 'febrero|febrer|february', 'marzo|marc|march', 'abril|april', 'mayo|maig|may', 'junio|juny|june',
   'julio|juliol|july', 'agosto|agost|august', 'septiembre|setembre|september', 'octubre|october', 'noviembre|novembre|november', 'diciembre|desembre|december'].map((m) => m.split('|'));
 const DATE = `(?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|monday|tuesday|wednesday|thursday|friday|saturday|sunday),? )?(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(?: (?:de |d'|of )?(${MONTHS.flat().join('|')}))?`;
@@ -128,27 +135,37 @@ function nightsOf(hit, sentence, today) {
  *  dates is enough; a denial in any language wins. A date without a year is the occurrence nearest to `now`. */
 export function allNightService(notice, now) {
   const texts = Object.values(notice.texts ?? {}).map((t) => `${t?.title ?? ''}\n${t?.body ?? ''}`
-    .normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
+    .normalize('NFD').replace(/[\p{M}·]/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
   if (!texts.some((t) => HERE.test(t)) || texts.some((t) => DENIED.test(t)) || ['disruption', 'access'].includes(noticeKind(notice))) return null;
   const today = Date.parse(madridDay(now));
-  for (const sentence of texts.flatMap((t) => t.split(/[.!?…]+(?:\s|$)|\n/))) {
-    if (!HERE.test(sentence) || SHUT.test(sentence) || (ONLY_NIGHT.test(sentence) && !RUNS.test(sentence))) continue;
-    for (const hit of sentence.matchAll(SPAN)) {
-      const days = nightsOf(hit, sentence, today);
-      if (days) return { days, lines: notice.lines ?? [] };
+  const tells = (s) => HERE.test(s) && !SHUT.test(s) && !NOT_TRAINS.test(s.slice(0, s.search(HERE))) && !(ONLY_NIGHT.test(s) && !RUNS.test(s));
+  for (const text of texts) {
+    const sentences = text.split(SENTENCE).map((s) => s.trim()).filter(Boolean);
+    for (let i = 0; i < sentences.length; i += 1) {
+      if (!tells(sentences[i])) continue;
+      let sentence = sentences[i];
+      let hits = [...sentence.matchAll(SPAN)];
+      // "Servicio ininterrumpido en Fallas. Del 15 al 20 de marzo.": the very next sentence, when it opens with the dates.
+      if (!hits.length) {
+        sentence = sentences[i + 1] ?? '';
+        hits = SHUT.test(sentence) ? [] : [...sentence.matchAll(SPAN)].filter((h) => h.index === 0);
+      }
+      for (const hit of hits) {
+        const days = nightsOf(hit, sentence, today);
+        if (days) return { days, lines: notice.lines ?? [] };
+      }
     }
   }
   return null;
 }
 
-/** The first All-night Service in force that names one of `lines`, with its notice ready for the card, or null. */
-export function allNightAt(notices, lines, now) {
-  for (const n of notices ?? []) {
-    if ((n.end && Date.parse(n.end) < now) || !n.lines?.some((l) => lines.includes(l))) continue;
+/** Every All-night Service still listed that names one of `lines`, each with its notice ready for the card. */
+export function allNightsAt(notices, lines, now) {
+  return (notices ?? []).flatMap((n) => {
+    if ((n.end && Date.parse(n.end) < now) || !n.lines?.some((l) => lines.includes(l))) return [];
     const night = allNightService(n, now);
-    if (night) return { ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } };
-  }
-  return null;
+    return night ? [{ ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } }] : [];
+  });
 }
 
 const GROUP = { disruption: 0, allnight: 1, new: 2, soon: 3, older: 4 };

@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted, not built (grilling 2026-12-30; the owner asked for the recommended answers to be taken as given). Roadmap: #491. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
+Accepted, in work (#491); built so far: the All-night Service (#492). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
 
 ## Context
 
@@ -41,7 +41,7 @@ Facts checked on 2026-12-30:
 12. **A line's notice never says that this stop is affected.** The operators do not say which stops a detour skips, so the words are about the line.
 
 ### All-night Service
-13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train.
+13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train. The Live tab shows it from 18:00.
 14. **It is recognised from words and dates in the operator's text,** in Spanish, Valencian or English, not switched on by hand. No festival or date is written in the app, so Fallas or San Juan work without a release. Without a date, or with a denial ("no habrá servicio ininterrumpido"), nothing shows on boards.
 15. **It corrects what the timetable gets wrong that night:** no "End of service", and no last-train marks on the lines it names. It invents no times: the line says that the night's times are not in the timetable.
 16. **It is good news:** a moon in neutral colour, no warning colour, and it never raises the Network Status.

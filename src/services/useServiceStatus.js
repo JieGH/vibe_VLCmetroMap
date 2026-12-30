@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { setFlightBoardOff } from './flightBoardOff';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
-import { allNightAt, usableEntry } from '../utils/operatorNotices';
+import { allNightsAt, usableEntry } from '../utils/operatorNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -74,8 +74,8 @@ const noSubscribe = () => () => {};
 /** `wanted` false: this user needs nothing, so it neither starts nor keeps the poll. */
 export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ? subscribe : noSubscribe, () => state, () => state);
 
-/** The All-night Service to show on a Metro Station of these lines, or null (no notice, No data, or switched off). */
-export function useAllNight(lines, now) {
+/** The All-night Services listed for a Metro Station of these lines; none without a notice, with No data or switched off. */
+export function useAllNights(lines, now) {
   const { networks } = useServiceStatus(lines.length > 0);
-  return lines.length ? allNightAt(usableEntry(networks?.metrovalencia, now)?.notices, lines.map(String), now) : null;
+  return lines.length ? allNightsAt(usableEntry(networks?.metrovalencia, now)?.notices, lines.map(String), now) : [];
 }

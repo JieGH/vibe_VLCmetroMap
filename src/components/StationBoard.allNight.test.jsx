@@ -4,11 +4,18 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import { POLL_MS } from '../services/useServiceStatus';
-import StationTimetable, { ServiceEndedText } from './StationTimetable';
+import StationTimetable, { ServiceEndedText, useAllNightNow } from './StationTimetable';
+import CompactMetroSection from './CompactMetroSection';
+import { loadStationTimetable } from '../services/stationTimetableData';
 import StationPanel from './StationPanel';
 import { allNight } from '../utils/__fixtures__/metroNotices.json';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
+
+vi.mock('../services/stationTimetableData', async (original) => {
+  const real = await original();
+  return { ...real, loadStationTimetable: vi.fn(real.loadStationTimetable) };
+});
 
 const LINE = /Runs all night · night times are not in the timetable/;
 const station = { properties: { name: 'Xàtiva', lines: ['3', '5', '9'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.3774, 39.4667] } };
@@ -95,13 +102,72 @@ describe('Timetable tab', () => {
   });
 });
 
+it('dots the nights of every listed notice, in either order', async () => {
+  const text = 'Non-stop service from the evening of 2 January until the morning of 3 January.';
+  const other = { ...allNight, id: 'second', texts: { en: { title: text, body: text } } };
+  for (const list of [[allNight, other], [other, allNight]]) {
+    notices = list;
+    await show(noon, timetable);
+    expect(dotted(openDays()).map((b) => b.textContent.match(/\d+/)[0])).toEqual(['31', '2']);
+    cleanup();
+  }
+});
+
+describe('useAllNightNow', () => {
+  const Probe = ({ now }) => (useAllNightNow(station.properties, ['3', '5', '9'], now) ? 'all night' : 'nothing');
+  const probe = (now) => <Probe now={now} />;
+
+  it('does not load the timetable on an ordinary day, though the notice is listed', async () => {
+    loadStationTimetable.mockClear();
+    await show('2027-01-05T03:00:00Z', probe);
+    expect(document.body.textContent).toBe('nothing');
+    expect(loadStationTimetable).not.toHaveBeenCalled();
+  });
+
+  it('loads it the morning after, up to the first train', async () => {
+    loadStationTimetable.mockClear();
+    await show('2027-01-01T03:30:00Z', probe);
+    expect(loadStationTimetable).toHaveBeenCalled();
+    expect(document.body.textContent).toBe('all night');
+  });
+});
+
+describe('the board of a map pin', () => {
+  const onSelect = vi.fn();
+  const pin = (now, compact = false) => (
+    <CompactMetroSection isPinMode compact={compact} now={now} onSelectStation={onSelect}
+      nearbyMetro={[{ feature: station, lines: ['3', '5', '9'], arrivals: [], walkMin: 2 }]} />
+  );
+
+  it('says All-night Service where End of service would have stood, and a tap stays on the board', async () => {
+    await show('2027-01-01T00:30:00Z', pin); // 01:30
+    expect(document.body.textContent).not.toContain('End of service');
+    fireEvent.click(lineButton());
+    expect(screen.getByRole('article').textContent).toContain('All-night service');
+    fireEvent.click(screen.getByRole('article'));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('says it as plain text in the narrow column of the All tab', async () => {
+    await show('2027-01-01T00:30:00Z', (now) => pin(now, true));
+    expect(document.body.textContent).toMatch(LINE);
+    expect(lineButton()).toBeNull();
+  });
+
+  it('adds nothing while trains still run that evening', async () => {
+    await show('2026-12-31T18:00:00Z', pin);
+    expect(lineButton()).toBeNull();
+    expect(document.body.textContent).toContain('Check station board');
+  });
+});
+
 describe('that night', () => {
   const card = (now) => <ServiceEndedText stationProps={station.properties} lineIds={['3', '5', '9']} now={now}>no live trains</ServiceEndedText>;
   const panel = () => <StationPanel station={station} theme="dark" onClose={() => {}} />;
 
   it('does not say End of service, as it does on another night', async () => {
     await show('2027-01-01T01:00:00Z', card); // 02:00 on 1 January
-    expect(document.body.textContent).toBe('no live trains');
+    expect(document.body.textContent).toBe('Runs all night · night times are not in the timetable');
     cleanup();
     await show('2026-12-30T01:00:00Z', card);
     expect(document.body.textContent).toBe('End of service');
@@ -110,7 +176,7 @@ describe('that night', () => {
   it('nor between two all-night days', async () => {
     notices = [twoNights];
     await show('2026-12-31T01:00:00Z', card);
-    expect(document.body.textContent).toBe('no live trains');
+    expect(lineButton()).not.toBeNull();
   });
 
   it.each([
