@@ -44,7 +44,7 @@ How colour works in this app, and what to check before adding or changing a scre
 
 ## The Line Mark
 
-A disruption or a change of a line, while it is in force, is a sign on the top right corner of that line's badge in live rows: a triangle with "!" for a disruption, a square with a turning arrow for a change (ADR-0033 decision 10). It is neutral ink (`--text-primary`), so it takes no heat, delay or live colour, and absolute, so no row, column or text moves. 11 px, 9 px on the 18 px badges, in px because badges do not grow with the Font size. The Notice Line and its card show the same two signs, and a screen reader hears the word with the line. Not on badges in headers, filters, the map, timetable rows or Journeys. The code is `LineMark.jsx`.
+A disruption or a change of a line, while it is in force, is a sign on the top right corner of that line's badge in the rows of a Now tab (live, or filled from the timetable) and on the legs of a Journey, where it counts for the time of the leg: a triangle with "!" for a disruption, a square with a turning arrow for a change (ADR-0033 decision 10). It is neutral ink (`--text-primary`), so it takes no heat, delay or live colour, and absolute, so no row, column or text moves. 11 px, 9 px on the 18 px badges, in px because badges do not grow with the Font size. The Notice Line and its card show the same two signs, and a screen reader hears the word with the line. Not on badges in headers, filters, the map or the Timetable tab. The code is `LineMark.jsx`.
 
 ## Controls and surfaces
 
