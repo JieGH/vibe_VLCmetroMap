@@ -11,7 +11,10 @@ import { useJourneyPlan } from './useJourneyPlan';
 import { useLiveJourney } from './useLiveJourney';
 import { quiet, card, rowStyle } from './journeyStyles';
 import { formatKm } from '../../utils/formatKm';
-import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, WalkSize, Badges, Mins, DepartureLine } from './journeyParts';
+import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, WalkSize, Badges, Mins, DepartureLine, LegNotice } from './journeyParts';
+import { useLegNotices } from './useLegNotices';
+import NoticeLine from '../NoticeLine';
+import { useLiveNotices } from '../StationTimetable';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import ToField from './ToField';
@@ -36,12 +39,12 @@ function Exercise() {
   );
 }
 
-const Chain = ({ legs }) => (
+const Chain = ({ legs, noticesOf }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
     {legs.map((leg, i) => (
       <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         {i > 0 && <ChevronRight size={11} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />}
-        {leg.type === 'walk' ? <WalkChip minutes={walkMinutesShown(leg)} /> : <Badges leg={leg} />}
+        {leg.type === 'walk' ? <WalkChip minutes={walkMinutesShown(leg)} /> : <Badges leg={leg} marks={noticesOf(leg).marks} />}
       </span>
     ))}
     {legs.every((leg) => leg.type === 'walk') && <Exercise />}
@@ -67,11 +70,23 @@ function LeaveArrive({ journey, nowMin }) {
 // The modes and Lines of a Journey id, in order: 'w|metro:5,7:122>70|w' is 'metro:5,7'.
 const linesOf = (id) => id.split('|').filter((leg) => leg !== 'w').map((leg) => leg.split(':').slice(0, 2).join(':')).join('|');
 
-function Row({ journey, nowMin, onClick }) {
+const METRO_LINES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+
+// The planner knows no night trains, so the list says they are missing (ADR-0033 decision 17).
+function AllNightLine({ journeys, now }) {
+  const { t } = useTranslation();
+  // shortcut: the first train is known only at a Metro boarding stop of these Journeys; without one the line goes when the Service Day ends, 04:00.
+  const metro = journeys.flatMap((j) => j.legs).find((l) => l.mode === 'metro');
+  const notices = useLiveNotices(metro && { stop_id: metro.from.id, name: metro.from.name }, 'metrovalencia', METRO_LINES, now)
+    .filter((n) => n.kind === 'allNight');
+  return notices.length ? <NoticeLine network="metrovalencia" notices={notices} boardLines={METRO_LINES} now={now} words={t('journey.allNight')} /> : null;
+}
+
+function Row({ journey, nowMin, noticesOf, onClick }) {
   return (
     <button type="button" data-testid="journey-row" onClick={onClick} style={{ ...card, borderRadius: 'var(--radius)', width: '100%', textAlign: 'left', color: 'var(--text-primary)', cursor: 'pointer' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Chain legs={journey.legs} />
+        <Chain legs={journey.legs} noticesOf={noticesOf} />
         <Mins value={journey.totalMin} live={firstRide(journey) ? isLive(journey) : null} />
       </div>
       <LeaveArrive journey={journey} nowMin={nowMin} />
@@ -89,7 +104,7 @@ const destinationsOf = (leg) => {
   return names.slice(0, 2).join(' / ') + (names.length > 2 ? ' …' : '');
 };
 
-function RideDepartures({ leg, nowMin, theme, onChoose }) {
+function RideDepartures({ leg, nowMin, theme, marks, onChoose }) {
   // Up to 4 departures in time order; the planned one is highlighted. Before the planned one = missed (faded).
   const planned = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
   // Selected by object, never by minute: two Lines can leave in the same minute.
@@ -103,7 +118,7 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
         const state = stateOf(d);
         const selected = d === planned;
         const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
-        const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} />;
+        const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} marks={marks} />;
         const key = `${d.atMin}-${d.line ?? ''}-${d.headsign ?? ''}`;
         return onChoose && state !== 'missed' && !d.cancelled ? ( // a Cancelled Train is a plain row: no tap, no focus, no key
           <button key={key} type="button" data-testid="ride-departure" aria-pressed={selected} onClick={() => onChoose(d)} style={{ ...style, width: '100%', border: 'none', fontFamily: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', ...(!selected && { background: 'none' }) }}>{content}</button>
@@ -115,7 +130,7 @@ function RideDepartures({ leg, nowMin, theme, onChoose }) {
   );
 }
 
-function Detail({ journey, nowMin, theme, onBack, onChoose }) {
+function Detail({ journey, nowMin, theme, noticesOf, now, onBack, onChoose }) {
   const { t } = useTranslation();
   const last = journey.legs.length - 1;
   return (
@@ -125,7 +140,7 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
           <ChevronLeft size={18} />
         </button>
         <div style={{ ...card, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Chain legs={journey.legs} />
+          <Chain legs={journey.legs} noticesOf={noticesOf} />
           <Mins value={journey.totalMin} live={isLive(journey) || null} />
         </div>
       </div>
@@ -145,11 +160,12 @@ function Detail({ journey, nowMin, theme, onBack, onChoose }) {
             ) : (
               <>
                 <div style={rowStyle}>
-                  <Badges leg={leg} />
+                  <Badges leg={leg} marks={noticesOf(leg).marks} />
                   <span style={{ flex: 1, minWidth: 0 }}>{destinationsOf(leg)}</span>
                   <span style={{ ...quiet, whiteSpace: 'nowrap', flexShrink: 0 }}><CountText i18nKey="journey.stops" n={leg.stopIds.length - 1} /></span>
                 </div>
-                <RideDepartures leg={leg} nowMin={nowMin} theme={theme} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
+                <LegNotice leg={leg} said={noticesOf(leg)} now={now} />
+                <RideDepartures leg={leg} nowMin={nowMin} theme={theme} marks={noticesOf(leg).marks} onChoose={leg === firstRide(journey) ? onChoose : undefined} />
               </>
             )}
             {i === last && <div style={{ fontWeight: 700, fontSize: '.85rem' }}><PlaceMark place={leg.to} /> {leg.to.name}</div>}
@@ -192,6 +208,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
   const { plan, plannedAtWallMs, loading, error, replan } = seed ? { plan: seed.plan, plannedAtWallMs: seed.plannedAtWallMs, loading: false, error: null } : planned;
   const live = useLiveJourney({ plan, plannedAtWallMs, origin, fixChannel, selectedId, tripId, initialChoice: seed?.choice });
   const { nowMin } = live;
+  const noticesOf = useLegNotices({ plan, plannedAtWallMs, nowMs: live.wallMs, nowMin });
   const selected = live.journeys.find((j) => j.id === selectedId);
   // A re-plan can move a stop, which changes the id: stay on the option with the same Lines (adjusted while rendering, like goSignal below).
   const successor = selectedId && !selected && openedTo === destination.coordinates?.join() ? live.journeys.find((j) => linesOf(j.id) === linesOf(selectedId)) : null;
@@ -306,6 +323,7 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         paceMps={live.paceMps}
         destinationName={destination.name}
         theme={theme}
+        noticesOf={noticesOf}
         onBack={close}
         onEnd={() => { if (seed) close(); else { setShowTrip(false); setTripId(null); } }} // a restored trip has no detail to go back to: its plan is old
       />
@@ -316,6 +334,8 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
         journey={selected}
         nowMin={nowMin}
         theme={theme}
+        noticesOf={noticesOf}
+        now={live.wallMs}
         onBack={close}
         onChoose={(d) => live.chooseDeparture(selected.id, d)}
       />
@@ -327,7 +347,8 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
         {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
         {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{noJourneyText}</div>}
-        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} onClick={() => open(j)} />)}
+        <AllNightLine journeys={live.journeys} now={live.wallMs} />
+        {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} noticesOf={noticesOf} onClick={() => open(j)} />)}
       </div>
     );
   }

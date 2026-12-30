@@ -14,8 +14,8 @@ const wordsOf = (n, t, network) => {
 };
 
 /** `notices`: what noticesAt says counts on this board, at least one, most serious first. `otherLines`: the board also lists lines of
- *  another network, so the badges always show. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. `open` and `onToggle`: for a board that moves when the cards open. */
-const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open: held, onToggle }) => {
+ *  another network, so the badges always show. `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. `open` and `onToggle`: for a board that moves when the cards open. */
+const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open: held, onToggle, words }) => {
   const { t, language } = useTranslation();
   const [own, setOwn] = useState(false);
   const open = held ?? own;
@@ -34,7 +34,7 @@ const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open:
     <div className="notice-line">
       <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
-        <span className="notice-line-text">{wordsOf(top, t, netOf(top))}</span>
+        <span className="notice-line-text">{words ?? wordsOf(top, t, netOf(top))}</span>
         {!top.here && (otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />)}
         {more > 0 && (
           <>

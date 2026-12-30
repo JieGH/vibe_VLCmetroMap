@@ -12,7 +12,7 @@ const RenfeLineBadge = ({ line, size, style, mark }) => (
     }}
   >
     {line}
-    <LineMark kind={mark} />
+    <LineMark kind={mark} small={size < 20} />
   </span>
 );
 

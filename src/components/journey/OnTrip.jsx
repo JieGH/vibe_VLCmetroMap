@@ -10,7 +10,7 @@ import { legStopXY, legColor } from '../../services/journeyPlanner/journeyOverla
 import { walkTo } from '../../services/journeyPlanner/walkPace';
 import { createWalkLog } from '../../services/journeyPlanner/fieldLog';
 import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
-import { Live, WalkTile, PlaceText, PlaceMark, WalkText, WalkSize, Badges, Countdown, LegBadge } from './journeyParts';
+import { Live, WalkTile, PlaceText, PlaceMark, WalkText, WalkSize, Badges, Countdown, LegBadge, LegNotice } from './journeyParts';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
 import { JOURNEY_BACK } from '../../utils/androidBack';
@@ -90,7 +90,7 @@ function StopList({ leg, gps }) {
  * @param {() => void} props.onBack End the trip and leave to the Journey Option list (asked first: going back exits navigation).
  * @param {() => void} props.onEnd End the trip and go back to the detail (asked first).
  */
-export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, onBack, onEnd }) {
+export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = null, fixAccuracy = null, wallMs = 0, paceMps, destinationName, theme, noticesOf, onBack, onEnd }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   // Android Back asks to leave the trip; with the dialog open, the dialog answers first (END_TRIP_BACK). A press used here is cancelled.
@@ -140,6 +140,8 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
         {progress.steps.map((step, i) => {
           const leg = journey.legs[step.legIndex];
           const { status } = step;
+          // Only a line still to take says its notice: on the Board card, on the Ride card once aboard.
+          const said = step.kind !== 'walk' && status !== 'done' ? noticesOf?.(leg) : null;
           const tail = i === lastStep && (
             <div style={quiet}>
               {arrived
@@ -174,7 +176,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                   <div style={{ ...rowStyle, gap: 5, justifyContent: 'space-between' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
-                      <LegBadge leg={leg} line={departure.line ?? leg.lines[0]} />
+                      <LegBadge leg={leg} line={departure.line ?? leg.lines[0]} mark={said?.marks[departure.line ?? leg.lines[0]]} />
                       <span data-testid="board-headsign" style={{ flex: 1, minWidth: 0, fontSize: '.76rem', lineHeight: 1.15, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
                     {status !== 'done' && (
@@ -184,6 +186,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                       </span>
                     )}
                   </div>
+                  {said && <LegNotice leg={leg} said={said} now={wallMs} />}
                   {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
                   {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
@@ -202,9 +205,10 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
             <div key={i} data-testid="trip-step" data-status={status}>
               <StepCard status={status}>
                 <div style={rowStyle}>
-                  <Badges leg={leg} />
+                  <Badges leg={leg} marks={said?.marks} />
                   <span style={{ flex: 1 }}><PlaceText i18nKey="journey.rideStops" count={leg.stopIds.length - 1} param="stop" place={leg.to} /></span>
                 </div>
+                {said && progress.steps[i - 1]?.status === 'done' && <LegNotice leg={leg} said={said} now={wallMs} />}
                 <StopList leg={leg} gps={gps} />
                 {tail}
               </StepCard>

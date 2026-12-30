@@ -34,6 +34,7 @@ export const BusLineBadge = ({ line, size = BADGE_PX, network, mark }) => (
   <BusBadge
     line={line}
     mark={mark}
+    size={size < 20 ? 'sm' : undefined}
     network={network}
     className="station-line-badge"
     style={{
@@ -57,7 +58,7 @@ export const MetroLineBadge = ({ line, size = BADGE_PX, mark }) => (
     }}
   >
     {line}
-    <LineMark kind={mark} />
+    <LineMark kind={mark} small={size < 20} />
   </span>
 );
 

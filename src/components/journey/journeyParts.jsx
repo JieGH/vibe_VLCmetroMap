@@ -5,6 +5,7 @@ import { MetroMark, EmtMark, MetrobusMark, RenfeMark, WalkMark } from '../ModeMa
 import { useTranslation } from '../../i18n';
 import { MetroLineBadge, BusLineBadge } from '../StationTimetable';
 import RenfeLineBadge from '../RenfeLineBadge';
+import NoticeLine from '../NoticeLine';
 import { countdownHeat, countdownLabel, countdownUnit, showsClock, CANCELLED_NAME_STYLE, cancelledWordStyle } from '../../utils/countdownHeat';
 import { timeUnitStyle } from '../splitStyles';
 import { quiet } from './journeyStyles';
@@ -90,7 +91,7 @@ export function PlaceText({ i18nKey, count, param, place }) {
 const COMPACT_BADGE_PX = 18;
 
 // 1-2 lines sit in a row at standard size; 3+ lines stack into a compact grid so cards and chains stay uncramped.
-export const Badges = ({ leg }) => {
+export const Badges = ({ leg, marks }) => {
   const n = leg.lines.length;
   const stacked = n >= 3;
   const cols = stacked ? Math.min(4, Math.ceil(n / 2)) : n;
@@ -105,10 +106,15 @@ export const Badges = ({ leg }) => {
           : { display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }
       }
     >
-      {leg.lines.map((line) => <LegBadge key={line} leg={leg} line={line} size={size} />)}
+      {leg.lines.map((line) => <LegBadge key={line} leg={leg} line={line} size={size} mark={marks?.[line]} />)}
     </span>
   );
 };
+
+// The Notice Line of one Ride Leg, from what useLegNotices says of it.
+export const LegNotice = ({ leg, said, now }) => (said.notices.length
+  ? <NoticeLine network={said.network} notices={said.notices} boardLines={leg.lines} now={now} />
+  : null);
 
 export const Mins = ({ value, live }) => {
   const { t } = useTranslation();
@@ -122,11 +128,11 @@ export const Mins = ({ value, live }) => {
 };
 
 // One departure as a row body: line badge, headsign (one line), clock time, countdown. Past 60 minutes the countdown is the clock, so it shows once.
-export function DepartureLine({ leg, d, nowMin, theme, state }) {
+export function DepartureLine({ leg, d, nowMin, theme, state, marks }) {
   const { t } = useTranslation();
   return (
     <>
-      <LegBadge leg={leg} line={d.line ?? leg.lines[0]} />
+      <LegBadge leg={leg} line={d.line ?? leg.lines[0]} mark={marks?.[d.line ?? leg.lines[0]]} />
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(d.cancelled && CANCELLED_NAME_STYLE) }}>{d.headsign ?? leg.headsign}</span>
       {d.number && <span style={quiet}>{d.number}</span>}
       {d.cancelled ? <span style={{ ...cancelledWordStyle(theme), fontSize: '0.86rem', whiteSpace: 'nowrap' }}>{t('renfe.cancelled')}</span> : (

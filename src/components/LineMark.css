@@ -8,3 +8,5 @@
 .kind-sign .ink { fill: currentColor; }
 .line-mark .ink { fill: var(--text-primary); stroke: var(--bg-panel-solid); stroke-width: 2.6; paint-order: stroke; stroke-linejoin: round; }
 .kind-sign .cut { fill: none; stroke: var(--bg-panel-solid); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* A Journey's stacked badges stand 2px apart: the sign sits lower, so it does not read as the one of the badge above. */
+[data-stacked] .line-mark-small { top: -4px; right: -5px; }

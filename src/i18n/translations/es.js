@@ -181,6 +181,7 @@ export default {
     linePrefix: 'Línea {{line}}',
   },
   journey: {
+    allNight: 'Metro circula toda la noche · sus trenes de la noche faltan en estos resultados',
     notLive: 'No es en tiempo real',
     toField: 'Destino',
     searchingAddresses: 'Buscando direcciones…',

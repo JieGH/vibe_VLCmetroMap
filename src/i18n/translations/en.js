@@ -185,6 +185,7 @@ export default {
     linePrefix: 'Line {{line}}',
   },
   journey: {
+    allNight: 'Metro runs all night · its night trains are missing from these results',
     notLive: 'Not real time',
     toField: 'Destination',
     searchingAddresses: 'Searching addresses…',
