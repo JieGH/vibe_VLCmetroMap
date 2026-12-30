@@ -82,6 +82,27 @@ const ABBREVIATION = /(?<![a-z])([a-z]|av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|
 export const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
   .split(/(?<![.!?])[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
+// The word "Diversion" (ADR-0033 decision 3): a change that says vehicles take another route for now. A new route counts only with what
+// makes it passing (works, a closure, "provisional"); a route changed for good, denied or over does not.
+const ROUTE = '(?:recorr(?:ido|egut)s?|itinerari(?:o|os|s)?)';
+const DIVERSION = new RegExp('(?<![a-z])(?:desvi[ao]\\w*|diver(?:ts?|ted|ting|sions?)(?![a-z])|detour\\w*|route (?:changes?|modifications?)'
+  + `|(?:modific|cambi|canvi)\\w* (?:(?:de|del|dels|el|els|los|les|su|sus|seu|seus) ){0,2}${ROUTE}`
+  + `|${ROUTE} (?:provisional|temporal|alternati|modifica[dt])|(?:provisional|temporary) (?:new )?routes?`
+  + `|(?:nuev[oa]s?|nous?|new) (?:${ROUTE}|routes?)(?=.*(?<![a-z])(?:provisional|temporal|temporary|cort[ea]|tall(?![a-z])|obras|obres|works)))`, 'g');
+const DIVERSION_OVER = /(?<![a-z])(?:(?:fin|fi|final|end) (?:de|del|dels|of) (?:(?:la|el|los|las|els|les|the) )?|(?:finaliza|finalitza|termina|acaba)n? (?:el|els|los) )$/;
+const ENDS = /^(?: (?:de |of )?[\w-]+){0,4}? (?:ha(?:n)? (?:finalizado|finalitzat)|ends?(?![a-z])|ended|is over)/;
+const FOR_GOOD = /(?<![a-z])(?:definitiv|permanent)/;
+const isDiversion = ({ texts }) => {
+  const all = Object.values(texts ?? {}).flatMap((t) => clauses(fullText(t)));
+  return !all.some((c) => FOR_GOOD.test(c)) && all.some((c) => [...c.matchAll(DIVERSION)].some((m) => {
+    const before = c.slice(0, m.index);
+    return ![NEGATED, PAST, DIVERSION_OVER].some((no) => no.test(before)) && !ENDS.test(c.slice(m.index + m[0].length));
+  }));
+};
+const wordKind = (n) => (n.kind === 'change' && isDiversion(n) ? 'diversion' : n.kind);
+/** The i18n key of the word for a notice whose `kind` is already worked out. Only the word: a diversion is still a change everywhere else. */
+export const noticeWord = (notice) => `serviceStatus.kind.${wordKind(notice)}`;
+
 const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
 // A title the server cut from the body's first sentence says nothing the body does not.
 const repeats = (title, body) => { const stem = title.replace(/(?<![\s…])[\s…]+$/, ''); return !!stem && (body.startsWith(stem) || body.replace(LABEL, '').startsWith(stem)); };
@@ -411,9 +432,20 @@ export const withStopNotices = (byLine, byStop) => (byStop.length
   ? noticesBySeriousness([...byStop, ...byLine.filter((n) => !byStop.some((s) => s.id === n.id))])
   : byLine);
 
-/** `{ line: 'disruption' | 'change' }` of what noticesAt says counts now: the Line Mark (ADR-0033, decision 10). One network's list. */
-export const lineMarks = (counted) => Object.fromEntries(counted.filter((n) => n.kind === 'disruption' || n.kind === 'change')
-  .reverse().flatMap((n) => n.lines.map((l) => [l, n.kind]))); // most serious first, so the last write wins
+/** `{ line: 'disruption' | 'change' | 'diversion' }` of what noticesAt says counts now: the Line Mark (ADR-0033, decision 10). One network's
+ *  list. 'diversion' has the sign of a change and its own word, when every change of the line is one. */
+export function lineMarks(counted) {
+  const marks = {};
+  for (const n of counted.filter((c) => c.kind === 'disruption' || c.kind === 'change')) {
+    const kind = wordKind(n);
+    for (const line of n.lines) {
+      const had = marks[line];
+      if (!had || kind === 'disruption') marks[line] = kind;
+      else if (had !== 'disruption' && had !== kind) marks[line] = 'change';
+    }
+  }
+  return marks;
+}
 
 /** The notices that count on a board of `lines` of one network, most serious first: on the Service Day `day` (YYYYMMDD), or else at `now`
  *  (ADR-0033, decisions 3, 5, 6, 13 and 16a). The one rule for the Notice Lines, the day dots and the Line Mark.

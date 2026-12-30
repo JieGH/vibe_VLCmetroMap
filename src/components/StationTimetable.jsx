@@ -13,7 +13,7 @@ import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine from './NoticeLine';
-import { noticesAt, withStopNotices } from '../utils/operatorNotices';
+import { noticesAt, noticeWord, withStopNotices } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
 import LineMark, { marked } from './LineMark';
 import { JOURNEY_BACK } from '../utils/androidBack';
@@ -398,7 +398,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         <div style={scrollRow}>
           {days.map((d, i) => {
             // The dot's words, once per kind.
-            const said = [...new Set((sheetNotices[i] ?? []).map((n) => t(n.kind === 'allNight' ? 'stationPanel.allNightDot' : `serviceStatus.kind.${n.kind}`)))].join(', ');
+            const said = [...new Set((sheetNotices[i] ?? []).map((n) => t(n.kind === 'allNight' ? 'stationPanel.allNightDot' : noticeWord(n))))].join(', ');
             return (
             <button
               key={d.key} type="button" className="pressable" aria-pressed={i === draft.dayIndex}

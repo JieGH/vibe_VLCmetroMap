@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { noticeWord } from '../utils/operatorNotices';
 import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
@@ -10,7 +11,7 @@ const wordsOf = (n, t, network) => {
   if (n.kind === 'allNight') return t('stationPanel.allNight');
   // Only Metro's timetable lacks the special day (decision 16a).
   if (n.kind === 'special') return t(network === 'metrovalencia' ? 'stationPanel.special' : 'serviceStatus.kind.special');
-  return [t(`serviceStatus.kind.${n.kind}`), hoursOf(n)].filter(Boolean).join(' · ');
+  return [t(noticeWord(n)), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
 /** `notices`: what noticesAt says counts on this board, at least one, most serious first. `otherLines`: the board also lists lines of

@@ -61,21 +61,21 @@ describe('the Notice Line of a day', () => {
     expect(line().textContent).toContain('2 more notices');
     expect(line().textContent).not.toMatch(/stop|station/i);
     fireEvent.click(line());
-    expect(screen.getAllByRole('article').map((a) => a.querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Change', 'Special timetable']);
+    expect(screen.getAllByRole('article').map((a) => a.querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Diversion', 'Special timetable']);
   });
 
   it('dots the day with words, and no other day', async () => {
     networks = { metrovalencia: [works] };
     await show(metro());
     const dotted = within(days()).getAllByRole('button').filter((b) => b.querySelector('.tt-day-dot'));
-    expect(dotted.map((b) => b.textContent)).toEqual(['Today30 Change']);
+    expect(dotted.map((b) => b.textContent)).toEqual(['Today30 Diversion']);
   });
 
   it('names the hours of a change', async () => {
     networks = { metrovalencia: [notice('h', 'Desvío entre las 17:00 y las 23:00 h', ['3', '5', '9'])] };
     networks.metrovalencia[0].start = '2026-12-29T23:00:00Z';
     await show(metro());
-    expect(line().querySelector('.notice-line-text').textContent).toBe('Change · 17:00–23:00');
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Diversion · 17:00–23:00');
     expect(line().querySelector('.ss-chips')).toBeNull();
   });
 });
@@ -144,7 +144,7 @@ describe('a special timetable on an EMT board', () => {
 it('the Metro Live tab shows a notice in force now', async () => {
   networks = { metrovalencia: [works] };
   await show(<StationPanel station={station} theme="dark" onClose={() => {}} />);
-  expect(line().textContent).toContain('Change');
+  expect(line().textContent).toContain('Diversion');
 });
 
 it('an EMT timetable takes EMT notices only, not those of a MetroBus line of the same number', async () => {
@@ -156,7 +156,7 @@ it('an EMT timetable takes EMT notices only, not those of a MetroBus line of the
   cleanup();
   networks = { emt: [notice('e', 'Desvío por obras', ['19'])] };
   await show(bus());
-  expect(line().textContent).toContain('Change');
+  expect(line().textContent).toContain('Diversion');
 });
 
 describe('a Renfe board', () => {
@@ -168,7 +168,7 @@ describe('a Renfe board', () => {
     expect(line().querySelector('.ss-chips').textContent).toBe('C1');
     fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
     await loaded();
-    expect(line().textContent).toContain('Change');
+    expect(line().textContent).toContain('Diversion');
   });
 
   it('says only "Special timetable" on its day', async () => {

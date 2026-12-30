@@ -167,7 +167,7 @@ describe('Line Mark', () => {
   const marks = (list, lines) => lineMarks(noticesAt(list, lines, NOW));
 
   it('gives each line its most serious kind, and only for a change or a disruption', () => {
-    expect(marks([works({ lines: ['3', '5'] }), strike], ['3', '5', '9'])).toEqual({ 3: 'disruption', 5: 'change' });
+    expect(marks([works({ lines: ['3', '5'] }), strike], ['3', '5', '9'])).toEqual({ 3: 'disruption', 5: 'diversion' });
     expect(marks([allNight, fira], ['4'])).toEqual({});
     expect(marks(undefined, ['3'])).toEqual({});
   });

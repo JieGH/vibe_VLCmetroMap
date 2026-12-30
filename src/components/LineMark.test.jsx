@@ -55,10 +55,10 @@ const show = async (node) => {
 // "19:change" for each badge of the found elements, "19" for one without a mark.
 const badges = (sel) => [...document.querySelectorAll(sel)].map((b) => {
   const sign = b.querySelector('.line-mark');
-  const name = b.textContent.replace(/ (Change|Disruption)$/, '');
+  const name = b.textContent.replace(/ (Diversion|Disruption)$/, '');
   if (!sign) return name;
   expect(sign.getAttribute('aria-hidden')).toBe('true');
-  expect(b.textContent).toBe(`${name} ${sign.dataset.kind === 'change' ? 'Change' : 'Disruption'}`);
+  expect(b.textContent).toBe(`${name} ${sign.dataset.kind === 'change' ? 'Diversion' : 'Disruption'}`);
   return `${name}:${sign.dataset.kind}`;
 });
 const line = () => document.querySelector('.notice-line-btn');
@@ -144,7 +144,7 @@ describe('a line that is not listed but has a live row, and the timetable rows b
     networks = { emt: [works('C1')], metrobus: [] };
     await show(<BusStopBoard stop={{ stopCode: '702', name: 'Stop', lines: ['19'] }} onClose={() => {}} />);
     expect(badges('.station-arrival-row .station-line-badge')).toEqual(['19', 'C1:change']);
-    expect(line().querySelector('.notice-line-text').textContent).toBe('Change');
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Diversion');
   });
 
   it('a stop card of the split view marks it', async () => {
@@ -183,5 +183,5 @@ describe('a line that is not listed but has a live row, and the timetable rows b
 it('a Connecting Trains card says the marked lines in its label', async () => {
   networks = { renfe: [works('C1', 'C2', 'C3', 'C5', 'C6')] };
   await show(<RenfeConnectingTrains coords={[-0.3774, 39.4667]} onSelectRenfeStation={() => {}} />);
-  expect(screen.getAllByRole('button')[0].getAttribute('aria-label')).toMatch(/^Open .*, C\d: Change/);
+  expect(screen.getAllByRole('button')[0].getAttribute('aria-label')).toMatch(/^Open .*, C\d: Diversion/);
 });

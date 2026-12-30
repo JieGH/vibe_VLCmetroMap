@@ -8,7 +8,7 @@ import { DisruptionSign, ChangeSign } from './LineMark';
 import { lineColor } from '../utils/lineColor';
 import { readableText } from '../utils/readableText';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
-import { safeLink, pickText, splitText, madridDay, noticePeriod } from '../utils/operatorNotices';
+import { safeLink, pickText, splitText, madridDay, noticePeriod, noticeWord } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
 export const KIND_ICON = { disruption: DisruptionSign, change: ChangeSign, access: Accessibility, info: Info, resolved: Check, allNight: Moon, special: CalendarClock };
@@ -90,7 +90,7 @@ export const Notice = ({ network, n, language, now, t }) => {
   return (
     <article className={`ss-notice ss-group-${n.group}`}>
       <div className="ss-notice-head">
-        <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(`serviceStatus.kind.${n.kind}`)}</span>
+        <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(noticeWord(n))}</span>
         <span className="ss-date">{[dates(n, language, now, t), hoursOf(n)].filter(Boolean).join(' · ')}</span>
       </div>
       <LineChips network={network} lines={n.lines} t={t} />

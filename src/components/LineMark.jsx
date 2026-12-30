@@ -24,7 +24,7 @@ const LineMark = ({ kind, small }) => {
   const Sign = kind === 'disruption' ? DisruptionSign : ChangeSign;
   return (
     <>
-      <span className={`line-mark${small ? ' line-mark-small' : ''}`} data-kind={kind} aria-hidden="true"><Sign /></span>
+      <span className={`line-mark${small ? ' line-mark-small' : ''}`} data-kind={kind === 'diversion' ? 'change' : kind} aria-hidden="true"><Sign /></span>
       <span className="visually-hidden"> {t(`serviceStatus.kind.${kind}`)}</span>
     </>
   );
