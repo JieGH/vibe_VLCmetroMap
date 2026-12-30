@@ -436,6 +436,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemAllNightTitle: "Mira quan el metro circula tota la nit",
+    itemAllNightDesc: "Quan Metrovalencia anuncia servici ininterromput, com la Nit de Cap d'Any, el panell de l'estació ho diu eixe dia. Les hores de la nit no estan en l'horari.",
     itemBackTitle: "Arrere fa el que esperes",
     itemBackDesc: "En un mòbil Android, Arrere tanca ara una cosa cada vegada, també en la web: primer la línia, després la parada i tornes al mapa.",
     itemEdgeSheetsTitle: "Més espai per a les teues eixides",

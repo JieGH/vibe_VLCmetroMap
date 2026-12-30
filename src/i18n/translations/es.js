@@ -436,6 +436,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemAllNightTitle: "Mira cuándo el metro circula toda la noche",
+    itemAllNightDesc: "Cuando Metrovalencia anuncia servicio ininterrumpido, como en Nochevieja, el panel de la estación lo dice ese día. Las horas de la noche no están en el horario.",
     itemBackTitle: "Atrás hace lo que esperas",
     itemBackDesc: "En un móvil Android, Atrás cierra ahora una cosa cada vez, también en la web: primero la línea, luego la parada y vuelves al mapa.",
     itemEdgeSheetsTitle: "Más espacio para tus salidas",

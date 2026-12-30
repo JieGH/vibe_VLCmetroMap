@@ -440,6 +440,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemAllNightTitle: "See when Metro runs all night",
+    itemAllNightDesc: "When Metrovalencia announces all-night service, as for New Year's Eve, the station board says so on that day. The night times themselves are not in the timetable.",
     itemBackTitle: "Back does what you expect",
     itemBackDesc: "On an Android phone, Back now closes one thing at a time, on the website too: first the line, then the stop, then you are back on the map.",
     itemEdgeSheetsTitle: "More room for your departures",
