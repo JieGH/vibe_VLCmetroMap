@@ -97,8 +97,10 @@ const NOT = '(?<![a-z])(?:no|not|sin|sense|without|cancel\\w*|suspe\\w*|anul\\w*
 const OFF = '(?<![a-z])(?:cancel\\w*|suspe\\w*|anul\\w*|sin efecto|sense efecte'
   + "|(?:no|not) (?:(?:se|es|sera|va|a|be) ){0,3}(?:s')?(?:prest|ofrec|ofer|ofir|realiz|habra|hi haura|havera|tendra|tindra|estara|funcion|circul|run|operat|provid|offer|availab|tak|disponib))";
 const DENIED = new RegExp(`${NOT}(?: [a-z']+){0,3} ${ALL_NIGHT}|${ALL_NIGHT}[^.!?\\n]{0,300}?${OFF}`);
-// A phone line, a machine or a desk open 24 hours is not the trains, when it is named before the words.
-const NOT_TRAINS = new RegExp(`(?<![a-z])(?:${LISTS.thing}|atencion telefonica|atencio telefonica|telefon|telephone|phone)`);
+// A phone line, a machine or a desk open 24 hours is not the trains, when it is named before the words or right after them.
+const OTHER_THING = `(?:${LISTS.thing}|atencion telefonica|atencio telefonica|telefon|telephone|phone)`;
+const NOT_TRAINS = new RegExp(`(?<![a-z])${OTHER_THING}`);
+const FOR_OTHER = new RegExp(`${ALL_NIGHT} (?:de|d'|en|at|on|for|by) ?(?:[a-z']+ ){0,2}${OTHER_THING}`);
 // "All night" alone may be about works or a closed station: it counts only where something runs.
 const ONLY_NIGHT = /toda la noche|tota la nit|all night/;
 const RUNS = /(?<![a-z])(?:circul|metro|servi|tren|tranvi|trams?|trains?|run|operat|durante|durant|during|throughout)/;
@@ -138,7 +140,7 @@ export function allNightService(notice, now) {
     .normalize('NFD').replace(/[\p{M}·]/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
   if (!texts.some((t) => HERE.test(t)) || texts.some((t) => DENIED.test(t)) || ['disruption', 'access'].includes(noticeKind(notice))) return null;
   const today = Date.parse(madridDay(now));
-  const tells = (s) => HERE.test(s) && !SHUT.test(s) && !NOT_TRAINS.test(s.slice(0, s.search(HERE))) && !(ONLY_NIGHT.test(s) && !RUNS.test(s));
+  const tells = (s) => HERE.test(s) && !SHUT.test(s) && !NOT_TRAINS.test(s.slice(0, s.search(HERE))) && !FOR_OTHER.test(s) && !(ONLY_NIGHT.test(s) && !RUNS.test(s));
   for (const text of texts) {
     const sentences = text.split(SENTENCE).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < sentences.length; i += 1) {

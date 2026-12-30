@@ -88,12 +88,17 @@ describe('words that are not about the trains', () => {
     'Atención al cliente: servicio 24 horas en el 900 46 10 46 del 15 al 20 de marzo',
     'Atención telefónica: servicio ininterrumpido del 15 al 20 de marzo',
     'Venta de billetes: servicio 24 horas en máquinas del 15 al 20 de marzo',
+    'Servicio 24 horas de atención telefónica del 15 al 20 de marzo.',
+    'Servicio 24 horas en máquinas de venta, del 15 al 20 de marzo.',
+    'Servei 24 hores en el telèfon 900 46 10 46 del 15 al 20 de març.',
+    '24-hour service at ticket machines from 15 to 20 March.',
   ])('is null for %s', (text) => {
     expect(allNightService(say(text), NOW)).toBeNull();
   });
 
   it('a phone or an app in another sentence changes nothing', () => {
     expect(allNightService(say('Servicio ininterrumpido del 15 al 20 de marzo. Más información en el 900 46 10 46 o en la app'), NOW)?.days).toHaveLength(5);
+    expect(allNightService(say('Servicio ininterrumpido en metro y tranvía del 15 al 20 de marzo, consulta la app'), NOW)?.days).toHaveLength(5);
   });
 });
 
