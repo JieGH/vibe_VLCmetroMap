@@ -23,6 +23,7 @@ import {
 import { centreGesture, centreFetchPolicy, withPrefetchBuffer, PREFETCH_BUFFER_M, BUDGET_RETRY_MS, ANCHOR_MAX_AGE_MS } from '../utils/centrePinBuffer';
 import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
+import { stopKey } from '../data/metrobusData';
 import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
@@ -34,7 +35,7 @@ const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || sto
 // Stops keep the plain number, so the EMT cache and in-flight checks take the key as it is.
 const stopKeyOf = (stop) => {
   const code = stopCodeOf(stop);
-  return code && isMetrobus(stop.network) ? `mb:${code}` : code;
+  return code && isMetrobus(stop.network) ? stopKey(METROBUS, code) : code;
 };
 
 /** Arrivals for a feeder stop: EMT for EMT stops, MetroBus for MetroBus-only ones, both merged for a Shared Stop. */

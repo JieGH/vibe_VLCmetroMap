@@ -32,6 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  centreGesture.setActive(false);
   vi.unstubAllGlobals();
 });
 
@@ -42,8 +43,7 @@ describe('ConnectingBusSection with MetroBus (#199)', () => {
     expect(h.mb.mock.calls.map((c) => c[0]).sort()).toEqual(['2164', '9001']);
     expect(h.emt.mock.calls.map((c) => c[0]).sort()).toEqual(['1044', '2164']);
     const cards = container.querySelectorAll('[data-testid="feeder-card"]');
-    expect(cards[1].textContent).toContain('161');
-    expect(cards[1].textContent).toContain('6');
+    expect([...cards[1].querySelectorAll('.bus-badge')].map((b) => b.querySelector('span').textContent)).toEqual(['161', '6']);
   });
 
   it('makes no request for a stop that is not in the list', async () => {
@@ -117,20 +117,20 @@ describe('an EMT and a MetroBus stop with the same number (#505)', () => {
     expect(linesByCard(container)).toEqual(['14 35 6', '183']);
   });
 
-  it('keeps exactly one card per stop when the list changes order', async () => {
-    const { container, rerender } = render(<ConnectingBusSection feeders={[emtOnly, emt721, mb721]} />);
+  it.each([['', false], [' under the centre pin', true]])('keeps exactly one card per stop when the list changes order%s', async (_, centred) => {
+    centreGesture.setActive(centred);
+    const section = (feeders) => <ConnectingBusSection feeders={feeders} stationCoords={[-0.37196, 39.463354]} />;
+    const { container, rerender } = render(section([emtOnly, emt721, mb721]));
     await flush();
     for (const feeders of [[emt721, mb721, emtOnly], [emtOnly, mb721, emt721], [mb721, emt721, emtOnly]]) {
-      rerender(<ConnectingBusSection feeders={feeders} />);
+      rerender(section(feeders));
       await flush();
-      expect(linesByCard(container)).toHaveLength(3);
+      expect(linesByCard(container)).toEqual(feeders.map((s) => (s === mb721 ? '183' : '14 35 6')));
     }
-    expect(linesByCard(container).slice(0, 2)).toEqual(['183', '14 35 6']);
   });
 
   describe('under the centre pin, where the fetch policy decides', () => {
     beforeEach(() => centreGesture.setActive(true));
-    afterEach(() => centreGesture.setActive(false));
     const pin = [-0.37196, 39.463354]; // EMT 721
 
     it('asks each operator once with 721', async () => {

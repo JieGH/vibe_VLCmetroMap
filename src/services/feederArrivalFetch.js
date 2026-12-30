@@ -27,7 +27,8 @@ export const FEEDER_FETCH_CONCURRENCY = 4;
  * checked before each request starts, so a caller whose position moved on stops queueing old stops.
  * `fetcher(code, options)` replaces the EMT fetch, so MetroBus stops can ask their own service (#199).
  * A stop that fails normally answers with its cached or empty arrivals; one that throws is left out.
- * @returns {Promise<Object>} map of stop code -> arrivals
+ * `codes` may be any stop keys that `fetcher` understands (#505).
+ * @returns {Promise<Object>} map of code -> arrivals
  */
 export async function fetchFeederArrivals(codes, options = {}) {
   const { onArrivals, shouldContinue = () => true, concurrency = FEEDER_FETCH_CONCURRENCY, fetcher = fetchStopArrivals, ...fetchOptions } = options;
