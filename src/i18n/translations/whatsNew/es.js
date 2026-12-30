@@ -4,7 +4,7 @@ export default {
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
   itemNarrowHeaderTitle: 'Más sitio para el nombre de la parada',
-  itemNarrowHeaderDesc: "En un móvil estrecho ya se leen el nombre, el código y las líneas de la parada. Arrastra o toca la barra de arriba para agrandar el panel; el botón amarillo calcula la ruta. Las paradas de la EMT ya muestran bien las líneas C2 y C3. El número de parada va ahora debajo del logo de EMT o MetroBus, el botón amarillo muestra una ruta y el botón del GPS es más discreto.",
+  itemNarrowHeaderDesc: "En un móvil estrecho ya se leen el nombre, el código y las líneas de la parada. Arrastra o toca la barra de arriba para agrandar el panel; el botón amarillo calcula la ruta. Las paradas de la EMT ya muestran bien las líneas C2 y C3. El número de parada va ahora debajo del logo de EMT o MetroBus, ese botón tiene un icono de ruta y el botón del GPS es más discreto.",
   itemZoomOutTitle: "El mapa ya no se vacía al alejarlo",
   itemZoomOutDesc: "Ves enseguida un mapa sencillo de la zona, y un momento después se ve nítido. Antes, gran parte quedaba vacía un instante, y en gris con el tema oscuro.",
   itemMetroRetryTitle: "Los tiempos del metro vuelven antes",

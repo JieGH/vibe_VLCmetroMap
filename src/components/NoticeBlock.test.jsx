@@ -160,14 +160,26 @@ describe('the notice block', () => {
     expect(document.querySelector('.notice-line-said')).toBeNull();
   });
 
-  it('leaves the line out for a special timetable that is its own word', async () => {
+  it('keeps the warning about the times in the timetable when the block only says "Special"', async () => {
     notices = [special];
     await show();
     await tab('Timetable');
-    expect(dayLine()).toBeNull();
+    expect(word()).toBe('Special');
+    expect(dayLine().querySelector('.notice-line-text').textContent).toBe(SPECIAL);
     fireEvent.click(block());
-    expect(document.querySelector('.notice-line-said').textContent).toBe(SPECIAL);
+    expect(document.querySelector('.notice-line-said')).toBeNull(); // not twice
   });
+
+  it('keeps the line of another day whose notice is not the word of the block', async () => {
+    notices = [{ ...strike, start: '2026-12-30T06:00:00Z', end: '2026-12-30T21:00:00Z' }, { ...works, start: '2026-12-29T23:00:00Z', end: '2027-01-08T22:00:00Z' }];
+    await show();
+    await tab('Timetable');
+    expect(word()).toBe('Disruption');
+    expect(dayLine()).toBeNull(); // today it would say the same
+    pickDay(3);
+    expect(dayLine().querySelector('.notice-line-text').textContent).toContain('Diversion');
+  });
+
 
   it('says nothing about the times of a day the special notice does not cover', async () => {
     notices = [special];
@@ -213,6 +225,15 @@ describe('the notice block at a bus stop', () => {
 });
 
 describe('the day’s line with two networks', () => {
+  it('is kept when the block speaks of the other network', async () => {
+    networks = { emt: [notice('w', 'Desvío por obras', ['60'])], metrobus: [notice('m', 'Huelga: servicio interrumpido', ['161'])] };
+    render(<I18nProvider><BusStopBoard stop={{ stopCode: '2164', name: 'Stop', lines: ['60'], metrobusLines: ['161'] }} onClose={() => {}} /></I18nProvider>);
+    await loaded();
+    await tab('Timetable');
+    expect(word()).toBe('Disruption');
+    expect(dayLine().querySelector('.notice-line-text').textContent).toContain('Diversion');
+  });
+
   it('is not left out for another network’s notice of the same id', async () => {
     const emtSoon = { ...notice('same', 'Desvío por obras', ['60']), start: '2026-12-30T23:00:00Z', end: '2027-01-02T22:00:00Z' };
     networks = { emt: [emtSoon], metrobus: [notice('same', 'Desvío por obras', ['161'])] };

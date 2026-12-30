@@ -312,10 +312,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const [tabsHeight, setTabsHeight] = useState(0);
   // The opened Notice Line cannot be read in a bar that stays: it goes under the tabs and the bar scrolls, until it is closed or a time is picked.
   const [readingPick, setReadingPick] = useState(null);
-  // Beside the block of the switch (#523) the day's line is left out when the block has all its notices, except a special or all-night
-  // timetable that is not the block's own word.
-  const repeats = said && dayNotices.every((n) => said.some((s) => s.id === n.id && (s.network ?? network) === network));
-  const lineNotices = repeats ? dayNotices.filter((n) => (n.kind === 'special' || n.kind === 'allNight') && n.kind !== said[0]?.kind) : dayNotices;
+  // Beside the block of the switch (#523) the day's line is left out when the block's word is about the same notice and the block has all
+  // the others. A notice that says the times here may be wrong always keeps its line.
+  const same = (n, s) => s?.id === n.id && (s.network ?? network) === network;
+  const repeats = said && dayNotices.length > 0 && same(dayNotices[0], said[0]) && dayNotices.every((n) => said.some((s) => same(n, s)));
+  const lineNotices = repeats ? dayNotices.filter((n) => n.kind === 'allNight' || (n.kind === 'special' && !bus)) : dayNotices;
   // `under`: the block's opened cards, which scroll like the line's. A pick closes them.
   const reading = Boolean(under) || readingPick === pick;
   useEffect(() => { closeUnder?.(); }, [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
