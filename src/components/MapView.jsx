@@ -62,6 +62,7 @@ import {
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
 import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, RENFE_OPERATORS_LAYER, RENFE_STATIONS_HS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
+import { addRegionPicture } from '../utils/regionPicture';
 import { hideOffscreen } from '../utils/offscreenMarker';
 import { escapeHtml } from '../utils/escapeHtml';
 import { mergeMetrobusStops } from '../data/metrobusData';
@@ -1309,6 +1310,7 @@ const MapView = ({
         }
       });
 
+      let dropPictureWait = () => {};
       map.on('style.load', () => {
         // In dev, StrictMode double-mounts this effect, so a stale map from the
         // first mount can still be sitting on a pending style.load when the
@@ -1328,6 +1330,9 @@ const MapView = ({
         applyLineFilter(map, filterRef.current);
         applyLineDim(map);
         ensureBusLayers(map, themeRef.current);
+        const pictureTheme = appliedThemeRef.current;
+        dropPictureWait();
+        dropPictureWait = addRegionPicture(map, pictureTheme, () => mapRef.current === map && appliedThemeRef.current === pictureTheme);
       });
 
       map.on('webglcontextlost', (e) => {
@@ -1352,6 +1357,7 @@ const MapView = ({
 
       teardown = () => {
         stopTracker();
+        dropPictureWait();
         stopAnimation();
         clearVehicleMarkers();
         clearStationMarkers();

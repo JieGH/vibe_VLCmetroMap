@@ -27,7 +27,7 @@ import crypto from 'node:crypto';
 import { parseHeaders, cacheControlFor, shiftDate, zoomSummary } from './benchCore.mjs';
 import { median as mid } from './speedGateCore.mjs';
 import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
+import { playwright } from './lib/playwright.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dist = process.env.BENCH_DIST || path.join(root, 'dist'); // BENCH_DIST: the compare mode measures a build made elsewhere
@@ -168,12 +168,6 @@ function probe(opt) {
   if (opt.css) document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = opt.css; document.head.append(s); });
 }
 
-function playwright() {
-  const req = createRequire(import.meta.url);
-  const npx = path.join(os.homedir(), '.npm/_npx');
-  for (const d of fs.readdirSync(npx)) { const p = path.join(npx, d, 'node_modules/playwright-core'); if (fs.existsSync(p)) return req(p); }
-  throw new Error('Playwright not found: run `npx playwright --version` once');
-}
 const { chromium } = playwright();
 let launcher; // Playwright starts an executable, so a small script puts taskpolicy in front of the browser
 if (slowCores) { launcher = path.join(tmp, 'slow-chromium.sh'); fs.writeFileSync(launcher, `#!/bin/sh\nexec /usr/sbin/taskpolicy -b "${chromium.executablePath()}" "$@"\n`, { mode: 0o755 }); }

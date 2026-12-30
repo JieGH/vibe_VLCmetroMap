@@ -61,6 +61,7 @@
     "aab": "scripts/build-play-aab.sh",
     "fetch:metrobus": "node scripts/fetch_metrobus.cjs",
     "fetch:basemap": "node scripts/fetch_basemap.cjs",
+    "make:region-picture": "node scripts/make_region_picture.mjs",
     "sweep": "node scripts/sweep_coverage.cjs",
     "measure": "node scripts/measure_latency.cjs"
   },
