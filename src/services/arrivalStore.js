@@ -118,11 +118,15 @@ const ARRIVAL_COUNTDOWN_LEAD_MS = ARRIVAL_COUNTDOWN_LEAD_SECONDS * 1000;
 // attempt is abandoned well past p90 and tried exactly once more.
 const FGV_ATTEMPT_TIMEOUT_MS = 4000;
 const FGV_ATTEMPTS = 2;
+// Slow spells pass in seconds: on 2026-12-30 three Stations got a 502 at once and trains again 3 s later.
+const SERVER_ERROR_RETRY_MS = 2000;
 
 /**
  * Fetch one Station's predictions, retrying once when an attempt hangs or the
- * network fails. An HTTP error status is an answer, so it is returned as-is,
- * never retried. The body is read inside the same timeout as the request.
+ * network fails, or after a pause when the server answers 5xx (our proxy's word
+ * for a slow FGV). Any other HTTP status is an answer and is returned as-is,
+ * so a rate limit or a block is never knocked on twice. The body is read
+ * inside the same timeout as the request.
  */
 async function fetchPrevision(url) {
   for (let attempt = 1; ; attempt++) {
@@ -133,6 +137,10 @@ async function fetchPrevision(url) {
         signal: controller.signal,
         headers: { 'Accept': 'application/json' },
       });
+      if (response.status >= 500 && attempt < FGV_ATTEMPTS) {
+        await new Promise(resolve => setTimeout(resolve, SERVER_ERROR_RETRY_MS));
+        continue;
+      }
       // The raw text is kept so a refusal can be told apart: a block page is
       // HTML, not JSON (#123).
       let bodyText = null;

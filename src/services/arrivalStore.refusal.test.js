@@ -66,9 +66,11 @@ describe('train API refusal (#123)', () => {
     for (const status of [429, 502]) {
       vi.stubGlobal('fetch', blocked(status));
       arrivalStore.rateLimitedUntil = 0;
-      await arrivalStore.getStationArrivals(A, { forceRefresh: true });
-      await arrivalStore.getStationArrivals(B, { forceRefresh: true });
-      await arrivalStore.getStationArrivals(C, { forceRefresh: true });
+      for (const s of [A, B, C]) {
+        const p = arrivalStore.getStationArrivals(s, { forceRefresh: true });
+        await vi.advanceTimersByTimeAsync(3000); // a 502 is asked once more after 2 s
+        await p;
+      }
     }
     const hang = (_u, { signal }) => new Promise((_r, reject) => {
       signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));

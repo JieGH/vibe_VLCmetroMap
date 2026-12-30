@@ -159,14 +159,44 @@ describe('live Arrivals fetched from FGV', () => {
     expect(arrivals.fetchError).toBeTruthy();
   });
 
-  it('takes an HTTP error as an answer and does not ask again', async () => {
-    const fetch = vi.fn(async () => ({ ok: false, status: 503, json: async () => null }));
+  const httpError = (status) => async () => ({ ok: false, status, json: async () => null });
+
+  it('asks once more, 2 s later, when the server answers with an error', async () => {
+    const fetch = vi.fn().mockImplementationOnce(httpError(502))
+      .mockImplementationOnce(respondWith(fgvPayload([[4, [['Mas del Rosari', 300, 4001]]]])));
     vi.stubGlobal('fetch', fetch);
 
-    const arrivals = await arrivalStore.getStationArrivals(ANGEL_GUIMERA);
-
+    const pending = arrivalStore.getStationArrivals(ANGEL_GUIMERA);
+    await vi.advanceTimersByTimeAsync(1_900);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(arrivals.fetchError).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(200);
+    const arrivals = await pending;
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(arrivals.map(a => a.vehicleId)).toEqual(['4001']);
+    expect(arrivals.fetchError).toBeNull();
+  });
+
+  it('stops after the one retry when the server keeps answering with an error', async () => {
+    const fetch = vi.fn(httpError(503));
+    vi.stubGlobal('fetch', fetch);
+
+    const pending = arrivalStore.getStationArrivals(ANGEL_GUIMERA);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect((await pending).fetchError).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([429, 403, 404])('takes HTTP %i as an answer and does not ask again', async (status) => {
+    const fetch = vi.fn(httpError(status));
+    vi.stubGlobal('fetch', fetch);
+
+    const pending = arrivalStore.getStationArrivals(ANGEL_GUIMERA);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect((await pending).fetchError).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('goes through the same-origin proxy on the web', async () => {
