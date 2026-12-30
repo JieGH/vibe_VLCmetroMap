@@ -186,11 +186,14 @@ npm run fetch:basemap  # the offline basemap: tiles, glyphs and sprites
 npm run fetch:metrobus # the MetroBus network snapshot (lines, stops, shapes) in src/data
 npm run build:metrobus-timetables # bundle the stop timetable: 7 days from today, cached in .cache/metrobus-times
 npm run build:renfe-timetables # bundle the Renfe Cercanías and Regional timetable and the long-distance trains into src/data/renfe (--refetch downloads the feeds again)
+npm run build:stop-timetables # the EMT stop timetables from the newest EMT feed; then run the next line
+node scripts/fetch_emt_stops.cjs --supplement-only # the EMT stops' lines from those timetables
 npm run sweep          # sweep all 143 stations on FGV and measure vehicle coverage
 npm test               # confirm the network still looks sane
 ```
 
 - **`src/data/renfe/avld.json`** — the long-distance trains of València Nord and Joaquín Sorolla, with running days ([ADR-0032](adr/0032-departures-arrivals-and-timetable-tabs.md)). **Refetch before its last long-distance day, `lastDay` in the file** (2027-01-24 in the copy of 2026-12-28): `npm run build:renfe-timetables -- --refetch`. After that day the two boards have no long-distance rows, because the app does not guess from the weekday.
+- **`src/data/emt_stops.json`** — EMT stops: names and positions from the city's layer 226 (`node scripts/fetch_emt_stops.cjs`), `lines` from the stop timetables that call there from the day of the run, because the city lists sublines (79/80 are C2, 89/90 are C3). A stop with no such timetable keeps the city's lines.
 - **`src/data/gtfs_expanded.json`** — every station with the lines it serves, plus line geometry.
 - **`src/data/segment_times.json`** — median seconds between consecutive station arrivals, per line. ~440 segments, 12 KB. This is what the walk spends.
 - **`src/data/live_stations.json`** — the 4 Strategic Hubs and 20 Major Stations the app asks FGV about. Chosen by measured coverage under FGV's 8-train-per-Station cap, not by hand: `npm run sweep` asks FGV about every Station, saves the sweep under `data/sweeps/`, and recommends the set that sees the most live Vehicles (86% across the saved sweeps, up from 36%); `npm run sweep -- report data/sweeps/*.json` merges saved sweeps. Re-sweep when the timetable changes.

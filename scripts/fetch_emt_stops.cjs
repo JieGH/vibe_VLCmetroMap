@@ -4,10 +4,13 @@
 // Source: Geoportal del Ayuntamiento de València - OpenData Tráfico layer 226 (Paradas de autobús EMT)
 // URL: https://geoportal.valencia.es/server/rest/services/OPENDATA/Trafico/MapServer/226/query?where=1=1&outFields=*&f=geojson
 //
-// Layer 226 lacks some stops the EMT GTFS timetables serve (#251). supplementStops adds
-// them from the newest GTFS stops.txt, with `lines` from the stop-timetable patterns.
+// The `lines` of a stop are not the city's: layer 226 lists EMT's sublines (79/80 = C2, 89/90 = C3).
+// They are those of src/data/stop-timetables that call there from today to the end of the feed.
+// Layer 226 also lacks some stops those timetables serve (#251). supplementStops adds them
+// from the newest GTFS stops.txt.
 //
 // Usage: node scripts/fetch_emt_stops.cjs [--supplement-only]   (the flag skips the fetch)
+// Run it after `npm run build:stop-timetables` too.
 
 const https = require('https');
 const fs = require('fs');
@@ -16,6 +19,28 @@ const { newestFeed, splitCsvLine } = require('./build_stop_timetables.cjs');
 
 const GEOJSON_URL = 'https://geoportal.valencia.es/server/rest/services/OPENDATA/Trafico/MapServer/226/query?where=1=1&outFields=*&f=geojson';
 const OUTPUT_FILE = path.resolve(__dirname, '../src/data/emt_stops.json');
+
+const SUBLINES = { 79: 'C2', 80: 'C2', 89: 'C3', 90: 'C3' };
+const byNumber = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+
+/** { code: [lines] } from stop-timetable files: the lines with a departure or arrival on a Service Day from `today` (YYYYMMDD). */
+const stopLines = (timetables, dates, today) => {
+  const running = new Set(Object.entries(dates).filter(([day]) => day >= today).flatMap(([, services]) => services));
+  const byStop = {};
+  for (const { line, patterns, starts } of timetables) {
+    for (const service of Object.keys(starts).filter((s) => running.has(s))) {
+      for (const idx of Object.keys(starts[service])) for (const code of patterns[idx].s.split(' ')) (byStop[code] ||= new Set()).add(line);
+    }
+  }
+  return Object.fromEntries(Object.entries(byStop).map(([code, set]) => [code, [...set].sort(byNumber)]));
+};
+
+/** The stops with their lines from `linesByStop`. A stop it lacks keeps its own, sublines renamed. An unchanged set keeps its order. */
+const applyLines = (stops, linesByStop) => stops.map((s) => {
+  const lines = linesByStop[s.stopCode] ?? [...new Set(s.lines.map((l) => SUBLINES[l] ?? l))].sort(byNumber);
+  const same = lines.length === s.lines.length && lines.every((l) => s.lines.includes(l));
+  return same ? s : { ...s, lines };
+});
 
 /** stops + every stop in `linesByStop` ({ code: [lines] }) that is missing, taken from `gtfsStops` ({ code: { name, lat, lon } }). Existing stops stay untouched. */
 const supplementStops = (stops, linesByStop, gtfsStops) => {
@@ -35,17 +60,11 @@ const supplementStops = (stops, linesByStop, gtfsStops) => {
   return { stops: [...stops, ...added], added };
 };
 
-/** Reads the stop-timetable patterns and the newest GTFS stops.txt, rewrites OUTPUT_FILE. */
-const supplementFile = () => {
+/** Reads the stop timetables and the newest GTFS stops.txt, rewrites OUTPUT_FILE. */
+const supplementFile = (today) => {
   const dir = path.resolve(__dirname, '../src/data/stop-timetables');
-  const linesByStop = {};
-  for (const f of fs.readdirSync(dir).filter((n) => /^L.+\.json$/.test(n))) {
-    const { line, patterns } = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-    for (const p of patterns) for (const code of p.s.split(' ')) {
-      const l = (linesByStop[code] ||= []);
-      if (!l.includes(line)) l.push(line);
-    }
-  }
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const linesByStop = stopLines(fs.readdirSync(dir).filter((n) => /^L.+\.json$/.test(n)).map(read), read('calendar.json').dates, today);
   const [head, ...rows] = fs.readFileSync(path.join(newestFeed(), 'stops.txt'), 'utf8').trim().split(/\r?\n/);
   const keys = splitCsvLine(head);
   const gtfsStops = {};
@@ -53,12 +72,13 @@ const supplementFile = () => {
     const r = Object.fromEntries(splitCsvLine(row).map((v, i) => [keys[i], v.trim()]));
     gtfsStops[r.stop_id] = { name: r.stop_name, lat: Number(r.stop_lat), lon: Number(r.stop_lon) };
   }
-  const { stops, added } = supplementStops(JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf8')), linesByStop, gtfsStops);
+  const city = applyLines(JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf8')), linesByStop);
+  const { stops, added } = supplementStops(city, linesByStop, gtfsStops);
   fs.writeFileSync(OUTPUT_FILE, JSON.stringify(stops, null, 2), 'utf8');
   console.log(`Added ${added.length} stops missing from layer 226: ${added.map((s) => `${s.stopCode} ${s.stopName} [${s.lines}]`).join('; ')}`);
 };
 
-const fetchLayer = () => {
+const fetchLayer = (today) => {
 console.log(`Fetching EMT stops from ${GEOJSON_URL}...`);
 
 https.get(GEOJSON_URL, (res) => {
@@ -103,7 +123,7 @@ https.get(GEOJSON_URL, (res) => {
 
       fs.writeFileSync(OUTPUT_FILE, JSON.stringify(stops, null, 2), 'utf8');
       console.log(`Successfully wrote ${stops.length} real EMT bus stops to ${OUTPUT_FILE}`);
-      supplementFile();
+      supplementFile(today);
     } catch (err) {
       console.error('Error processing EMT GeoJSON:', err);
       process.exit(1);
@@ -116,7 +136,8 @@ https.get(GEOJSON_URL, (res) => {
 };
 
 if (require.main === module) {
-  if (process.argv.includes('--supplement-only')) supplementFile();
-  else fetchLayer();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date()).replaceAll('-', '');
+  if (process.argv.includes('--supplement-only')) supplementFile(today);
+  else fetchLayer(today);
 }
-module.exports = { supplementStops };
+module.exports = { supplementStops, stopLines, applyLines };

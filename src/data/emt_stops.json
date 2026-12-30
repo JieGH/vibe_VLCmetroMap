@@ -255,13 +255,13 @@
       39.479009
     ],
     "lines": [
+      "6",
       "16",
       "26",
       "58",
-      "6",
-      "79",
       "94",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=338"
   },
@@ -897,7 +897,7 @@
     ],
     "lines": [
       "60",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=319"
   },
@@ -963,9 +963,9 @@
       39.48187
     ],
     "lines": [
-      "79",
       "94",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=342"
   },
@@ -977,9 +977,9 @@
       39.482833
     ],
     "lines": [
-      "79",
       "94",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=343"
   },
@@ -1005,7 +1005,7 @@
     ],
     "lines": [
       "60",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=364"
   },
@@ -1017,7 +1017,7 @@
       39.48062
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=370"
   },
@@ -1046,7 +1046,7 @@
     ],
     "lines": [
       "67",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=426"
   },
@@ -1070,7 +1070,7 @@
       39.459173
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=436"
   },
@@ -1132,7 +1132,7 @@
       39.457905
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=606"
   },
@@ -1281,7 +1281,7 @@
       39.478714
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1296"
   },
@@ -1344,8 +1344,8 @@
     "lines": [
       "12",
       "51",
-      "80",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1035"
   },
@@ -1360,8 +1360,8 @@
       "31",
       "63",
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1041"
   },
@@ -1387,8 +1387,8 @@
     "lines": [
       "12",
       "51",
-      "79",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1085"
   },
@@ -1685,9 +1685,9 @@
       39.464424
     ],
     "lines": [
-      "80",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=690"
   },
@@ -1699,9 +1699,9 @@
       39.468145
     ],
     "lines": [
-      "79",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=712"
   },
@@ -1814,7 +1814,7 @@
       39.4621
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=603"
   },
@@ -1826,7 +1826,7 @@
       39.460881
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=604"
   },
@@ -1865,7 +1865,7 @@
     "lines": [
       "67",
       "73",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=442"
   },
@@ -1968,8 +1968,8 @@
       39.482661
     ],
     "lines": [
-      "80",
-      "94"
+      "94",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=350"
   },
@@ -2011,7 +2011,7 @@
     ],
     "lines": [
       "67",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=425"
   },
@@ -2036,7 +2036,7 @@
     ],
     "lines": [
       "58",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=207"
   },
@@ -2048,7 +2048,7 @@
       39.486069
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=216"
   },
@@ -2200,8 +2200,8 @@
       "60",
       "62",
       "64",
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=694"
   },
@@ -2217,8 +2217,8 @@
       "62",
       "63",
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=697"
   },
@@ -2231,8 +2231,8 @@
     ],
     "lines": [
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=704"
   },
@@ -2244,9 +2244,9 @@
       39.467434
     ],
     "lines": [
-      "79",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=711"
   },
@@ -2425,9 +2425,9 @@
       39.467716
     ],
     "lines": [
-      "80",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=687"
   },
@@ -2466,8 +2466,7 @@
       39.464175
     ],
     "lines": [
-      "71",
-      "89"
+      "71"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=533"
   },
@@ -2585,7 +2584,7 @@
       39.4634
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=602"
   },
@@ -2732,8 +2731,8 @@
       "31",
       "50",
       "71",
-      "79",
-      "81"
+      "81",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=162"
   },
@@ -2786,8 +2785,8 @@
       39.480186
     ],
     "lines": [
-      "90",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=188"
   },
@@ -2800,7 +2799,7 @@
     ],
     "lines": [
       "58",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=197"
   },
@@ -2812,7 +2811,7 @@
       39.490154
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=206"
   },
@@ -2826,8 +2825,8 @@
     "lines": [
       "12",
       "51",
-      "80",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=219"
   },
@@ -2843,8 +2842,8 @@
       "50",
       "70",
       "71",
-      "79",
-      "81"
+      "81",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=224"
   },
@@ -2857,7 +2856,7 @@
     ],
     "lines": [
       "18",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=226"
   },
@@ -2870,7 +2869,7 @@
     ],
     "lines": [
       "60",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=238"
   },
@@ -2882,7 +2881,7 @@
       39.491766
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=244"
   },
@@ -2981,8 +2980,8 @@
       39.484237
     ],
     "lines": [
-      "89",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=194"
   },
@@ -3082,7 +3081,7 @@
       "31",
       "71",
       "81",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=169"
   },
@@ -3183,7 +3182,7 @@
       39.461497
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1690"
   },
@@ -3196,7 +3195,7 @@
     ],
     "lines": [
       "18",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1677"
   },
@@ -3208,7 +3207,7 @@
       39.486054
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1680"
   },
@@ -3381,7 +3380,7 @@
     ],
     "lines": [
       "58",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1681"
   },
@@ -3394,7 +3393,7 @@
     ],
     "lines": [
       "71",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1691"
   },
@@ -3813,7 +3812,7 @@
     ],
     "lines": [
       "60",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1685"
   },
@@ -3876,7 +3875,7 @@
     ],
     "lines": [
       "27",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1687"
   },
@@ -3890,7 +3889,7 @@
     "lines": [
       "60",
       "64",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1693"
   },
@@ -3904,7 +3903,8 @@
     "lines": [
       "67",
       "70",
-      "93"
+      "93",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1254"
   },
@@ -3992,7 +3992,7 @@
     ],
     "lines": [
       "18",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=153"
   },
@@ -4005,7 +4005,7 @@
     ],
     "lines": [
       "12",
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=163"
   },
@@ -4018,7 +4018,7 @@
     ],
     "lines": [
       "50",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=170"
   },
@@ -4312,8 +4312,8 @@
     ],
     "lines": [
       "67",
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=692"
   },
@@ -4411,7 +4411,7 @@
     ],
     "lines": [
       "18",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=230"
   },
@@ -4555,8 +4555,8 @@
     "lines": [
       "12",
       "51",
-      "79",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1054"
   },
@@ -4951,12 +4951,12 @@
       39.478755
     ],
     "lines": [
+      "6",
       "16",
       "26",
       "58",
-      "6",
-      "80",
-      "94"
+      "94",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2032"
   },
@@ -5532,7 +5532,7 @@
     ],
     "lines": [
       "60",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1266"
   },
@@ -5774,8 +5774,8 @@
       "30",
       "31",
       "71",
-      "80",
-      "81"
+      "81",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=166"
   },
@@ -5912,7 +5912,7 @@
     ],
     "lines": [
       "67",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1865"
   },
@@ -6755,7 +6755,7 @@
       "31",
       "71",
       "81",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=154"
   },
@@ -6771,8 +6771,8 @@
       "31",
       "50",
       "71",
-      "79",
-      "81"
+      "81",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=160"
   },
@@ -6785,7 +6785,7 @@
     ],
     "lines": [
       "12",
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=165"
   },
@@ -6822,8 +6822,8 @@
       39.484074
     ],
     "lines": [
-      "90",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=186"
   },
@@ -6860,7 +6860,7 @@
     ],
     "lines": [
       "18",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=225"
   },
@@ -6885,7 +6885,7 @@
     ],
     "lines": [
       "18",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=229"
   },
@@ -6898,7 +6898,7 @@
     ],
     "lines": [
       "18",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=231"
   },
@@ -7064,7 +7064,7 @@
     "lines": [
       "26",
       "60",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1217"
   },
@@ -7078,7 +7078,7 @@
     "lines": [
       "60",
       "64",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=242"
   },
@@ -7090,7 +7090,7 @@
       39.490882
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=243"
   },
@@ -7417,8 +7417,8 @@
     "lines": [
       "63",
       "64",
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=693"
   },
@@ -7433,8 +7433,8 @@
       "60",
       "62",
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=696"
   },
@@ -7447,8 +7447,8 @@
     ],
     "lines": [
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=701"
   },
@@ -7462,8 +7462,8 @@
     "lines": [
       "63",
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=702"
   },
@@ -7476,8 +7476,8 @@
     ],
     "lines": [
       "64",
-      "79",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=705"
   },
@@ -7489,9 +7489,9 @@
       39.465296
     ],
     "lines": [
-      "79",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=709"
   },
@@ -7730,9 +7730,9 @@
       39.46522
     ],
     "lines": [
-      "80",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=689"
   },
@@ -7908,7 +7908,7 @@
       39.458896
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=598"
   },
@@ -7921,7 +7921,7 @@
     ],
     "lines": [
       "14",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=600"
   },
@@ -7933,7 +7933,7 @@
       39.459291
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=605"
   },
@@ -8530,12 +8530,12 @@
       39.480833
     ],
     "lines": [
+      "6",
       "16",
       "26",
-      "6",
-      "79",
       "94",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=341"
   },
@@ -8547,8 +8547,8 @@
       39.481619
     ],
     "lines": [
-      "79",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=345"
   },
@@ -8560,8 +8560,8 @@
       39.482819
     ],
     "lines": [
-      "80",
-      "94"
+      "94",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=351"
   },
@@ -8573,7 +8573,7 @@
       39.480026
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=367"
   },
@@ -8641,7 +8641,7 @@
       39.462876
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=432"
   },
@@ -8653,7 +8653,7 @@
       39.464882
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=439"
   },
@@ -8715,8 +8715,7 @@
       39.466446
     ],
     "lines": [
-      "72",
-      "89"
+      "72"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=509"
   },
@@ -8856,8 +8855,8 @@
       "62",
       "63",
       "64",
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=695"
   },
@@ -9050,7 +9049,7 @@
       39.479046
     ],
     "lines": [
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=347"
   },
@@ -9062,7 +9061,7 @@
       39.481495
     ],
     "lines": [
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=349"
   },
@@ -9515,8 +9514,8 @@
     "lines": [
       "12",
       "51",
-      "79",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1057"
   },
@@ -9648,7 +9647,7 @@
       39.462126
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1688"
   },
@@ -9673,7 +9672,7 @@
       39.491795
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1682"
   },
@@ -9726,8 +9725,8 @@
       "60",
       "62",
       "64",
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1574"
   },
@@ -9953,15 +9952,15 @@
       39.476969
     ],
     "lines": [
+      "6",
       "16",
       "26",
       "28",
       "58",
-      "6",
-      "80",
       "94",
       "95",
-      "C1"
+      "C1",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=773"
   },
@@ -10048,9 +10047,9 @@
       39.468489
     ],
     "lines": [
-      "80",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=686"
   },
@@ -10062,9 +10061,9 @@
       39.466399
     ],
     "lines": [
-      "80",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=688"
   },
@@ -10076,8 +10075,8 @@
       39.465207
     ],
     "lines": [
-      "80",
-      "92"
+      "92",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=691"
   },
@@ -10090,9 +10089,9 @@
     ],
     "lines": [
       "19",
-      "79",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=708"
   },
@@ -10220,10 +10219,10 @@
       39.460326
     ],
     "lines": [
+      "6",
       "14",
       "35",
-      "6",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=599"
   },
@@ -10298,7 +10297,7 @@
     ],
     "lines": [
       "67",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=441"
   },
@@ -10474,7 +10473,7 @@
       39.479908
     ],
     "lines": [
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=348"
   },
@@ -10511,7 +10510,7 @@
       39.477776
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=368"
   },
@@ -10552,7 +10551,7 @@
     ],
     "lines": [
       "67",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=427"
   },
@@ -10577,7 +10576,7 @@
     ],
     "lines": [
       "70",
-      "80"
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=223"
   },
@@ -10723,11 +10722,11 @@
       39.481643
     ],
     "lines": [
+      "6",
       "16",
       "26",
-      "6",
-      "80",
-      "94"
+      "94",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=352"
   },
@@ -10739,8 +10738,8 @@
       39.480212
     ],
     "lines": [
-      "79",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=346"
   },
@@ -10752,9 +10751,9 @@
       39.482902
     ],
     "lines": [
-      "79",
       "94",
-      "95"
+      "95",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=344"
   },
@@ -10897,7 +10896,7 @@
       39.477365
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1295"
   },
@@ -11010,8 +11009,8 @@
     ],
     "lines": [
       "51",
-      "90",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1239"
   },
@@ -11147,7 +11146,7 @@
     "lines": [
       "60",
       "64",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=958"
   },
@@ -11579,8 +11578,8 @@
     "lines": [
       "12",
       "51",
-      "79",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1055"
   },
@@ -11606,8 +11605,8 @@
     "lines": [
       "12",
       "51",
-      "80",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1083"
   },
@@ -11696,7 +11695,7 @@
     ],
     "lines": [
       "18",
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1695"
   },
@@ -11709,7 +11708,7 @@
     ],
     "lines": [
       "18",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1678"
   },
@@ -11723,7 +11722,7 @@
     "lines": [
       "60",
       "64",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1684"
   },
@@ -12114,7 +12113,7 @@
     ],
     "lines": [
       "18",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=150"
   },
@@ -12128,8 +12127,8 @@
     "lines": [
       "12",
       "51",
-      "79",
-      "89"
+      "C2",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=157"
   },
@@ -12145,9 +12144,9 @@
       "30",
       "31",
       "71",
-      "79",
       "81",
-      "89"
+      "C2",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=158"
   },
@@ -12163,8 +12162,8 @@
       "30",
       "31",
       "71",
-      "80",
-      "81"
+      "81",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=167"
   },
@@ -12204,7 +12203,7 @@
     ],
     "lines": [
       "60",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1265"
   },
@@ -12217,7 +12216,7 @@
     ],
     "lines": [
       "60",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1683"
   },
@@ -12316,8 +12315,8 @@
       39.482285
     ],
     "lines": [
-      "89",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1679"
   },
@@ -12329,7 +12328,7 @@
       39.467463
     ],
     "lines": [
-      "90"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1692"
   },
@@ -12492,8 +12491,8 @@
       39.481812
     ],
     "lines": [
-      "90",
-      "98"
+      "98",
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1694"
   },
@@ -12506,7 +12505,7 @@
     ],
     "lines": [
       "27",
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=1696"
   },
@@ -13712,9 +13711,9 @@
     ],
     "lines": [
       "40",
-      "79",
       "92",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=710"
   },
@@ -14082,7 +14081,7 @@
       39.457234
     ],
     "lines": [
-      "89"
+      "C3"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=596"
   },
@@ -14362,8 +14361,8 @@
     "lines": [
       "12",
       "51",
-      "80",
-      "93"
+      "93",
+      "C2"
     ],
     "qrUrl": "http://www.emtvalencia.es/QR.php?sec=est&p=2213"
   },
