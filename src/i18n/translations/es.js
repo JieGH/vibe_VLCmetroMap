@@ -442,7 +442,7 @@ export default {
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
     itemMbBadgeTitle: "Las líneas de MetroBus mantienen su color",
-    itemMbBadgeDesc: "En la lista de autobuses cercanos, las líneas de MetroBus salen en amarillo desde el principio, también mientras cargan sus tiempos. Una parada de MetroBus ya no muestra los autobuses de una parada de EMT con el mismo número.",
+    itemMbBadgeDesc: "En la lista de autobuses cercanos, las líneas de MetroBus salen en amarillo desde el principio, también mientras cargan sus tiempos. Una parada de EMT y una de MetroBus con el mismo número ya no muestran los autobuses de la otra.",
     itemNoticeSignsTitle: "Incidencias y cambios en tus líneas",
     itemNoticeSignsDesc: "Una línea con una incidencia lleva un triángulo en su número, y una con un cambio, un cuadrado con una flecha. Un aviso encima de las salidas del panel dice por qué.",
     itemNoticeStopTitle: "Avisos en tu parada y en tu día",

@@ -446,7 +446,7 @@ export default {
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
     itemMbBadgeTitle: "MetroBus lines keep their colour",
-    itemMbBadgeDesc: "In the list of buses near you, MetroBus lines are yellow from the start, also while their times load. A MetroBus stop no longer shows the buses of an EMT stop with the same number.",
+    itemMbBadgeDesc: "In the list of buses near you, MetroBus lines are yellow from the start, also while their times load. An EMT stop and a MetroBus stop with the same number no longer show each other's buses.",
     itemNoticeSignsTitle: "Disruptions and changes on your lines",
     itemNoticeSignsDesc: "A line with a disruption shows a triangle on its badge, and a line with a change a square with an arrow. A notice above the departures of a board says why.",
     itemNoticeStopTitle: "Notices at your stop and on your day",

@@ -442,7 +442,7 @@ export default {
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
     itemMbBadgeTitle: "Les línies de MetroBus mantenen el seu color",
-    itemMbBadgeDesc: "En la llista d'autobusos pròxims, les línies de MetroBus ixen en groc des del principi, també mentre carreguen els seus temps. Una parada de MetroBus ja no mostra els autobusos d'una parada d'EMT amb el mateix número.",
+    itemMbBadgeDesc: "En la llista d'autobusos pròxims, les línies de MetroBus ixen en groc des del principi, també mentre carreguen els seus temps. Una parada d'EMT i una de MetroBus amb el mateix número ja no mostren els autobusos de l'altra.",
     itemNoticeSignsTitle: "Incidències i canvis en les teues línies",
     itemNoticeSignsDesc: "Una línia amb una incidència porta un triangle en el seu número, i una amb un canvi, un quadrat amb una fletxa. Un avís damunt de les eixides del panell diu per què.",
     itemNoticeStopTitle: "Avisos en la teua parada i en el teu dia",
