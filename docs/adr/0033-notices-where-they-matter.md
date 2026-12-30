@@ -1,0 +1,66 @@
+# 33. Operator Notices on the day, the line and the stop they are about
+
+Date: 2026-12-30
+
+## Status
+
+Accepted, not built (grilling 2026-12-30; the owner asked for the recommended answers to be taken as given). Roadmap: #491. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
+
+## Context
+
+Operator Notices are only in the Status sheet, so a user who opens a day, a line or a stop does not see that something is different there.
+
+Facts checked on 2026-12-30:
+
+- Metrovalencia announces "Servicio ininterrumpido, desde la noche del 31 de diciembre hasta la mañana del 1 de enero" for all ten lines. It is in the title only, with no date fields. FGV's GTFS feed, downloaded the same day, gives 31 December the same service as 30 December: 1,594 trips, the last one starting at 23:57. So the timetable says the opposite of the notice, and a data refresh does not help.
+- The timetable of a Metro Station drives "Last trains", "End of service" and the journey planner.
+- EMT's timetable does have its own special service of 24 and 31 December.
+- EMT had 14 changes in force or announced, the oldest from 2019. One evening race named 35 lines, which stop at 1,017 of the 1,166 EMT stops.
+- EMT writes the hours only in the text ("Entre las 10:00 y las 02:30 h"), and one notice had an end before its start (05/01/2027 to 05/12/2026), so the app hid it.
+- The recorder of FGV's incident feed (#297) caught five texts in 7 days: four about delays, one about trains using the other platform at Alameda. The last one read as Disrupted and was listed three times (L5, L7, and both together).
+- Opening the Status sheet closes the board on screen.
+
+## Decisions
+
+### Where a notice shows
+1. **A notice shows where it applies, and nowhere else:** on its day, its line or its stop. The Status sheet stays the full list.
+2. **Normal is silent.** No "everything is running" text on boards: the Status button already says it. With No data the boards say nothing either, and the Status button says No data.
+3. **One Notice Line per board at most:** icon, a few words in the user's language, line badges where needed, and "+2" when there are more. Order: disruption, All-night Service, change, accessibility.
+4. **A tap opens the notice in place,** with the same card as the Status sheet (dates, the operator's text, the link). It does not open the Status sheet, because that would close the board.
+
+### Which notices count
+5. **Current notices only:** disruptions in force; changes that started at most 7 days before the day shown; and on a future day, those that cover it. A change without a date counts today for as long as the operator lists it. Only what an operator publishes counts: ordinary road traffic is not part of this (owner, 2026-12-30: later). Older changes stay in the Status sheet and on the Line Card, which the user opened to ask about that line.
+6. **Hours are read from the text** when it has them. "Now" places show the notice only within its hours; a day in the Timetable shows it with its hours. An end after midnight runs into the next day. Hours that cannot be read mean the whole day.
+7. **An end before the start is ignored,** so the notice is shown without an end instead of being hidden.
+8. **One text is one notice.** Notices of one network with the same text are merged and their lines joined.
+9. **An FGV incident is a disruption unless its text only names another platform** ("circulan por la vía 2"), which is a change in force now. An unknown wording stays a disruption.
+
+### Lines and stops
+10. **A Line Mark on the badge of an affected line** in the live rows of the boards and in every tab of the station sheet (All, Metro, EMT, MetroBus, Train), where a whole line of text would show at most bus stops. A line name counts only within its own network: Renfe and EMT both have a C1. The words are on the Line Card and for a screen reader. The Metro and Renfe station boards, with few lines, use the Notice Line in the live tab as well.
+11. **A notice that names a stop or station shows on that board whatever its age:** a closed EMT stop by its number, a broken lift or closed station by its name. The match is exact; no match means it stays in the Status sheet. Renfe notices that name only a station, until now not shown at all, show there and in the Status sheet.
+12. **A line's notice never says that this stop is affected.** The operators do not say which stops a detour skips, so the words are about the line.
+
+### All-night Service
+13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train.
+14. **It is recognised from words and dates in the operator's text,** in Spanish, Valencian or English, not switched on by hand. Without both dates, or with a denial ("no habrá servicio ininterrumpido"), nothing shows on boards.
+15. **It corrects what the timetable gets wrong that night:** no "End of service", and no last-train marks on the lines it names. It invents no times: the line says that the night's times are not in the timetable.
+16. **It is good news:** a moon in neutral colour, no warning colour, and it never raises the Network Status.
+
+### Journeys and delivery
+17. **Journeys show it and do not plan around it:** the mark on the leg, the notice in the detail. The planner does not avoid a line, because a notice does not say which part is affected. For a Journey in an all-night period the list says that night trains are missing.
+18. **One read for all.** The app keeps its one request every 5 minutes and shares the answer. The server sends the same sources. `?serviceStatus=0` turns off the lines and marks too.
+19. **All-night Service ships first,** on its own, because the first case is the night of 31 December 2026.
+
+## Alternatives
+
+- **A banner on the map or a pop-up:** seen by everyone, also those it does not concern.
+- **A Notice Line at every bus stop of an affected line:** 1,017 of 1,166 stops on 30 December, so nobody would read it.
+- **Night trains made up from another day's timetable:** a wrong time at 3:00 is worse than no time.
+- **A list of special nights kept by hand:** goes wrong when the operator changes its mind, and needs a release each time.
+- **Push notifications:** need accounts of devices and background work; not now.
+
+## Consequences
+
+- More depends on word rules. An unknown wording is shown in the Status sheet as before, and is missing on the boards.
+- MetroBus notices have no dates, so a line keeps its mark until Met Go removes the notice, which may take months. The field test looks at this.
+- The rows of Metro, EMT and MetroBus get one small addition; their Countdown Heat colours stay.

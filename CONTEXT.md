@@ -269,6 +269,22 @@ _Avoid_: Alert, avís, Service Note (that is a text about one train)
 The state of one network, shown in the sheet of the Status quick button in the top bar (the button itself shows the worst of the five), worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are five networks: Metrovalencia (metro and tram together), EMT, MetroBus, Renfe and the Airport (Aena's notices and the cancelled or diverted flights of today). The Airport tab is hidden while the Flight Board is switched off. No data means the operator could not be read; it never means Normal.
 _Avoid_: Service level, traffic light, Network Sync
 
+**Notice Line**:
+The one line on a board that says which Operator Notice applies to the day, the lines or the stop shown there. It opens in place to the full notice. A board where nothing applies has none.
+_Avoid_: Banner, alert, warning
+
+**Line Mark**:
+The small sign on a line's badge that says a current Operator Notice is about that line. It is about the line, never about the stop where it is seen.
+_Avoid_: Status dot, badge (that is the line's own sign)
+
+**Line Card**:
+The card of one bus line, opened from its badge on a stop board: name, how often it runs, its buses and stops.
+_Avoid_: Line inspector, ribbon
+
+**All-night Service**:
+A night in which the operator announces that lines run without a stop between two Service Days. It belongs to the first of the two: the night after 31 December is of 31 December.
+_Avoid_: 24-hour service, night bus (an EMT night line runs every night)
+
 ### Usage
 
 **Usage Log**:
