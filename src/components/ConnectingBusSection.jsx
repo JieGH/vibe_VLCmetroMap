@@ -29,11 +29,20 @@ import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 
 const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: METROBUS }));
+const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || stop.id);
+// A stop is its network plus its code (ADR-0018 decision 7): EMT and MetroBus both have a 721. EMT and Shared
+// Stops keep the plain number, so the EMT cache and in-flight checks take the key as it is.
+const stopKeyOf = (stop) => {
+  const code = stopCodeOf(stop);
+  return code && isMetrobus(stop.network) ? `mb:${code}` : code;
+};
+
 /** Arrivals for a feeder stop: EMT for EMT stops, MetroBus for MetroBus-only ones, both merged for a Shared Stop. */
 const feederFetcher = (feeders) => {
-  const byCode = new Map(feeders.map((s) => [normalizeStopCode(s.stopCode || s.code || s.id), s]));
-  return async (code, options) => {
-    const stop = byCode.get(code);
+  const byKey = new Map(feeders.map((s) => [stopKeyOf(s), s]));
+  return async (key, options) => {
+    const stop = byKey.get(key);
+    const code = stop ? stopCodeOf(stop) : key; // a prefetched EMT stop is not a feeder: its key is its number
     const mbLines = isMetrobus(stop?.network) ? stop.lines : stop?.metrobusLines;
     if (!mbLines?.length) return fetchStopArrivals(code, options);
     const mbRows = fetchMetrobusArrivals(code, { lines: mbLines.map(String) }).then(asMetrobus, () => []);
@@ -43,7 +52,6 @@ const feederFetcher = (feeders) => {
   };
 };
 
-const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || stop.id);
 // The networks a stop is asked on: EMT for EMT stops, MetroBus for MetroBus-only ones, both for a Shared Stop.
 const stopNetworks = (stop) => [
   ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: (r) => r }]),
@@ -70,7 +78,7 @@ function buildCachedArrivalsMap(feeders) {
   const map = {};
   for (const stop of feeders || []) {
     const cached = cachedStopRows(stop);
-    if (cached) map[stopCodeOf(stop)] = cached;
+    if (cached) map[stopKeyOf(stop)] = cached;
   }
   return map;
 }
@@ -95,7 +103,7 @@ export const ConnectingBusSection = ({
 
   const stopCodes = useMemo(() => {
     if (!Array.isArray(feeders)) return [];
-    return feeders.map((s) => normalizeStopCode(s.stopCode || s.code || s.id)).filter(Boolean);
+    return feeders.map(stopKeyOf).filter(Boolean);
   }, [feeders]);
   const stopCodesKey = stopCodes.join(',');
   const feedersRef = useRef(feeders);
@@ -206,7 +214,6 @@ export const ConnectingBusSection = ({
     let codes = fetchCodesKey.split(',');
     if (buffered) {
       // The MetroBus tab (#235): MetroBus stops check their own cache, and no EMT stop is prefetched.
-      const mbCodes = new Set(feedersRef.current.filter((s) => isMetrobus(s.network)).map((s) => normalizeStopCode(s.stopCode || s.code || s.id)));
       const bufferCodes = !feedersRef.current.some((s) => !isMetrobus(s.network)) ? [] : pickWalkSet(getAllBusStops(), stationCoords, {
         getCoords: (stop) => stop.coordinates,
         getKey: (stop) => String(stop.stopCode || stop.code || ''),
@@ -217,10 +224,10 @@ export const ConnectingBusSection = ({
         pin: stationCoords,
         codes: withPrefetchBuffer(codes, bufferCodes),
         isCached: (c) => {
-          const stop = feedersRef.current.find((s) => stopCodeOf(s) === c);
+          const stop = feedersRef.current.find((s) => stopKeyOf(s) === c);
           return stop ? cachedStopRows(stop) !== null : getEmtCachedArrivals(c) !== null;
         },
-        isInFlight: (c) => !mbCodes.has(c) && isEmtInFlight(c),
+        isInFlight: isEmtInFlight, // a MetroBus key never matches an EMT request
       });
       codes = plan.fetch;
       // Rows whose data is already cached show it now (no skeleton flicker for reused stops).
@@ -319,8 +326,9 @@ export const ConnectingBusSection = ({
       </div>
 
       {feeders.map((stop, sIdx) => {
-        const cleanCode = normalizeStopCode(stop.stopCode || stop.code || stop.id);
-        const stored = cleanCode ? liveArrivalsMap[cleanCode] : null;
+        const cleanCode = stopCodeOf(stop);
+        const key = stopKeyOf(stop);
+        const stored = key ? liveArrivalsMap[key] : null;
         const projected = stored ? projectEmtArrivals(stored, now) : stored;
         // Every row expired: the stop said nothing new, so show the placeholders, not "no buses".
         const expired = Array.isArray(stored) && stored.length > 0 && projected.length === 0;
@@ -328,7 +336,7 @@ export const ConnectingBusSection = ({
 
         // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
         // answered with nothing reads as "no data", not as loading.
-        const waiting = !liveArrivals && !expired && fetchCodes.includes(cleanCode) && (asked.includes(cleanCode) || !stopFailed(stop)); // failed and not asked again: no dots for ever
+        const waiting = !liveArrivals && !expired && fetchCodes.includes(key) && (asked.includes(key) || !stopFailed(stop)); // failed and not asked again: no dots for ever
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals
@@ -348,7 +356,7 @@ export const ConnectingBusSection = ({
 
         return (
           <div
-            key={stop.stopCode || sIdx}
+            key={key || sIdx}
             data-testid="feeder-card"
             onClick={() => onSelectFeederStop && onSelectFeederStop(stop)}
             title={t('bus.openStop')}

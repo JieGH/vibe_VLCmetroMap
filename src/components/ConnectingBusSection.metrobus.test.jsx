@@ -4,11 +4,11 @@ import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ emt: vi.fn(), mb: vi.fn() }));
+const h = vi.hoisted(() => ({ emt: vi.fn(), mb: vi.fn(), emtCached: vi.fn() }));
 vi.mock('../services/emtArrivalService', async (orig) => ({
   ...(await orig()),
   fetchStopArrivals: (...a) => h.emt(...a),
-  getEmtCachedArrivals: () => null,
+  getEmtCachedArrivals: (...a) => h.emtCached(...a),
 }));
 vi.mock('../services/metrobusArrivalService', async (orig) => ({
   ...(await orig()),
@@ -16,6 +16,7 @@ vi.mock('../services/metrobusArrivalService', async (orig) => ({
 }));
 
 import ConnectingBusSection from './ConnectingBusSection';
+import { centreGesture } from '../utils/centrePinBuffer';
 
 const row = (line, minutes) => ({ line, destination: 'X', dueSeconds: minutes * 60, minutes, isLive: true, wheelchair: false });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -27,8 +28,12 @@ const emtOnly = { stopCode: '1044', stopName: 'Burjassot', walkMin: 4, lines: ['
 beforeEach(() => {
   h.emt.mockReset().mockResolvedValue([row('6', 5)]);
   h.mb.mockReset().mockResolvedValue([row('161', 2)]);
+  h.emtCached.mockReset().mockReturnValue(null);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('ConnectingBusSection with MetroBus (#199)', () => {
   it('asks MetroBus for MetroBus-only stops, EMT for EMT stops and both for a Shared Stop, once each', async () => {
@@ -77,6 +82,7 @@ describe('rows without an answer keep their network colour (#504)', () => {
     const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
     await flush();
     expect(container.textContent).toContain('...');
+    expect(container.textContent).toContain('···'); // not the pending dots
     expect(badgesOf(container)).toEqual([`161 ${MB}`]);
   });
 
@@ -87,6 +93,61 @@ describe('rows without an answer keep their network colour (#504)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ networks: answer }) })));
     const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
     await vi.waitFor(() => expect(container.querySelector('.bus-badge .line-mark')?.dataset.kind).toBe('change'));
-    vi.unstubAllGlobals();
+  });
+});
+
+// EMT and MetroBus both number a stop 721, 57 m apart (#505).
+const emt721 = { stopCode: '721', stopName: 'Sant Valero', walkMin: 1, lines: ['14', '35', '6'] };
+const mb721 = { stopCode: '721', stopName: 'Sant Valero', walkMin: 2, lines: ['183'], network: 'metrobus' };
+const emtRows = [row('14', 3), row('35', 4), row('6', 5)];
+const linesByCard = (container) => [...container.querySelectorAll('[data-testid="feeder-card"]')]
+  .map((card) => [...card.querySelectorAll('.bus-badge')].map((b) => b.querySelector('span').textContent).join(' '));
+
+describe('an EMT and a MetroBus stop with the same number (#505)', () => {
+  beforeEach(() => {
+    h.emt.mockResolvedValue(emtRows);
+    h.mb.mockResolvedValue([row('183', 2)]);
+  });
+
+  it('asks each operator once with 721 and each card shows only its own lines', async () => {
+    const { container } = render(<ConnectingBusSection feeders={[emt721, mb721]} />);
+    await flush();
+    expect(h.emt.mock.calls.map((c) => c[0])).toEqual(['721']);
+    expect(h.mb.mock.calls.map((c) => c[0])).toEqual(['721']);
+    expect(linesByCard(container)).toEqual(['14 35 6', '183']);
+  });
+
+  it('keeps exactly one card per stop when the list changes order', async () => {
+    const { container, rerender } = render(<ConnectingBusSection feeders={[emtOnly, emt721, mb721]} />);
+    await flush();
+    for (const feeders of [[emt721, mb721, emtOnly], [emtOnly, mb721, emt721], [mb721, emt721, emtOnly]]) {
+      rerender(<ConnectingBusSection feeders={feeders} />);
+      await flush();
+      expect(linesByCard(container)).toHaveLength(3);
+    }
+    expect(linesByCard(container).slice(0, 2)).toEqual(['183', '14 35 6']);
+  });
+
+  describe('under the centre pin, where the fetch policy decides', () => {
+    beforeEach(() => centreGesture.setActive(true));
+    afterEach(() => centreGesture.setActive(false));
+    const pin = [-0.37196, 39.463354]; // EMT 721
+
+    it('asks each operator once with 721', async () => {
+      const { container } = render(<ConnectingBusSection feeders={[emt721, mb721]} stationCoords={pin} />);
+      await flush();
+      expect(h.emt.mock.calls.map((c) => c[0])).toEqual(['721']);
+      expect(h.mb.mock.calls.map((c) => c[0])).toEqual(['721']);
+      expect(linesByCard(container)).toEqual(['14 35 6', '183']);
+    });
+
+    it('never seeds the MetroBus card from a cached EMT answer, and still asks MetroBus', async () => {
+      h.emtCached.mockImplementation((code) => (code === '721' ? emtRows : null));
+      const { container } = render(<ConnectingBusSection feeders={[emt721, mb721]} stationCoords={pin} />);
+      await flush();
+      expect(h.emt).not.toHaveBeenCalled();
+      expect(h.mb.mock.calls.map((c) => c[0])).toEqual(['721']);
+      expect(linesByCard(container)).toEqual(['14 35 6', '183']);
+    });
   });
 });
