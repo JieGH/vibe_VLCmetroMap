@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted, not built (#508). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given.
+Accepted. Built on `feat/508-map-zoom-out` (#509, #510, #511), not released: the owner's phone test (#512) decides. Measured on a slowed-down Mac, the empty time on a zoom-out fell from about 0.7 s to 0, also on the first one after opening. Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given.
 
 ## Context
 
@@ -18,7 +18,7 @@ In the dark theme the empty area (`#34373d`) is lighter than the land (`#1f1f1f`
 
 1. **One solution for the website and the app.** They share the map code and look the same.
 2. **The empty area has the colour of the land,** in both themes.
-3. **A Region Picture lies under the tiles:** the whole region without names, lines or stops, one per theme, 1536 px wide. Trial pictures were 138 kB (light) and 102 kB (dark), and take about 11 MB of memory. 2048 px would take 20 MB for a sharpness that is seen for less than a second.
+3. **A Region Picture lies under the tiles:** the whole region without names, lines or stops, one per theme, 1536 px wide. Trial pictures were 138 kB (light) and 102 kB (dark), and take about 24 MB of memory, because the map library keeps the decoded picture (11.8 MB) beside the copy on the graphics chip. 2048 px would take about 42 MB for a sharpness that is seen for less than a second.
 4. **It is made from our own map style and map data by a script, and committed,** because the website's build has no browser. A test fails when style or data change and the picture was not made again.
 5. **It loads after the map in view has finished drawing,** only for the current theme, and not with data saving on. Someone who zooms out before that sees the land colour. A failed load changes nothing for the user. It is put on the map at the first movement after that: added at once, its arrival drew the standing map again and the bench measured Map Complete 0.9 s later on a slow connection.
 6. **It shows below zoom 14 only.** Closer in, its few pixels would be large blurred patches.

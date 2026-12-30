@@ -1,12 +1,13 @@
 // What the committed Region Pictures were made from (#511): scripts/make_region_picture.mjs writes it, regionPicture.test.js compares.
 import crypto from 'node:crypto';
 
-export const FLAVOURS = { dark: 'dark', light: 'white' }; // theme -> Protomaps flavour, as in MapView
+export const WIDTH = 1536;
+export const LIMIT = 150_000; // bytes
 
-export const regionPictureStamp = (pin, layersOf) => ({
+export const regionPictureStamp = (pin, { THEME_FLAVOURS, buildVectorNoLabels }) => ({
   archive: pin.sha256,
   bbox: pin.bbox,
-  layers: Object.fromEntries(Object.entries(FLAVOURS).map(([theme, flavour]) => [theme, crypto.createHash('sha256').update(JSON.stringify(layersOf(flavour))).digest('hex')])),
+  layers: Object.fromEntries(Object.entries(THEME_FLAVOURS).map(([theme, flavour]) => [theme, crypto.createHash('sha256').update(JSON.stringify(buildVectorNoLabels(flavour))).digest('hex')])),
 });
 
 // Width from the WebP header: a plain lossy file (VP8) or the extended form (VP8X).

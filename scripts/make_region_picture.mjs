@@ -6,15 +6,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { runnerImport } from 'vite';
 import { playwright } from './lib/playwright.mjs';
-import { regionPictureStamp, FLAVOURS } from './regionPictureCore.mjs';
+import { regionPictureStamp, WIDTH, LIMIT } from './regionPictureCore.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const pin = JSON.parse(fs.readFileSync(path.join(root, 'scripts/basemap_pin.json'), 'utf8'));
 const archive = fs.readFileSync(path.join(root, 'public/basemap/valencia.pmtiles'));
 if (crypto.createHash('sha256').update(archive).digest('hex') !== pin.sha256) throw new Error('public/basemap/valencia.pmtiles is not the pinned archive: run npm run fetch:basemap');
-const { module: { buildVectorNoLabels } } = await runnerImport(path.join(root, 'src/utils/mapStyle.js'));
+const { module: mapStyle } = await runnerImport(path.join(root, 'src/utils/mapStyle.js'));
 
-const WIDTH = 1536; const LIMIT = 150_000;
 const [west, south, east, north] = pin.bbox.split(',').map(Number);
 const mercator = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const height = Math.round((WIDTH * (mercator(north) - mercator(south))) / (((east - west) * Math.PI) / 180)); // so it lies on the tiles
@@ -37,7 +36,7 @@ try {
     const file = name === 'pmtiles.js' ? modules('pmtiles/dist/pmtiles.js') : modules(`maplibre-gl/dist/${path.basename(name)}`);
     return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file) });
   });
-  for (const [theme, flavour] of Object.entries(FLAVOURS)) {
+  for (const [theme, flavour] of Object.entries(mapStyle.THEME_FLAVOURS)) {
     const page = await context.newPage();
     page.on('pageerror', (e) => { throw e; });
     await page.goto(ORIGIN);
@@ -54,14 +53,14 @@ try {
       await new Promise((ok) => map.once('idle', ok));
       if (errors.length) throw new Error(errors.join('; '));
       return map.getCanvas().toDataURL('image/webp', 0.7);
-    }, { layers: buildVectorNoLabels(flavour), bounds: [[west, south], [east, north]] });
+    }, { layers: mapStyle.buildVectorNoLabels(flavour), bounds: [[west, south], [east, north]] });
     const picture = Buffer.from(url.split(',')[1], 'base64');
     if (picture.length > LIMIT) throw new Error(`${theme}: ${picture.length} bytes, limit ${LIMIT}`);
     fs.writeFileSync(path.join(root, `src/assets/region-${theme}.webp`), picture);
     console.log(`region-${theme}.webp ${WIDTH}x${height} ${picture.length} bytes`);
     await page.close();
   }
-  fs.writeFileSync(path.join(root, 'scripts/region_picture.json'), `${JSON.stringify(regionPictureStamp(pin, buildVectorNoLabels), null, 2)}\n`);
+  fs.writeFileSync(path.join(root, 'scripts/region_picture.json'), `${JSON.stringify(regionPictureStamp(pin, mapStyle), null, 2)}\n`);
 } finally {
   await browser.close();
 }

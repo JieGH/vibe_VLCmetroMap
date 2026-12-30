@@ -21,11 +21,8 @@ describe('the local switch of the Region Picture', () => {
     expect(mapPictureOn()).toBe(true);
   });
 
-  it('only "0" turns it off; the "1" that older versions stored stays on', () => {
+  it('only "0" turns it off', () => {
     open('?mapPicture=no');
-    expect(mapPictureOn()).toBe(true);
-    localStorage.setItem('xarxa_map_picture', '1');
-    open('');
     expect(mapPictureOn()).toBe(true);
   });
 

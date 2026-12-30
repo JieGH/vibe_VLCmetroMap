@@ -42,6 +42,9 @@ const themeOf = (flavour) => {
   return { ...base, ...over, background: over.earth ?? base.earth, pois };
 };
 
+/** Theme -> Protomaps flavour, for the map and for the Region Pictures made from it (scripts/make_region_picture.mjs). */
+export const THEME_FLAVOURS = { dark: 'dark', light: 'white' };
+
 /** The icon sheet of each flavour. 'white' has no place icons, so the light theme takes the 'light' sheet. */
 export const SPRITE_SHEETS = { dark: 'dark', white: 'light' };
 

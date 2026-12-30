@@ -5,7 +5,7 @@ import { Protocol, PMTiles } from 'pmtiles';
 import { addAirportMarker } from '../utils/airportMarker';
 import { Capacitor } from '@capacitor/core';
 import { createBoundedRangeSource } from '../utils/boundedRangeSource';
-import { buildVectorLabels, buildVectorNoLabels, SPRITE_SHEETS } from '../utils/mapStyle';
+import { buildVectorLabels, buildVectorNoLabels, SPRITE_SHEETS, THEME_FLAVOURS } from '../utils/mapStyle';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import metroData from '../data/metro_lines.json';
 import gtfsData from '../data/gtfs_expanded.json';
@@ -481,7 +481,6 @@ const buildRasterStyle = (tiles, tileSourceId) => ({
 // does not survive that little contrast — it reads as an empty screen with
 // Lines floating on it. The light theme keeps the 'white' colours but takes the 'light' sprite sheet,
 // because 'white' has no place icons (park, station, ...).
-const THEME_FLAVOURS = { dark: 'dark', light: 'white' };
 
 const buildVectorStyle = (flavour) => ({
   version: 8,
