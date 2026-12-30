@@ -8,6 +8,9 @@ export const STALE_MS = 60 * 60 * 1000;
 // The label "Línea C6." / "#Línia C3." at the start of an operator text. The server cuts the same one from titles (netlify/status-sources/renfe.js).
 export const LABEL = /^\s*#?(?:l[ií]nea|l[ií]nia|line)s?\s+[\w-]+(?:(?:\s*,\s*|\s+(?:y|i|and|e)\s+)[\w-]+)*\.\s*/i; // each separator is unambiguous: a loose one takes exponential time
 
+// "Metro abierto hasta las 2:00": the service named as open until an hour is a special timetable; a desk that is, is not.
+const OPEN_LATE = '(?:metrovalencia|metro|tranvia|tramvia) (?:(?:estara|permanecera|sera|will|be|stays?|remains?) ){0,3}(?:abiert[oa]s?|abre|abrira|obert[ae]?s?|obre|obrira|opens?) (?:hasta|fins|until|till)(?![a-z])';
+
 // A notice is read clause by clause (a clause is a sentence, a line, a part after ";" or "pero"), each clause with the first list it matches,
 // most serious first. Texts are compared without accents or case, so every list is written in plain a-z; a stem must start a word
 // ("ininterrumpido" is not "interrumpido"). Wordings of a disruption that is over or denied are not in `cut`: see `live`.
@@ -30,7 +33,7 @@ const LISTS = {
   place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
   change: 'stops?(?![a-z])|desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
   info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)'
-    + '|servi(?:cio|ci|ei) (?:especial|nocturn|ampliad|ampliat)|night service|extended (?:service|hours)|extends? (?:its |their |the )?(?:opening )?hours',
+    + '|servi(?:cio|ci|ei) (?:especial|nocturn|ampliad|ampliat)|night service|extended (?:service|hours)|extends? (?:its |their |the )?(?:opening )?hours|' + OPEN_LATE,
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
   whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line, the service or a strike as well
@@ -302,7 +305,8 @@ const shownAs = (notice, { start, end }) => ({
 const SPECIAL = new RegExp('(?<![a-z])(?:(?:horari(?:o|os|s)?|servi(?:cio|cios|ci|cis|ei|eis)) (?:especial(?:es|s)?|ampliad\\w*|ampliat\\w*|nocturn\\w*)'
   + '|special (?:timetables?|hours|schedules?|service)|(?:extended|night) (?:service|hours)'
   + '|(?:amplia|amplian|ampliara|ampliaran|amplien|adapta|adaptan|adaptara|adaptaran|adapten) (?:l\'|(?:(?:su|sus|el|els|los|seu|seus) ){0,2})(?:horari\\w*|servi\\w*)'
-  + '|(?:extends?|adapts?) (?:its |their |the )?(?:opening )?(?:timetables?|hours|schedules?))');
+  + '|(?:extends?|adapts?) (?:its |their |the )?(?:opening )?(?:timetables?|hours|schedules?)'
+  + `|${OPEN_LATE})`);
 // "Servicio a Fira València del 26 de diciembre al 4 de enero. Consulta los horarios."
 const SERVICE_TO = /^(?:servicio|servei|servici) (?:a|al) [^.!?\n]{0,60}?(?<![a-z])(?:del|des del|desde el) \d/;
 const TIMES_ELSEWHERE = /horari|schedule|timetable/;
@@ -378,7 +382,7 @@ export function allNightOn(days, now, firstTrain) {
   return listed.includes(dayBefore(day)) && minutes < firstTrain;
 }
 
-const ORDER = ['disruption', 'allNight', 'special', 'change', 'access']; // access: by station name, not yet on boards (#499)
+const ORDER = ['disruption', 'allNight', 'change', 'special', 'access']; // access: by station name, not yet on boards (#499)
 
 /** The notices that count on a board of `lines` of one network, most serious first: on the Service Day `day` (YYYYMMDD), or else at `now`
  *  (ADR-0033, decisions 3, 5, 6, 13 and 16a). The one rule for the Notice Lines, the day dots and the Line Mark. */

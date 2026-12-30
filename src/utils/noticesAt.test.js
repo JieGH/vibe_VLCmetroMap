@@ -69,12 +69,12 @@ describe('noticesAt: disruptions, order and the rest', () => {
     expect(kinds([strike()], day(31))).toEqual([]);
   });
 
-  it('orders disruption, All-night Service, special timetable, change; leaves out lifts and fares', () => {
+  it('orders disruption, All-night Service, change, special timetable; leaves out lifts and fares', () => {
     const list = [works(), notice('Avería en ascensor'), notice('Nuevas tarifas del 30 al 31 de diciembre'), fira, allNight, strike()]
       .map((n) => ({ ...n, lines: ['3'] }));
     expect(kinds(list, day(31))).toEqual(['allNight', 'special']);
     expect(kinds([...list, strike({ start: from(30), end: till(31) })], day(31))).toEqual(['disruption', 'allNight', 'special']);
-    expect(kinds(list, day(30))).toEqual(['disruption', 'special', 'change']);
+    expect(kinds(list, day(30))).toEqual(['disruption', 'change', 'special']);
   });
 
   it('counts an All-night Service now from 18:00 until the first train', () => {
@@ -112,6 +112,12 @@ describe('noticesAt: special timetable', () => {
     'Night service on 19 July',
     'Metrovalencia extends its hours on 19 July',
     'Special timetable on 19 July, trains until 3 am',
+    'Metro abierto hasta las 2:00 el 19 de julio',
+    'Metrovalencia abrirá hasta las 3:00 la noche del 19 de julio',
+    'Metro obert fins a les 2:00 el 19 de juliol',
+    'Metrovalencia obrirà fins a les 3:00 la nit del 19 de juliol',
+    'Metro open until 2:00 on 19 July',
+    'Metrovalencia will open until 3:00 on the night of 19 July',
   ])('longer or night hours: %s', (text) => {
     expect(noticesAt([notice(text)], ['3'], NOW, { day: '20260719' })).toMatchObject([{ kind: 'special', longer: true }]);
   });
@@ -144,6 +150,8 @@ describe('noticesAt: special timetable', () => {
     'No habrá servicio especial el 31 de diciembre',
     'Se reforzará el servicio el 31 de diciembre',
     'Horarios especiales', // no dates
+    'Oficina abierta hasta las 20:00 el 31 de diciembre',
+    'La oficina de Metrovalencia abrirá hasta las 20:00 el 31 de diciembre',
     'Servicio especial desde el 1 de diciembre',
   ])('not: %s', (text) => {
     expect(daysOf(notice(text), ['20261201', '20261224', '20261231'])).toEqual([]);

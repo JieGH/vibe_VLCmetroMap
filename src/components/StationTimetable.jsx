@@ -275,6 +275,9 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
   const dayNotices = useMemo(() => (dayKey ? noticesOn(dayKey) : []), [notices, dayKey, nowMinute, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The day sheet's dots: not read again on each one-second tick.
+  const dayKeys = days.map((d) => d.key).join();
+  const sheetNotices = useMemo(() => (sheetOpen ? days.map((d) => noticesOn(d.key)) : []), [sheetOpen, notices, dayKeys, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const offLines = dayNotices.filter((n) => offTimetable(n, network)).flatMap((n) => n.lines).join();
   // No last-train mark on a line whose times may differ; a MetroBus row on a mixed stop is another network's line.
   const marks = useMemo(() => {
@@ -291,6 +294,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // The opened Notice Line cannot be read in a bar that stays: it goes under the tabs and the bar scrolls, until it is closed or a time is picked.
   const [readingPick, setReadingPick] = useState(null);
   const reading = readingPick === pick;
+  if (readingPick && !dayNotices.length) setReadingPick(null); // the notices went: a later one starts closed
   const stays = reading ? 'tabs' : keep;
   useEffect(() => {
     if (!plan || reading || !host || typeof ResizeObserver === 'undefined') return undefined;
@@ -354,7 +358,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   else if (!stopId) message = t(bus ? 'stationPanel.ttNoStop' : 'stationPanel.ttNoStation');
 
   // One line or all: tap a line to show only it, tap another to switch, tap it again for all.
-  const toggle = (l) => setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
+  const toggle = (l) => {
+    setReadingPick(null); // to the rows, as without a notice
+    setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
+  };
   const when = (dayIndex, min) => `${dayIndex === 0
     ? t('stationPanel.ttToday')
     : days[dayIndex]?.date.toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} · ${formatMinutes(min)}${min >= 1440 ? ' +1' : ''}`;
@@ -372,7 +379,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         <div style={scrollRow}>
           {days.map((d, i) => {
             // The dot's words, once per kind.
-            const said = [...new Set(noticesOn(d.key).map((n) => t(n.kind === 'allNight' ? 'stationPanel.allNightDot' : `serviceStatus.kind.${n.kind}`)))].join(', ');
+            const said = [...new Set((sheetNotices[i] ?? []).map((n) => t(n.kind === 'allNight' ? 'stationPanel.allNightDot' : `serviceStatus.kind.${n.kind}`)))].join(', ');
             return (
             <button
               key={d.key} type="button" className="pressable" aria-pressed={i === draft.dayIndex}

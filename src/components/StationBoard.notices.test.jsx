@@ -6,8 +6,13 @@ import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import StationTimetable, { ServiceEndedText } from './StationTimetable';
 import StationPanel from './StationPanel';
 import RenfeStationBoard from './RenfeStationBoard';
+import { noticesAt } from '../utils/operatorNotices';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
+vi.mock('../utils/operatorNotices', async (orig) => {
+  const actual = await orig();
+  return { ...actual, noticesAt: vi.fn(actual.noticesAt) };
+});
 
 const station = { properties: { name: 'Xàtiva', lines: ['3', '5', '9'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.3774, 39.4667] } };
 const notice = (id, title, lines) => ({ id, kind: null, lines, start: null, end: null, texts: { en: { title, body: title }, es: { title, body: title } } });
@@ -54,7 +59,7 @@ describe('the Notice Line of a day', () => {
     expect(line().textContent).toContain('2 more notices');
     expect(line().textContent).not.toMatch(/stop|station/i);
     fireEvent.click(line());
-    expect(screen.getAllByRole('article').map((a) => a.querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Special timetable', 'Change']);
+    expect(screen.getAllByRole('article').map((a) => a.querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Change', 'Special timetable']);
   });
 
   it('dots the day with words, and no other day', async () => {
@@ -187,4 +192,47 @@ it('opened in the Timetable, the cards scroll with the board; a picked time clos
   expect(line().closest('.notice-line').parentElement.style.display).toBe('contents');
   fireEvent.click(screen.getByRole('button', { name: 'Forward 1 hour' }));
   expect(line().getAttribute('aria-expanded')).toBe('false');
+});
+
+it('when the notices go while the cards are open, the bar sticks again and a later notice starts closed', async () => {
+  networks = { metrovalencia: [works] };
+  const board = () => <I18nProvider>{metro()}</I18nProvider>; // `now` moves with the clock, as on the app's boards
+  const { rerender } = render(board());
+  await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+  const poll = async (list) => {
+    networks = { metrovalencia: list };
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
+    rerender(board());
+  };
+  fireEvent.click(line());
+  const bar = line().closest('.notice-line').parentElement;
+  expect(bar.style.display).toBe('contents');
+  await poll([]);
+  expect(line()).toBeNull();
+  expect(bar.style.position).toBe('sticky');
+  await poll([works]);
+  expect(line().getAttribute('aria-expanded')).toBe('false');
+});
+
+it('a line filter tapped while the cards are open goes to the rows', async () => {
+  networks = { metrovalencia: [works] };
+  await show(metro());
+  fireEvent.click(line());
+  fireEvent.click(within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button')[0]);
+  expect(line().getAttribute('aria-expanded')).toBe('false');
+  expect(line().closest('.notice-line').parentElement.style.position).toBe('sticky');
+});
+
+it('the day sheet does not read the notices of its days again on each tick', async () => {
+  networks = { metrovalencia: [works] };
+  const at = Date.now();
+  const board = (now) => <I18nProvider>{scrolled(<StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={now} pill={null} />)}</I18nProvider>;
+  const { rerender } = render(board(at));
+  await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+  days();
+  const forDays = () => vi.mocked(noticesAt).mock.calls.filter((c) => c[3]?.day).length;
+  const before = forDays();
+  rerender(board(at + 1000));
+  rerender(board(at + 2000));
+  expect(forDays()).toBe(before);
 });
