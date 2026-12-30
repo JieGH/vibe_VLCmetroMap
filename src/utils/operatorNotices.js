@@ -75,7 +75,7 @@ const repeats = (title, body) => { const stem = title.replace(/(?<![\sâ€¦])[\sâ€
 export const fullText = (t) => (repeats(t?.title ?? '', t?.body ?? '') ? t.body : `${t?.title ?? ''}\n${t?.body ?? ''}`);
 
 // FGV names another platform and nothing else (ADR-0033 decision 9). A whole clause must be this sentence: any other word keeps the disruption.
-const WORD = "(?:(?!(?:con|amb|sin|sense|with|without|no|not|y|i|and|o|solo|nomes|hasta|fins|desde)(?![a-z])|retras|retard|delay|supri|cancel|cort|tall|susp|interr|parad)[a-z][a-z'.-]*)";
+const WORD = "(?:(?!(?:por|per|debido|causa|due|because|tras|after|despues|despres|con|amb|sin|sense|with|without|no|not|y|i|and|o|solo|nomes|hasta|fins|desde)(?![a-z])|retras|retard|delay|supri|cancel|cort|tall|susp|interr|parad)[a-z][a-z'.-]*)";
 const NAME = `${WORD}(?: ${WORD}){0,3}`;
 const PLATFORM = new RegExp('^(?:(?:por|per|debido a|due to) (?:trabajos|treballs|obras|obres|works?)(?: de (?:reparacion|reparacio|mejora|millora|mantenimiento|manteniment))?(?: (?:en|on) (?:el |l\'|the )?(?:anden|andana|platform))?, )?'
   + `(?:(?:(?:los |els )?(?:trenes|trens|trains|tranvias|tramvies|trams))(?: (?:con destino|amb destinacio|direccion|direccio|hacia|cap a|to|towards) ${NAME})? )?`
@@ -185,9 +185,9 @@ export function allNightService(notice, now) {
 export function allNightsAt(notices, lines, now) {
   return (notices ?? []).flatMap((raw) => {
     if (!raw.lines?.some((l) => lines.includes(l))) return [];
-    const { end } = noticePeriod(raw);
-    if (over(raw, end, now)) return [];
-    const n = shownAs(raw, end);
+    const period = noticePeriod(raw);
+    if (over(period, now)) return [];
+    const n = shownAs(raw, period);
     const night = allNightService(n, now);
     return night ? [{ ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } }] : [];
   });
@@ -198,12 +198,30 @@ const CLOCK = '(\\d{1,2})(?:[:.](\\d\\d))?( ?h(?:oras|ores)?(?![a-z]))?';
 const HOURS = new RegExp(`(?<![a-z])(?:entre (?:las|les) ${CLOCK} (?:y|i) (?:las|les) ${CLOCK}|a partir (?:de las|de les|de la) ${CLOCK})(?!\\d)`, 'g');
 const minutes = (h, m = '0') => (Number(m) < 60 && Number(h) * 60 + Number(m) <= 1440 ? Number(h) * 60 + Number(m) : NaN);
 
+// Hours may belong to something else, and a wrong hour hides a disruption. A sentence of hours alone times the notice; any other sentence
+// with hours must itself say the change, with no word that hands them to another thing. No other sentence may say a change without hours,
+// except the headline above a sentence of hours alone.
+const HOUR_END = /(\d ?(?:h|horas|hores))\.(?=\s|$)/gi; // "14:00 h. Consulta" ends a sentence, although "h." reads as an abbreviation
+const FILLER = /(?:aproximadamente|aproximadament|approximately|aprox|[\s.,;:()~-])+/g;
+const ELSEWHERE = /(?<![a-z])(?:que|qui|cuando|quan|which|that|when|consult\w*|oficina|restabl\w*)(?![a-z])/;
+const saysChange = (s) => ['change', 'disruption'].includes(clauseKind(s));
+const isHours = ([, , m1, u1, , m2, u2, h3, m3, u3]) => !!(h3 ? m3 || u3 : m1 || u1 || m2 || u2); // "entre las 2 y las 3 paradas" are not hours
+
 /** `{ from, to }` in minutes after midnight, `to` past 1440 when it is in the next day and null for "from"; null when the text has no hours we read, or several. */
 export function noticeHours({ texts }) {
   const found = new Map();
   for (const text of Object.values(texts ?? {})) {
-    for (const [, h1, m1, u1, h2, m2, u2, h3, m3, u3] of fullText(text).toLowerCase().replace(/\s+/g, ' ').matchAll(HOURS)) {
-      if (h3 ? !(m3 || u3) : !(m1 || u1 || m2 || u2)) continue; // "entre las 2 y las 3 paradas" are not hours
+    const sentences = clauses(fullText(text).replace(HOUR_END, '$1\n'));
+    const hits = sentences.map((s) => [...s.matchAll(HOURS)].filter(isHours));
+    if (!hits.some((h) => h.length)) continue;
+    let alone = true;
+    for (const [i, s] of sentences.entries()) {
+      if (!hits[i].length || !s.replace(HOURS, '').replace(FILLER, '')) continue;
+      if (!saysChange(s) || ELSEWHERE.test(s)) return null;
+      alone = false;
+    }
+    if (sentences.some((s, i) => !hits[i].length && !(alone && i === 0) && saysChange(s))) return null;
+    for (const [, h1, m1, , h2, m2, , h3, m3] of hits.flat()) {
       const from = minutes(h3 ?? h1, h3 ? m3 : m1);
       let to = h3 ? null : minutes(h2, m2);
       if (to !== null && to <= from) to += 1440;
@@ -224,30 +242,49 @@ function madridTime(day, mins) {
 }
 const dayBefore = (day) => new Date(Date.parse(`${day}T00:00Z`) - DAY_MS).toISOString().slice(0, 10);
 
+const instant = (s) => { const ms = Date.parse(s); return Number.isNaN(ms) ? null : ms; };
+// The operators give a date alone as the last minute of its day; any other time is a real one.
+const dayOnly = (end) => clockFormat.format(end).endsWith('23:59');
+
 /** The dates and hours of a notice, for every "in force" question: `start` and `end` in ms or null, and `hours` (noticeHours).
- *  An end before the start is a typing error and is ignored (decision 7). */
+ *  An end before the start is a typing error and is ignored (decision 7): with hours, the notice is then for its start day only. */
 export function noticePeriod(notice) {
-  const start = notice.start ? Date.parse(notice.start) : null;
-  const end = notice.end ? Date.parse(notice.end) : null;
-  return { start, end: end !== null && start !== null && end < start ? null : end, hours: noticeHours(notice) };
+  const start = instant(notice.start);
+  let end = instant(notice.end);
+  let hours = noticeHours(notice);
+  if (start === null && hours?.to === null) hours = null; // "from 22:00" of no known day is the whole day
+  if (end !== null && start !== null && end < start) end = hours ? madridTime(madridDay(start), 1440) - 1 : null;
+  return { start, end, hours };
 }
 
-/** Is it in force at `now`? A range of hours holds on each of its days, and may run into the day after; "from" an hour holds from then on. */
-export function noticeActive(notice, now) {
-  const { start, end, hours } = noticePeriod(notice);
+// A range of hours holds on each of its days, and may run into the day after; "from" an hour holds from then on.
+function activeIn({ start, end, hours }, now) {
   const today = madridDay(now);
   if (hours?.to != null) {
-    return [today, dayBefore(today)].some((day) => (start === null || day >= madridDay(start)) && (end === null || day <= madridDay(end))
-      && now >= madridTime(day, hours.from) && now <= madridTime(day, hours.to));
+    return (end === null || dayOnly(end) || now <= end)
+      && [today, dayBefore(today)].some((day) => (start === null || day >= madridDay(start)) && (end === null || day <= madridDay(end))
+        && now >= madridTime(day, hours.from) && now <= madridTime(day, hours.to));
   }
-  const from = hours ? madridTime(start === null ? today : madridDay(start), hours.from) : start;
+  const from = hours ? madridTime(madridDay(start), hours.from) : start;
   return (from === null || now >= from) && (end === null || now <= end);
 }
 
-// Over: its last day has passed, and so have the hours that ran past it.
-const over = (notice, end, now) => end !== null && end < now && !noticeActive(notice, now);
-// The notice as it is shown: without an end that was ignored.
-const shownAs = (notice, end) => (notice.end && end === null ? { ...notice, end: null } : notice);
+/** Is it in force at `now`? */
+export const noticeActive = (notice, now) => activeIn(noticePeriod(notice), now);
+
+// Over: the hours of its last day have passed; without a range of hours, its end has.
+function over({ end, hours }, now) {
+  if (end === null) return false;
+  if (hours?.to == null) return end < now;
+  const last = madridTime(madridDay(end), hours.to);
+  return now > (dayOnly(end) ? last : Math.min(last, end));
+}
+// The notice as it is shown: with the dates that are used, so an ignored or unreadable one is not shown.
+const shownAs = (notice, { start, end }) => ({
+  ...notice,
+  ...(notice.start && start === null && { start: null }),
+  ...(notice.end && end !== Date.parse(notice.end) && { end: end && new Date(end).toISOString() }),
+});
 
 const GROUP = { disruption: 0, allnight: 1, new: 2, soon: 3, older: 4 };
 
@@ -259,12 +296,13 @@ export function networkStatus(notices, now, partial = false) {
   const shown = [];
   const folded = [];
   for (const raw of notices) {
-    const { start, end, hours } = noticePeriod(raw);
-    if (over(raw, end, now)) continue;
-    const n = shownAs(raw, end);
+    const period = noticePeriod(raw);
+    const { start, hours } = period;
+    if (over(period, now)) continue;
+    const n = shownAs(raw, period);
     const kind = noticeKind(n);
     // Outside its hours a disruption or a change is listed with those that start soon: it does not count yet (ADR-0026 decision 3, "in force").
-    const soon = (start !== null && start > now) || (hours !== null && ['disruption', 'change'].includes(kind) && !noticeActive(n, now));
+    const soon = (start !== null && start > now) || (hours !== null && ['disruption', 'change'].includes(kind) && !activeIn(period, now));
     let group;
     if (allNightService(n, now)) { shown.push({ ...n, kind: 'allNight', group: 'allnight' }); continue; } // good news: listed, never counted
     if (kind === 'info' || kind === 'resolved') { folded.push({ ...n, kind }); continue; }

@@ -376,6 +376,13 @@ describe('a network that repeats itself', () => {
     expect(out).toMatchObject([{ id: 'page', kind: 'disruption', lines: ['3', '4'] }]);
   });
 
+  it('never loses a disruption said in one language, in either order', async () => {
+    const platform = { title: ALAMEDA, body: '' };
+    const a = { id: 'a', kind: 'disruption', lines: ['5'], texts: { es: platform } };
+    const b = { id: 'b', kind: 'disruption', lines: ['7'], texts: { es: platform, ca: { title: 'Els trens circulen amb retard.', body: '' } } };
+    for (const list of [[a, b], [b, a]]) expect((await ask(list)).map(noticeKind)).toEqual(['disruption']);
+  });
+
   it('keeps notices with other dates apart', async () => {
     const out = await ask([n('a', 'Obras', ['3']), { ...n('b', 'Obras', ['3']), start: '2027-01-01T00:00:00Z' }, { ...n('c', 'Obras', ['3']), end: '2027-01-02T00:00:00Z' }]);
     expect(out.map(x => x.id)).toEqual(['a', 'b', 'c']);

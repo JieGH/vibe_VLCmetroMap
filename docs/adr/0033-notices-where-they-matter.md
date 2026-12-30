@@ -31,7 +31,7 @@ Facts checked on 2026-12-30:
 ### Which notices count
 5. **Current notices only:** disruptions in force; changes that started at most 7 days before the day shown; and on a future day, those that cover it. A change without a date counts today for as long as the operator lists it. Only what an operator publishes counts: ordinary road traffic is not part of this (owner, 2026-12-30: later). Older changes stay in the Status sheet and on the Line Card, which the user opened to ask about that line.
 6. **Hours are read from the text** when it has them. "Now" places show the notice only within its hours; a day in the Timetable shows it with its hours. An end after midnight runs into the next day. Hours that cannot be read mean the whole day.
-7. **An end before the start is ignored,** so the notice is shown without an end instead of being hidden.
+7. **An end before the start is ignored,** so the notice is shown without an end instead of being hidden. When it has readable hours, it is for its start day only (with the run past midnight).
 8. **One text is one notice.** Notices of one network with the same text are merged and their lines joined.
 9. **An FGV incident is a disruption unless its text only names another platform** ("circulan por la vía 2"), which is a change in force now. An unknown wording stays a disruption.
 

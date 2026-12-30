@@ -477,7 +477,7 @@ describe('the hours a notice names (ADR-0033 decision 6)', () => {
 describe('when a notice is in force', () => {
   it('keeps an end that is not before the start', () => {
     expect(noticePeriod(EVE)).toEqual({ start: t(EVE.start), end: t(EVE.end), hours: { from: 600, to: 1590 } });
-    expect(noticePeriod(KINGS).end).toBeNull();
+    expect(noticePeriod(KINGS).end).toBe(t('2027-01-05T22:59:59.999Z')); // ignored, so its start day only
   });
 
   it('runs an end after midnight into the next day', () => {
@@ -528,7 +528,7 @@ describe('the Status sheet and the hours', () => {
 
   it('shows the Three Kings parade, which the end before the start hid', () => {
     const st = at([KINGS], '2026-12-30T12:00:00Z');
-    expect(st.notices).toMatchObject([{ group: 'soon', end: null, start: KINGS.start }]);
+    expect(st.notices).toMatchObject([{ group: 'soon', end: '2027-01-05T22:59:59.999Z', start: KINGS.start }]);
     expect(at([KINGS], '2027-01-05T17:00:00Z').level).toBe('new');
   });
 
@@ -536,8 +536,7 @@ describe('the Status sheet and the hours', () => {
     expect(at([EVE], '2026-12-31T07:00:00Z')).toMatchObject({ level: 'normal', count: 0, notices: [{ group: 'soon' }] });
     expect(at([EVE], '2026-12-31T12:00:00Z')).toMatchObject({ level: 'new', count: 1 });
     const past = { ...KINGS, start: '2027-01-04T23:00:00.000Z', end: '2027-01-05T22:59:59.999Z' };
-    expect(at([past], '2027-01-05T22:00:00Z')).toMatchObject({ level: 'normal', notices: [{ group: 'soon' }] });
-    expect(at([past], '2027-01-05T23:00:00Z').notices).toEqual([]);
+    expect(at([past], '2027-01-05T22:00:00Z').notices).toEqual([]); // 23:00 in Madrid: the hours of its last day are over
   });
 
   it('keeps the New Year\'s Eve detour past midnight until 02:30', () => {
@@ -549,4 +548,74 @@ describe('the Status sheet and the hours', () => {
     const night = { id: 'n', kind: null, lines: ['3'], start: '2027-01-04T23:00:00Z', end: '2026-12-05T00:00:00Z', ...text('Servicio ininterrumpido la noche del 5 de enero.') };
     expect(allNightsAt([night], ['3'], t('2027-01-05T17:00:00Z'))).toMatchObject([{ notice: { end: null } }]);
   });
+});
+
+// Review of #495: a wrong hour hides a disruption, so in doubt the whole day counts.
+describe('hours that belong to something else (decision 6)', () => {
+  const two = (title, body) => ({ texts: { es: { title, body } } });
+  it.each([
+    two('Circulación interrumpida entre Empalme y Seminari.', 'Se prevé restablecer el servicio a partir de las 18:00 horas.'),
+    two('Desvío línea 5 todo el día.', 'Oficina de atención abierta entre las 09:00 y las 14:00 h.'),
+    two('Desvío de la línea 5.', 'La parada 1234 se suprime entre las 08:00 y las 10:00 h.'),
+    two('Desvío de la línea 5 por un concierto que empieza a partir de las 12:00 h.', ''),
+    two('Desvío de la línea 5.', 'Consulta horarios a partir de las 20:00 h.'),
+    two('Desvío de la línea 5.', 'Entre las 10:00 y las 12:00 h. Parada Colón suprimida todo el día.'),
+  ])('takes the whole day: %o', (n) => expect(noticeHours(n)).toBeNull());
+
+  it('reads hours said in the sentence of the change itself', () => {
+    expect(noticeHours(two('Línea 5 desviada entre las 10:00 y las 14:00 h.', ''))).toEqual({ from: 600, to: 840 });
+    expect(noticeHours(two('Desvío por San Silvestre.', 'Entre las 17:00 y las 23:00 h. Consulta la información.'))).toEqual({ from: 1020, to: 1380 });
+  });
+
+  it('keeps the disruption Disrupted at 13:00', () => {
+    const n = { kind: null, lines: ['1'], start: '2026-12-29T23:00:00.000Z', end: null, ...two('Circulación interrumpida entre Empalme y Seminari.', 'Se prevé restablecer el servicio a partir de las 18:00 horas.') };
+    expect(networkStatus([n], t('2026-12-30T12:00:00Z')).level).toBe('disrupted');
+  });
+});
+
+describe('dates and hours at the edges (decisions 6 and 7)', () => {
+  const SILVESTRE = emtSays('Modificación de recorridos por la San Silvestre 2026.', 'Entre las 17:00 y las 23:00 h, aproximadamente.', '2026-12-28T23:00:00.000Z', '2026-12-30T22:59:59.999Z');
+
+  it('"from" an hour without a start date means the whole day', () => {
+    const n = { kind: null, lines: ['1'], start: null, end: null, ...text('Servicios mínimos a partir de las 22:00 h.') };
+    expect(networkStatus([n], t('2026-12-29T23:30:00Z')).level).toBe('disrupted');
+  });
+
+  it('is over when the hours of its last day are', () => {
+    expect(networkStatus([SILVESTRE], t('2026-12-29T22:01:00Z')).notices).toMatchObject([{ group: 'soon' }]); // between two of its days
+    expect(networkStatus([SILVESTRE], t('2026-12-30T22:01:00Z')).notices).toEqual([]);
+  });
+
+  it('lets a real end time, earlier than the hours, win', () => {
+    const early = { ...SILVESTRE, end: '2026-12-30T19:00:00.000Z' };
+    expect(noticeActive(early, t('2026-12-30T19:00:00Z'))).toBe(true);
+    expect(noticeActive(early, t('2026-12-30T19:01:00Z'))).toBe(false);
+    expect(networkStatus([early], t('2026-12-30T19:01:00Z')).notices).toEqual([]);
+  });
+
+  it('keeps an ignored end with hours to the start day, with its run past midnight', () => {
+    expect(networkStatus([KINGS], t('2027-01-06T17:00:00Z')).notices).toEqual([]);
+    const night = { ...EVE, end: '2026-12-01T22:59:59.999Z' };
+    expect(noticeActive(night, t('2027-01-01T01:30:00Z'))).toBe(true);
+    expect(noticeActive(night, t('2027-01-01T12:00:00Z'))).toBe(false);
+    const plain = { ...KINGS, ...text('Obras.') };
+    expect(noticePeriod(plain).end).toBeNull();
+    expect(noticeActive(plain, t('2027-02-01T00:00:00Z'))).toBe(true);
+  });
+
+  it('treats an unparsable start or end as missing', () => {
+    const bad = { ...EVE, start: 'soon', end: '?', ...text('Desvío.') };
+    expect(noticeActive(bad, t('2026-12-30T12:00:00Z'))).toBe(true);
+    expect(networkStatus([bad], t('2026-12-30T12:00:00Z')).notices).toMatchObject([{ start: null, end: null }]);
+    expect(allNightsAt([{ ...bad, ...text('Servicio ininterrumpido la noche del 31 de diciembre.') }], ['4'], t('2026-12-30T12:00:00Z'))).toHaveLength(1);
+  });
+});
+
+describe('a cause after the station keeps the disruption (decision 9)', () => {
+  const es = 'Los trenes circulan por la vía 2 en la estación de Alameda';
+  it.each(['por incendio', 'por avería', 'por accidente', 'por arrollamiento', 'debido a un incendio', 'a causa de un incendio']
+    .map((c) => `${es} ${c}.`).concat([
+      'Els trens circulen per la via 2 en l\'estació d\'Alameda per incendi.',
+      'Els trens circulen per la via 2 en l\'estació d\'Alameda a causa d\'una avaria.',
+    ]))('%s', (s) => expect(noticeKind(fgv(s))).toBe('disruption'));
 });
