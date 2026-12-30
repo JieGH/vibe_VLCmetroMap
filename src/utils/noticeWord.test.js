@@ -17,6 +17,19 @@ const DIVERSIONS = [
   'Los días de partido en Mestalla, la línea puede modificar su recorrido en dirección al centro.',
   'Desviament de la línia 5 per obres',
   'Line 5 is diverted because of works',
+  'Modificación temporal del recorrido de la línea 5',
+  'Modificación provisional de recorrido',
+  'Modificació provisional del recorregut',
+  'Cambio temporal de recorrido',
+  'Se modifica temporalmente el recorrido',
+  'Modificación en el recorrido de la línea 4',
+  'Modificaciones en los recorridos por Fallas',
+  'Alteración del recorrido por obras',
+  'Les línies es desvien per obres',
+  'The diversion ends on Monday 5 January',
+  'El desvío finaliza el lunes',
+  'El desviament finalitza dilluns',
+  'Finaliza el desvío el lunes 5 de enero',
 ];
 const OTHERS = [
   'Parada suprimida de las líneas 60 y C3. La parada 1683 está fuera de servicio por obras.',
@@ -33,13 +46,25 @@ const OTHERS = [
   'Sin desvíos durante las obras',
   'No se modifica el recorrido',
   'Sense desviaments durant les obres',
-  'The diversion ends on Monday',
+  'Finalización del desvío de la línea 5',
+  'Finalització del desviament',
+  'Se levanta el desvío',
+  'Queda anulado el desvío',
+  'El desvío queda anulado',
+  'The diversion has ended',
+  'The diversion is over',
+  'Nuevo recorrido de la línea 9 tras las obras',
+  'Nuevo recorrido de la línea 9 una vez finalizadas las obras',
   'Se desvinculan las tarjetas',
 ];
 
 describe('noticeWord', () => {
   it.each(DIVERSIONS)('says Diversion: %s', (text) => expect(word(notice(text))).toBe('diversion'));
   it.each(OTHERS)('says Change: %s', (text) => expect(word(notice(text))).toBe('change'));
+  it('takes the word of the language that says it is over', () => {
+    const n = notice('El desvío ha finalizado', { texts: { es: { title: 'El desvío ha finalizado' }, ca: { title: 'Desviament per obres' } } });
+    expect(word(n)).toBe('change');
+  });
   it('leaves every other kind its own word', () => {
     expect(word(notice('Desvío por huelga', { kind: 'disruption' }))).toBe('disruption');
     expect(word(notice('Desvío', { kind: 'allNight' }))).toBe('allNight');

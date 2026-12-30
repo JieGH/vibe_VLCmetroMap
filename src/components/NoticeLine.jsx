@@ -7,11 +7,11 @@ import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
 // The words are about the lines, never about this stop (decision 12); a notice that names this stop (`here`) says only its kind.
-const wordsOf = (n, t, network) => {
+const wordsOf = (n, t, network, mixed) => {
   if (n.kind === 'allNight') return t('stationPanel.allNight');
   // Only Metro's timetable lacks the special day (decision 16a).
   if (n.kind === 'special') return t(network === 'metrovalencia' ? 'stationPanel.special' : 'serviceStatus.kind.special');
-  return [t(noticeWord(n)), hoursOf(n)].filter(Boolean).join(' · ');
+  return [t(mixed ? 'serviceStatus.kind.change' : noticeWord(n)), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
 /** `notices`: what noticesAt says counts on this board, at least one, most serious first. `otherLines`: the board also lists lines of
@@ -30,12 +30,14 @@ const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open:
     return { network: b.network, lines: b.lines.map(String).filter((l) => same.has(l)) };
   });
   const leftOut = named.some((b, i) => b.lines.length < boards[i].lines.length);
+  // One word for all the badges: when their notices have different ones, it is "Change".
+  const mixed = !top.here && new Set(notices.filter((n) => n.kind === top.kind).map(noticeWord)).size > 1;
   const more = notices.length - 1;
   return (
     <div className="notice-line">
       <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
-        <span className="notice-line-text">{words ?? wordsOf(top, t, netOf(top))}</span>
+        <span className="notice-line-text">{words ?? wordsOf(top, t, netOf(top), mixed)}</span>
         {!top.here && (otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />)}
         {more > 0 && (
           <>

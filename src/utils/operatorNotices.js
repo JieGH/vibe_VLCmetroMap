@@ -83,21 +83,33 @@ export const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').to
   .split(/(?<![.!?])[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
 // The word "Diversion" (ADR-0033 decision 3): a change that says vehicles take another route for now. A new route counts only with what
-// makes it passing (works, a closure, "provisional"); a route changed for good, denied or over does not.
+// makes it passing (works, a closure, "provisional"). A route changed for good or denied is not one, nor a diversion that is over in any
+// language; one that will end still runs.
 const ROUTE = '(?:recorr(?:ido|egut)s?|itinerari(?:o|os|s)?)';
-const DIVERSION = new RegExp('(?<![a-z])(?:desvi[ao]\\w*|diver(?:ts?|ted|ting|sions?)(?![a-z])|detour\\w*|route (?:changes?|modifications?)'
-  + `|(?:modific|cambi|canvi)\\w* (?:(?:de|del|dels|el|els|los|les|su|sus|seu|seus) ){0,2}${ROUTE}`
+const DIVERSION = new RegExp('(?<![a-z])(?:desvi[aeo]\\w*|diver(?:ts?|ted|ting|sions?)(?![a-z])|detour\\w*|route (?:changes?|modifications?)'
+  // Up to two words between: "modificación temporal del recorrido", not "modifica su denominación e itinerario".
+  + `|(?:modific|cambi|canvi|altera)\\w*(?: \\w+){0,2} (?:l')?${ROUTE}`
   + `|${ROUTE} (?:provisional|temporal|alternati|modifica[dt])|(?:provisional|temporary) (?:new )?routes?`
   + `|(?:nuev[oa]s?|nous?|new) (?:${ROUTE}|routes?)(?=.*(?<![a-z])(?:provisional|temporal|temporary|cort[ea]|tall(?![a-z])|obras|obres|works)))`, 'g');
-const DIVERSION_OVER = /(?<![a-z])(?:(?:fin|fi|final|end) (?:de|del|dels|of) (?:(?:la|el|los|las|els|les|the) )?|(?:finaliza|finalitza|termina|acaba)n? (?:el|els|los) )$/;
-const ENDS = /^(?: (?:de |of )?[\w-]+){0,4}? (?:ha(?:n)? (?:finalizado|finalitzat)|ends?(?![a-z])|ended|is over)/;
-const FOR_GOOD = /(?<![a-z])(?:definitiv|permanent)/;
+// Over, said before the words: "fin del desvío", "se levanta el desvío", "queda anulado el desvío".
+const OVER_BEFORE = /(?<![a-z])(?:(?:fin|fi|final|finalizacion|finalitzacio|end) (?:de|del|dels|of)(?: (?:la|el|los|las|els|les|the))?|(?:finalizado|finalitzat|levanta\w*|aixeca\w*|anulad[oa]s?|anullat|anul·lat)(?: (?:el|los|els))?) $/;
+// "Finaliza el desvío" too, unless a day follows: then it is still to come.
+const ENDING = /(?<![a-z])(?:finaliza|finalitza|termina|acaba)n? (?:el|els|los) $/;
+const A_DAY = /(?<![a-z])(?:(?:el|dia) (?:proximo )?(?:\d|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|manana)/;
+// Over, said after them. "Ends on Monday" and "finaliza el lunes" are not.
+const OVER_AFTER = /^(?: (?:de |of )?[\w-]+){0,4}? (?:(?:ha|han) (?:finalizado|finalitzat|acabado|acabat)|(?:queda|quedan|queden) (?:anulad|anullat|anul·lat|sin efecto)|(?:has |have )?ended|is over)/;
+// Once the works are done, the new route stays.
+const FOR_GOOD = /(?<![a-z])(?:definitiv|permanent|(?:tras|despues de|despres de|after|finalizad[ao]s|finalitzades|terminadas|acabadas|acabades) (?:(?:la|las|les|the) )?(?:obras|obres|works))/;
 const isDiversion = ({ texts }) => {
   const all = Object.values(texts ?? {}).flatMap((t) => clauses(fullText(t)));
-  return !all.some((c) => FOR_GOOD.test(c)) && all.some((c) => [...c.matchAll(DIVERSION)].some((m) => {
+  if (all.some((c) => FOR_GOOD.test(c))) return false;
+  const said = all.flatMap((c) => [...c.matchAll(DIVERSION)].map((m) => {
     const before = c.slice(0, m.index);
-    return ![NEGATED, PAST, DIVERSION_OVER].some((no) => no.test(before)) && !ENDS.test(c.slice(m.index + m[0].length));
+    const after = c.slice(m.index + m[0].length);
+    if (OVER_BEFORE.test(before) || OVER_AFTER.test(after) || (ENDING.test(before) && !A_DAY.test(after))) return 'over';
+    return NEGATED.test(before) || PAST.test(before) ? null : 'on';
   }));
+  return said.includes('on') && !said.includes('over');
 };
 const wordKind = (n) => (n.kind === 'change' && isDiversion(n) ? 'diversion' : n.kind);
 /** The i18n key of the word for a notice whose `kind` is already worked out. Only the word: a diversion is still a change everywhere else. */

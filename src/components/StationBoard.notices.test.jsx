@@ -71,6 +71,13 @@ describe('the Notice Line of a day', () => {
     expect(dotted.map((b) => b.textContent)).toEqual(['Today30 Diversion']);
   });
 
+  it('says Change when the badges beside the word stand for a diversion and another change', async () => {
+    networks = { metrovalencia: [notice('d', 'Desvío por obras', ['3']), notice('s', 'Parada suprimida', ['5'])] };
+    await show(metro());
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Change');
+    expect(line().querySelector('.ss-chips').textContent).toBe('35');
+  });
+
   it('names the hours of a change', async () => {
     networks = { metrovalencia: [notice('h', 'Desvío entre las 17:00 y las 23:00 h', ['3', '5', '9'])] };
     networks.metrovalencia[0].start = '2026-12-29T23:00:00Z';

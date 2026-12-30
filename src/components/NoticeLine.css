@@ -3,9 +3,11 @@
 .notice-line-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 10px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; font-size: .84rem; font-weight: 700; text-align: left; cursor: pointer; }
 .notice-line-btn > svg { flex-shrink: 0; }
 .notice-line-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-/* No min-width: 0: the chips wrap before a long word ("Desviament") runs into them at large text. */
 .notice-line-text { flex: 1; line-height: 1.3; }
 .notice-line-btn > .ss-chips { flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
+/* From X-Large text on (utils/fontSize.js; "big" includes XX-Large and the system's zoom): the word keeps its width ("Desviament") and the badges go under it, or the board scrolls sideways. */
+:root:is([data-text-zoom='big'], [data-font-size='xlarge']) .notice-line-btn { flex-wrap: wrap; }
+:root:is([data-text-zoom='big'], [data-font-size='xlarge']) .notice-line-btn > .ss-chips { justify-content: flex-start; max-width: 100%; }
 .notice-line-more { flex-shrink: 0; padding: 1px 7px; border: 1px solid var(--border-color); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
 [aria-expanded='true'] > .notice-line-chev { transform: rotate(90deg); }
 .notice-line-open { margin-top: 4px; }
