@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import SheetHandle, { keepTap } from './SheetHandle';
-import { noticeParts } from './NoticeLine';
+import { useNoticeBlock } from './noticeParts';
 import { useCurrentNotices, useStopNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
@@ -62,7 +62,7 @@ export const BusStopBoard = ({
   onJourneyOverlayChange,
   onJourneyOpenChange,
 }) => {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const { landscape, sideways } = useWindowLayout();
   const [isExpanded, setIsExpanded] = useState(false);
   // A sideways phone's panel has one size: the mark is then no expand button.
@@ -133,8 +133,6 @@ export const BusStopBoard = ({
   // Outcome of the last fetch per stop: the service swallows failures, so "failed" and "no buses" look alike in the list.
   const [liveResult, setLiveResult] = useState({ id: null, failed: false });
   const [now, setNow] = useState(Date.now);
-  // The cards under the switch: open for one stop and tab, so another starts closed.
-  const [noticeOpen, setNoticeOpen] = useState(null);
   const dayKey = serviceDayOf(new Date(now)).key;
   // MetroBus side (#197): estimations and the stop timetable, each with its own failure, fetched in parallel with EMT's.
   const [mb, setMb] = useState(() => emptyMb(null));
@@ -290,6 +288,11 @@ export const BusStopBoard = ({
   const markOf = (r) => (isMetrobus(r.network) ? mbMarks : emtMarks)[r.line];
   // Nothing loads while live rows show: no lines are handed in.
   const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
+  const view = viewState.id === cleanCode ? viewState.view : 'now';
+  const noticeBlock = useNoticeBlock(`${cleanCode}|${view}`, bodyRef, {
+    ...(hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines }),
+    notices, now,
+  });
   if (!stop) return null;
 
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
@@ -297,7 +300,6 @@ export const BusStopBoard = ({
 
   // Two marks and the code under them are flatter, so the header stays low.
   const flat = hasEmt && hasMetrobus ? { height: 16 } : {};
-  const view = viewState.id === cleanCode ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
@@ -305,13 +307,7 @@ export const BusStopBoard = ({
     }
     setViewState({ id: cleanCode, view: v });
   };
-  const noticeKey = `${cleanCode}|${view}`;
-  const block = notices.length ? noticeParts({
-    ...(hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines }),
-    notices, now, block: true, open: noticeOpen === noticeKey, onToggle: (o) => setNoticeOpen(o ? noticeKey : null), t, language,
-  }) : null;
-  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={block?.button} />;
-  const noticeCards = block?.cards && <div className="notice-line">{block.cards}</div>;
+  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={noticeBlock.button} />;
   // Nothing while the first fetch for this stop is still loading.
   const emtFailed = emtSettled && liveResult.failed;
   const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
@@ -503,13 +499,13 @@ export const BusStopBoard = ({
         }}
       >
         {view === 'timetable' ? (
-          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={viewPill} under={noticeCards} closeUnder={() => setNoticeOpen(null)} said={notices} extra={extra} />
+          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={viewPill} under={noticeBlock.cards} closeUnder={noticeBlock.close} said={notices} extra={extra} />
         ) : (
           <>
-        <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+        <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
-        {noticeCards}
+        {noticeBlock.cards?.()}
         {liveFailure && (
           <LiveFailureBanner
             kind={liveFailure}

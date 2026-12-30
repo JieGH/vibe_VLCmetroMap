@@ -45,7 +45,7 @@ import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
-import { noticeParts } from './NoticeLine';
+import { useNoticeBlock } from './noticeParts';
 import LineMark, { marked } from './LineMark';
 import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
 import { useStopNotices } from '../services/useServiceStatus';
@@ -147,10 +147,8 @@ const StationPanel = ({
   onJourneyOverlayChange,
   onJourneyOpenChange,
 }) => {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
-  // The cards under the switch: open for one station and tab, so another starts closed.
-  const [noticeOpen, setNoticeOpen] = useState(null);
   const { landscape, sideways } = useWindowLayout();
   // "Where you're at" side by side: each column clears the home indicator itself. A Side Panel has the grid's padding.
   const columnEnd = landscape ? 0 : 'calc(8px + var(--sheet-end, 0px))';
@@ -359,6 +357,10 @@ const StationPanel = ({
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
+  const notices = withStopNotices(liveNotices, ownNotices);
+  const stationId = station?.properties?.name;
+  const view = viewState.id === stationId ? viewState.view : 'now';
+  const noticeBlock = useNoticeBlock(`${stationId}|${view}`, bodyRef, { network: 'metrovalencia', notices, boardLines, now });
   if (!station) return null;
 
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
@@ -367,9 +369,6 @@ const StationPanel = ({
 
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
-  const notices = withStopNotices(liveNotices, ownNotices);
-  const stationId = station.properties?.name;
-  const view = viewState.id === stationId ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
@@ -377,10 +376,7 @@ const StationPanel = ({
     }
     setViewState({ id: stationId, view: v });
   };
-  const noticeKey = `${stationId}|${view}`;
-  const block = notices.length ? noticeParts({ network: 'metrovalencia', notices, boardLines, now, block: true, open: noticeOpen === noticeKey, onToggle: (o) => setNoticeOpen(o ? noticeKey : null), t, language }) : null;
-  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={block?.button} />;
-  const noticeCards = block?.cards && <div className="notice-line">{block.cards}</div>;
+  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={noticeBlock.button} />;
   // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
   const settled = liveResult.id === stationId;
   const liveError = focus.fetchError || (settled ? liveResult.error : null);
@@ -849,16 +845,17 @@ const StationPanel = ({
               lineIds={stationLines}
               now={now}
               pill={viewPill}
-              under={noticeCards}
-              closeUnder={() => setNoticeOpen(null)}
+              under={noticeBlock.cards}
+              closeUnder={noticeBlock.close}
               said={notices}
             />
           ) : (
             <>
-              <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
+              {/* flow-root: the row's margins stay inside, or a stuck row loses the room its "+n", ring and touch area need. */}
+              <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              {noticeCards}
+              {noticeBlock.cards?.()}
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}

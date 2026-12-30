@@ -312,9 +312,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const [tabsHeight, setTabsHeight] = useState(0);
   // The opened Notice Line cannot be read in a bar that stays: it goes under the tabs and the bar scrolls, until it is closed or a time is picked.
   const [readingPick, setReadingPick] = useState(null);
-  // The day's line is left out where it would only repeat the block beside the switch (#523).
+  // Beside the block of the switch (#523) the day's line is left out when the block has all its notices, except a special or all-night
+  // timetable that is not the block's own word.
   const repeats = said && dayNotices.every((n) => said.some((s) => s.id === n.id && (s.network ?? network) === network));
-  const lineNotices = repeats ? [] : dayNotices;
+  const lineNotices = repeats ? dayNotices.filter((n) => (n.kind === 'special' || n.kind === 'allNight') && n.kind !== said[0]?.kind) : dayNotices;
   // `under`: the block's opened cards, which scroll like the line's. A pick closes them.
   const reading = Boolean(under) || readingPick === pick;
   useEffect(() => { closeUnder?.(); }, [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -487,7 +488,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       {/* display contents: the tabs and the stepper then stick on their own, and the rest scrolls away. */}
       <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
         <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{pill}</div>
-        {under}
+        {/* The block's cards say of this day only what the line under them does not. */}
+        {under?.(dayNotices.filter((n) => n.kind !== lineNotices[0]?.kind).map((n) => ({ ...n, network })))}
         {!message && (
           <>
             {/* A plan's chips never scroll sideways: StationTimetable.css fits them to the width. */}
