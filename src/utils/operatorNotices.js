@@ -298,12 +298,14 @@ function activeIn({ start, end, hours }, now) {
 export const noticeActive = (notice, now) => activeIn(noticePeriod(notice), now);
 
 // Over: the hours of its last day have passed; without a range of hours, its end has.
-function over({ end, hours }, now) {
+export function over({ end, hours }, now) {
   if (end === null) return false;
   if (hours?.to == null) return end < now;
   const last = madridTime(madridDay(end), hours.to);
   return now > (dayOnly(end) ? last : Math.min(last, end));
 }
+/** 'soon' for one that has not started: its card says "From", not "Since". */
+export const soonGroup = (start, now) => (start > now ? 'soon' : null);
 // The notice as it is shown: with the dates that are used, so an ignored or unreadable one is not shown.
 export const shownAs = (notice, { start, end }) => ({
   ...notice,
@@ -433,7 +435,7 @@ export function noticesAt(notices, lines, now, { day, firstTrain, anyAge } = {})
     const first = start === null ? null : madridDay(start);
     // An end after midnight belongs to the evening's Service Day.
     const last = end === null ? null : dayOnly(end) ? madridDay(end) : serviceDay(end).day;
-    const group = start > now ? 'soon' : null;
+    const group = soonGroup(start, now);
     if (kind === 'info') {
       const special = specialTimetable(n, now);
       const covers = special && (special.days ? special.days.includes(shown.replaceAll('-', '')) : shown >= first && shown <= last);

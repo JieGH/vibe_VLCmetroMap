@@ -1,6 +1,6 @@
 // Notices that name a stop or Station (#499, ADR-0033 decision 11). The match is exact: an EMT stop by its number, a Metro or Renfe Station
 // by its whole name (accents and case ignored, Spanish or Valencian), a Renfe one by the code the server gives. No match, no board.
-import { clauses, fullText, noticeKind, noticePeriod, noticeActive, shownAs, madridDay } from './operatorNotices';
+import { clauses, fullText, noticeKind, noticePeriod, noticeActive, shownAs, madridDay, over, soonGroup } from './operatorNotices';
 import { cleanSearchText, spellings } from './fuzzySearch';
 import gtfs from '../data/gtfs_expanded.json';
 import renfe from '../data/renfe/stations.json';
@@ -89,10 +89,10 @@ export function stopNoticesAt(notices, network, place, now, { day } = {}) {
     const inForce = shown
       ? (start === null || madridDay(start) <= shown) && (end === null || madridDay(end) >= shown)
       : noticeActive(raw, now);
-    if (!inForce) return [];
+    if (!inForce || over(period, now)) return [];
     const n = shownAs(raw, period);
     const kind = noticeKind(n);
     if (!['disruption', 'change', 'access'].includes(kind) || !says(n, kind, String(place))) return [];
-    return [{ ...n, kind, here: true, group: kind === 'disruption' ? 'disruption' : 'older' }];
+    return [{ ...n, kind, here: true, group: soonGroup(start, now) ?? (kind === 'disruption' ? 'disruption' : 'older') }];
   });
 }

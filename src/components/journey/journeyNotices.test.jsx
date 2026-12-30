@@ -31,7 +31,8 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 50)); }); // the timetable is a lazy import
+// The boards' timetables are lazy imports: wait for them, not for a fixed time that a loaded machine outlasts. Twice: what the first brings may import more.
+const settle = async () => { for (let i = 0; i < 2; i += 1) await act(() => vi.dynamicImportSettled()); };
 const station = { kind: 'station', name: 'Colón', coordinates: [-0.37, 39.47] };
 const show = async (iso = '2026-11-28T17:00:00Z') => {
   vi.setSystemTime(new Date(iso));

@@ -45,9 +45,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+// The boards' timetables are lazy imports: wait for them, not for a fixed time that a loaded machine outlasts. Twice: what the first brings may import more.
+const loaded = async () => { for (let i = 0; i < 2; i += 1) await act(() => vi.dynamicImportSettled()); };
 const show = async (node) => {
   const out = render(<I18nProvider>{node}</I18nProvider>);
-  await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+  await loaded();
   return out;
 };
 // "19:change" for each badge of the found elements, "19" for one without a mark.

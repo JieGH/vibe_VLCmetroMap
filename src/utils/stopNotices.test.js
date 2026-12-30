@@ -1,6 +1,7 @@
 // Notices that name a stop or station (#499, ADR-0033 decision 11). The texts are the operators' own of 30 December 2026 unless marked.
 import { describe, it, expect } from 'vitest';
 import { stopNoticesAt } from './stopNotices';
+import { noticesAt, withStopNotices } from './operatorNotices';
 import renfe from '../data/renfe/stations.json';
 
 const now = Date.parse('2026-12-30T11:00:00Z');
@@ -157,5 +158,21 @@ describe('Renfe stations', () => {
       ["Estació del Nord tancada.", 'València-Estació del Nord'],
       ['Estación Joaquín Sorolla cerrada.', 'València-Joaquín Sorolla'],
     ]) expect(at('renfe', code(name), [notice(text, ['C1'])]), text).toHaveLength(1);
+  });
+});
+
+describe('the dates of a stop notice are read as those of a line notice', () => {
+  const evening = Date.parse('2026-12-30T17:00:00Z'); // 18:00 in Madrid
+  const inSheet = (n, day) => withStopNotices(noticesAt([n], ['4'], evening, { day }), stopNoticesAt([n], 'emt', '680', evening, { day }));
+
+  it('one that starts later is "soon", so the card says "From", not "Since"', () => {
+    const later = notice('La parada 680 queda suprimida', ['4'], { start: '2027-01-04T00:00:00+01:00' });
+    expect(inSheet(later, '20270104')).toMatchObject([{ here: true, group: 'soon' }]);
+  });
+
+  it('one whose hours are over today is not in today’s Timetable', () => {
+    const closed = notice('La parada 680 está cerrada entre las 08:00 y las 10:00 h', ['4'], { start: '2026-12-30T00:00:00+01:00', end: '2026-12-30T23:59:00+01:00' });
+    expect(noticesAt([closed], ['4'], evening, { day: '20261230' })).toEqual([]);
+    expect(inSheet(closed, '20261230')).toEqual([]);
   });
 });

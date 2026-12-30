@@ -39,9 +39,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+// The boards' timetables are lazy imports: wait for them, not for a fixed time that a loaded machine outlasts. Twice: what the first brings may import more.
+const loaded = async () => { for (let i = 0; i < 2; i += 1) await act(() => vi.dynamicImportSettled()); };
 const show = async (node) => {
   render(<I18nProvider>{node}</I18nProvider>);
-  await act(async () => { await new Promise((r) => setTimeout(r, 80)); }); // the timetables are lazy imports
+  await loaded();
 };
 const scrolled = (node) => <div style={{ overflowY: 'auto' }}>{node}</div>;
 const metro = () => scrolled(<StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={Date.now()} pill={null} />);
@@ -164,7 +166,8 @@ describe('a Renfe board', () => {
     networks = { renfe: [notice('r', 'Desvío por obras', ['C1'])] };
     await show(board());
     expect(line().querySelector('.ss-chips').textContent).toBe('C1');
-    await act(async () => { fireEvent.click(screen.getByRole('tab', { name: 'Timetable' })); await new Promise((r) => setTimeout(r, 200)); });
+    fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
+    await loaded();
     expect(line().textContent).toContain('Change');
   });
 
@@ -198,7 +201,7 @@ it('when the notices go while the cards are open, the bar sticks again and a lat
   networks = { metrovalencia: [works] };
   const board = () => <I18nProvider>{metro()}</I18nProvider>; // `now` moves with the clock, as on the app's boards
   const { rerender } = render(board());
-  await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+  await loaded();
   const poll = async (list) => {
     networks = { metrovalencia: list };
     await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
@@ -228,7 +231,7 @@ it('the day sheet does not read the notices of its days again on each tick', asy
   const at = Date.now();
   const board = (now) => <I18nProvider>{scrolled(<StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={now} pill={null} />)}</I18nProvider>;
   const { rerender } = render(board(at));
-  await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+  await loaded();
   days();
   const forDays = () => vi.mocked(noticesAt).mock.calls.filter((c) => c[3]?.day).length;
   const before = forDays();
