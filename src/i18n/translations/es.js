@@ -441,6 +441,8 @@ export default {
     badge: 'Novedades',
     title: 'Novedades en Xarxa',
     subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+    itemZoomOutTitle: "El mapa ya no se vacía al alejarlo",
+    itemZoomOutDesc: "Ves enseguida un mapa sencillo de la zona, y un momento después se ve nítido. Antes, gran parte quedaba vacía un instante, y en gris con el tema oscuro.",
     itemMetroRetryTitle: "Los tiempos del metro vuelven antes",
     itemMetroRetryDesc: "Cuando los tiempos en directo del metro fallan un momento, la app vuelve a preguntar a los dos segundos. Antes, una estación podía quedarse sin tiempos durante casi un minuto.",
     itemMbBadgeTitle: "Las líneas de MetroBus mantienen su color",

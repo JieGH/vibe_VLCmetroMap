@@ -441,6 +441,8 @@ export default {
     badge: 'Novetats',
     title: 'Novetats a Xarxa',
     subtitle: 'Descobreix les últimes millores i funcions de transport',
+    itemZoomOutTitle: "El mapa ja no es buida en allunyar-lo",
+    itemZoomOutDesc: "Veus de seguida un mapa senzill de la zona, i un moment després es veu nítid. Abans, gran part quedava buida un instant, i en gris amb el tema fosc.",
     itemMetroRetryTitle: "Els temps del metro tornen abans",
     itemMetroRetryDesc: "Quan els temps en directe del metro fallen un moment, l'app torna a preguntar als dos segons. Abans, una estació podia quedar-se sense temps durant quasi un minut.",
     itemMbBadgeTitle: "Les línies de MetroBus mantenen el seu color",

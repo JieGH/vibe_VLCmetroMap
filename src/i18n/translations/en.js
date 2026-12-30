@@ -445,6 +445,8 @@ export default {
     badge: "What's New",
     title: "What's New in Xarxa",
     subtitle: 'Discover the latest transit updates and improvements',
+    itemZoomOutTitle: "The map stays filled when you zoom out",
+    itemZoomOutDesc: "You see a rough map of the region at once, and it gets sharp a moment later. Before, large parts were empty for a moment, and grey in the dark theme.",
     itemMetroRetryTitle: "Metro times come back sooner",
     itemMetroRetryDesc: "When Metro's live times fail for a moment, the app asks once more after two seconds. Before, a station could stay without times for about a minute.",
     itemMbBadgeTitle: "MetroBus lines keep their colour",
