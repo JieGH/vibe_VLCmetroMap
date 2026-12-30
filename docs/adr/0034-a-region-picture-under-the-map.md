@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted and built (#509, #510, #511), released with 1.42.0 on the owner's word (2026-12-30); a phone measurement is still missing (#512). Measured on a slowed-down Mac, the empty time on a zoom-out fell from about 0.7 s to 0, also on the first one after opening. Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given.
+Accepted and built (#509, #510, #511), released with 1.42.0. The owner said to publish it on 2026-12-30, with the test version ready but no phone result recorded, so the phone part of decision 8 stays open in #512. Measured on a slowed-down Mac, the empty time on a zoom-out fell from about 0.7 s to 0, also on the first one after opening. Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given.
 
 ## Context
 
