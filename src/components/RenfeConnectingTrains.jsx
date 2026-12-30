@@ -10,6 +10,7 @@ import { timeRole } from '../utils/boardRoles';
 import { Label } from './BoardRow';
 import LineMark, { marked } from './LineMark';
 import { useLineMarks } from '../services/useServiceStatus';
+import { withRowLines } from '../utils/operatorNotices';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { renfeRawId } from '../utils/renfeTrainNumber';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
@@ -27,8 +28,11 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
   const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
-  const marks = useLineMarks('renfe', station.lines ?? [], Date.now());
   const rows = all ? all.slice(0, MAX_ROWS) : [];
+  const marks = useLineMarks('renfe', withRowLines(station.lines ?? [], rows.filter((r) => r.line)), Date.now());
+  // The label replaces what is inside for a screen reader, so it says the marks itself.
+  const label = () => [t('stationPanel.openStation', { station: station.name }),
+    ...[...new Set(rows.map((r) => r.line))].filter((l) => marks[l]).map((l) => `${l}: ${t(`serviceStatus.kind.${marks[l]}`)}`)].join(', ');
   const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, allTrains: !!station.allTrains, coordinates: [station.lon, station.lat] });
 
   return (
@@ -36,7 +40,7 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
       data-testid="renfe-card"
       onClick={open}
       {...(onSelectRenfeStation && {
-        role: 'button', tabIndex: 0, 'aria-label': t('stationPanel.openStation', { station: station.name }),
+        role: 'button', tabIndex: 0, 'aria-label': label(),
         onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
       })}
       style={{ cursor: onSelectRenfeStation ? 'pointer' : 'default', background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))', display: 'flex', flexDirection: 'column', gap: 6 }}>

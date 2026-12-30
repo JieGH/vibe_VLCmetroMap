@@ -5,7 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import NoticeLine from './NoticeLine';
 import { useCurrentNotices } from '../services/useServiceStatus';
-import { lineMarks, noticesBySeriousness } from '../utils/operatorNotices';
+import { lineMarks, noticesBySeriousness, withRowLines } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
 import { useWindowLayout } from '../utils/useWindowLayout';
@@ -273,13 +273,16 @@ export const BusStopBoard = ({
   ];
   const emtLineIds = hasEmt ? stopLines : [];
   // Line Marks and the Notice Line (ADR-0033 decision 10), each network within its own lines.
-  const emtNotices = useCurrentNotices('emt', emtLineIds, now);
-  const mbNotices = useCurrentNotices(METROBUS, mbLines, now);
+  const emtBoardLines = withRowLines(emtLineIds, emtArrivals); // the listed lines miss some that call here
+  const mbBoardLines = withRowLines(mbLines, mbArrivals);
+  const emtNotices = useCurrentNotices('emt', emtBoardLines, now);
+  const mbNotices = useCurrentNotices(METROBUS, mbBoardLines, now);
   const emtMarks = lineMarks(emtNotices);
   const mbMarks = lineMarks(mbNotices);
   const notices = Object.keys(emtMarks).length || Object.keys(mbMarks).length // without a mark the board is as before
     ? noticesBySeriousness([...emtNotices.map((n) => ({ ...n, network: 'emt' })), ...mbNotices.map((n) => ({ ...n, network: METROBUS }))])
     : [];
+  const markOf = (r) => (isMetrobus(r.network) ? mbMarks : emtMarks)[r.line];
   // Nothing loads while live rows show: no lines are handed in.
   const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
   if (!stop) return null;
@@ -504,7 +507,7 @@ export const BusStopBoard = ({
         </div>
         {notices.length > 0 && (
           <NoticeLine key={cleanCode} notices={notices} now={now}
-            {...(hasEmt ? { network: 'emt', boardLines: emtLineIds, also: hasMetrobus ? { network: METROBUS, lines: mbLines } : undefined } : { network: METROBUS, boardLines: mbLines })} />
+            {...(hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines })} />
         )}
         {liveFailure && (
           <LiveFailureBanner
@@ -562,7 +565,7 @@ export const BusStopBoard = ({
                       <BusBadge
                         line={a.line}
                         network={a.network}
-                        mark={(isMetrobus(a.network) ? mbMarks : emtMarks)[a.line]}
+                        mark={markOf(a)}
                         className="station-line-badge"
                         style={{
                           ...busBadgeBox(24),
@@ -604,12 +607,12 @@ export const BusStopBoard = ({
                   </tr>
                 );
               })}
-              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} />
+              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} markOf={markOf} />
             </tbody>
           </table>
         )}
         {(!hasMetrobus || !firstLoad) && arrivals.length === 0 && ( // a return round never hides the fill; EMT-only stops show it while loading
-          <TimetableFill kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} />
+          <TimetableFill kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} markOf={markOf} />
         )}
           </>
         )}

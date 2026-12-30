@@ -46,7 +46,7 @@ import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import NoticeLine from './NoticeLine';
 import LineMark, { marked } from './LineMark';
-import { lineMarks } from '../utils/operatorNotices';
+import { lineMarks, withRowLines } from '../utils/operatorNotices';
 
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
@@ -349,7 +349,8 @@ const StationPanel = ({
   }, [arrivalsShown, warmLng, warmLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
-  const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', station ? (focus.servedLines || []) : [], now);
+  const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
+  const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   if (!station) return null;
 
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
@@ -847,7 +848,7 @@ const StationPanel = ({
               <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              {liveNotices.length > 0 && <NoticeLine key={stationId} network="metrovalencia" notices={liveNotices} boardLines={stationLines} now={now} />}
+              {liveNotices.length > 0 && <NoticeLine key={stationId} network="metrovalencia" notices={liveNotices} boardLines={boardLines} now={now} />}
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}
@@ -942,12 +943,12 @@ const StationPanel = ({
                         </td>
                       </tr>
                     ))}
-                    <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+                    <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />
                   </tbody>
                 </table>
               )}
               {focus.arrivals.length === 0 && (
-                <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} />
+                <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />
               )}
             </>
           )}

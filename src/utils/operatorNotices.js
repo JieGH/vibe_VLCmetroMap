@@ -387,6 +387,13 @@ const ORDER = ['disruption', 'allNight', 'change', 'special', 'access']; // acce
 /** Two networks' notices as one list, in the order of a board. */
 export const noticesBySeriousness = (list) => [...list].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 
+/** The lines of a board: the listed ones and, in a steady order, any other that its live rows show. */
+export function withRowLines(listed = [], rows = []) {
+  const known = listed.map(String);
+  const extra = new Set(rows.map((r) => String(r.line ?? '')).filter((l) => l && !known.includes(l)));
+  return [...known, ...[...extra].sort()];
+}
+
 /** `{ line: 'disruption' | 'change' }` of what noticesAt says counts now: the Line Mark (ADR-0033, decision 10). One network's list. */
 export const lineMarks = (counted) => Object.fromEntries(counted.filter((n) => n.kind === 'disruption' || n.kind === 'change')
   .reverse().flatMap((n) => n.lines.map((l) => [l, n.kind]))); // most serious first, so the last write wins

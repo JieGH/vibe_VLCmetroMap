@@ -13,6 +13,7 @@ import RenfeStationBoard from './RenfeStationBoard';
 import StationPanel from './StationPanel';
 import { Notice } from './NoticeCard';
 import arrivalStore from '../services/arrivalStore';
+import { fetchMetrobusTimetable } from '../services/metrobusArrivalService';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 vi.mock('../services/emtArrivalService', async (orig) => ({
@@ -134,4 +135,51 @@ it('a notice of one day shows its date once', () => {
   const n = { ...notice('d', 'Desvío', []), kind: 'change', group: 'new', start: '2026-12-29T23:00:00Z', end: '2026-12-30T22:59:00Z' };
   render(<Notice network="emt" n={n} language="en" now={Date.now()} t={(k, v) => (k === 'serviceStatus.range' ? `${v.from} to ${v.to}` : k)} />);
   expect(document.querySelector('.ss-date').textContent).toBe('30 Dec');
+});
+
+describe('a line that is not listed but has a live row, and the timetable rows below (#498)', () => {
+  it('a bus stop board marks it and says why', async () => {
+    networks = { emt: [works('C1')], metrobus: [] };
+    await show(<BusStopBoard stop={{ stopCode: '702', name: 'Stop', lines: ['19'] }} onClose={() => {}} />);
+    expect(badges('.station-arrival-row .station-line-badge')).toEqual(['19', 'C1:change']);
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Change');
+  });
+
+  it('a stop card of the split view marks it', async () => {
+    networks = { emt: [works('C1')] };
+    await show(<ConnectingBusSection feeders={[{ stopCode: '703', stopName: 'Stop', lines: ['19'] }]} />);
+    expect(badges('.bus-badge')).toContain('C1:change');
+  });
+
+  it('the Metro board marks it', async () => {
+    networks = { metrovalencia: [works('5')] };
+    const at = Date.now();
+    arrivalStore.memory.set('10', { stationId: 10, stationName: 'Xàtiva', fetchedAt: at, arrivals: [{ line: '5', destination: 'Aeroport', targetTimestamp: at + 300_000 }] });
+    await show(<StationPanel station={{ properties: { name: 'Xàtiva', lines: ['3'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.3774, 39.4667] } }} theme="dark" onClose={() => {}} />);
+    expect(badges('.station-arrival-row .station-line-badge')[0]).toBe('5:change');
+    expect(line()).not.toBeNull();
+  });
+
+  it('timetable rows below the live rows have the mark of their line', async () => {
+    networks = { metrovalencia: [works('3')] };
+    const at = Date.now();
+    arrivalStore.memory.set('10', { stationId: 10, stationName: 'Xàtiva', fetchedAt: at, arrivals: [{ line: '5', destination: 'Aeroport', targetTimestamp: at + 300_000 }] });
+    await show(<StationPanel station={{ properties: { name: 'Xàtiva', lines: ['3', '5'], apiId: 10 }, geometry: { type: 'Point', coordinates: [-0.3774, 39.4667] } }} theme="dark" onClose={() => {}} />);
+    const filled = badges('.station-timetable-row .station-line-badge');
+    expect(filled).toContain('3:change');
+    expect(filled.every((b) => !b.startsWith('3') || b === '3:change')).toBe(true);
+  });
+
+  it('the MetroBus timetable rows of a bus stop too', async () => {
+    networks = { emt: [], metrobus: [works('136C')] };
+    fetchMetrobusTimetable.mockResolvedValue([{ line: '136C', min: 13 * 60, headsign: 'Z' }]);
+    await show(<BusStopBoard stop={{ stopCode: '20', name: 'Stop', lines: ['19'], metrobusLines: ['130B', '136C'] }} onClose={() => {}} />);
+    expect(badges('.station-timetable-row .station-line-badge').filter((b) => b.startsWith('136C'))).toEqual(['136C:change']);
+  });
+});
+
+it('a Connecting Trains card says the marked lines in its label', async () => {
+  networks = { renfe: [works('C1', 'C2', 'C3', 'C5', 'C6')] };
+  await show(<RenfeConnectingTrains coords={[-0.3774, 39.4667]} onSelectRenfeStation={() => {}} />);
+  expect(screen.getAllByRole('button')[0].getAttribute('aria-label')).toMatch(/^Open .*, C\d: Change/);
 });

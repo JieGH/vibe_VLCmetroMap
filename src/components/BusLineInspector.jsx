@@ -4,6 +4,7 @@ import React from 'react';
 import BusBadge from './BusBadge';
 import NoticeLine from './NoticeLine';
 import { useCurrentNotices } from '../services/useServiceStatus';
+import { METROBUS, isMetrobus } from '../services/journeyPlanner/legMode';
 import { X, MapPin, ArrowRight } from 'lucide-react';
 import { Live } from './journey/journeyParts';
 import { MetrobusMark } from './ModeMarks';
@@ -17,7 +18,7 @@ export const BusLineInspector = ({
 }) => {
   const { t } = useTranslation();
   // Every change and disruption in force for this line, older ones too: the user asked about this line (ADR-0033 decision 5).
-  const network = line?.network === 'metrobus' ? 'metrobus' : 'emt';
+  const network = isMetrobus(line?.network) ? METROBUS : 'emt';
   const ids = line ? [String(line.id)] : [];
   const notices = useCurrentNotices(network, ids, Date.now(), { anyAge: true }).filter((n) => n.kind === 'change' || n.kind === 'disruption');
   if (!line) return null;

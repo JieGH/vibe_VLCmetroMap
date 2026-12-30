@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } fro
 import { WalkMark } from './ModeMarks';
 import BusBadge from './BusBadge';
 import { useLineMarks } from '../services/useServiceStatus';
+import { withRowLines } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import RowLive from './RowLive';
 import { ServiceEndedText } from './StationTimetable';
@@ -97,16 +98,17 @@ export const ConnectingBusSection = ({
     return feeders.map((s) => normalizeStopCode(s.stopCode || s.code || s.id)).filter(Boolean);
   }, [feeders]);
   const stopCodesKey = stopCodes.join(',');
-  // The lines of the cards, per network: a line name counts only within its own (ADR-0033 decision 10).
-  const [emtLines, mbLines] = useMemo(() => [false, true].map((mb) => [...new Set((feeders || []).flatMap((s) => (
-    isMetrobus(s.network) === mb ? s.lines ?? [] : (mb && s.metrobusLines) || []
-  )).map((l) => String(typeof l === 'object' && l !== null ? (l.line ?? l.id ?? '') : l)))]), [feeders]);
   const feedersRef = useRef(feeders);
   useEffect(() => { feedersRef.current = feeders; }, [feeders]); // before the fetch effect, so it reads the latest
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
   const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(feeders));
 
+  // The lines of the cards, listed and live, per network: a line name counts only within its own (ADR-0033 decision 10).
+  const [emtLines, mbLines] = useMemo(() => [false, true].map((mb) => withRowLines([...new Set((feeders || []).flatMap((s) => (
+    isMetrobus(s.network) === mb ? s.lines ?? [] : (mb && s.metrobusLines) || []
+  )).map((l) => String(typeof l === 'object' && l !== null ? (l.line ?? l.id ?? '') : l)))],
+  Object.values(liveArrivalsMap).flat().filter((a) => isMetrobus(a.network) === mb))), [feeders, liveArrivalsMap]);
   // Counts bus times down between fetches, with no extra request; the interval stops on unmount.
   const [now, setNow] = useState(Date.now);
   const emtMarks = useLineMarks('emt', emtLines, now);

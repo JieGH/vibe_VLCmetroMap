@@ -13,6 +13,7 @@ import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine from './NoticeLine';
 import { noticesAt } from '../utils/operatorNotices';
+import LineMark, { marked } from './LineMark';
 import { JOURNEY_BACK } from '../utils/androidBack';
 import {
   chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour, serviceDayOf,
@@ -28,9 +29,10 @@ const DAY_HOURS = [...Array(24).keys()]; // a calendar day, for a plan of flight
 const BUS_CHIP_KEYS = { ttFirst: 'ttFirstBus', ttLast: 'ttLastBus' };
 
 // kind 'bus' (#166) is an EMT stop: badge, text sizes and wording follow the bus stop board.
-export const BusLineBadge = ({ line, size = BADGE_PX, network }) => (
+export const BusLineBadge = ({ line, size = BADGE_PX, network, mark }) => (
   <BusBadge
     line={line}
+    mark={mark}
     network={network}
     className="station-line-badge"
     style={{
@@ -41,7 +43,7 @@ export const BusLineBadge = ({ line, size = BADGE_PX, network }) => (
     }}
   />
 );
-export const MetroLineBadge = ({ line, size = BADGE_PX }) => (
+export const MetroLineBadge = ({ line, size = BADGE_PX, mark }) => (
   <span
     className="station-line-badge"
     style={{
@@ -50,9 +52,11 @@ export const MetroLineBadge = ({ line, size = BADGE_PX }) => (
       borderRadius: size < 20 ? 5 : 8,
       background: lineColor(line), color: '#fff',
       fontSize: size < 20 ? '.72rem' : '.95rem', fontWeight: 800, lineHeight: 1,
+      ...marked(mark),
     }}
   >
     {line}
+    <LineMark kind={mark} />
   </span>
 );
 
@@ -133,7 +137,7 @@ export const ServiceEndedText = ({ children, compact, ...args }) => {
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
-export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, arrivals, now: nowMs, asRows = false, extraRows = [] }) => {
+export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds, arrivals, now: nowMs, asRows = false, extraRows = [], markOf }) => {
   const { t } = useTranslation();
   const bus = kind === 'bus';
   const data = useStationTimetableData(lineIds.join(','), bus ? loadStopTimetable : loadStationTimetable);
@@ -157,7 +161,7 @@ export const TimetableFill = ({ stationProps, stopId: busStopId, kind = 'metro',
       {rows.map((r, i) => (
         <tr key={`${r.min}-${r.line}-${i}`} className="station-timetable-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
           <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
-            {bus ? <BusLineBadge line={r.line} network={r.network} /> : <MetroLineBadge line={r.line} />}
+            {bus ? <BusLineBadge line={r.line} network={r.network} mark={markOf?.(r)} /> : <MetroLineBadge line={r.line} mark={markOf?.(r)} />}
           </td>
           <td style={{ padding: '4px 6px 4px 2px', width: '100%', maxWidth: 0 }}>
             <div style={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.headsign}</div>

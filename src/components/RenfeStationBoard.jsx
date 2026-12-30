@@ -15,7 +15,7 @@ import { JOURNEY_BACK } from '../utils/androidBack';
 import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
-import { lineMarks } from '../utils/operatorNotices';
+import { lineMarks, withRowLines } from '../utils/operatorNotices';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
@@ -242,7 +242,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // A new query shows the soonest matches. Not in Timetable, which places its own scroll.
   useEffect(() => { if (view !== 'timetable' && bodyRef.current) bodyRef.current.scrollTop = 0; }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cercanías lines only: a long-distance train gets no notice.
-  const liveNotices = useLiveNotices(undefined, 'renfe', station.lines ?? [], Date.now());
+  const boardLines = withRowLines(station.lines ?? [], (adif.rows || rows || []).filter((r) => r.line));
+  const liveNotices = useLiveNotices(undefined, 'renfe', boardLines, Date.now());
   const marks = lineMarks(liveNotices);
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
@@ -370,7 +371,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {tabs}
         </div>
-        {liveNotices.length > 0 && <NoticeLine network="renfe" notices={liveNotices} boardLines={station.lines} now={Date.now()} />}
+        {liveNotices.length > 0 && <NoticeLine network="renfe" notices={liveNotices} boardLines={boardLines} now={Date.now()} />}
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>

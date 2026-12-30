@@ -10,6 +10,7 @@ import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/
 import { useTranslation } from '../i18n';
 import LineMark, { marked } from './LineMark';
 import { useLineMarks } from '../services/useServiceStatus';
+import { withRowLines } from '../utils/operatorNotices';
 import { WALK_RADIUS_METRO_METRES, walkRadiusMinutes } from '../utils/walkRadius';
 import { SPLIT_HEADER, badgeGridStyle, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 
@@ -34,7 +35,7 @@ const CompactMetroSection = ({
   const unitText = (seconds) =>
     compact && countdownUnit(seconds) === 'min' ? '′' : t(`common.${countdownUnit(seconds)}`);
 
-  const marks = useLineMarks('metrovalencia', [...new Set([...arrivals, ...nearbyMetro.flatMap((m) => m.arrivals || [])].map((a) => String(a.line)))], now ?? Date.now());
+  const marks = useLineMarks('metrovalencia', withRowLines([], [...arrivals, ...nearbyMetro.flatMap((m) => m.arrivals || [])]), now ?? Date.now());
   const isPin = Boolean(
     isPinMode ||
     stationName === 'Map Ping' ||
