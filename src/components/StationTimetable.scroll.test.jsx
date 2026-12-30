@@ -84,7 +84,7 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
   it('leaves a user who scrolled where they are', () => {
     const host = mount();
     host.scrollTop = 600;
-    resize(150); // the stepper stays, the rest scrolls away
+    resize(150); // the row of buttons stays, the rest scrolls away
     expect(host.scrollTop).toBe(600);
     resize(600);
     expect(host.scrollTop).toBe(600);
@@ -92,8 +92,8 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
 
   it('does not count the space behind the home indicator as room for a row (#476)', () => {
     const host = mount();
-    host.style.scrollPaddingBottom = '400px';
-    resize(600); // 200 px are left to see: the whole bar leaves no row, the tabs and the stepper stay
+    host.style.scrollPaddingBottom = '440px';
+    resize(600); // 160 px are left to see: the whole bar leaves no row, the tabs and the buttons stay
     expect(host.scrollTop).toBe(280);
   });
 
@@ -121,6 +121,6 @@ describe('StationTimetable when the bar changes with the height (#466 review)', 
     resize(600);
     expect(host.scrollTop).toBe(180); // row 2 (10:00) under the whole bar: 300 + 80 - 200
     resize(150);
-    expect(host.scrollTop).toBe(280); // under the tabs and the stepper: 380 - 100
+    expect(host.scrollTop).toBe(280); // under the tabs and the buttons: 380 - 100
   });
 });

@@ -206,7 +206,7 @@ it('opened in the Timetable, the cards scroll with the board; a picked time clos
   fireEvent.click(line());
   expect(line().getAttribute('aria-expanded')).toBe('true');
   expect(document.querySelector('.notice-line').parentElement.style.display).toBe('contents');
-  fireEvent.click(screen.getByRole('button', { name: 'Forward 1 hour' }));
+  fireEvent.click(screen.getByRole('button', { name: 'First trains' }));
   expect(line().getAttribute('aria-expanded')).toBe('false');
 });
 

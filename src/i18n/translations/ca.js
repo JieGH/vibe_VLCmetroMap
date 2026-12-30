@@ -247,6 +247,7 @@ export default {
     ttLast: 'Últims trens',
     ttLastOne: 'Últim tren', // beside one time, for a screen reader
     ttToday: 'Hui',
+    ttNowAria: '{{day}}, dia mostrat. Anar a ara',
     ttPickAria: 'Tria dia i hora',
     ttHourAria: 'Hora',
     ttLinesAria: 'Filtra per línia',

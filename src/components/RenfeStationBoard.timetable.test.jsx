@@ -46,7 +46,19 @@ const pickDay = async (n) => {
   await press(dialog.querySelectorAll('button[aria-pressed]')[n]);
   await press([...dialog.querySelectorAll('button')].at(-1));
 };
-const day = () => screen.getByRole('button', { name: 'Choose day and time' }).textContent;
+// The picked day and time, as the confirm button of the day sheet says them.
+const day = async () => {
+  await press(screen.getByRole('button', { name: 'Choose day and time' }));
+  const text = [...screen.getByRole('dialog').querySelectorAll('button')].at(-1).textContent;
+  await press(screen.getByRole('dialog').previousElementSibling); // the shade closes it
+  return text;
+};
+const pickHour = async (h) => {
+  await press(screen.getByRole('button', { name: 'Choose day and time' }));
+  const slider = screen.getByRole('slider', { name: 'Hour' });
+  fireEvent.change(slider, { target: { value: String(h - 4) } }); // the Service Day's hours start at 04
+  await press([...screen.getByRole('dialog').querySelectorAll('button')].at(-1));
+};
 const filters = () => within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button').map((b) => b.textContent);
 
 beforeAll(() => Promise.all([loadRenfeTimetable(nord.lines), loadRenfeTimetable(silla.lines), loadRenfeTimetable([]), loadRenfeLongDistance()]));
@@ -79,11 +91,11 @@ describe('Departures / Arrivals switch', () => {
   it('keeps the day, the hour and the filter when it changes', async () => {
     await open(silla);
     await pickDay(2);
-    await press(screen.getByRole('button', { name: 'Forward 1 hour' }));
+    await pickHour(16);
     await press(within(screen.getByRole('group', { name: 'Filter by line' })).getByText('C2').closest('button'));
-    const before = day();
+    const before = await day();
     await press(chip('Arrivals'));
-    expect(day()).toBe(before);
+    expect(await day()).toBe(before);
     expect(within(screen.getByRole('group', { name: 'Filter by line' })).getByText('C2').closest('button').getAttribute('aria-pressed')).toBe('true');
     expect(rows().every((r) => r.querySelector('.station-line-badge').textContent === 'C2')).toBe(true);
   });
@@ -201,13 +213,13 @@ describe('First, Now, Last for arrivals', () => {
     expect(marked).toEqual(rows().filter((r) => lastOfEach.get(key(r)) === r));
   });
 
-  it('starts on now and steps by the hour', async () => {
+  it('starts on now and goes where the sheet and the chips say', async () => {
     await open(sorolla, 'Arrivals');
-    expect(day()).toContain('13:19');
-    await press(screen.getByRole('button', { name: 'Forward 1 hour' }));
-    expect(day()).toContain('14:19');
+    expect(await day()).toContain('13:19');
+    await pickHour(14);
+    expect(await day()).toContain('14:00');
     await press(chip('First trains'));
-    expect(day()).toContain(times()[0]);
+    expect(await day()).toContain(times()[0]);
   });
 });
 
@@ -229,11 +241,6 @@ describe('keyboard and screen reader (#469)', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('marks a bar of three chips, which StationTimetable.css fits to the width', async () => {
-    await open(silla);
-    expect(document.querySelectorAll('.tt-chips > .tt-three > button')).toHaveLength(3);
-  });
-
   it('names the tabs as the airport does', async () => {
     await open(silla);
     expect(screen.getByRole('tablist', { name: 'Board to show' })).toBeTruthy();
@@ -248,20 +255,4 @@ describe('keyboard and screen reader (#469)', () => {
     expect(rows().filter((r) => r.textContent.includes('Last train'))).toHaveLength(marked.length);
   });
 
-  it('keeps the focus on +1h at the last hour, where it does nothing', async () => {
-    await open(silla);
-    await press(screen.getByRole('button', { name: 'Choose day and time' }));
-    const count = screen.getByRole('dialog').querySelectorAll('button[aria-pressed]').length;
-    await press([...screen.getByRole('dialog').querySelectorAll('button')].at(-1));
-    await pickDay(count - 1);
-    const fwd = screen.getByRole('button', { name: 'Forward 1 hour' });
-    fwd.focus();
-    for (let i = 0; i < 30 && fwd.getAttribute('aria-disabled') !== 'true'; i += 1) await press(fwd);
-    expect(fwd.getAttribute('aria-disabled')).toBe('true');
-    expect(fwd.disabled).toBe(false);
-    const before = day();
-    await press(fwd);
-    expect(day()).toBe(before);
-    expect(document.activeElement).toBe(fwd);
-  });
 });

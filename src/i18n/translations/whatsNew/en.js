@@ -4,7 +4,7 @@ export default {
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
   itemNoticeBlockTitle: "Notices take less room",
-  itemNoticeBlockDesc: "On Metro stations and bus stops, a notice now stands beside Now and Timetable as one word, such as \"Diversion\", so you see more departures. Tap it to read the whole notice and which lines it is about.",
+  itemNoticeBlockDesc: "On Metro stations and bus stops, a notice now stands beside Now and Timetable as one word, such as \"Diversion\", so you see more departures. Tap it to read the whole notice and which lines it is about. In the timetable, one row of buttons shows the day, and you choose the hour in the calendar.",
   itemNarrowHeaderTitle: 'More room for the stop name',
   itemNarrowHeaderDesc: "On a narrow phone you can now read the stop's name, code and lines. Drag or tap the bar at the top to make the board bigger; the yellow button plans the route. EMT stops now show lines C2 and C3 correctly. The stop number now stands under the EMT or MetroBus logo, the yellow button now has a route icon, and the GPS button is calmer.",
   itemZoomOutTitle: "The map stays filled when you zoom out",

@@ -4,7 +4,7 @@ export default {
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
   itemNoticeBlockTitle: "Els avisos ocupen menys",
-  itemNoticeBlockDesc: "En les estacions de metro i les parades d’autobús, l’avís està ara al costat d’Ara i Horaris amb una sola paraula, com \"Desviament\", i així veus més eixides. Toca’l per a llegir l’avís complet i a quines línies afecta.",
+  itemNoticeBlockDesc: "En les estacions de metro i les parades d’autobús, l’avís està ara al costat d’Ara i Horaris amb una sola paraula, com \"Desviament\", i així veus més eixides. Toca’l per a llegir l’avís complet i a quines línies afecta. En els horaris, una sola fila de botons mostra el dia, i l’hora es tria en el calendari.",
   itemNarrowHeaderTitle: 'Més lloc per al nom de la parada',
   itemNarrowHeaderDesc: "En un mòbil estret ja es lligen el nom, el codi i les línies de la parada. Arrossega o toca la barra de dalt per a fer gran el panell; el botó groc calcula la ruta. Les parades de l’EMT ja mostren bé les línies C2 i C3. El número de parada va ara davall del logo d’EMT o MetroBus, el botó groc porta ara una icona de ruta i el botó del GPS és més discret.",
   itemZoomOutTitle: "El mapa ja no es buida en allunyar-lo",

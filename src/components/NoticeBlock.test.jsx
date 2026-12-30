@@ -79,7 +79,7 @@ describe('the notice block', () => {
     expect(block().getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(block());
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Forward 1 hour' }));
+    fireEvent.click(screen.getByRole('button', { name: 'First trains' }));
     expect(block().getAttribute('aria-expanded')).toBe('false');
   });
 
