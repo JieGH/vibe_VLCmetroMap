@@ -65,5 +65,7 @@ it('a Bus Stop with two networks leaves the room to its name: the marks stand on
   cleanup();
   const one = render(<BusStopBoard stop={{ ...stop, network: 'emt' }} theme="dark" onClose={() => {}} />);
   await act(async () => {});
-  expect(mark(one.container)).toBe(''); // one mark stays as it was
+  expect(mark(one.container)).toBe('column');
+  const code = one.container.querySelector('[data-testid="stop-code"]');
+  expect(code.parentElement.contains(one.container.querySelector('[data-testid="station-header-icon"]'))).toBe(true); // the code stands under the mark, not beside the name
 });

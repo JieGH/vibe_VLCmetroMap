@@ -293,8 +293,8 @@ export const BusStopBoard = ({
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
   const stopCode = cleanCode ? `P-${cleanCode}` : '';
 
-  // Two marks side by side leave a sheet or a panel no room for the name, as in a sideways phone's panel. The code goes under a name it does not fit beside.
-  const stacked = sideways || (hasEmt && hasMetrobus);
+  // Two marks and the code under them are flatter, so the header stays low.
+  const flat = hasEmt && hasMetrobus ? { height: 16 } : {};
   const view = viewState.id === cleanCode ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
@@ -371,8 +371,8 @@ export const BusStopBoard = ({
       >
         {/* As wide as the longest word of the name, then it grows: when that does not fit, the buttons go to a second line and no word breaks (as in the Renfe board). */}
         <div style={{ minWidth: 0, width: 'min-content', display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 auto', overflow: 'hidden' }}>
-          {/* Narrow (two marks, or a sideways phone's panel): the marks stand one above the other, else no name is left. */}
-          <div style={stacked ? { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 } : { display: 'contents' }}>
+          {/* The marks and the stop code stand one above the other, so the name keeps its room. */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
           {isMetrobusOnly ? (
             <MetrobusMark
               className="bus-stop-header-emblem"
@@ -387,43 +387,40 @@ export const BusStopBoard = ({
             className="bus-stop-header-emblem"
             data-testid="station-header-icon"
             {...expandMark}
+            style={{ ...expandMark.style, ...flat }}
             size={20}
             fontSize="0.60rem"
           />
           )}
-          {hasEmt && hasMetrobus && <MetrobusMark size={20} fontSize="0.60rem" />}
+          {hasEmt && hasMetrobus && <MetrobusMark size={20} fontSize="0.60rem" style={flat} />}
+          {stopCode && (
+            <span
+              data-testid="stop-code"
+              style={{
+                minWidth: 40, padding: '2px 1px', borderRadius: 4, textAlign: 'center', whiteSpace: 'nowrap', // as wide as a mark; larger text widens it
+                fontSize: '0.60rem', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums',
+                background: isMetrobusOnly ? `${METROBUS_COLOR}33` : 'rgba(214, 40, 40, 0.2)',
+                color: isMetrobusOnly ? (theme === 'light' ? '#7a5200' : METROBUS_COLOR) : (theme === 'light' ? '#a31d1d' : '#ff8a8f'),
+              }}
+            >
+              {stopCode}
+            </span>
+          )}
           </div>
 
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 6px', minWidth: 0, flexWrap: 'wrap' }}>
-              <h2 style={{
-                fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15,
-                letterSpacing: 0,
-                display: '-webkit-box',
-                WebkitLineClamp: 3,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-                overflowWrap: 'break-word',
-                minWidth: 0, margin: 0,
-              }}>
-                {displayName}
-              </h2>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  fontVariantNumeric: 'tabular-nums',
-                  background: isMetrobusOnly ? `${METROBUS_COLOR}33` : 'rgba(214, 40, 40, 0.2)',
-                  color: isMetrobusOnly ? METROBUS_COLOR : '#ff6369',
-                  padding: '1px 5px',
-                  borderRadius: 4,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {stopCode}
-              </span>
-            </div>
+            <h2 style={{
+              fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.15,
+              letterSpacing: 0,
+              display: '-webkit-box',
+              WebkitLineClamp: 3,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              overflowWrap: 'break-word',
+              minWidth: 0, margin: 0,
+            }}>
+              {displayName}
+            </h2>
 
             <div
               className="station-header-meta"
