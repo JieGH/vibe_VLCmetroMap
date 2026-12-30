@@ -1,6 +1,7 @@
 // Notices that name a stop or station (#499, ADR-0033 decision 11). The texts are the operators' own of 30 December 2026 unless marked.
 import { describe, it, expect } from 'vitest';
 import { stopNoticesAt } from './stopNotices';
+import renfe from '../data/renfe/stations.json';
 
 const now = Date.parse('2026-12-30T11:00:00Z');
 const notice = (es, lines = [], over = {}, more = {}) => ({ id: es, kind: null, lines, start: null, end: null, texts: { es: { title: es, body: '' }, ...more }, ...over });
@@ -39,6 +40,31 @@ describe('EMT stop numbers', () => {
       'Desvío con parada provisional en la avenida del Cid, 20.',
       'Las líneas 9 y 27 cambian de paradas en 2027.',
     ]) for (const stop of ['9', '20', '24', '27', '31', '60', '62', '64', '2027']) expect(at('emt', stop, [notice(text)]), text).toEqual([]);
+  });
+
+  it('singular "parada" takes one number; a number word or sign may stand before it', () => {
+    const line = notice('Queda suprimida la parada 383, 62 y 63 pasan por otra.');
+    expect(at('emt', '383', [line])).toHaveLength(1);
+    for (const s of ['62', '63']) expect(at('emt', s, [line])).toEqual([]);
+    const three = notice('Las paradas 680, 681 y 1683 están fuera de servicio.');
+    for (const s of ['680', '681', '1683']) expect(at('emt', s, [three])).toHaveLength(1);
+    for (const text of ['La parada número 1683 está cerrada.', 'La parada núm. 1683 está cerrada.', 'La parada n.º 1683 está cerrada.', 'La parada número 1683 està tancada.']) {
+      expect(at('emt', '1683', [notice(text)]), text).toHaveLength(1);
+    }
+    for (const s of ['680', '1683']) expect(at('emt', s, [notice('Las paradas nº 680 y 1683 están cerradas.')])).toHaveLength(1);
+  });
+
+  it('does not show a closed stop at the one to use instead', () => {
+    for (const text of [
+      'La parada 1683 está fuera de servicio; utilicen la parada 383.',
+      'La parada 1683 está fuera de servicio. Pueden utilizar como alternativa la parada 383.',
+      'La parada 1683 está fora de servei; utilitzeu la parada 383.',
+      'La parada 1683 está cerrada. Parada alternativa: parada 383.',
+      'La parada 1683 está cerrada, diríjanse a la parada 383.',
+    ]) {
+      expect(at('emt', '1683', [notice(text)]), text).toHaveLength(1);
+      expect(at('emt', '383', [notice(text)]), text).toEqual([]);
+    }
   });
 
   it('counts only while in force: not before its start, after its end or once the stop is back', () => {
@@ -89,6 +115,22 @@ describe('Metro Station names', () => {
     for (const s of ['Alameda', 'Av. del Cid']) expect(at('metrovalencia', s, [street])).toEqual([]);
   });
 
+  it('a station that stays open is not shown as closed', () => {
+    for (const text of ['La estación de Colón no estará cerrada.', 'La estación de Colón no se cerrará.', "L'estació de Colón no estarà tancada.", "L'estació de Colón no es tancarà.", 'Colón station will not be closed.']) {
+      expect(at('metrovalencia', 'Colón', [notice(text, ['3'])]), text).toEqual([]);
+    }
+  });
+
+  it('reads "Ascensor de X", "X and Y stations" and "X metro station"', () => {
+    expect(at('metrovalencia', 'Benimaclet', [notice('Ascensor de Benimaclet fuera de servicio.', ['3'])])).toHaveLength(1);
+    const two = notice('Colón and Xàtiva stations are closed.', ['3']);
+    for (const s of ['Colón', 'Xàtiva']) expect(at('metrovalencia', s, [two]), s).toHaveLength(1);
+    expect(at('metrovalencia', 'Alameda', [notice('Alameda metro station closed.', ['3'])])).toHaveLength(1);
+    const between = notice('Line closed between Colón and Xàtiva stations.', ['3']);
+    expect(at('metrovalencia', 'Colón', [between])).toEqual([]);
+    expect(at('metrovalencia', 'Colón', [notice('Ascensor de Colón a la calle Xàtiva fuera de servicio.', ['3'])])).toEqual([]);
+  });
+
   it('a station named for something else is no match', () => {
     const platform = notice('Por trabajos de reparación en el andén, los trenes con destino Marítim circulan por la vía 2 en la estación de Alameda.', ['5'], { kind: 'disruption' });
     for (const s of ['Alameda', 'Marítim']) expect(at('metrovalencia', s, [platform])).toEqual([]);
@@ -104,5 +146,16 @@ describe('Renfe stations', () => {
     expect(at('renfe', '65202', [lift, cullera])).toEqual([lift.id]);
     expect(at('renfe', '69104', [lift, cullera])).toEqual([cullera.id]);
     expect(at('renfe', '65300', [lift, cullera])).toEqual([]); // Castelló is where the train goes, not where the lift is
+  });
+
+  it('knows the Valencia terminus names without a station code', () => {
+    const code = (name) => renfe.find((x) => x.name === name).id.replace('renfe:', '');
+    for (const [text, name] of [
+      ['Estación de València Nord cerrada.', 'València-Estació del Nord'],
+      ['Estación de Valencia Norte cerrada.', 'València-Estació del Nord'],
+      ['Estación del Norte cerrada.', 'València-Estació del Nord'],
+      ["Estació del Nord tancada.", 'València-Estació del Nord'],
+      ['Estación Joaquín Sorolla cerrada.', 'València-Joaquín Sorolla'],
+    ]) expect(at('renfe', code(name), [notice(text, ['C1'])]), text).toHaveLength(1);
   });
 });

@@ -26,6 +26,15 @@ const LISTS = {
   unaffected: 'no (?:se |es )?(?:vera |veura |sera |va a ser )?afect|not (?:be )?affect|unaffected',
   reopened: 'normalizaci|normalitzaci|normalizad|normalitzad|normalitzat|reapertura|reobertura|servicio habitual|servei habitual', // of a stop or route
   shut: 'salvo|excepto|excepte|except|cortad|tallad|cerrad|tancad|desv|suprim|closed', // still so, in a clause that also says "normalizada"
+  // Over at a stop, a Station or a lift (#499). `notYet` in the same clause keeps it current.
+  back: 'vuelven? a (?:estar )?(?:en servicio|operativ|funcionar)|(?:torna|tornen) a (?:estar )?(?:en servei|operati|funcionar)|(?:de nuevo|de nou) en serv(?:icio|ei)'
+    + '|(?:se|es) (?:recupera|restablece|restableix|reabre|reobre)n? (?:la |las |les |el )?(?:parad|estaci|ascensor)'
+    + '|(?:ya|ja) (?:(?:esta|estan|se encuentran?|es troba|ha sido|han sido|ha estat|han estat|queda) )?(?:reparad|reparat|arreglad|arreglat|operativ|operati|en servicio|en servei|en funcionamiento|en funcionament|abiert|obert|funciona)'
+    + '|back in service|(?:has|have) been (?:repaired|restored|fixed|reopened)|(?:working|open|operational) again'
+    + '|(?:parada|parades|ascensor|estaci|stop |lift|escal)[^,]{0,60}?(?:restablecid|restablert|restablit|restablid)'
+    + '|(?:restablecid[ao]s?|restablert[ae]?|restablit|restablida) (?:la |las |les |el )?(?:parada|parades|ascensor)',
+  notYet: '(?:no|not|ni|sin|sense|aun|encara|todavia|volvera|sera|seran|estara|estaran|quedara|quede|sea|preve|previst\\w*|pendiente|pendent|debe|will|would|soon|pronto|proximamente|aviat|cuando|quan|when|hasta que|fins que|until|a partir|manana|dema'
+    + '|(?:el|this|next) (?:(?:proximo|dia) )?(?:\\d|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|sigue|siguen|continua|segueix|permanece|roman|still|remains?|provisional|trasl?lad\\w*|nueva|nova|ubicaci\\w*)(?![a-z])',
   resolved: 'restablecid|restablecimiento|restablit|restablert|reanudad|reanudaci|repres(?![a-z])|resumed|restored|normalizad|normalitzat|normalidad|normalitat|back to normal|(?:servicio|servei|servici|service) normal|normal service',
   access: 'ascensor|asc(?![a-z])|accesibilidad|accessibilitat|accessibility|lift(?![a-z])|elevator|escal\\w* mecani|escalator',
   // What is not the service: information when one of these is what is broken or suspended (see OTHER).
@@ -60,6 +69,7 @@ function clauseKind(c) {
   if (R.notRestored.test(c) || (cut && !R.unaffected.test(c))) return 'disruption';
   if (R.oneTrain.test(c)) return 'info';
   if (R.reopened.test(c) && !R.shut.test(c)) return 'resolved';
+  if (R.back.test(c) && !R.notYet.test(c) && !R.shut.test(c)) return 'resolved';
   if (R.stopList.test(c) && !R.change.test(c.replace(/parad\w*/g, ''))) return 'info';
   if (R.change.test(c) && (!lift || R.place.test(c))) return 'change'; // a closed station in a lift notice is a change
   if (lift) return 'access';

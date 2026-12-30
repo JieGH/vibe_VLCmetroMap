@@ -199,6 +199,17 @@ const CASES = [
   ['Estación de Torrent cerrada. Ascensor fuera de servicio.', 'change'],
   ['Parada de bus 1234 trasladada; la línea no se interrumpe', 'change'],
   ['Out of service: line 4', 'disruption'],
+  // Over at a stop, a Station or a lift (#499): resolved. A future or denied form stays current.
+  ...['La parada 1683 vuelve a estar en servicio', 'Se recupera la parada 1683', 'Parada 1683 restablecida', 'Las paradas 680 y 1683 ya están operativas',
+    'La parada 1683 torna a estar en servei', 'Es recupera la parada 1683', 'Parada 1683 restablida', 'Stop 1683 is back in service',
+    'El ascensor de la estación de Benimaclet ya está reparado', "L'ascensor de l'estació de Benimaclet ja està reparat",
+    'The lift at Benimaclet station has been repaired', 'El ascensor de Benimaclet vuelve a funcionar'].map((t) => [t, 'resolved']),
+  ...['La parada 1683 volverá a estar en servicio el 15 de enero', 'La parada 1683 vuelve a estar en servicio a partir del 15 de enero',
+    'La parada 1683 tornarà a estar en servei dilluns', 'Stop 1683 will be back in service', 'La parada 1683 no vuelve a estar en servicio hasta enero',
+    'Se recuperará la parada 1683',
+    'Ya está operativa la parada provisional de la línea 62', 'La parada 1683 ya está operativa en su nueva ubicación'].map((t) => [t, 'change']),
+  ...['El ascensor de la estación de Benimaclet aún no está reparado', "L'ascensor de Benimaclet encara no està reparat",
+    'The lift at Benimaclet has not been repaired', 'Un ascensor ya está reparado, el otro sigue fuera de servicio'].map((t) => [t, 'access']),
 ];
 const asTexts = (x) => (typeof x === 'string' ? { es: { title: x, body: x } } : x);
 
