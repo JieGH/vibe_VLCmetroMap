@@ -10,7 +10,7 @@ Accepted, not built (#508). Grilled 2026-12-30; the owner asked for the recommen
 
 When someone zooms out, the area around the tiles already on screen is an Empty Map until new tiles are prepared. The Android app has all map data on the phone, so this is not a download there; on the website the first visit to an area is also a download.
 
-Measured on v1.41.2 with the browser held on a Mac's slow cores, zoom 15.5 to 11 in 0.6 s: part of the screen is empty for 0.39 to 0.49 s, up to about 90 % of it. With the wide view already prepared it is 0 s. Files in memory, a second worker, both together, no names and keeping pending tiles gave 0.41 to 0.46 s, which is inside the noise; a lower resolution gave 0.50 s. These are not phone numbers.
+Measured on v1.41.2 with the browser held on a Mac's slow cores, zoom 15.5 to 11 in 0.6 s: part of the screen is empty for 0.39 to 0.49 s, up to about 90 % of it. With the wide view already prepared it is 0 s. Files in memory, a second worker, both together, no names and keeping pending tiles gave 0.41 to 0.46 s, which is inside the noise; a lower resolution gave 0.50 s. These are not phone numbers. The bench task of #510 downloads the map parts at 4G speed, so its times are longer (0.68 to 0.80 s).
 
 In the dark theme the empty area (`#34373d`) is lighter than the land (`#1f1f1f`), so it flashes.
 
