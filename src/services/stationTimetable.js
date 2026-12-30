@@ -185,3 +185,15 @@ export const serviceEnded = (lines, calendar, stopId, now) => {
   if (!known) return false;
   return !departuresFor(lines, calendar, stopId, key).some((d) => d.min >= minutes - SERVICE_END_GRACE_MIN);
 };
+
+const ALL_NIGHT_FROM_MIN = 18 * 60; // the evening the Live tab starts to say it
+
+/** True while an All-night Service on the Service Days `days` is what to tell about `now`: from 18:00 of the first until the first
+ *  timetabled train of the morning after the last (`firstTrain`, Service Day minutes; unknown ends it with the Service Day). */
+export const allNightOn = (days, now, firstTrain) => {
+  const { key, minutes } = serviceDayOf(now);
+  if (days.includes(key)) return key !== days[0] || minutes >= ALL_NIGHT_FROM_MIN;
+  const before = dateOfKey(key);
+  before.setDate(before.getDate() - 1);
+  return days.includes(keyOf(before)) && minutes < firstTrain;
+};

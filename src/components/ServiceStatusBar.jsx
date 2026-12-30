@@ -1,39 +1,17 @@
 // The service status button in the top bar's quick buttons (it shows the worst of the five networks), and the sheet it opens (#293, ADR-0026).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink, Accessibility } from 'lucide-react';
-import { useTranslation, languageCode } from '../i18n';
+import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink } from 'lucide-react';
+import { useTranslation } from '../i18n';
+import { Notice, dateOf, formatsFor } from './NoticeCard';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
-import { BusBadge } from './BusBadge';
-import RenfeLineBadge from './RenfeLineBadge';
-import { lineColor } from '../utils/lineColor';
-import { readableText } from '../utils/readableText';
-import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { useServiceStatus } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
 import { reportUsage } from '../utils/telemetry';
-import { NETWORKS, networkStatus, usableEntry, safeLink, officialLink, pickText, splitText, madridDay } from '../utils/operatorNotices';
+import { NETWORKS, networkStatus, usableEntry, officialLink } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
 const LEVEL_ICON = { normal: Check, new: Construction, active: Info, disrupted: TriangleAlert, nodata: CircleHelp };
-const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check };
-const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
-const formats = {};
-// One set of formatters per language; building an Intl.DateTimeFormat for every notice is slow.
-const formatsFor = (language) => {
-  if (!formats[language]) {
-    const locale = LOCALE[language] ?? LOCALE.en;
-    const day = { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short' };
-    formats[language] = {
-      date: new Intl.DateTimeFormat(locale, day),
-      dateYear: new Intl.DateTimeFormat(locale, { ...day, year: 'numeric' }),
-      time: new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }),
-    };
-  }
-  return formats[language];
-};
-const MAX_CHIPS = 6;
-
 const NetMark = ({ network, size }) => {
   if (network === 'metrovalencia') return <MetroMark size={size} />;
   if (network === 'emt') return <EmtMark size={Math.round(size * 0.6)} />;
@@ -49,70 +27,6 @@ const LevelBadge = ({ level, size }) => {
     <span className={`ss-level ss-level-${level}`} style={{ width: size, height: size }} aria-hidden="true">
       <Icon size={Math.round(size * 0.68)} strokeWidth={3} />
     </span>
-  );
-};
-
-const LineChips = ({ network, lines, t }) => {
-  if (!lines?.length) return null;
-  const shown = lines.slice(0, MAX_CHIPS);
-  return (
-    <span className="ss-chips">
-      {shown.map((l) => {
-        if (network === 'emt' || network === 'metrobus') return <BusBadge key={l} line={l} network={network} size="sm" />;
-        if (network === 'renfe') return <RenfeLineBadge key={l} line={l} size={20} style={{ color: readableText(renfeLineStyle(l).background) }} />; // the official white on C1 is 2.4:1
-        return <span key={l} className="ss-line" style={{ background: lineColor(l), color: readableText(lineColor(l)) }}>{l}</span>;
-      })}
-      {shown.length < lines.length && (
-        <span className="ss-more" role="img" aria-label={t('serviceStatus.moreLines', { n: lines.length - shown.length, lines: lines.slice(MAX_CHIPS).join(', ') })}>+{lines.length - shown.length}</span>
-      )}
-    </span>
-  );
-};
-
-const LangTag = ({ shown, wanted, t }) => (shown !== wanted
-  ? <span className="ss-langtag" title={t('serviceStatus.langTag', { lang: shown.toUpperCase() })}>{languageCode(shown)}</span> : null);
-
-// The operators link PDFs from a notice (MetroBus mostly); the user is told before the tap.
-const isPdf = (href) => /\.pdf$/i.test(new URL(href).pathname);
-
-const dateOf = (iso, language, now) => {
-  const ms = Date.parse(iso);
-  const f = formatsFor(language);
-  return (madridDay(ms).slice(0, 4) === madridDay(now).slice(0, 4) ? f.date : f.dateYear).format(ms);
-};
-
-const dates = (n, language, now, t) => {
-  const a = n.start && dateOf(n.start, language, now);
-  const b = n.end && dateOf(n.end, language, now);
-  if (n.group === 'soon') return b ? t('serviceStatus.range', { from: a, to: b }) : t('serviceStatus.from', { date: a });
-  if (a && b) return t('serviceStatus.range', { from: a, to: b });
-  if (a) return t('serviceStatus.since', { date: a });
-  return b ? t('serviceStatus.until', { date: b }) : '';
-};
-
-const Notice = ({ network, n, language, now, t }) => {
-  const [open, setOpen] = useState(false);
-  const KindIcon = KIND_ICON[n.kind];
-  const text = pickText(n.texts, language);
-  const { head, rest } = text ? splitText(text) : { head: '', rest: '' };
-  const link = safeLink(text?.link ?? n.link);
-  const body = text && (
-    <span lang={text.lang}>{open && rest ? `${head.replace(/…$/, '')}${rest.startsWith('.') ? '' : ' '}${rest}` : head} <LangTag shown={text.lang} wanted={language} t={t} /></span>
-  );
-  return (
-    <article className={`ss-notice ss-group-${n.group}`}>
-      <div className="ss-notice-head">
-        <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(`serviceStatus.kind.${n.kind}`)}</span>
-        <span className="ss-date">{dates(n, language, now, t)}</span>
-      </div>
-      <LineChips network={network} lines={n.lines} t={t} />
-      {rest ? (
-        <button type="button" className="ss-text ss-text-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />
-        </button>
-      ) : body && <p className="ss-text">{body}</p>}
-      {link && <a className="ss-link" href={link} target="_blank" rel="noopener noreferrer">{t(isPdf(link) ? 'serviceStatus.readAtPdf' : 'serviceStatus.readAt')}<ExternalLink size={14} aria-hidden="true" /></a>}
-    </article>
   );
 };
 

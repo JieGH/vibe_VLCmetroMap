@@ -87,7 +87,71 @@ const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }
 export const madridDay = (ms) => dayFormat.format(ms);
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00Z`) - Date.parse(`${a}T00:00Z`)) / 864e5);
 
-const GROUP = { disruption: 0, new: 1, soon: 2, older: 3 };
+// All-night Service (ADR-0033, decisions 13 to 16), read from the same plain a-z text as the lists above.
+// What says that trains run all night. "24 hours" counts only next to the service: a phone line open 24 hours does not.
+const ALL_NIGHT = '(?:servi(?:cio|ci|ei) (?:ininterrump\\w*|ininterromp\\w*)|non-?stop service|toda la noche|tota la nit|all night'
+  + '|(?:circul\\w*|servicio|servei|servici) (?:las |les )?24 (?:horas|hores)|(?:run|runs|running|operat\\w*) (?:for )?24 hours|24-hour service)';
+const HERE = new RegExp(ALL_NIGHT);
+const NOT = '(?<![a-z])(?:no|not|sin|sense|without|cancel\\w*|suspe\\w*|anul\\w*)(?![a-z])';
+const DENIED = new RegExp(`${NOT}(?: [a-z']+){0,3} ${ALL_NIGHT}|${ALL_NIGHT}[^.!?\\n]*?${NOT}`);
+// "All night" alone may be about works or a closed station: it counts only where something runs.
+const ONLY_NIGHT = /toda la noche|tota la nit|all night/;
+const RUNS = /(?<![a-z])(?:circul|metro|servi|tren|tranvi|trams?|trains?|run|operat|durante|durant|during|throughout)/;
+const SHUT = /(?<![a-z])(?:cerrad|cierre|tancad|tancament|clos(?:ed|ure)|obras|obres|works|fuera de servicio|fora de serve?i|out of service|sin servicio|sense servei)/;
+
+const MONTHS = ['enero|gener|january', 'febrero|febrer|february', 'marzo|marc|march', 'abril|april', 'mayo|maig|may', 'junio|juny|june',
+  'julio|juliol|july', 'agosto|agost|august', 'septiembre|setembre|september', 'octubre|october', 'noviembre|novembre|november', 'diciembre|desembre|december'].map((m) => m.split('|'));
+const DATE = `(?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|monday|tuesday|wednesday|thursday|friday|saturday|sunday),? )?(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(?: (?:de |d'|of )?(${MONTHS.flat().join('|')}))?`;
+const MORNING = `(?:(?:manana|matinada|mati|madrugada|morning) (?:del?|of)(?: the)? )?`;
+// "noche del X [al Y]", "del X al Y", "entre el X y el Y", "desde el X hasta la madrugada del Y".
+const SPAN = new RegExp(`(?<![a-z])(?:((?:noche|nit|night|evening) (?:del?|of))|del|desde(?: el)?|des del?|entre(?: el| els)?|from|between)(?: the)? (?:l')?${DATE}`
+  + `(?: (?:al|hasta|fins(?: al)?|a|y|i|to|until|and) (?:(?:el|la|the) )?${MORNING}(?:l')?${DATE})?`, 'g');
+const OPEN_ENDED = /(?:desde|des de|from)(?: la| the)? $/;
+const DAY_MS = 864e5;
+const MAX_NIGHTS = 10; // shortcut: a longer span is taken for a misread; raise it if an operator announces one
+
+/** The nights one match of SPAN names, as YYYYMMDD Service Days: from X to the morning of Y is X to Y minus 1, one night alone is X. */
+function nightsOf(hit, sentence, today) {
+  const [, night, day1, name1, day2, name2] = hit;
+  if (!day2 && (!night || OPEN_ENDED.test(sentence.slice(0, hit.index)))) return null;
+  const monthOf = (name) => MONTHS.findIndex((names) => names.includes(name));
+  const month = monthOf(name1 ?? name2);
+  if (month < 0) return null;
+  const year = new Date(today).getUTCFullYear();
+  const [first] = [year - 1, year, year + 1].map((y) => Date.UTC(y, month, Number(day1))).sort((a, b) => Math.abs(a - today) - Math.abs(b - today));
+  const end = day2 ? [0, 1].map((later) => Date.UTC(new Date(first).getUTCFullYear() + later, monthOf(name2 ?? name1), Number(day2))).find((ms) => ms > first) : first + DAY_MS;
+  const nights = (end - first) / DAY_MS;
+  return nights <= MAX_NIGHTS ? Array.from({ length: nights }, (_, i) => new Date(first + i * DAY_MS).toISOString().slice(0, 10).replaceAll('-', '')) : null;
+}
+
+/** The All-night Service a notice announces, `{ days: [YYYYMMDD Service Days], lines }`, or null. Any one language that gives the
+ *  dates is enough; a denial in any language wins. A date without a year is the occurrence nearest to `now`. */
+export function allNightService(notice, now) {
+  const texts = Object.values(notice.texts ?? {}).map((t) => `${t?.title ?? ''}\n${t?.body ?? ''}`
+    .normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
+  if (!texts.some((t) => HERE.test(t)) || texts.some((t) => DENIED.test(t)) || ['disruption', 'access'].includes(noticeKind(notice))) return null;
+  const today = Date.parse(madridDay(now));
+  for (const sentence of texts.flatMap((t) => t.split(/[.!?…]+(?:\s|$)|\n/))) {
+    if (!HERE.test(sentence) || SHUT.test(sentence) || (ONLY_NIGHT.test(sentence) && !RUNS.test(sentence))) continue;
+    for (const hit of sentence.matchAll(SPAN)) {
+      const days = nightsOf(hit, sentence, today);
+      if (days) return { days, lines: notice.lines ?? [] };
+    }
+  }
+  return null;
+}
+
+/** The first All-night Service in force that names one of `lines`, with its notice ready for the card, or null. */
+export function allNightAt(notices, lines, now) {
+  for (const n of notices ?? []) {
+    if ((n.end && Date.parse(n.end) < now) || !n.lines?.some((l) => lines.includes(l))) continue;
+    const night = allNightService(n, now);
+    if (night) return { ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } };
+  }
+  return null;
+}
+
+const GROUP = { disruption: 0, allnight: 1, new: 2, soon: 3, older: 4 };
 
 /** The Network Status of one network: level, number of notices in force, the notices in order and the folded information.
  *  `partial`: one source of the network could not be read, so an empty list is not Normal. */
@@ -103,6 +167,7 @@ export function networkStatus(notices, now, partial = false) {
     const kind = noticeKind(n);
     const soon = start !== null && start > now;
     let group;
+    if (allNightService(n, now)) { shown.push({ ...n, kind: 'allNight', group: 'allnight' }); continue; } // good news: listed, never counted
     if (kind === 'info' || kind === 'resolved') { folded.push({ ...n, kind }); continue; }
     if (soon) group = 'soon';
     else if (kind === 'disruption') group = 'disruption';
@@ -112,7 +177,7 @@ export function networkStatus(notices, now, partial = false) {
   }
   shown.sort((a, b) => GROUP[a.group] - GROUP[b.group]
     || (a.group === 'soon' ? 1 : -1) * ((Date.parse(a.start) || 0) - (Date.parse(b.start) || 0)));
-  const count = shown.filter((n) => n.group !== 'soon').length;
+  const count = shown.filter((n) => n.group !== 'soon' && n.group !== 'allnight').length;
   const level = shown.some((n) => n.group === 'disruption') ? 'disrupted'
     : shown.some((n) => n.group === 'new') ? 'new'
       : count ? 'active' : partial ? 'nodata' : 'normal';

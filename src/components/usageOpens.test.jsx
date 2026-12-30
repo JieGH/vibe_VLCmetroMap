@@ -13,7 +13,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, 
 vi.mock('../utils/telemetry', async (orig) => ({ ...(await orig()), reportUsage: vi.fn() }));
 vi.mock('../utils/useRenfeBoard', () => ({ useRenfeBoard: () => ({ rows: [], nowSec: 0 }) }));
 vi.mock('../services/stationTimetableData', async (orig) => ({ ...(await orig()), loadRenfeTimetable: vi.fn(async () => null), loadMetrobusTimetable: vi.fn(async () => null) }));
-vi.mock('../services/useServiceStatus', () => ({ useServiceStatus: () => ({ networks: null, now: Date.now() }) }));
+vi.mock('../services/useServiceStatus', async (orig) => ({ ...(await orig()), useServiceStatus: () => ({ networks: null, now: Date.now() }) }));
 
 beforeEach(() => { vi.mocked(reportUsage).mockClear(); globalThis.fetch = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })); });
 afterEach(cleanup);
