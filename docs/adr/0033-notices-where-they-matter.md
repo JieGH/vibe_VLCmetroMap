@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted, in work (#491); built so far: the All-night Service (#492), the reading of notices, decisions 6 to 9 (#495), and the Notice Line for disruptions, changes and special timetables (#496). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
+Accepted, in work (#491); built so far: the All-night Service (#492), the reading of notices, decisions 6 to 9 (#495), and the Notice Line for disruptions, changes and special timetables (#496). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out.
 
 ## Context
 
@@ -36,7 +36,7 @@ Facts checked on 2026-12-30:
 9. **An FGV incident is a disruption unless its text only names another platform** ("circulan por la vía 2"), which is a change in force now. An unknown wording stays a disruption.
 
 ### Lines and stops
-10. **A Line Mark on the badge of an affected line** in the live rows of the boards and in every tab of the station sheet (All, Metro, EMT, MetroBus, Train), where a whole line of text would show at most bus stops. A line name counts only within its own network: Renfe and EMT both have a C1. The words are on the Line Card and for a screen reader. The Metro and Renfe station boards, with few lines, use the Notice Line in the live tab as well.
+10. **A Line Mark on the badge of an affected line** in the live rows of the boards and in every tab of the station sheet (All, Metro, EMT, MetroBus, Train), where a whole line of text would show at most bus stops. A line name counts only within its own network: Renfe and EMT both have a C1. The words are on the Line Card and for a screen reader. The look is a corner sign on the badge (owner, 2026-12-30, #497): a triangle for a disruption, a square with a turning arrow for a change, and the Notice Line uses the same two symbols. Every station and stop board, buses too, also has the Notice Line in the live tab while one of its lines has a mark, because a mark alone does not say what is going on (owner, 2026-12-30).
 11. **A notice that names a stop or station shows on that board whatever its age:** a closed EMT stop by its number, a broken lift or closed station by its name. The match is exact; no match means it stays in the Status sheet. Renfe notices that name only a station, until now not shown at all, show there and in the Status sheet.
 12. **A line's notice never says that this stop is affected.** The operators do not say which stops a detour skips, so the words are about the line.
 
@@ -55,7 +55,7 @@ Facts checked on 2026-12-30:
 ## Alternatives
 
 - **A banner on the map or a pop-up:** seen by everyone, also those it does not concern.
-- **A Notice Line at every bus stop of an affected line:** 1,017 of 1,166 stops on 30 December, so nobody would read it.
+- **Only the mark at bus stops, without a Notice Line:** the first plan, because one race put a line at 1,017 of 1,166 stops. Dropped: nothing told the user to tap the badge for the reason, and since the hours are read (decision 6) the line shows only while the race is on.
 - **Night trains made up from another day's timetable:** a wrong time at 3:00 is worse than no time.
 - **A list of special nights kept by hand:** goes wrong when the operator changes its mind, and needs a release each time.
 - **Push notifications:** need accounts of devices and background work; not now.
