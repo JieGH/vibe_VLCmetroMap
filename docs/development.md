@@ -36,7 +36,7 @@ npm run bench -- load         # page timings under fixed network and CPU: load, 
 npm run bench -- compare      # the speed gate: HEAD against origin/main and the fixed limits, about 21 min (20.5 measured), quiet machine
 ```
 
-`npm run build` also fails when the gzip size of the first visit (entry, preloads, stylesheet, map chunk, map worker) is more than 3 % over `firstVisitGzip.baselineBytes` in `scripts/speed_limits.json`. Raise the baseline only on purpose, and say why in the commit.
+`npm run build` also fails when the gzip size of the first visit (entry, preloads, stylesheet, map chunk, map worker) is more than 3 % over `firstVisitGzip.baselineBytes` in `scripts/speed_limits.json`. Raise the baseline only on purpose, and say why in the commit. Cloudflare measures about 2 kB more than an arm64 Mac (x64 Node has another zlib), so leave at least 3 kB of room. The What's New texts are in `src/i18n/translations/whatsNew/` and load with their window.
 
 `npm run bench -- tasks --only route,routeWarm` measures the first route twice: `route` plans 2.5 s after the Station opens, `routeWarm` (#363) after `--warm` ms more (default 8000), so data loaded in the background has arrived, and it adds `longMs` and `blockMs` (the longest task and the blocking time while the Station was open). `routeWarm` is not part of the speed gate.
 

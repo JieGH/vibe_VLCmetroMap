@@ -5,6 +5,9 @@ import { describe, it, expect } from 'vitest';
 import en from './i18n/translations/en';
 import es from './i18n/translations/es';
 import ca from './i18n/translations/ca';
+import enNew from './i18n/translations/whatsNew/en';
+import esNew from './i18n/translations/whatsNew/es';
+import caNew from './i18n/translations/whatsNew/ca';
 import { SOURCES } from './utils/sources';
 
 // #131: Overpass is the app typeface, self-hosted. These tests read the shipped woff2 itself, so the font file, the
@@ -118,7 +121,7 @@ describe('Overpass font file', () => {
 
   it('covers every character in the en/es/ca dictionaries and the sources', () => {
     const missing = new Set();
-    [en, es, ca, SOURCES].forEach((src) => {
+    [en, es, ca, enNew, esNew, caNew, SOURCES].forEach((src) => {
       collectStrings(src).forEach((text) => {
         for (const ch of text) {
           const cp = ch.codePointAt(0);

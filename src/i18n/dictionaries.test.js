@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import en from './translations/en';
 import es from './translations/es';
 import ca from './translations/ca';
+import enNew from './translations/whatsNew/en';
+import esNew from './translations/whatsNew/es';
+import caNew from './translations/whatsNew/ca';
 
 const flatten = (obj, prefix = '') =>
   Object.entries(obj).flatMap(([k, v]) => {
@@ -11,7 +14,8 @@ const flatten = (obj, prefix = '') =>
 
 const placeholders = (s) => (String(s).match(/\{\{\w+\}\}/g) || []).sort();
 
-const dicts = { en: Object.fromEntries(flatten(en)), es: Object.fromEntries(flatten(es)), ca: Object.fromEntries(flatten(ca)) };
+const load = (dict, whatsNew) => Object.fromEntries(flatten({ ...dict, whatsNew }));
+const dicts = { en: load(en, enNew), es: load(es, esNew), ca: load(ca, caNew) };
 
 describe('dictionaries', () => {
   it('have exactly the same keys in English, Spanish and Valencian', () => {

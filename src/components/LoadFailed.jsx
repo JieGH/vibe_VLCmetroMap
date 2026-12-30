@@ -16,3 +16,8 @@ export default function LoadFailed({ textKey, onRetryLoad, onClose, style }) {
     </div>
   );
 }
+
+// The same, as a card at the bottom of the screen, for a part with no place of its own.
+export function FloatingLoadFailed({ zIndex = 30, ...props }) {
+  return <LoadFailed {...props} textKey="loadFailed.part" style={{ position: 'fixed', zIndex, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
+}

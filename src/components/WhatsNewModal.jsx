@@ -3,6 +3,12 @@ import { X, MessageSquare, Check } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import AppBadge, { VersionPill } from './AppBadge';
 import { trapFocus } from '../utils/trapFocus';
+import { markWhatsNewSeen } from '../utils/whatsNew';
+import en from '../i18n/translations/whatsNew/en';
+import es from '../i18n/translations/whatsNew/es';
+import ca from '../i18n/translations/whatsNew/ca';
+
+const TEXTS = { en, es, ca };
 
 /**
  * Native-feeling "What's New" modal dialog.
@@ -10,7 +16,11 @@ import { trapFocus } from '../utils/trapFocus';
  * Provides a direct gateway to contact the author for feedback or requests.
  */
 const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const texts = TEXTS[language];
+
+  // Seen once it was on screen and went away, so a load that failed marks nothing.
+  useEffect(() => (isOpen ? () => markWhatsNewSeen() : undefined), [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -29,94 +39,94 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
-    { title: t('whatsNew.itemZoomOutTitle'), desc: t('whatsNew.itemZoomOutDesc') },
-    { title: t('whatsNew.itemMetroRetryTitle'), desc: t('whatsNew.itemMetroRetryDesc') },
-    { title: t('whatsNew.itemMbBadgeTitle'), desc: t('whatsNew.itemMbBadgeDesc') },
-    { title: t('whatsNew.itemNoticeSignsTitle'), desc: t('whatsNew.itemNoticeSignsDesc') },
-    { title: t('whatsNew.itemNoticeStopTitle'), desc: t('whatsNew.itemNoticeStopDesc') },
-    { title: t('whatsNew.itemNoticeJourneyTitle'), desc: t('whatsNew.itemNoticeJourneyDesc') },
-    { title: t('whatsNew.itemAllNightTitle'), desc: t('whatsNew.itemAllNightDesc') },
-    { title: t('whatsNew.itemBackTitle'), desc: t('whatsNew.itemBackDesc') },
-    { title: t('whatsNew.itemEdgeSheetsTitle'), desc: t('whatsNew.itemEdgeSheetsDesc') },
-    { title: t('whatsNew.itemThreeTabsTitle'), desc: t('whatsNew.itemThreeTabsDesc') },
-    { title: t('whatsNew.itemContrastTitle'), desc: t('whatsNew.itemContrastDesc') },
-    { title: t('whatsNew.itemStreetNamesTitle'), desc: t('whatsNew.itemStreetNamesDesc') },
-    { title: t('whatsNew.itemMenuTitle'), desc: t('whatsNew.itemMenuDesc') },
-    { title: t('whatsNew.itemLanguageTitle'), desc: t('whatsNew.itemLanguageDesc') },
-    { title: t('whatsNew.itemThemeTitle'), desc: t('whatsNew.itemThemeDesc') },
-    { title: t('whatsNew.itemTripRestartTitle'), desc: t('whatsNew.itemTripRestartDesc') },
-    { title: t('whatsNew.itemTextSizeTitle'), desc: t('whatsNew.itemTextSizeDesc') },
-    { title: t('whatsNew.itemWideTitle'), desc: t('whatsNew.itemWideDesc') },
-    { title: t('whatsNew.itemSidewaysTitle'), desc: t('whatsNew.itemSidewaysDesc') },
-    { title: t('whatsNew.itemRenfeNavTitle'), desc: t('whatsNew.itemRenfeNavDesc') },
-    { title: t('whatsNew.itemStatusWhyTitle'), desc: t('whatsNew.itemStatusWhyDesc') },
-    { title: t('whatsNew.itemAirportNavTitle'), desc: t('whatsNew.itemAirportNavDesc') },
-    { title: t('whatsNew.itemTicketTimeTitle'), desc: t('whatsNew.itemTicketTimeDesc') },
-    { title: t('whatsNew.itemFasterTitle'), desc: t('whatsNew.itemFasterDesc') },
-    { title: t('whatsNew.itemFindStationTitle'), desc: t('whatsNew.itemFindStationDesc') },
-    { title: t('whatsNew.itemSwipeTitle'), desc: t('whatsNew.itemSwipeDesc') },
-    { title: t('whatsNew.itemControlsTitle'), desc: t('whatsNew.itemControlsDesc') },
-    { title: t('whatsNew.itemFixes327Title'), desc: t('whatsNew.itemFixes327Desc') },
-    { title: t('whatsNew.itemLoadRetryTitle'), desc: t('whatsNew.itemLoadRetryDesc') },
-    { title: t('whatsNew.itemPrivacyTitle'), desc: t('whatsNew.itemPrivacyDesc') },
-    { title: t('whatsNew.itemCheckInTitle'), desc: t('whatsNew.itemCheckInDesc') },
-    { title: t('whatsNew.itemColoursTitle'), desc: t('whatsNew.itemColoursDesc') },
-    { title: t('whatsNew.itemFlightsTitle'), desc: t('whatsNew.itemFlightsDesc') },
-    { title: t('whatsNew.itemServiceStatusTitle'), desc: t('whatsNew.itemServiceStatusDesc') },
-    { title: t('whatsNew.itemCancelledTitle'), desc: t('whatsNew.itemCancelledDesc') },
-    { title: t('whatsNew.itemWholeListTitle'), desc: t('whatsNew.itemWholeListDesc') },
-    { title: t('whatsNew.itemOperatorsTitle'), desc: t('whatsNew.itemOperatorsDesc') },
-    { title: t('whatsNew.itemClockTitle'), desc: t('whatsNew.itemClockDesc') },
-    { title: t('whatsNew.itemAllTrainsTitle'), desc: t('whatsNew.itemAllTrainsDesc') },
-    { title: t('whatsNew.itemFarJourneysTitle'), desc: t('whatsNew.itemFarJourneysDesc') },
-    { title: t('whatsNew.itemRenfeDelayTitle'), desc: t('whatsNew.itemRenfeDelayDesc') },
-    { title: t('whatsNew.itemRenfeRouteTitle'), desc: t('whatsNew.itemRenfeRouteDesc') },
-    { title: t('whatsNew.itemMetrobusTabTitle'), desc: t('whatsNew.itemMetrobusTabDesc') },
-    { title: t('whatsNew.itemRenfeTabTitle'), desc: t('whatsNew.itemRenfeTabDesc') },
-    { title: t('whatsNew.itemRenfeTimetableTitle'), desc: t('whatsNew.itemRenfeTimetableDesc') },
-    { title: t('whatsNew.itemRenfeFixTitle'), desc: t('whatsNew.itemRenfeFixDesc') },
-    { title: t('whatsNew.itemRenfeTitle'), desc: t('whatsNew.itemRenfeDesc') },
-    { title: t('whatsNew.itemRenfeBoardTitle'), desc: t('whatsNew.itemRenfeBoardDesc') },
-    { title: t('whatsNew.itemRenfeConnectTitle'), desc: t('whatsNew.itemRenfeConnectDesc') },
-    { title: t('whatsNew.itemRenfeMapTitle'), desc: t('whatsNew.itemRenfeMapDesc') },
-    { title: t('whatsNew.itemMetroBusJourneyTitle'), desc: t('whatsNew.itemMetroBusJourneyDesc') },
-    { title: t('whatsNew.itemMetroBusTitle'), desc: t('whatsNew.itemMetroBusDesc') },
-    { title: t('whatsNew.itemSameBusTitle'), desc: t('whatsNew.itemSameBusDesc') },
-    { title: t('whatsNew.itemOnRouteTitle'), desc: t('whatsNew.itemOnRouteDesc') },
-    { title: t('whatsNew.itemWholeRouteTitle'), desc: t('whatsNew.itemWholeRouteDesc') },
-    { title: t('whatsNew.itemTripFollowTitle'), desc: t('whatsNew.itemTripFollowDesc') },
-    { title: t('whatsNew.itemWhereToTitle'), desc: t('whatsNew.itemWhereToDesc') },
-    { title: t('whatsNew.itemRevealTitle'), desc: t('whatsNew.itemRevealDesc') },
-    { title: t('whatsNew.itemTripSteadyTitle'), desc: t('whatsNew.itemTripSteadyDesc') },
-    { title: t('whatsNew.itemOptionsTitle'), desc: t('whatsNew.itemOptionsDesc') },
-    { title: t('whatsNew.itemSignsTitle'), desc: t('whatsNew.itemSignsDesc') },
-    { title: t('whatsNew.itemTripPositionTitle'), desc: t('whatsNew.itemTripPositionDesc') },
-    { title: t('whatsNew.itemPlacesTitle'), desc: t('whatsNew.itemPlacesDesc') },
-    { title: t('whatsNew.itemSheetSizeTitle'), desc: t('whatsNew.itemSheetSizeDesc') },
-    { title: t('whatsNew.itemNavTitle'), desc: t('whatsNew.itemNavDesc') },
-    { title: t('whatsNew.itemTripTitle'), desc: t('whatsNew.itemTripDesc') },
-    { title: t('whatsNew.itemAddressTitle'), desc: t('whatsNew.itemAddressDesc') },
-    { title: t('whatsNew.itemBusTimetableTitle'), desc: t('whatsNew.itemBusTimetableDesc') },
-    { title: t('whatsNew.itemTimetable1Title'), desc: t('whatsNew.itemTimetable1Desc') },
-    { title: t('whatsNew.itemTimetable2Title'), desc: t('whatsNew.itemTimetable2Desc') },
-    { title: t('whatsNew.itemFluidMotionTitle'), desc: t('whatsNew.itemFluidMotionDesc') },
-    { title: t('whatsNew.itemZoomTitle'), desc: t('whatsNew.itemZoomDesc') },
-    { title: t('whatsNew.itemNearTitle'), desc: t('whatsNew.itemNearDesc') },
-    { title: t('whatsNew.itemFastBusTitle'), desc: t('whatsNew.itemFastBusDesc') },
-    { title: t('whatsNew.itemPinZoomTitle'), desc: t('whatsNew.itemPinZoomDesc') },
-    { title: t('whatsNew.itemBigTitle'), desc: t('whatsNew.itemBigDesc') },
-    { title: t('whatsNew.itemNetTitle'), desc: t('whatsNew.itemNetDesc') },
-    { title: t('whatsNew.itemVpnTitle'), desc: t('whatsNew.itemVpnDesc') },
-    { title: t('whatsNew.itemSearchTitle'), desc: t('whatsNew.itemSearchDesc') },
-    { title: t('whatsNew.itemTidyMapTitle'), desc: t('whatsNew.itemTidyMapDesc') },
-    { title: t('whatsNew.itemBusTitle'), desc: t('whatsNew.itemBusDesc') },
-    { title: t('whatsNew.itemSplitTitle'), desc: t('whatsNew.itemSplitDesc') },
-    { title: t('whatsNew.itemFollowTitle'), desc: t('whatsNew.itemFollowDesc') },
-    { title: t('whatsNew.itemStopsTitle'), desc: t('whatsNew.itemStopsDesc') },
-    { title: t('whatsNew.item1Title'), desc: t('whatsNew.item1Desc') },
-    { title: t('whatsNew.item2Title'), desc: t('whatsNew.item2Desc') },
-    { title: t('whatsNew.item3Title'), desc: t('whatsNew.item3Desc') },
-    { title: t('whatsNew.item4Title'), desc: t('whatsNew.item4Desc') },
+    { title: texts.itemZoomOutTitle, desc: texts.itemZoomOutDesc },
+    { title: texts.itemMetroRetryTitle, desc: texts.itemMetroRetryDesc },
+    { title: texts.itemMbBadgeTitle, desc: texts.itemMbBadgeDesc },
+    { title: texts.itemNoticeSignsTitle, desc: texts.itemNoticeSignsDesc },
+    { title: texts.itemNoticeStopTitle, desc: texts.itemNoticeStopDesc },
+    { title: texts.itemNoticeJourneyTitle, desc: texts.itemNoticeJourneyDesc },
+    { title: texts.itemAllNightTitle, desc: texts.itemAllNightDesc },
+    { title: texts.itemBackTitle, desc: texts.itemBackDesc },
+    { title: texts.itemEdgeSheetsTitle, desc: texts.itemEdgeSheetsDesc },
+    { title: texts.itemThreeTabsTitle, desc: texts.itemThreeTabsDesc },
+    { title: texts.itemContrastTitle, desc: texts.itemContrastDesc },
+    { title: texts.itemStreetNamesTitle, desc: texts.itemStreetNamesDesc },
+    { title: texts.itemMenuTitle, desc: texts.itemMenuDesc },
+    { title: texts.itemLanguageTitle, desc: texts.itemLanguageDesc },
+    { title: texts.itemThemeTitle, desc: texts.itemThemeDesc },
+    { title: texts.itemTripRestartTitle, desc: texts.itemTripRestartDesc },
+    { title: texts.itemTextSizeTitle, desc: texts.itemTextSizeDesc },
+    { title: texts.itemWideTitle, desc: texts.itemWideDesc },
+    { title: texts.itemSidewaysTitle, desc: texts.itemSidewaysDesc },
+    { title: texts.itemRenfeNavTitle, desc: texts.itemRenfeNavDesc },
+    { title: texts.itemStatusWhyTitle, desc: texts.itemStatusWhyDesc },
+    { title: texts.itemAirportNavTitle, desc: texts.itemAirportNavDesc },
+    { title: texts.itemTicketTimeTitle, desc: texts.itemTicketTimeDesc },
+    { title: texts.itemFasterTitle, desc: texts.itemFasterDesc },
+    { title: texts.itemFindStationTitle, desc: texts.itemFindStationDesc },
+    { title: texts.itemSwipeTitle, desc: texts.itemSwipeDesc },
+    { title: texts.itemControlsTitle, desc: texts.itemControlsDesc },
+    { title: texts.itemFixes327Title, desc: texts.itemFixes327Desc },
+    { title: texts.itemLoadRetryTitle, desc: texts.itemLoadRetryDesc },
+    { title: texts.itemPrivacyTitle, desc: texts.itemPrivacyDesc },
+    { title: texts.itemCheckInTitle, desc: texts.itemCheckInDesc },
+    { title: texts.itemColoursTitle, desc: texts.itemColoursDesc },
+    { title: texts.itemFlightsTitle, desc: texts.itemFlightsDesc },
+    { title: texts.itemServiceStatusTitle, desc: texts.itemServiceStatusDesc },
+    { title: texts.itemCancelledTitle, desc: texts.itemCancelledDesc },
+    { title: texts.itemWholeListTitle, desc: texts.itemWholeListDesc },
+    { title: texts.itemOperatorsTitle, desc: texts.itemOperatorsDesc },
+    { title: texts.itemClockTitle, desc: texts.itemClockDesc },
+    { title: texts.itemAllTrainsTitle, desc: texts.itemAllTrainsDesc },
+    { title: texts.itemFarJourneysTitle, desc: texts.itemFarJourneysDesc },
+    { title: texts.itemRenfeDelayTitle, desc: texts.itemRenfeDelayDesc },
+    { title: texts.itemRenfeRouteTitle, desc: texts.itemRenfeRouteDesc },
+    { title: texts.itemMetrobusTabTitle, desc: texts.itemMetrobusTabDesc },
+    { title: texts.itemRenfeTabTitle, desc: texts.itemRenfeTabDesc },
+    { title: texts.itemRenfeTimetableTitle, desc: texts.itemRenfeTimetableDesc },
+    { title: texts.itemRenfeFixTitle, desc: texts.itemRenfeFixDesc },
+    { title: texts.itemRenfeTitle, desc: texts.itemRenfeDesc },
+    { title: texts.itemRenfeBoardTitle, desc: texts.itemRenfeBoardDesc },
+    { title: texts.itemRenfeConnectTitle, desc: texts.itemRenfeConnectDesc },
+    { title: texts.itemRenfeMapTitle, desc: texts.itemRenfeMapDesc },
+    { title: texts.itemMetroBusJourneyTitle, desc: texts.itemMetroBusJourneyDesc },
+    { title: texts.itemMetroBusTitle, desc: texts.itemMetroBusDesc },
+    { title: texts.itemSameBusTitle, desc: texts.itemSameBusDesc },
+    { title: texts.itemOnRouteTitle, desc: texts.itemOnRouteDesc },
+    { title: texts.itemWholeRouteTitle, desc: texts.itemWholeRouteDesc },
+    { title: texts.itemTripFollowTitle, desc: texts.itemTripFollowDesc },
+    { title: texts.itemWhereToTitle, desc: texts.itemWhereToDesc },
+    { title: texts.itemRevealTitle, desc: texts.itemRevealDesc },
+    { title: texts.itemTripSteadyTitle, desc: texts.itemTripSteadyDesc },
+    { title: texts.itemOptionsTitle, desc: texts.itemOptionsDesc },
+    { title: texts.itemSignsTitle, desc: texts.itemSignsDesc },
+    { title: texts.itemTripPositionTitle, desc: texts.itemTripPositionDesc },
+    { title: texts.itemPlacesTitle, desc: texts.itemPlacesDesc },
+    { title: texts.itemSheetSizeTitle, desc: texts.itemSheetSizeDesc },
+    { title: texts.itemNavTitle, desc: texts.itemNavDesc },
+    { title: texts.itemTripTitle, desc: texts.itemTripDesc },
+    { title: texts.itemAddressTitle, desc: texts.itemAddressDesc },
+    { title: texts.itemBusTimetableTitle, desc: texts.itemBusTimetableDesc },
+    { title: texts.itemTimetable1Title, desc: texts.itemTimetable1Desc },
+    { title: texts.itemTimetable2Title, desc: texts.itemTimetable2Desc },
+    { title: texts.itemFluidMotionTitle, desc: texts.itemFluidMotionDesc },
+    { title: texts.itemZoomTitle, desc: texts.itemZoomDesc },
+    { title: texts.itemNearTitle, desc: texts.itemNearDesc },
+    { title: texts.itemFastBusTitle, desc: texts.itemFastBusDesc },
+    { title: texts.itemPinZoomTitle, desc: texts.itemPinZoomDesc },
+    { title: texts.itemBigTitle, desc: texts.itemBigDesc },
+    { title: texts.itemNetTitle, desc: texts.itemNetDesc },
+    { title: texts.itemVpnTitle, desc: texts.itemVpnDesc },
+    { title: texts.itemSearchTitle, desc: texts.itemSearchDesc },
+    { title: texts.itemTidyMapTitle, desc: texts.itemTidyMapDesc },
+    { title: texts.itemBusTitle, desc: texts.itemBusDesc },
+    { title: texts.itemSplitTitle, desc: texts.itemSplitDesc },
+    { title: texts.itemFollowTitle, desc: texts.itemFollowDesc },
+    { title: texts.itemStopsTitle, desc: texts.itemStopsDesc },
+    { title: texts.item1Title, desc: texts.item1Desc },
+    { title: texts.item2Title, desc: texts.item2Desc },
+    { title: texts.item3Title, desc: texts.item3Desc },
+    { title: texts.item4Title, desc: texts.item4Desc },
   ];
 
   return (
@@ -181,12 +191,12 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
                     lineHeight: 1.2,
                   }}
                 >
-                  {t('whatsNew.title')}
+                  {texts.title}
                 </h2>
                 <VersionPill style={{ fontSize: '0.7rem', padding: '2px 8px' }} />
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                {t('whatsNew.subtitle')}
+                {texts.subtitle}
               </div>
             </div>
           </div>
@@ -302,7 +312,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
               }}
             >
               <MessageSquare size={15} />
-              <span>{t('whatsNew.contactAuthorForMore')}</span>
+              <span>{texts.contactAuthorForMore}</span>
             </button>
           )}
 
@@ -328,7 +338,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
             }}
           >
             <Check size={16} />
-            <span>{t('whatsNew.close')}</span>
+            <span>{texts.close}</span>
           </button>
         </div>
       </div>

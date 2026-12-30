@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { lazyPart } from './components/lazyPart';
-import LoadFailed from './components/LoadFailed';
+import LoadFailed, { FloatingLoadFailed } from './components/LoadFailed';
 import { webgl2Supported } from './utils/webgl2';
 // Early preload: initiates MapView bundle fetch immediately on module evaluation
 const mapViewPromise = import('./components/MapView');
@@ -25,8 +25,7 @@ import ZoomButtons from './components/ZoomButtons';
 import HubChips from './components/HubChips';
 import WelcomeScreen from './components/WelcomeScreen';
 import FeedbackModal from './components/FeedbackModal';
-import WhatsNewModal from './components/WhatsNewModal';
-import { markWhatsNewSeen } from './utils/whatsNew';
+import WhatsNewModal from './components/LazyWhatsNewModal';
 import MovedNotice from './components/MovedNotice';
 import BetaInvite from './components/BetaInvite';
 import { locate, findNearestStation, NEAREST_STATION_RANGE_M } from './services/userLocation';
@@ -75,9 +74,8 @@ import gtfsData from './data/gtfs_expanded.json';
 import { AirportMark } from './components/ModeMarks';
 import { trapFocus } from './utils/trapFocus';
 // The first paint never loads these; a failure shows a small card above the map.
-const PartFailed = (p) => <LoadFailed {...p} textKey="loadFailed.part" style={{ position: 'fixed', zIndex: 30, left: '50%', transform: 'translateX(-50%)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', width: 'max-content', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 16, borderRadius: 'var(--radius)', background: 'var(--bg-panel-solid)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-panel)' }} />;
-const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), PartFailed);
-const RenfeTrainPanel = lazyPart(() => import('./components/RenfeTrainPanel'), PartFailed);
+const RenfeStationBoard = lazyPart(() => import('./components/RenfeStationBoard'), FloatingLoadFailed);
+const RenfeTrainPanel = lazyPart(() => import('./components/RenfeTrainPanel'), FloatingLoadFailed);
 // Its own chunk, loaded when opened (#303). Like the map's: a missing file after a deploy reloads once. Offline, or after that, the board says it could not load
 // and can be closed; the next opening tries again, because lazy() would keep the failure for ever.
 let flightBoardFailed = false;
@@ -176,10 +174,7 @@ function App() {
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isAppDownloadOpen, setIsAppDownloadOpen] = useState(false);
 
-  const handleCloseWhatsNew = () => {
-    markWhatsNewSeen();
-    setIsWhatsNewOpen(false);
-  };
+  const handleCloseWhatsNew = () => setIsWhatsNewOpen(false);
 
   // One dialog at a time: both lie on the same layer.
   const openWhatsNewFromAbout = () => {
@@ -1170,7 +1165,7 @@ function App() {
           onClose={() => setIsAboutOpen(false)}
           onOpenWhatsNew={openWhatsNewFromAbout}
         />
-        <WhatsNewModal isOpen={isWhatsNewOpen} onClose={handleCloseWhatsNew} />
+        {isWhatsNewOpen && <WhatsNewModal isOpen onClose={handleCloseWhatsNew} />}
       </div>
     );
   }
@@ -1469,11 +1464,13 @@ function App() {
           onEnd={() => { const a = backCloseAsk; setBackCloseAsk(null); runBackClose(a); }}
         />
       )}
-      <WhatsNewModal
-        isOpen={isWhatsNewOpen}
-        onClose={handleCloseWhatsNew}
-        onOpenFeedback={handleContactAuthorFromWhatsNew}
-      />
+      {isWhatsNewOpen && (
+        <WhatsNewModal
+          isOpen
+          onClose={handleCloseWhatsNew}
+          onOpenFeedback={handleContactAuthorFromWhatsNew}
+        />
+      )}
 
       {update?.cardOpen && (
         <UpdateCard version={update.version} installed={update.installed} onClose={update.closeCard} />

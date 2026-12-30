@@ -11,6 +11,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import CompactMetroSection from '../components/CompactMetroSection';
 import SearchBar from '../components/SearchBar';
 import WhatsNewModal from '../components/WhatsNewModal';
+import esWhatsNew from './translations/whatsNew/es';
 import { VersionPill } from '../components/AppBadge';
 import { feederFromStop } from '../data/emtData';
 import { arrivalStore, ARRIVAL_ERRORS } from '../services/arrivalStore';
@@ -152,6 +153,7 @@ describe('components follow the language', () => {
   it('WhatsNewModal close button and VersionPill are translated', () => {
     const es = withLanguage('es', <WhatsNewModal isOpen onClose={() => {}} />);
     expect(es).toContain(`aria-label="${translate('es', 'common.close')}"`);
+    expect(es).toContain(esc(esWhatsNew.title));
     expect(renderToStaticMarkup(<VersionPill />)).toBeTruthy();
   });
 });
