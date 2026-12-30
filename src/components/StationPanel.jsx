@@ -46,6 +46,7 @@ import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import { useNoticeBlock } from './noticeParts';
+import { SwitchRow } from './NoticeLine';
 import LineMark, { marked } from './LineMark';
 import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
 import { useStopNotices } from '../services/useServiceStatus';
@@ -104,9 +105,6 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
     </div>
   );
 };
-
-// The switch, and beside it the notice block when the board has notices (#523).
-export const SwitchRow = ({ pill, block }) => (block ? <div className="notice-row">{pill}{block}</div> : pill);
 
 // One banner for both live failures, replacing the plain fetch-error line on the Now tab.
 export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
@@ -376,7 +374,8 @@ const StationPanel = ({
     }
     setViewState({ id: stationId, view: v });
   };
-  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={noticeBlock.button} />;
+  const pill = <ViewPill view={view} onChange={changeView} t={t} />;
+  const viewPill = <SwitchRow pill={pill} block={noticeBlock.button} />; // the Timetable has its own block, for its day
   // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
   const settled = liveResult.id === stationId;
   const liveError = focus.fetchError || (settled ? liveResult.error : null);
@@ -844,10 +843,8 @@ const StationPanel = ({
               stationProps={station.properties}
               lineIds={stationLines}
               now={now}
-              pill={viewPill}
-              under={noticeBlock.cards}
-              closeUnder={noticeBlock.close}
-              said={notices}
+              pill={pill}
+              left={Boolean(noticeBlock.button)}
             />
           ) : (
             <>
@@ -855,7 +852,7 @@ const StationPanel = ({
               <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              {noticeBlock.cards?.()}
+              {noticeBlock.cards}
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}

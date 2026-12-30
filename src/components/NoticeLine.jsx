@@ -8,7 +8,10 @@ const NoticeLine = ({ open: held, onToggle, ...props }) => {
   const { t, language } = useTranslation();
   const [own, setOwn] = useState(false);
   const { button, cards } = noticeParts({ ...props, open: held ?? own, onToggle: onToggle ?? setOwn, t, language });
-  return <div className="notice-line">{button}{cards && cards()}</div>;
+  return <div className="notice-line">{button}{cards}</div>;
 };
+
+// The switch, and beside it the notice block (#523). `left`: it keeps its place at the left with no block.
+export const SwitchRow = ({ pill, block, left }) => (block || left ? <div className="notice-row">{pill}{block}</div> : pill);
 
 export default NoticeLine;

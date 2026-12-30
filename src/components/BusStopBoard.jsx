@@ -5,6 +5,7 @@ import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import SheetHandle, { keepTap } from './SheetHandle';
 import { useNoticeBlock } from './noticeParts';
+import { SwitchRow } from './NoticeLine';
 import { useCurrentNotices, useStopNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
@@ -15,7 +16,7 @@ import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, SwitchRow, LiveFailureBanner } from './StationPanel';
+import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage, usageStopName } from '../utils/telemetry';
@@ -307,7 +308,8 @@ export const BusStopBoard = ({
     }
     setViewState({ id: cleanCode, view: v });
   };
-  const viewPill = <SwitchRow pill={<ViewPill view={view} onChange={changeView} t={t} />} block={noticeBlock.button} />;
+  const pill = <ViewPill view={view} onChange={changeView} t={t} />;
+  const viewPill = <SwitchRow pill={pill} block={noticeBlock.button} />; // the Timetable has its own block, for its day
   // Nothing while the first fetch for this stop is still loading.
   const emtFailed = emtSettled && liveResult.failed;
   const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
@@ -499,13 +501,13 @@ export const BusStopBoard = ({
         }}
       >
         {view === 'timetable' ? (
-          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={viewPill} under={noticeBlock.cards} closeUnder={noticeBlock.close} said={notices} extra={extra} />
+          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={pill} left={Boolean(noticeBlock.button)} extra={extra} />
         ) : (
           <>
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
-        {noticeBlock.cards?.()}
+        {noticeBlock.cards}
         {liveFailure && (
           <LiveFailureBanner
             kind={liveFailure}

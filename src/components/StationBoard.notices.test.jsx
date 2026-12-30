@@ -51,7 +51,7 @@ const line = () => document.querySelector('.notice-line-btn');
 const days = () => { fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' })); return screen.getByRole('dialog'); };
 const red = () => { fireEvent.click(screen.getByRole('button', { name: /Last (trains|bus)/ })); return [...document.querySelectorAll('.station-timetable-row span')].filter((el) => el.style.color.includes('last-departure')); };
 
-describe('the Notice Line of a day', () => {
+describe('the notice block of a day', () => {
   it('shows the most serious one with its badges and "+2", and all of them when opened', async () => {
     networks = { metrovalencia: [works, special, strike] };
     await show(metro());
@@ -82,7 +82,8 @@ describe('the Notice Line of a day', () => {
     networks = { metrovalencia: [notice('h', 'Desvío entre las 17:00 y las 23:00 h', ['3', '5', '9'])] };
     networks.metrovalencia[0].start = '2026-12-29T23:00:00Z';
     await show(metro());
-    expect(line().querySelector('.notice-line-text').textContent).toBe('Diversion · 17:00–23:00');
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Diversion');
+    expect(line().textContent).toContain('Diversion · 17:00–23:00');
     expect(line().querySelector('.ss-chips')).toBeNull();
   });
 });
@@ -128,7 +129,8 @@ describe('a special timetable on an EMT board', () => {
     cleanup();
     networks = { emt: [emtSpecial] };
     await show(bus());
-    expect(line().querySelector('.notice-line-text').textContent).toBe('Special timetable');
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Special');
+    expect(line().textContent).toContain('Special timetable');
     expect(line().querySelector('.ss-chips')).toBeNull();
     expect(red()).toHaveLength(marked);
   });
@@ -154,16 +156,16 @@ it('the Metro Live tab shows a notice in force now', async () => {
   expect(line().textContent).toContain('Diversion');
 });
 
-it('an EMT timetable takes EMT notices only, not those of a MetroBus line of the same number', async () => {
-  networks = { emt: [], metrobus: [notice('mb', 'Desvío por obras', ['170'])] };
+it('an EMT line takes no notice of the MetroBus line of the same number, and the other way round', async () => {
   const departures = [{ min: 800, line: '170', headsign: 'X', network: 'metrobus' }];
   const bus = () => scrolled(<StationTimetable kind="bus" stopId="1" lineIds={['19']} now={Date.now()} pill={null} extra={{ lines: ['170'], departures }} />);
-  await show(bus());
-  expect(line()).toBeNull();
-  cleanup();
-  networks = { emt: [notice('e', 'Desvío por obras', ['19'])] };
-  await show(bus());
-  expect(line().textContent).toContain('Diversion');
+  for (const networksOf of [{ emt: [], metrobus: [notice('mb', 'Desvío por obras', ['19'])] }, { emt: [notice('e', 'Desvío por obras', ['170'])], metrobus: [] }]) {
+    networks = networksOf;
+    await show(bus());
+    expect(line()).toBeNull();
+    cleanup();
+    resetServiceStatusSwitch();
+  }
 });
 
 describe('a Renfe board', () => {
@@ -199,7 +201,7 @@ it('opened in the Timetable, the cards scroll with the board; a picked time clos
   expect(bar().style.position).toBe('sticky');
   fireEvent.click(line());
   expect(line().getAttribute('aria-expanded')).toBe('true');
-  expect(line().closest('.notice-line').parentElement.style.display).toBe('contents');
+  expect(document.querySelector('.notice-line').parentElement.style.display).toBe('contents');
   fireEvent.click(screen.getByRole('button', { name: 'Forward 1 hour' }));
   expect(line().getAttribute('aria-expanded')).toBe('false');
 });
@@ -215,7 +217,7 @@ it('when the notices go while the cards are open, the bar sticks again and a lat
     rerender(board());
   };
   fireEvent.click(line());
-  const bar = line().closest('.notice-line').parentElement;
+  const bar = document.querySelector('.notice-line').parentElement;
   expect(bar.style.display).toBe('contents');
   await poll([]);
   expect(line()).toBeNull();
@@ -230,7 +232,7 @@ it('a line filter tapped while the cards are open goes to the rows', async () =>
   fireEvent.click(line());
   fireEvent.click(within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button')[0]);
   expect(line().getAttribute('aria-expanded')).toBe('false');
-  expect(line().closest('.notice-line').parentElement.style.position).toBe('sticky');
+  expect(line().closest('[style*="sticky"]')).not.toBeNull();
 });
 
 it('the day sheet does not read the notices of its days again on each tick', async () => {

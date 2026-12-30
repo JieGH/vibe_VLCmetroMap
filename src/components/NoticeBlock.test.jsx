@@ -43,8 +43,7 @@ const block = () => document.querySelector('.notice-block');
 const word = () => block().querySelector('.notice-line-text').textContent;
 const tab = async (name) => { fireEvent.click(screen.getByRole('tab', { name })); await loaded(); };
 const lineCount = () => document.querySelectorAll('.notice-line-btn').length;
-const dayLine = () => document.querySelector('.notice-line-btn:not(.notice-block)');
-const SPECIAL = 'Special timetable · the times here may differ';
+const inRow = () => Boolean(document.querySelector('.notice-row [role=tablist]'));
 // jsdom keeps no scroll position: give the board's body one.
 const scroll = (top) => Object.defineProperty(document.querySelector('.station-panel-body'), 'scrollTop', { value: top, writable: true, configurable: true }) && document.querySelector('.station-panel-body');
 const pickDay = (i) => {
@@ -96,7 +95,10 @@ describe('the notice block', () => {
     fireEvent.click(block());
     expect(document.querySelector('.notice-line-said').textContent).toBe(long);
     await tab('Timetable');
-    expect(dayLine().querySelector('.notice-line-text').textContent).toBe(long);
+    expect([lineCount(), word()]).toEqual([1, short]);
+    expect(block().textContent).toContain(long);
+    fireEvent.click(block());
+    expect(document.querySelector('.notice-line-said').textContent).toBe(long);
   });
 
   it('names its lines for a screen reader', async () => {
@@ -121,18 +123,8 @@ describe('the notice block', () => {
     expect(scrolled.scrollTop).toBe(0);
   });
 
-  it('brings them into view when the day’s line is open already', async () => {
-    notices = [strike, special];
-    await show();
-    await tab('Timetable');
-    fireEvent.click(dayLine());
-    const scrolled = scroll(300);
-    fireEvent.click(block());
-    expect(scrolled.scrollTop).toBe(0);
-  });
-
-  it('closes its cards for a line filter and for a picked day', async () => {
-    notices = [works];
+  it('closes its cards for a line filter, a picked day and a tab change', async () => {
+    notices = [{ ...works, start: '2026-12-29T23:00:00Z', end: '2027-01-08T22:00:00Z' }];
     await show();
     await tab('Timetable');
     fireEvent.click(block());
@@ -141,57 +133,59 @@ describe('the notice block', () => {
     fireEvent.click(block());
     pickDay(2);
     expect(block().getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('keeps the day’s line only for what the block does not say', async () => {
-    const soon = { ...works, id: 'soon', start: '2026-12-30T23:00:00Z', end: '2027-01-02T22:00:00Z' };
-    notices = [strike, soon];
-    await show();
-    await tab('Timetable');
-    expect(dayLine()).toBeNull(); // today only the strike, which the block says
-    pickDay(1);
-    expect(dayLine()).not.toBeNull();
-  });
-
-  it('keeps the special timetable said under a disruption, once', async () => {
-    notices = [strike, special];
-    await show();
-    await tab('Timetable');
-    expect(dayLine().querySelector('.notice-line-text').textContent).toBe(SPECIAL);
     fireEvent.click(block());
-    expect(document.querySelector('.notice-line-said')).toBeNull();
+    await tab('Now');
+    expect(block().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keeps the warning about the times in the timetable when the block only says "Special"', async () => {
-    notices = [special];
+  const today = { ...strike, start: '2026-12-30T06:00:00Z', end: '2026-12-30T21:00:00Z' };
+  const january = { ...works, start: '2026-12-31T23:00:00Z', end: '2027-01-08T22:00:00Z' };
+
+  it.each([
+    ['disruption', strike, 'Disruption'], ['diversion', works, 'Diversion'], ['special', special, 'Special'],
+    ['all-night', night, 'All night'],
+  ])('is the only notice button of the Timetable for a %s', async (_, n, short) => {
+    notices = [n];
     await show();
     await tab('Timetable');
-    expect(word()).toBe('Special');
-    expect(dayLine().querySelector('.notice-line-text').textContent).toBe(SPECIAL);
+    if (n === night) pickDay(0);
+    expect([lineCount(), word()]).toEqual([1, short]);
+  });
+
+  it('speaks of the picked day, and is gone on a day without notices while the switch stays left', async () => {
+    notices = [today, january];
+    await show();
+    await tab('Timetable');
+    expect([lineCount(), word(), block().querySelector('.notice-line-more')]).toEqual([1, 'Disruption', null]);
+    pickDay(1); // 31 December: nothing
+    expect(lineCount()).toBe(0);
+    expect(inRow()).toBe(true);
+    pickDay(3); // 2 January
+    expect([lineCount(), word()]).toEqual([1, 'Diversion']);
     fireEvent.click(block());
-    expect(document.querySelector('.notice-line-said')).toBeNull(); // not twice
+    expect(screen.getByRole('article').textContent).toContain('Desvío por obras');
   });
 
-  it('keeps the line of another day whose notice is not the word of the block', async () => {
-    notices = [{ ...strike, start: '2026-12-30T06:00:00Z', end: '2026-12-30T21:00:00Z' }, { ...works, start: '2026-12-29T23:00:00Z', end: '2027-01-08T22:00:00Z' }];
+  it('stands left for a notice of the picked day only, and centred when there is none', async () => {
+    notices = [january];
     await show();
     await tab('Timetable');
-    expect(word()).toBe('Disruption');
-    expect(dayLine()).toBeNull(); // today it would say the same
+    expect([inRow(), lineCount()]).toEqual([false, 0]);
     pickDay(3);
-    expect(dayLine().querySelector('.notice-line-text').textContent).toContain('Diversion');
+    expect([inRow(), lineCount()]).toEqual([true, 1]);
   });
-
 
   it('says nothing about the times of a day the special notice does not cover', async () => {
-    notices = [special];
+    notices = [special, january];
     await show();
     await tab('Timetable');
-    pickDay(3); // 2 January
+    pickDay(3);
+    expect(word()).toBe('Diversion');
     fireEvent.click(block());
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(document.querySelector('.notice-line-said')).toBeNull();
   });
+
   it('is not there without notices', async () => {
     notices = [];
     await show();
@@ -226,23 +220,26 @@ describe('the notice block at a bus stop', () => {
   });
 });
 
-describe('the day’s line with two networks', () => {
-  it('is kept when the block speaks of the other network', async () => {
-    networks = { emt: [notice('w', 'Desvío por obras', ['60'])], metrobus: [notice('m', 'Huelga: servicio interrumpido', ['161'])] };
-    render(<I18nProvider><BusStopBoard stop={{ stopCode: '2164', name: 'Stop', lines: ['60'], metrobusLines: ['161'] }} onClose={() => {}} /></I18nProvider>);
+describe('the Timetable block with two networks', () => {
+  const board = (stop) => <I18nProvider><BusStopBoard stop={{ name: 'Stop', ...stop }} onClose={() => {}} /></I18nProvider>;
+  const two = { stopCode: '2164', lines: ['60'], metrobusLines: ['161'] };
+
+  it('is one button, most serious first, with the notices and lines of both', async () => {
+    networks = { emt: [notice('same', 'Desvío por obras', ['60'])], metrobus: [notice('m', 'Huelga: servicio interrumpido', ['161'])] };
+    render(board(two));
     await loaded();
     await tab('Timetable');
-    expect(word()).toBe('Disruption');
-    expect(dayLine().querySelector('.notice-line-text').textContent).toContain('Diversion');
+    expect([lineCount(), word(), block().querySelector('.notice-line-more').textContent]).toEqual([1, 'Disruption', '+1']);
+    fireEvent.click(block());
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect([...document.querySelectorAll('.notice-line-lines .ss-chips')].map((c) => c.textContent)).toEqual(['', '161'].filter(Boolean));
   });
 
-  it('is not left out for another network’s notice of the same id', async () => {
-    const emtSoon = { ...notice('same', 'Desvío por obras', ['60']), start: '2026-12-30T23:00:00Z', end: '2027-01-02T22:00:00Z' };
-    networks = { emt: [emtSoon], metrobus: [notice('same', 'Desvío por obras', ['161'])] };
-    render(<I18nProvider><BusStopBoard stop={{ stopCode: '2164', name: 'Stop', lines: ['60'], metrobusLines: ['161'] }} onClose={() => {}} /></I18nProvider>);
+  it('covers a MetroBus-only stop', async () => {
+    networks = { metrobus: [notice('m', 'Desvío por obras', ['161'])] };
+    render(board({ stopCode: '4053', network: 'metrobus', lines: ['161'] }));
     await loaded();
     await tab('Timetable');
-    pickDay(1);
-    expect(dayLine()).not.toBeNull();
+    expect([lineCount(), word()]).toEqual([1, 'Diversion']);
   });
 });

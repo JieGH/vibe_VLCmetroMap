@@ -12,8 +12,9 @@ import { loadStationTimetable, loadStopTimetable } from '../services/stationTime
 import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
-import NoticeLine from './NoticeLine';
-import { noticesAt, noticeWord, withStopNotices } from '../utils/operatorNotices';
+import NoticeLine, { SwitchRow } from './NoticeLine';
+import { useNoticeBlock } from './noticeParts';
+import { noticesAt, noticesBySeriousness, noticeWord, withStopNotices } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
 import LineMark, { marked } from './LineMark';
 import { JOURNEY_BACK } from '../utils/androidBack';
@@ -223,7 +224,7 @@ const pad = (n) => String(n).padStart(2, '0');
 //     allRows(dayKey): where rows() is searched, the whole day with the same row objects, for Last (#473) }
 //   For flights (#468): chips: the chips shown; nowMin: now in minutes of a calendar day, so the days run from 00:00 and not from
 //     the Service Day's 04:00; back: the event of Escape and Android Back, which then close the day sheet first.
-const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, under, closeUnder, said, extra, plan }) => {
+const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, left, extra, plan }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
   const badge = (line, network) => {
@@ -293,7 +294,30 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const dayKey = days[pick.dayIndex]?.key;
   // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dayNotices = useMemo(() => (dayKey ? withStopNotices(noticesOn(dayKey), stopNoticesAt(notices, network, place, nowMs, { day: dayKey })) : []), [notices, dayKey, nowMinute, boardLines.join(), place]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A two-tab board with no days yet (loading, no timetable) shows today: MetroBus rows do.
+  const noticeDay = dayKey ?? (plan ? undefined : serviceDayOf(now).key);
+  const mbLines = extra?.lines ?? [];
+  const mbList = useNotices(METROBUS, mbLines, nowMs);
+  const lineKeys = `${boardLines.join()}|${mbLines.join()}`;
+  // The shown day's notices of this board's own network, and for the block those with MetroBus's (#523).
+  const [dayNotices, blockNotices] = useMemo(() => {
+    if (!noticeDay) return [[], []];
+    const own = noticesOn(noticeDay);
+    const here = stopNoticesAt(notices, network, place, nowMs, { day: noticeDay });
+    const line = withStopNotices(own, here);
+    if (plan) return [line, []];
+    const tag = (list, net) => list.map((n) => ({ ...n, network: net }));
+    const both = noticesBySeriousness([...tag(own, network), ...tag(noticesAt(mbList, mbLines, nowMs, { day: noticeDay }), METROBUS)]);
+    return [line, withStopNotices(both, tag(here, network))];
+  }, [notices, mbList, noticeDay, nowMinute, lineKeys, place]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The block of the two-tab boards. Its cards are open for one picked time and line filter.
+  const reader = useMemo(() => ({}), [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const block = useNoticeBlock(reader, { current: host }, {
+    ...(boardLines.length || !mbLines.length
+      ? { network, boardLines, also: mbLines.length ? { network: METROBUS, lines: mbLines } : undefined }
+      : { network: METROBUS, boardLines: mbLines }),
+    notices: blockNotices, now: nowMs,
+  });
   // The day sheet's dots: not read again on each one-second tick.
   const dayKeys = days.map((d) => d.key).join();
   const sheetNotices = useMemo(() => (sheetOpen ? days.map((d) => noticesOn(d.key)) : []), [sheetOpen, notices, dayKeys, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -310,17 +334,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // with them where a row still shows under both, and the rest scrolls away with the list.
   const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
   const [tabsHeight, setTabsHeight] = useState(0);
-  // The opened Notice Line cannot be read in a bar that stays: it goes under the tabs and the bar scrolls, until it is closed or a time is picked.
+  // Opened notices (a plan's line, else the block's cards) cannot be read in a bar that stays: they go under the tabs and the bar scrolls, until they close.
   const [readingPick, setReadingPick] = useState(null);
-  // Beside the block of the switch (#523) the day's line is left out when the block's word is about the same notice and the block has all
-  // the others. A notice that says the times here may be wrong always keeps its line.
-  const same = (n, s) => s?.id === n.id && (s.network ?? network) === network;
-  const repeats = said && dayNotices.length > 0 && same(dayNotices[0], said[0]) && dayNotices.every((n) => said.some((s) => same(n, s)));
-  const lineNotices = repeats ? dayNotices.filter((n) => n.kind === 'allNight' || (n.kind === 'special' && !bus)) : dayNotices;
-  // `under`: the block's opened cards, which scroll like the line's. A pick closes them.
-  const reading = Boolean(under) || readingPick === pick;
-  useEffect(() => { closeUnder?.(); }, [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (readingPick && !lineNotices.length) setReadingPick(null); // the notices went: a later one starts closed
+  const reading = Boolean(block.cards) || readingPick === pick;
+  if (readingPick && !dayNotices.length) setReadingPick(null); // the notices went: a later one starts closed
   const stays = reading ? 'tabs' : keep;
   useEffect(() => {
     if (!plan || reading || !host || typeof ResizeObserver === 'undefined') return undefined;
@@ -340,7 +357,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(decide, 100); });
     [host, ...parts].forEach((el) => ro.observe(el));
     return () => { ro.disconnect(); clearTimeout(timer); };
-  }, [reading, host, ready, rows.length > 0, plan?.listKey, lineNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reading, host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle). When only the bar changed (a rotation, a resize),
   // a user who has scrolled since stays where they are (#466 review).
   const placed = useRef(null); // { why: what a scroll was for, top: where it went }
@@ -367,7 +384,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, lineNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
@@ -488,9 +505,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     <>
       {/* display contents: the tabs and the stepper then stick on their own, and the rest scrolls away. */}
       <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{pill}</div>
-        {/* The block's cards say of this day only what the line under them does not. */}
-        {under?.(dayNotices.filter((n) => n.kind !== lineNotices[0]?.kind).map((n) => ({ ...n, network })))}
+        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill : <SwitchRow pill={pill} block={block.button} left={left} />}</div>
+        {block.cards}
         {!message && (
           <>
             {/* A plan's chips never scroll sideways: StationTimetable.css fits them to the width. */}
@@ -523,7 +539,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {lineNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={lineNotices} boardLines={boardLines} otherLines={extra?.lines.length > 0} now={nowMs} open={readingPick === pick} onToggle={(open) => setReadingPick(open ? pick : null)} />}
+            {plan && dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
             {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>

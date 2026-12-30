@@ -17,7 +17,7 @@ const wordsOf = (n, t, network, mixed) => {
 
 /** The button and the opened cards, apart, for a board that stands them in two places. `notices`: what noticesAt says counts on this
  *  board, at least one, most serious first. `otherLines`: the board also lists lines of another network, so the badges always show.
- *  `cards(shown)`: a day's Timetable hands in its own notices, each with its `network`. `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. */
+ *  `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. */
 export const noticeParts = ({ network, notices, boardLines, also, otherLines, now, open, onToggle, words, block, t, language }) => {
   const [top] = notices;
   const Icon = KIND_ICON[top.kind];
@@ -36,11 +36,9 @@ export const noticeParts = ({ network, notices, boardLines, also, otherLines, no
   const short = block && t((mixed ? 'serviceStatus.kind.change' : noticeWord(top)).replace('.kind.', '.short.'));
   const chips = !top.here && (otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />);
   // What no card says itself: that the night, or the special day, is not in the timetable.
-  // In a Timetable only for the notices of the day it shows (`shown`), or it would speak of a day they do not cover.
-  const unsaid = (shown) => (block ? [...new Set(notices
+  const unsaid = block ? [...new Set(notices
     .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && netOf(n) === 'metrovalencia'))
-    .filter((n) => !shown || shown.some((s) => s.id === n.id && s.kind === n.kind && s.network === netOf(n)))
-    .map((n) => wordsOf(n, t, netOf(n))))] : []);
+    .map((n) => wordsOf(n, t, netOf(n))))] : [];
   return {
     button: (
       <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open); }}>
@@ -56,32 +54,32 @@ export const noticeParts = ({ network, notices, boardLines, also, otherLines, no
         <ChevronRight size={block ? 14 : 18} aria-hidden="true" className="notice-line-chev" />
       </button>
     ),
-    cards: open && ((shown) => (
+    cards: open && (
       <div className="notice-line-open">
         {block && chips && <div className="notice-line-lines">{chips}</div>}
-        {unsaid(shown).map((line) => <p key={line} className="notice-line-said">{line}</p>)}
+        {unsaid.map((line) => <p key={line} className="notice-line-said">{line}</p>)}
         {notices.map((n) => <Notice key={`${netOf(n)}-${n.id}`} network={netOf(n)} n={n} language={language} now={now} t={t} />)}
       </div>
-    )),
+    ),
   };
 };
 
 const toTop = (ref) => { if (ref.current) ref.current.scrollTop = 0; };
 
-/** The block of a Metro Station or bus stop board (#523): its `button` for the switch's row and, while open, `cards(shown)`. Open for one
- *  `place` (station or stop, and tab), so another starts closed. `body`: the board's scrolling body. */
+/** The block of a Metro Station or bus stop board (#523): its `button` for the switch's row and, while open, its `cards`. Open for one
+ *  `place` (station or stop and tab; in a Timetable the picked time and line), so another starts closed. `body`: the scrolling body. */
 export const useNoticeBlock = (place, body, props) => {
   const { t, language } = useTranslation();
   const [openAt, setOpenAt] = useState(null);
   const has = props.notices.length > 0;
   if (openAt !== null && (openAt !== place || !has)) setOpenAt(null); // left, or the notices went: it starts closed
-  if (!has) return { close: () => setOpenAt(null) };
+  if (!has) return {};
   const onToggle = (open) => {
     // The cards open at the top of the list, under the row that stays: go there, or a scrolled reader sees nothing.
     if (open) toTop(body);
     setOpenAt(open ? place : null);
   };
   const { button, cards } = noticeParts({ ...props, block: true, open: openAt === place, onToggle, t, language });
-  return { button, cards: cards ? (shown) => <div className="notice-line">{cards(shown)}</div> : undefined, close: () => setOpenAt(null) };
+  return { button, cards: cards ? <div className="notice-line">{cards}</div> : null };
 };
 
