@@ -42,9 +42,10 @@ Facts checked on 2026-12-30:
 
 ### All-night Service
 13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train.
-14. **It is recognised from words and dates in the operator's text,** in Spanish, Valencian or English, not switched on by hand. Without both dates, or with a denial ("no habrá servicio ininterrumpido"), nothing shows on boards.
+14. **It is recognised from words and dates in the operator's text,** in Spanish, Valencian or English, not switched on by hand. No festival or date is written in the app, so Fallas or San Juan work without a release. Without a date, or with a denial ("no habrá servicio ininterrumpido"), nothing shows on boards.
 15. **It corrects what the timetable gets wrong that night:** no "End of service", and no last-train marks on the lines it names. It invents no times: the line says that the night's times are not in the timetable.
 16. **It is good news:** a moon in neutral colour, no warning colour, and it never raises the Network Status.
+16a. **A special timetable is said on its days too** (owner, 2026-12-30: festivals cannot be known in advance, and the timetable in the app does not have their special hours). A dated notice about special or extended hours ("servicio nocturno hasta las 3:00", "horarios especiales del 15 al 20 de marzo") was only folded information. On its days the board now says that a special timetable is announced and that the times shown may differ, and it does not claim "End of service" or a last train for the lines it names. Neutral colour, no effect on the Network Status. Fares, offices and notices without a date stay folded.
 
 ### Journeys and delivery
 17. **Journeys show it and do not plan around it:** the mark on the leg, the notice in the detail. The planner does not avoid a line, because a notice does not say which part is affected. For a Journey in an all-night period the list says that night trains are missing.
