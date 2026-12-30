@@ -380,7 +380,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
           <p data-testid="arrivals-loading" style={MESSAGE_STYLE}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
-          adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : liveNotices.some((n) => n.kind === 'allNight' || n.kind === 'special') ? 'stationPanel.noLiveTrains' : 'stationPanel.serviceEnded')}</p>
+          adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : liveNotices.some((n) => n.kind === 'allNight') ? 'stationPanel.noLiveTrains' : 'stationPanel.serviceEnded')}</p>
         ) : search && !shownRows.length ? noMatch : (
           <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
             {/* A row with no line is a bundled long-distance train: operator badge and number, no live mark. */}

@@ -101,9 +101,34 @@ describe('noticesAt: special timetable', () => {
     expect(daysOf(n, asked)).toEqual(shown);
   });
 
+  it.each([
+    'Servicio nocturno hasta las 3:00 el sábado 19 de julio',
+    'Horario especial del 19 de julio: trenes hasta las 3:00',
+    'Metrovalencia amplía su horario el 19 de julio',
+    'Servicio nocturno el 19 de julio',
+    'Servici nocturn el 19 de juliol',
+    'Metrovalencia amplia el seu horari el 19 de juliol',
+    'Horari especial el 19 de juliol: trens fins a les 3:00',
+    'Night service on 19 July',
+    'Metrovalencia extends its hours on 19 July',
+    'Special timetable on 19 July, trains until 3 am',
+  ])('longer or night hours: %s', (text) => {
+    expect(noticesAt([notice(text)], ['3'], NOW, { day: '20260719' })).toMatchObject([{ kind: 'special', longer: true }]);
+  });
+
+  it.each([
+    'Horarios especiales del 19 al 20 de julio',
+    'Horario especial el 19 de julio: trenes hasta las 23:00',
+    'Horario especial del 19 de julio hasta el 4 de agosto',
+    'Horario especial el 19 de julio. No habrá horario nocturno.',
+    'Horario especial el 19 de julio. La oficina amplía su horario.',
+  ])('no longer hours: %s', (text) => {
+    expect(noticesAt([notice(text)], ['3'], NOW, { day: '20260719' })).toMatchObject([{ kind: 'special', longer: false }]);
+  });
+
   it('reads the real Fira notice, the 4th of January included', () => {
     expect(daysOf(fira, ['20261225', '20261226', '20261231', '20270104', '20270105'])).toEqual(['20261226', '20261231', '20270104']);
-    expect(kinds([fira], {}, NOW, ['4'])).toEqual(['special']);
+    expect(noticesAt([fira], ['4'], NOW)).toMatchObject([{ kind: 'special', longer: false }]);
   });
 
   it('takes the dates of the fields when the text has none', () => {

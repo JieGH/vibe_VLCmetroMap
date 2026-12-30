@@ -80,8 +80,9 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
   return data;
 };
 
-// The times of these lines may differ on their days, so no "End of service" and no last-train marks (ADR-0033, decisions 15 and 16a).
-const offTimetable = (n) => n.kind === 'allNight' || n.kind === 'special';
+// These nights' times are not in the timetable, so no "End of service" and no last-train marks (ADR-0033, decisions 15 and 16a).
+// EMT and Renfe have their special days in theirs; only Metro's feed does not.
+const offTimetable = (n, network) => n.kind === 'allNight' || (network === 'metrovalencia' && n.longer);
 
 /** The notices to tell a board of these lines about right now (ADR-0033). */
 export const useLiveNotices = (stationProps, network, lines, nowMs) => {
@@ -110,21 +111,21 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
     return serviceEnded(data.lines, data.calendar, stopId, new Date(minute * 60000));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
   }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
-  return { ended, allNight: allNight ? live : null, special: live.some((n) => n.kind === 'special') };
+  return { ended, allNight: allNight ? live : null, longer: !bus && live.some((n) => n.longer) };
 };
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */
 export const useServiceEnded = (args) => {
-  const { ended, allNight, special } = useEnded(args);
-  return ended && !allNight && !special;
+  const { ended, allNight, longer } = useEnded(args);
+  return ended && !allNight && !longer;
 };
 
 /** The text for a card with no live rows: "End of service" once the timetable says so, else `children`.
  *  On an all-night night the All-night Notice Line stands where "End of service" would. */
 export const ServiceEndedText = ({ children, compact, ...args }) => {
   const { t } = useTranslation();
-  const { ended, allNight, special } = useEnded(args);
-  if (!ended || (special && !allNight)) return children;
+  const { ended, allNight, longer } = useEnded(args);
+  if (!ended || (longer && !allNight)) return children;
   if (!allNight) return t('stationPanel.serviceEnded');
   if (compact) return t('stationPanel.allNight'); // the narrow column of the All tab cannot hold the line's box
   // Its own taps: a card around it opens the station.
@@ -274,7 +275,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
   const dayNotices = useMemo(() => (dayKey ? noticesOn(dayKey) : []), [notices, dayKey, nowMinute, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const offLines = dayNotices.filter(offTimetable).flatMap((n) => n.lines).join();
+  const offLines = dayNotices.filter((n) => offTimetable(n, network)).flatMap((n) => n.lines).join();
   // No last-train mark on a line whose times may differ; a MetroBus row on a mixed stop is another network's line.
   const marks = useMemo(() => {
     if (!lastSet || !offLines) return lastSet;
@@ -487,7 +488,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
+            {dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} otherLines={extra?.lines.length > 0} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
             {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>

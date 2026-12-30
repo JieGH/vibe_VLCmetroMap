@@ -30,7 +30,7 @@ const LISTS = {
   place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
   change: 'stops?(?![a-z])|desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
   info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)'
-    + '|servi(?:cio|ci|ei) (?:especial|nocturn|ampliad|ampliat)|night service|extended (?:service|hours)',
+    + '|servi(?:cio|ci|ei) (?:especial|nocturn|ampliad|ampliat)|night service|extended (?:service|hours)|extends? (?:its |their |the )?(?:opening )?hours',
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
   whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line, the service or a strike as well
@@ -301,7 +301,7 @@ const shownAs = (notice, { start, end }) => ({
 // Special timetable (ADR-0033, decision 16a): words about other hours or another service, on days the text or the fields give.
 const SPECIAL = new RegExp('(?<![a-z])(?:(?:horari(?:o|os|s)?|servi(?:cio|cios|ci|cis|ei|eis)) (?:especial(?:es|s)?|ampliad\\w*|ampliat\\w*|nocturn\\w*)'
   + '|special (?:timetables?|hours|schedules?|service)|(?:extended|night) (?:service|hours)'
-  + '|(?:amplia|amplian|ampliara|ampliaran|amplien|adapta|adaptan|adaptara|adaptaran|adapten) (?:(?:su|sus|el|els|los|seu|seus) )?(?:horari\\w*|servi\\w*)'
+  + '|(?:amplia|amplian|ampliara|ampliaran|amplien|adapta|adaptan|adaptara|adaptaran|adapten) (?:l\'|(?:(?:su|sus|el|els|los|seu|seus) ){0,2})(?:horari\\w*|servi\\w*)'
   + '|(?:extends?|adapts?) (?:its |their |the )?(?:opening )?(?:timetables?|hours|schedules?))');
 // "Servicio a Fira València del 26 de diciembre al 4 de enero. Consulta los horarios."
 const SERVICE_TO = /^(?:servicio|servei|servici) (?:a|al) [^.!?\n]{0,60}?(?<![a-z])(?:del|des del|desde el) \d/;
@@ -311,12 +311,19 @@ const NOT_SERVICE = `(?:${OTHER_THING}|tarifa|precio|preu|price|fares?(?![a-z])|
 const NOT_SERVICE_BEFORE = new RegExp(`(?<![a-z])${NOT_SERVICE}`);
 const NOT_SERVICE_AFTER = new RegExp(`^[a-z]* (?:de |d'|del |en |at |on |for |by |a |al )(?:[a-z']+ ){0,2}${NOT_SERVICE}`);
 const CALLED_OFF = new RegExp(`${NOT}(?: [a-z']+){0,3} $`);
-const saysSpecial = (sentence, text) => {
-  const hit = SPECIAL.exec(sentence) ?? (TIMES_ELSEWHERE.test(text) ? SERVICE_TO.exec(sentence) : null);
+// Longer or night hours, the only words that take "End of service" off a Metro board. A night hour is before 7, or 24.
+const NIGHT_HOUR = '(?:0?[0-6]|24)';
+const LONGER = new RegExp('(?<![a-z])(?:(?:horari(?:o|os|s)?|servi(?:cio|cios|ci|cis|ei|eis)) nocturn\\w*|horari(?:o|os|s)? ampli(?:ad|at)\\w*'
+  + "|(?:amplia|amplian|ampliara|ampliaran|amplien) (?:l'|(?:(?:su|sus|el|els|los|seu|seus) ){0,2})horari\\w*"
+  + '|night (?:service|hours)|extended (?:opening )?hours|extends? (?:its |their |the )?(?:opening )?hours'
+  + `|(?:hasta|fins|until|till) (?:(?:a )?(?:las|les) ${NIGHT_HOUR}(?![\\d])|${NIGHT_HOUR}(?:[:.]\\d\\d| ?(?:h(?![a-z])|a\\.?m))))`);
+/** Does the hit speak of the trains and buses, and is it not called off? */
+const ofService = (hit, sentence) => {
   if (!hit) return false;
   const before = sentence.slice(0, hit.index);
   return !NOT_SERVICE_BEFORE.test(before) && !CALLED_OFF.test(before) && !NOT_SERVICE_AFTER.test(sentence.slice(hit.index + hit[0].length));
 };
+const saysSpecial = (sentence, text) => ofService(SPECIAL.exec(sentence) ?? (TIMES_ELSEWHERE.test(text) ? SERVICE_TO.exec(sentence) : null), sentence);
 // "el 19 de julio", "los días 24, 25 y 31 de diciembre"; a single day after "desde" or "a partir del" is a start, not the days.
 const DAY_LIST = new RegExp(`(?<![\\d:.])((?:\\d{1,2}(?:, | (?:y|i|and) (?:(?:el|dia|the) )?)){0,12}\\d{1,2}) (?:de |d'|of )?(${MONTHS.flat().join('|')})(?![a-z])`, 'g');
 const STARTS = /(?<![a-z])(?:a partir del?|desde(?: el)?|des del?|from|hasta(?: el)?|until) $/;
@@ -336,17 +343,18 @@ function daysNamed(sentence, today) {
   }
   return days;
 }
-/** `{ days }` of the dates in the text, `{}` when only the fields give them, null when the notice announces no special timetable. */
+/** `{ longer, days }` of the dates in the text, without `days` when only the fields give them, null when the notice announces no special timetable. */
 function specialTimetable(notice, now) {
   const texts = plainTexts(notice);
   const sentences = texts.map((t) => t.split(SENTENCE).map((s) => s.trim()).filter(Boolean));
   if (!texts.some((text, i) => sentences[i].some((s) => saysSpecial(s, text)))) return null;
   const today = Date.parse(madridDay(now));
+  const longer = sentences.some((list) => list.some((s) => ofService(LONGER.exec(s), s)));
   for (const list of sentences) {
     const days = list.flatMap((s) => daysNamed(s, today));
-    if (days.length) return { days };
+    if (days.length) return { longer, days };
   }
-  return notice.start && notice.end ? {} : null;
+  return notice.start && notice.end ? { longer } : null;
 }
 
 const SERVICE_DAY_STARTS = 4; // as in services/stationTimetable.js, which this file cannot import: plain node reads it too
@@ -395,7 +403,7 @@ export function noticesAt(notices, lines, now, { day, firstTrain } = {}) {
     if (kind === 'info') {
       const special = specialTimetable(n, now);
       const covers = special && (special.days ? special.days.includes(shown.replaceAll('-', '')) : shown >= first && shown <= last);
-      return covers ? { ...n, kind: 'special', group: group ?? 'older' } : null;
+      return covers ? { ...n, kind: 'special', longer: special.longer, group: group ?? 'older' } : null;
     }
     if (kind !== 'disruption' && kind !== 'change') return null;
     if (kind === 'change' && first !== null && daysBetween(first, shown) > NEW_DAYS) return null;

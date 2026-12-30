@@ -19,6 +19,8 @@ const timetable = vi.hoisted(() => ({
   })),
 }));
 vi.mock('../services/stationTimetableData', () => timetable);
+const status = vi.hoisted(() => ({ notices: [] }));
+vi.mock('../services/useServiceStatus', () => ({ useNotices: () => status.notices }));
 vi.mock('./journey/JourneyUI', () => ({ default: ({ destination }) => <div data-testid="journey-ui">{JSON.stringify(destination)}</div> }));
 
 afterEach(() => { cleanup(); hook.useRenfeBoard.mockReset(); }); // the reset after the unmount: a late render would read it
@@ -68,6 +70,15 @@ describe('RenfeStationBoard (#232)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Arrivals' }));
     expect(screen.getByText('No arrivals to show')).toBeTruthy();
     expect(screen.queryByText('End of service')).toBeNull();
+  });
+
+  it('says End of service on a special timetable day too', () => {
+    status.notices = [{ id: 's', kind: null, lines: ['C1'], start: null, end: null, texts: { es: { title: `Horario especial del ${new Date().getDate()} de ${new Date().toLocaleDateString('es', { month: 'long' })}`, body: '' } } }];
+    hook.useRenfeBoard.mockReturnValue({ rows: [], nowSec: 0 });
+    render(<RenfeStationBoard station={station} onClose={() => {}} />);
+    expect(screen.getByRole('button', { name: /Special timetable/ })).toBeTruthy();
+    expect(screen.getByText('End of service')).toBeTruthy();
+    status.notices = [];
   });
 
   it('has the Renfe mark before the name, silent for a screen reader (#380)', () => {

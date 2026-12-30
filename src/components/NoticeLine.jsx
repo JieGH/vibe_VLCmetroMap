@@ -6,14 +6,16 @@ import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
 // The words are about the lines, never about this stop (decision 12).
-const wordsOf = (n, t) => {
+const wordsOf = (n, t, network) => {
   if (n.kind === 'allNight') return t('stationPanel.allNight');
-  if (n.kind === 'special') return t('stationPanel.special');
+  // Only Metro's timetable lacks the special day (decision 16a).
+  if (n.kind === 'special') return t(network === 'metrovalencia' ? 'stationPanel.special' : 'serviceStatus.kind.special');
   return [t(`serviceStatus.kind.${n.kind}`), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
-/** `notices`: what noticesAt says counts on this board, at least one, most serious first. `open` and `onToggle`: for a board that moves when the cards open. */
-const NoticeLine = ({ network, notices, boardLines, now, open: held, onToggle }) => {
+/** `notices`: what noticesAt says counts on this board, at least one, most serious first. `otherLines`: the board also lists lines of
+ *  another network, so the badges always show. `open` and `onToggle`: for a board that moves when the cards open. */
+const NoticeLine = ({ network, notices, boardLines, otherLines, now, open: held, onToggle }) => {
   const { t, language } = useTranslation();
   const [own, setOwn] = useState(false);
   const open = held ?? own;
@@ -27,8 +29,8 @@ const NoticeLine = ({ network, notices, boardLines, now, open: held, onToggle })
     <div className="notice-line">
       <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
-        <span className="notice-line-text">{wordsOf(top, t)}</span>
-        {named.length < boardLines.length && <LineChips network={network} lines={named} t={t} />}
+        <span className="notice-line-text">{wordsOf(top, t, network)}</span>
+        {(otherLines || named.length < boardLines.length) && <LineChips network={network} lines={named} t={t} />}
         {more > 0 && (
           <>
             <span className="notice-line-more" aria-hidden="true">+{more}</span>

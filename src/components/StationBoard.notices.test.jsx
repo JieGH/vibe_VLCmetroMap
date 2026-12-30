@@ -14,6 +14,10 @@ const notice = (id, title, lines) => ({ id, kind: null, lines, start: null, end:
 const strike = notice('strike', 'Huelga: servicio interrumpido', ['5']);
 const works = notice('works', 'Desvío por obras', ['3', '5', '9']);
 const special = notice('special', 'Horarios especiales del 30 al 31 de diciembre', ['3']);
+const longer = notice('longer', 'Servicio nocturno hasta las 3:00 del 30 al 31 de diciembre', ['3']);
+// The operators' own texts.
+const emtSpecial = notice('emt', 'El 24 y el 31 de diciembre , las líneas diurnas se retirarán a partir de las 20:00 h progresivamente y se reforzará el servicio de las líneas con servicio ampliado.', ['19']);
+const renfeSpecial = notice('renfe', 'Cercanías València adaptan sus horarios para los días 24, 25 y 31 de diciembre de 2026, y por el 1 de enero de 2027.', ['C1', 'C2']);
 let networks;
 
 beforeEach(() => {
@@ -69,24 +73,64 @@ describe('the Notice Line of a day', () => {
   });
 });
 
-describe('a special timetable', () => {
-  it('says the times may differ and marks no last train of its lines', async () => {
+describe('a special timetable on a Metro board', () => {
+  const card = () => <ServiceEndedText stationProps={station.properties} lineIds={['3', '5', '9']} now={Date.now()}>no live trains</ServiceEndedText>;
+
+  it('says the times may differ and keeps the last-train marks', async () => {
     networks = { metrovalencia: [{ ...special, lines: ['3', '5', '9'] }] };
+    await show(metro());
+    expect(line().textContent).toContain('Special timetable · the times here may differ');
+    expect(red().length).toBeGreaterThan(0);
+  });
+
+  it('with longer hours marks no last train of its lines', async () => {
+    networks = { metrovalencia: [{ ...longer, lines: ['3', '5', '9'] }] };
     await show(metro());
     expect(line().textContent).toContain('Special timetable · the times here may differ');
     expect(red()).toHaveLength(0);
   });
 
-  it('does not say End of service', async () => {
+  it('says End of service unless the hours are longer', async () => {
     vi.setSystemTime(new Date('2026-12-31T01:00:00Z')); // 02:00, still the 30th
-    networks = { metrovalencia: [special] };
-    const card = () => <ServiceEndedText stationProps={station.properties} lineIds={['3', '5', '9']} now={Date.now()}>no live trains</ServiceEndedText>;
-    await show(card());
-    expect(document.body.textContent).toBe('no live trains');
+    for (const [list, text] of [[[special], 'End of service'], [[works], 'End of service'], [[longer], 'no live trains']]) {
+      networks = { metrovalencia: list };
+      await show(card());
+      expect(document.body.textContent).toBe(text);
+      cleanup();
+      resetServiceStatusSwitch();
+    }
+  });
+});
+
+describe('a special timetable on an EMT board', () => {
+  const bus = (extra) => scrolled(<StationTimetable kind="bus" stopId="20" lineIds={['19']} now={Date.now()} pill={null} extra={extra} />);
+
+  it('says only "Special timetable" and keeps the last-bus marks', async () => {
+    vi.setSystemTime(new Date('2026-12-31T11:00:00Z'));
+    networks = { emt: [] };
+    await show(bus());
+    const marked = red().length;
+    expect(marked).toBeGreaterThan(0);
     cleanup();
-    networks = { metrovalencia: [works] };
-    await show(card());
+    networks = { emt: [emtSpecial] };
+    await show(bus());
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Special timetable');
+    expect(line().querySelector('.ss-chips')).toBeNull();
+    expect(red()).toHaveLength(marked);
+  });
+
+  it('still says End of service', async () => {
+    vi.setSystemTime(new Date('2027-01-01T02:59:00Z')); // 03:59, still the 31st
+    networks = { emt: [emtSpecial] };
+    await show(<ServiceEndedText kind="bus" stopId="20" lineIds={['19']} now={Date.now()}>no live buses</ServiceEndedText>);
     expect(document.body.textContent).toBe('End of service');
+  });
+
+  it('names its lines when the board also has MetroBus lines', async () => {
+    vi.setSystemTime(new Date('2026-12-31T11:00:00Z'));
+    networks = { emt: [emtSpecial] };
+    await show(bus({ lines: ['170'], departures: [] }));
+    expect(line().querySelector('.ss-chips').textContent).toBe('19');
   });
 });
 
@@ -117,6 +161,13 @@ describe('a Renfe board', () => {
     expect(line().querySelector('.ss-chips').textContent).toBe('C1');
     await act(async () => { fireEvent.click(screen.getByRole('tab', { name: 'Timetable' })); await new Promise((r) => setTimeout(r, 200)); });
     expect(line().textContent).toContain('Change');
+  });
+
+  it('says only "Special timetable" on its day', async () => {
+    vi.setSystemTime(new Date('2026-12-31T11:00:00Z'));
+    networks = { renfe: [renfeSpecial] };
+    await show(board());
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Special timetable');
   });
 
   it('shows nothing for another network\'s C1', async () => {
