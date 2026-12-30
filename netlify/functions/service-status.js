@@ -49,7 +49,8 @@ export const createServiceStatus = ({ fetch, now = Date.now, sources = SOURCES, 
       const lines = [...new Set([...first.lines ?? [], ...n.lines ?? []])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
       // The more serious one gives the kind, and its texts win, so a disruption said in one language only is not lost.
       const [less, more] = seriousness(n) > seriousness(first) ? [first, n] : [n, first];
-      byText.set(key, { ...first, lines, kind: more.kind, texts: { ...less.texts, ...more.texts } });
+      const stops = [...new Set([...first.stops ?? [], ...n.stops ?? []])];
+      byText.set(key, { ...first, lines, ...(stops.length && { stops }), kind: more.kind, texts: { ...less.texts, ...more.texts } });
     }
     return [...byText.values()];
   }

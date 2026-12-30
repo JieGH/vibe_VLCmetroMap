@@ -68,8 +68,8 @@ function clauseKind(c) {
 }
 
 // Sentence ends (not after "av.", "P. Pío" or before "Se encuentra fuera de servicio", which needs its subject; "9:20" and "3.5" have no space), line breaks, ";" and " pero / però / but / mientras".
-const ABBREVIATION = /(?<![a-z])([a-z]|av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta)\./g;
-const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
+const ABBREVIATION = /(?<![a-z])([a-z]|av|avda|pl|pza|ctra|pg|sr|sra|dr|num|tel|etc|apdo|km|sta|ll)\./g;
+export const clauses = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(ABBREVIATION, '$1')
   .split(/(?<![.!?])[.!?]+\s+(?!se encuentra)|[\n;]+| (?:pero|but|mientras|mentre) /).map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
 const RANK = ['info', 'resolved', 'access', 'change', 'disruption'];
@@ -295,7 +295,7 @@ function over({ end, hours }, now) {
   return now > (dayOnly(end) ? last : Math.min(last, end));
 }
 // The notice as it is shown: with the dates that are used, so an ignored or unreadable one is not shown.
-const shownAs = (notice, { start, end }) => ({
+export const shownAs = (notice, { start, end }) => ({
   ...notice,
   ...(notice.start && start === null && { start: null }),
   ...(notice.end && end !== Date.parse(notice.end) && { end: end && new Date(end).toISOString() }),
@@ -382,7 +382,7 @@ export function allNightOn(days, now, firstTrain) {
   return listed.includes(dayBefore(day)) && minutes < firstTrain;
 }
 
-const ORDER = ['disruption', 'allNight', 'change', 'special', 'access']; // access: by station name, not yet on boards (#499)
+const ORDER = ['disruption', 'allNight', 'change', 'special', 'access']; // access: only as a notice about the board's own Station (stopNotices.js)
 
 /** Two networks' notices as one list, in the order of a board. */
 export const noticesBySeriousness = (list) => [...list].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
@@ -393,6 +393,11 @@ export function withRowLines(listed = [], rows = []) {
   const extra = new Set(rows.map((r) => String(r.line ?? '')).filter((l) => l && !known.includes(l)));
   return [...known, ...[...extra].sort()];
 }
+
+/** One board's line notices with those about its own stop, which stand first within their kind. */
+export const withStopNotices = (byLine, byStop) => (byStop.length
+  ? noticesBySeriousness([...byStop, ...byLine.filter((n) => !byStop.some((s) => s.id === n.id))])
+  : byLine);
 
 /** `{ line: 'disruption' | 'change' }` of what noticesAt says counts now: the Line Mark (ADR-0033, decision 10). One network's list. */
 export const lineMarks = (counted) => Object.fromEntries(counted.filter((n) => n.kind === 'disruption' || n.kind === 'change')

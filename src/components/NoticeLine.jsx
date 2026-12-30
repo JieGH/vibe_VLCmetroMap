@@ -5,7 +5,7 @@ import { useTranslation } from '../i18n';
 import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
-// The words are about the lines, never about this stop (decision 12).
+// The words are about the lines, never about this stop (decision 12); a notice that names this stop (`here`) says only its kind.
 const wordsOf = (n, t, network) => {
   if (n.kind === 'allNight') return t('stationPanel.allNight');
   // Only Metro's timetable lacks the special day (decision 16a).
@@ -35,7 +35,7 @@ const NoticeLine = ({ network, notices, boardLines, also, otherLines, now, open:
       <button type="button" className="notice-line-btn pressable" aria-expanded={open} onClick={() => (onToggle ?? setOwn)(!open)}>
         <Icon size={16} aria-hidden="true" />
         <span className="notice-line-text">{wordsOf(top, t, netOf(top))}</span>
-        {(otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />)}
+        {!top.here && (otherLines || leftOut) && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />)}
         {more > 0 && (
           <>
             <span className="notice-line-more" aria-hidden="true">+{more}</span>

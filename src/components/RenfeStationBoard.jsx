@@ -15,7 +15,8 @@ import { JOURNEY_BACK } from '../utils/androidBack';
 import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
-import { lineMarks, withRowLines } from '../utils/operatorNotices';
+import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
+import { useStopNotices } from '../services/useServiceStatus';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
@@ -174,7 +175,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   const heading = <TimetableSwitch arrivals={arrivals} onChange={setArrivals} />;
 
   return (
-    <StationTimetable now={now} pill={pill} plan={{ network: 'renfe', lines, days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
+    <StationTimetable now={now} pill={pill} plan={{ network: 'renfe', place: stationId, lines, days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
   );
 };
 
@@ -245,6 +246,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const boardLines = withRowLines(station.lines ?? [], (adif.rows || rows || []).filter((r) => r.line));
   const liveNotices = useLiveNotices(undefined, 'renfe', boardLines, Date.now());
   const marks = lineMarks(liveNotices);
+  const notices = withStopNotices(liveNotices, useStopNotices('renfe', stationId, Date.now()));
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -371,7 +373,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {tabs}
         </div>
-        {liveNotices.length > 0 && <NoticeLine network="renfe" notices={liveNotices} boardLines={boardLines} now={Date.now()} />}
+        {notices.length > 0 && <NoticeLine network="renfe" notices={notices} boardLines={boardLines} now={Date.now()} />}
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>

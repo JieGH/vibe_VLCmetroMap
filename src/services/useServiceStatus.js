@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { setFlightBoardOff } from './flightBoardOff';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
 import { usableEntry, noticesAt, lineMarks } from '../utils/operatorNotices';
+import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -74,10 +75,18 @@ const noSubscribe = () => () => {};
 /** `wanted` false: this user needs nothing, so it neither starts nor keeps the poll. */
 export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ? subscribe : noSubscribe, () => state, () => state);
 
-/** One network's listed notices for a board of `lines`; none with No data or switched off. No lines: nothing is asked. */
-export function useNotices(network, lines, now) {
-  const { networks } = useServiceStatus(lines.length > 0);
-  return lines.length ? usableEntry(networks?.[network], now)?.notices : undefined;
+/** One network's listed notices for a board of `lines`; none with No data or switched off. Nothing is asked unless `wanted`: by
+ *  default when there are lines. */
+export function useNotices(network, lines, now, wanted = lines.length > 0) {
+  const { networks } = useServiceStatus(wanted);
+  return wanted ? usableEntry(networks?.[network], now)?.notices : undefined;
+}
+
+/** The notices about the stop `place` itself (stopNoticesAt), read again per answer and per minute. */
+export function useStopNotices(network, place, now) {
+  const list = useNotices(network, [], now, Boolean(place));
+  const minute = Math.floor(now / 60_000);
+  return useMemo(() => stopNoticesAt(list, network, place, now), [list, network, place, minute]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** What noticesAt says counts now: read again per answer and per minute, not on each one-second tick. */

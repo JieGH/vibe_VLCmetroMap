@@ -47,6 +47,13 @@ export const expandTransitAliases = (str) => {
 /** A whole name in its other spelling, each known word swapped for its twin: 'Castelló de la Plana' -> 'castellon de la plana'. */
 export const twinName = (str) => cleanSearchText(str).replace(ALIAS_RE, (_, w) => ALIASES[w].split(' ').at(-1));
 
+/** Every spelling of a whole name, cleaned: each known word as it is or as one of its twins. */
+export const spellings = (name) => cleanSearchText(name).split(ALIAS_RE).reduce((done, part, i) => {
+  if (!(i % 2)) return done.map((d) => d + part); // split() puts the known words at the odd places
+  const twins = ALIASES[part].split(' ');
+  return done.flatMap((d) => [...new Set([part, ...(part.includes(' ') ? twins.slice(-1) : twins)])].map((w) => d + w));
+}, ['']);
+
 /**
  * Cleans and normalizes text for search comparison.
  *

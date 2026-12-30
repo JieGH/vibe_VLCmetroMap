@@ -1,6 +1,10 @@
-// Renfe's notices (#293): the GTFS-RT alerts of all Spain, of which only Valencia's lines are used.
+// Renfe's notices (#293): the GTFS-RT alerts of all Spain, of which only those about Valencia's lines and Stations are used.
 import { BROWSER_UA, decode, short, plain as flat } from './text.js';
 import { LABEL } from '../../src/utils/operatorNotices.js';
+import stations from '../../src/data/renfe/stations.json' with { type: 'json' };
+
+// The Stations that have a board: a notice may name one by its code and no line (ADR-0033 decision 11).
+const STATIONS = new Set(stations.filter((s) => s.lines.length || s.allTrains).map((s) => s.id.replace('renfe:', '')));
 
 const RENFE_LINK = /(?<![@\w./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*renfe\.com(?![\w-]|\.\w)(?:\/[^\s<>"']*)?/i;
 
@@ -26,8 +30,10 @@ function renfeLink(text) {
 export function parseRenfeAlerts(feed) {
   if (!Array.isArray(feed?.entity)) throw new Error('not a GTFS-RT feed');
   return feed.entity.flatMap(({ id, alert }) => {
-    const routes = (alert?.informedEntity ?? []).map(e => e.routeId).filter(r => typeof r === 'string' && r.startsWith('40'));
-    if (!routes.length) return [];
+    const informed = alert?.informedEntity ?? [];
+    const routes = informed.map(e => e.routeId).filter(r => typeof r === 'string' && r.startsWith('40'));
+    const stops = [...new Set(informed.map(e => e.stopId).filter(s => STATIONS.has(s)))];
+    if (!routes.length && !stops.length) return [];
     // Renfe labels both texts `es`: the first is Spanish, the second Valencian.
     const [es, ca] = (alert.descriptionText?.translation ?? []).map(t => plain(String(t.text ?? '')));
     const texts = {};
@@ -38,6 +44,7 @@ export function parseRenfeAlerts(feed) {
       id: String(id),
       kind: null,
       lines: [...new Set(routes.map(r => /C\d+$/.exec(r)?.[0]).filter(Boolean))],
+      ...(stops.length && { stops }),
       start: iso(period?.start),
       end: iso(period?.end),
       texts,

@@ -12,7 +12,8 @@ import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine from './NoticeLine';
-import { noticesAt } from '../utils/operatorNotices';
+import { noticesAt, withStopNotices } from '../utils/operatorNotices';
+import { stopNoticesAt } from '../utils/stopNotices';
 import LineMark, { marked } from './LineMark';
 import { JOURNEY_BACK } from '../utils/androidBack';
 import {
@@ -231,7 +232,9 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // A plan names its network and lines (the Renfe boards); the flights name none.
   const network = plan ? plan.network : bus ? 'emt' : 'metrovalencia';
   const boardLines = (plan ? plan.lines : lineIds) ?? [];
-  const notices = useNotices(network, boardLines, nowMs);
+  // The stop or Station of this board; a MetroBus stop's number is not an EMT one.
+  const place = plan ? plan.place : bus ? (lineIds.length ? busStopId : null) : stationProps?.name;
+  const notices = useNotices(network, boardLines, nowMs, boardLines.length > 0 || Boolean(place));
   const noticesOn = (day) => noticesAt(notices, boardLines, nowMs, { day });
   const [pick, setPick] = useState(() => ({ ...nowPick(), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
   const [picked, setPicked] = useState(() => new Set()); // empty = every line, else the one picked line
@@ -278,7 +281,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const dayKey = days[pick.dayIndex]?.key;
   // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dayNotices = useMemo(() => (dayKey ? noticesOn(dayKey) : []), [notices, dayKey, nowMinute, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dayNotices = useMemo(() => (dayKey ? withStopNotices(noticesOn(dayKey), stopNoticesAt(notices, network, place, nowMs, { day: dayKey })) : []), [notices, dayKey, nowMinute, boardLines.join(), place]); // eslint-disable-line react-hooks/exhaustive-deps
   // The day sheet's dots: not read again on each one-second tick.
   const dayKeys = days.map((d) => d.key).join();
   const sheetNotices = useMemo(() => (sheetOpen ? days.map((d) => noticesOn(d.key)) : []), [sheetOpen, notices, dayKeys, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps

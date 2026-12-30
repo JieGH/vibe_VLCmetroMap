@@ -22,7 +22,7 @@ vi.mock('../services/stationTimetableData', () => timetable);
 const status = vi.hoisted(() => ({ notices: [] }));
 vi.mock('../services/useServiceStatus', async () => {
   const { noticesAt } = await import('../utils/operatorNotices');
-  return { useNotices: () => status.notices, useCurrentNotices: (network, lines, now, opts) => noticesAt(status.notices, lines, now, opts) };
+  return { useStopNotices: () => [], useNotices: () => status.notices, useCurrentNotices: (network, lines, now, opts) => noticesAt(status.notices, lines, now, opts) };
 });
 vi.mock('./journey/JourneyUI', () => ({ default: ({ destination }) => <div data-testid="journey-ui">{JSON.stringify(destination)}</div> }));
 

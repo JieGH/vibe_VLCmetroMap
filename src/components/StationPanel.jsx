@@ -46,7 +46,8 @@ import { visibleInterval } from '../utils/visibleInterval';
 import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import NoticeLine from './NoticeLine';
 import LineMark, { marked } from './LineMark';
-import { lineMarks, withRowLines } from '../utils/operatorNotices';
+import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
+import { useStopNotices } from '../services/useServiceStatus';
 
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
@@ -351,6 +352,7 @@ const StationPanel = ({
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
+  const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
   if (!station) return null;
 
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
@@ -359,6 +361,7 @@ const StationPanel = ({
 
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
+  const notices = withStopNotices(liveNotices, ownNotices);
   const stationId = station.properties?.name;
   const view = viewState.id === stationId ? viewState.view : 'now';
   // Timetable opens the panel; Now restores the previous size.
@@ -848,7 +851,7 @@ const StationPanel = ({
               <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              {liveNotices.length > 0 && <NoticeLine key={stationId} network="metrovalencia" notices={liveNotices} boardLines={boardLines} now={now} />}
+              {notices.length > 0 && <NoticeLine key={stationId} network="metrovalencia" notices={notices} boardLines={boardLines} now={now} />}
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}

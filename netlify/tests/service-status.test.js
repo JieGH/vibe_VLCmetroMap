@@ -82,6 +82,29 @@ describe('service status route', () => {
       expect(n.texts.es.title).toMatch(/palabra…$/);
     });
 
+    // Real texts of 30 December 2026: they name a stopId and no route.
+    const atStations = (...ids) => alert('Ascensor de la estación de Almenara, sentido Castelló de vía 2, se encuentra fuera de servicio. Disculpen las molestias.', { informedEntity: ids.map(stopId => ({ stopId })) });
+    const renfeNotices = async (body) => (await setup(() => json(body)).get()).networks.renfe.notices;
+
+    it('keeps a notice that names only a station of the València network, with its code and no lines', async () => {
+      const [n] = await renfeNotices(atStations('65202', '18003'));
+      expect(n.stops).toEqual(['65202']);
+      expect(n.lines).toEqual([]);
+    });
+
+    it('drops a notice about another network’s station or route', async () => {
+      expect(await renfeNotices(atStations('18003', '10200'))).toEqual([]);
+      expect(await renfeNotices(alert('Obras.', { informedEntity: [{ routeId: '10T0001C1' }, { stopId: '18003' }] }))).toEqual([]);
+    });
+
+    it('joins the stations of two alerts with one text', async () => {
+      const two = atStations('65202');
+      two.entity.push({ ...atStations('69103').entity[0], id: 'A2' });
+      const [n, ...rest] = await renfeNotices(two);
+      expect(rest).toEqual([]);
+      expect(n.stops).toEqual(['65202', '69103']);
+    });
+
     it('turns a renfe.com address into an https link, and nothing else', async () => {
       const link = async (text) => (await setup(() => json(alert(text))).get()).networks.renfe.notices[0].link;
       expect(await link('Más en www.renfe.com/es/es/cercanias.')).toBe('https://www.renfe.com/es/es/cercanias');
