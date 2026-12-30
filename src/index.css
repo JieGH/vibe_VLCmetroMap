@@ -1174,17 +1174,17 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   fill: currentColor;
 }
 
-/* A deep, calm blue with a soft top light, white GPS icon: it reads on the dark and the light map alike and
-   matches the blue of the viewer's own dot. Greyed out when location is off for good. */
+/* The quiet surface of the map's other buttons with a blue GPS icon, so Nav is the one filled button in sight.
+   Grey and crossed out when location is off for good. */
 .locate-button.glass-panel {
-  background: #2563b8;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  color: #ffffff;
+  background: var(--bg-panel-solid);
+  border: 1px solid var(--border-color);
+  color: var(--accent-ui);
   box-shadow: var(--shadow-panel);
 }
 
 .locate-button.glass-panel:hover {
-  background: #1f56a1;
+  background: color-mix(in srgb, var(--bg-panel-solid), var(--text-primary) 10%);
 }
 
 .locate-button[data-state="locating"] {
@@ -1192,10 +1192,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 }
 
 .locate-button.glass-panel[data-state="unavailable"] {
-  background: var(--bg-panel-solid);
-  border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  box-shadow: var(--shadow-panel);
 }
 
 /* ── The viewer's own dot ────────────────────────────────────────────────── */
