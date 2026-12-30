@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted, in work (#491); built so far: the All-night Service (#492) and the reading of notices, decisions 6 to 9 (#495). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
+Accepted, in work (#491); built so far: the All-night Service (#492), the reading of notices, decisions 6 to 9 (#495), and the Notice Line for disruptions, changes and special timetables (#496). Grilled 2026-12-30; the owner asked for the recommended answers to be taken as given. It changes [ADR-0026](0026-operator-notices-and-network-status.md), which left notices on boards and in Journeys out. The look of the Line Mark (decision 10) waits for the owner's choice on a prototype.
 
 ## Context
 

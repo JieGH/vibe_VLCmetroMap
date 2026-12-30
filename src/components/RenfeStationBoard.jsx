@@ -17,7 +17,8 @@ import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
-import StationTimetable, { TimetableSwitch } from './StationTimetable';
+import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
+import NoticeLine from './NoticeLine';
 import { formatMinutes, isExpired, listDays, serviceDayOf } from '../services/stationTimetable';
 import { loadRenfeTimetable, loadRenfeLongDistance } from '../services/stationTimetableData';
 import { renfeRawId } from '../utils/renfeTrainNumber';
@@ -172,7 +173,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   const heading = <TimetableSwitch arrivals={arrivals} onChange={setArrivals} />;
 
   return (
-    <StationTimetable now={now} pill={pill} plan={{ days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
+    <StationTimetable now={now} pill={pill} plan={{ network: 'renfe', lines, days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
   );
 };
 
@@ -239,6 +240,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
   // A new query shows the soonest matches. Not in Timetable, which places its own scroll.
   useEffect(() => { if (view !== 'timetable' && bodyRef.current) bodyRef.current.scrollTop = 0; }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cercanías lines only: a long-distance train gets no notice.
+  const liveNotices = useLiveNotices(undefined, 'renfe', station.lines ?? [], Date.now());
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -365,6 +368,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {tabs}
         </div>
+        {liveNotices.length > 0 && <NoticeLine network="renfe" notices={liveNotices} boardLines={station.lines} now={Date.now()} />}
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>
@@ -376,7 +380,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
           <p data-testid="arrivals-loading" style={MESSAGE_STYLE}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
-          adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : 'stationPanel.serviceEnded')}</p>
+          adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : liveNotices.some((n) => n.kind === 'allNight' || n.kind === 'special') ? 'stationPanel.noLiveTrains' : 'stationPanel.serviceEnded')}</p>
         ) : search && !shownRows.length ? noMatch : (
           <BoardTable t={t} top={pillHeight} name={station.name} arrivals={arrivals}>
             {/* A row with no line is a bundled long-distance train: operator badge and number, no live mark. */}

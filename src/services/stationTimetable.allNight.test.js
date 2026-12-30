@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allNightOn } from './stationTimetable';
+import { allNightOn } from '../utils/operatorNotices';
 
 const days = ['20261231'];
 const at = (iso) => new Date(iso); // Madrid is UTC+1 in winter

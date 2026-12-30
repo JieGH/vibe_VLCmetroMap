@@ -168,24 +168,27 @@ it('a MetroBus timetable of yesterday is dropped the moment the page returns on 
   expect(container.textContent).not.toContain('SUNDAYHEAD');
 });
 
+// The board's notices ask /api/service-status, the app's one shared read: not EMT.
+const emtCalls = () => fetch.mock.calls.filter(([u]) => !String(u).includes('service-status')).length;
+
 it('an open bus board asks EMT nothing while hidden and one round on return', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
   render(<BusStopBoard stop={{ stopCode: '2261', stopName: 'X', lines: ['6'], coordinates: [-0.37, 39.47] }} theme="dark" onClose={() => {}} />);
   await tick(100);
-  const before = fetch.mock.calls.length; setHidden(true);
+  const before = emtCalls(); setHidden(true);
   await tick(10 * 60000);
-  expect(fetch.mock.calls.length - before).toBe(0);
+  expect(emtCalls() - before).toBe(0);
   setHidden(false); await tick(100);
-  expect(fetch.mock.calls.length - before).toBe(1);
+  expect(emtCalls() - before).toBe(1);
 });
 
 it('a quick hide and show with fresh data sends no extra EMT request', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
   render(<BusStopBoard stop={{ stopCode: '2261', stopName: 'X', lines: ['6'], coordinates: [-0.37, 39.47] }} theme="dark" onClose={() => {}} />);
   await tick(100);
-  const before = fetch.mock.calls.length;
+  const before = emtCalls();
   setHidden(true); await tick(3000); setHidden(false); await tick(100);
-  expect(fetch.mock.calls.length - before).toBe(0);
+  expect(emtCalls() - before).toBe(0);
 });
 
 it('an open Renfe board asks nothing while hidden and one round on return', async () => {

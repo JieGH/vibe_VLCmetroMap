@@ -21,7 +21,7 @@ const timetable = vi.hoisted(() => ({
 vi.mock('../services/stationTimetableData', () => timetable);
 vi.mock('./journey/JourneyUI', () => ({ default: ({ destination }) => <div data-testid="journey-ui">{JSON.stringify(destination)}</div> }));
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); hook.useRenfeBoard.mockReset(); }); // the reset after the unmount: a late render would read it
 
 const station = { id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1'] };
 // A row as renfeBoardRows makes it: min is the new time, scheduledMin the timetable's, both in minutes of the Service Day.
@@ -60,7 +60,6 @@ describe('RenfeStationBoard (#232)', () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Departures' }));
       expect(sizeBtn().getAttribute('aria-label')).toBe(before);
     }
-    hook.useRenfeBoard.mockReset();
   });
 
   it('says there are no arrivals, not End of service, when the arrivals are done (#464)', () => {
@@ -69,7 +68,6 @@ describe('RenfeStationBoard (#232)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Arrivals' }));
     expect(screen.getByText('No arrivals to show')).toBeTruthy();
     expect(screen.queryByText('End of service')).toBeNull();
-    hook.useRenfeBoard.mockReset();
   });
 
   it('has the Renfe mark before the name, silent for a screen reader (#380)', () => {

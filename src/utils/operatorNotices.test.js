@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NETWORKS, noticeHours, noticePeriod, noticeActive, allNightsAt, noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
+import { NETWORKS, noticeHours, noticePeriod, noticeActive, noticesAt, noticeKind, networkStatus, usableEntry, safeLink, pickText, splitText, officialLink, madridDay, LABEL } from './operatorNotices';
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
 const at = (iso) => ({ es: { title: iso, body: iso } });
@@ -546,7 +546,7 @@ describe('the Status sheet and the hours', () => {
 
   it('ignores a bad end for an All-night Service too', () => {
     const night = { id: 'n', kind: null, lines: ['3'], start: '2027-01-04T23:00:00Z', end: '2026-12-05T00:00:00Z', ...text('Servicio ininterrumpido la noche del 5 de enero.') };
-    expect(allNightsAt([night], ['3'], t('2027-01-05T17:00:00Z'))).toMatchObject([{ notice: { end: null } }]);
+    expect(noticesAt([night], ['3'], t('2027-01-05T17:00:00Z'), { day: '20270105' })).toMatchObject([{ kind: 'allNight', end: null }]);
   });
 });
 
@@ -630,7 +630,7 @@ describe('dates and hours at the edges (decisions 6 and 7)', () => {
     const bad = { ...EVE, start: 'soon', end: '?', ...text('Desvío.') };
     expect(noticeActive(bad, t('2026-12-30T12:00:00Z'))).toBe(true);
     expect(networkStatus([bad], t('2026-12-30T12:00:00Z')).notices).toMatchObject([{ start: null, end: null }]);
-    expect(allNightsAt([{ ...bad, ...text('Servicio ininterrumpido la noche del 31 de diciembre.') }], ['4'], t('2026-12-30T12:00:00Z'))).toHaveLength(1);
+    expect(noticesAt([{ ...bad, ...text('Servicio ininterrumpido la noche del 31 de diciembre.') }], ['4'], t('2026-12-30T12:00:00Z'), { day: '20261231' })).toHaveLength(1);
   });
 });
 

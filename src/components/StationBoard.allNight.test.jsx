@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import { POLL_MS } from '../services/useServiceStatus';
-import StationTimetable, { ServiceEndedText, useAllNightNow } from './StationTimetable';
+import StationTimetable, { ServiceEndedText, useLiveNotices } from './StationTimetable';
 import CompactMetroSection from './CompactMetroSection';
 import { loadStationTimetable } from '../services/stationTimetableData';
 import StationPanel from './StationPanel';
@@ -113,8 +113,8 @@ it('dots the nights of every listed notice, in either order', async () => {
   }
 });
 
-describe('useAllNightNow', () => {
-  const Probe = ({ now }) => (useAllNightNow(station.properties, ['3', '5', '9'], now) ? 'all night' : 'nothing');
+describe('useLiveNotices', () => {
+  const Probe = ({ now }) => (useLiveNotices(station.properties, 'metrovalencia', ['3', '5', '9'], now).length ? 'all night' : 'nothing');
   const probe = (now) => <Probe now={now} />;
 
   it('does not load the timetable on an ordinary day, though the notice is listed', async () => {

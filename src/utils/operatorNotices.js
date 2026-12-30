@@ -29,7 +29,8 @@ const LISTS = {
   thing: 'maquina|expendedor|validador|taquilla|vending|machine|web(?![a-z])|app(?![a-z])|aplicaci|ticket|aseos?(?![a-z])|wi-?fi|aparcamiento|aparcament|parking|cajero|pantalla|oficina|atencion (?:al |a la |presencial)|atencio (?:al |a la |presencial)|venta de|venda de',
   place: 'estaci|station|linea|linia|line(?![a-z])|parada|stop(?![a-z])',
   change: 'stops?(?![a-z])|desv|detour|diver[ts]|obras?(?![a-z])|obres|works?(?![a-z])|roadwork|recorrido|recorregut|routes?(?![a-z])|itinerari|parad|cerrad|cerrar|cierre|tancad|tancament|clos(?:ed|ure|es)|trasllad|traslad|moved|relocat|suprim|cort[ea]|tall(?:s|at)?(?![a-z])|cut(?![a-z])|autobus|autocar|sustitut|substitut|replacement|alternativ|alternatiu',
-  info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)',
+  info: 'horari|timetable|schedule|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|pass(?:es)?(?![a-z])|billete|bitllet|tarjeta|targeta|recarga|recarrega|top-?up|oficina|office|clientes?|customer|ciudadan|ciutadan|navidad|nadal|christmas|festiv|holiday|dispositivo especial|dispositiu especial|special (?:service|operation)'
+    + '|servi(?:cio|ci|ei) (?:especial|nocturn|ampliad|ampliat)|night service|extended (?:service|hours)',
   oneTrain: '^(?:(?:el|the) )?(?:tren|train)(?![a-z])', // a clause about one train ("Tren 12345 suprimido") is information
   thisTrain: '^(?:(?:el|the) )?(?:tren|train) (?:\\d{3}|con salida|amb eixida)', // named by its number or time: also when it "no circula"
   whole: 'linea|linia|line(?![a-z])|servicio|servei|servici|circulaci|huelga|vaga(?![a-z])|strike', // unless the clause is about the line, the service or a strike as well
@@ -139,25 +140,41 @@ const OPEN_ENDED = /(?:desde|des de|from)(?: la| the)? $/;
 const DAY_MS = 864e5;
 const MAX_NIGHTS = 10; // shortcut: a longer span is taken for a misread; raise it if an operator announces one
 
-/** The nights one match of SPAN names, as YYYYMMDD Service Days: from X to the morning of Y is X to Y minus 1, one night alone is X. */
-function nightsOf(hit, sentence, today) {
-  const [, night, day1, name1, day2, name2] = hit;
-  if (!day2 && (!night || OPEN_ENDED.test(sentence.slice(0, hit.index)))) return null;
-  const monthOf = (name) => MONTHS.findIndex((names) => names.includes(name));
+const monthOf = (name) => MONTHS.findIndex((names) => names.includes(name));
+/** A date without a year is the occurrence nearest to `today`. */
+function nearest(day, month, today) {
+  const year = new Date(today).getUTCFullYear();
+  return [year - 1, year, year + 1].map((y) => Date.UTC(y, month, day)).sort((a, b) => Math.abs(a - today) - Math.abs(b - today))[0];
+}
+/** `[first, end]` in ms of one match of SPAN, `end` undefined for one night alone; null when it names no month. */
+function spanOf([, , day1, name1, day2, name2], today) {
   const month = monthOf(name1 ?? name2);
   if (month < 0) return null;
-  const year = new Date(today).getUTCFullYear();
-  const [first] = [year - 1, year, year + 1].map((y) => Date.UTC(y, month, Number(day1))).sort((a, b) => Math.abs(a - today) - Math.abs(b - today));
-  const end = day2 ? [0, 1].map((later) => Date.UTC(new Date(first).getUTCFullYear() + later, monthOf(name2 ?? name1), Number(day2))).find((ms) => ms > first) : first + DAY_MS;
-  const nights = (end - first) / DAY_MS;
-  return nights <= MAX_NIGHTS ? Array.from({ length: nights }, (_, i) => new Date(first + i * DAY_MS).toISOString().slice(0, 10).replaceAll('-', '')) : null;
+  const first = nearest(Number(day1), month, today);
+  const end = day2 && [0, 1].map((later) => Date.UTC(new Date(first).getUTCFullYear() + later, monthOf(name2 ?? name1), Number(day2))).find((ms) => ms > first);
+  return [first, end || undefined];
 }
+const keysFrom = (first, count) => Array.from({ length: count }, (_, i) => new Date(first + i * DAY_MS).toISOString().slice(0, 10).replaceAll('-', ''));
+
+/** The nights one match of SPAN names, as YYYYMMDD Service Days: from X to the morning of Y is X to Y minus 1, one night alone is X. */
+function nightsOf(hit, sentence, today) {
+  const [, night, , , day2] = hit;
+  if (!day2 && (!night || OPEN_ENDED.test(sentence.slice(0, hit.index)))) return null;
+  const span = spanOf(hit, today);
+  if (!span) return null;
+  const [first, end = first + DAY_MS] = span;
+  const nights = (end - first) / DAY_MS;
+  return nights <= MAX_NIGHTS ? keysFrom(first, nights) : null;
+}
+
+/** A notice's texts as the date and word rules read them: plain a-z, one per language. */
+const plainTexts = (notice) => Object.values(notice.texts ?? {}).map((t) => `${t?.title ?? ''}\n${t?.body ?? ''}`
+  .normalize('NFD').replace(/[\p{M}·]/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
 
 /** The All-night Service a notice announces, `{ days: [YYYYMMDD Service Days], lines }`, or null. Any one language that gives the
  *  dates is enough; a denial in any language wins. A date without a year is the occurrence nearest to `now`. */
 export function allNightService(notice, now) {
-  const texts = Object.values(notice.texts ?? {}).map((t) => `${t?.title ?? ''}\n${t?.body ?? ''}`
-    .normalize('NFD').replace(/[\p{M}·]/gu, '').toLowerCase().replace(/[´’]/g, "'").replace(/[^\S\n]+/g, ' '));
+  const texts = plainTexts(notice);
   if (!texts.some((t) => HERE.test(t)) || texts.some((t) => DENIED.test(t)) || ['disruption', 'access'].includes(noticeKind(notice))) return null;
   const today = Date.parse(madridDay(now));
   const tells = (s) => HERE.test(s) && !SHUT.test(s) && !NOT_TRAINS.test(s.slice(0, s.search(HERE))) && !FOR_OTHER.test(s) && !(ONLY_NIGHT.test(s) && !RUNS.test(s));
@@ -179,18 +196,6 @@ export function allNightService(notice, now) {
     }
   }
   return null;
-}
-
-/** Every All-night Service still listed that names one of `lines`, each with its notice ready for the card. */
-export function allNightsAt(notices, lines, now) {
-  return (notices ?? []).flatMap((raw) => {
-    if (!raw.lines?.some((l) => lines.includes(l))) return [];
-    const period = noticePeriod(raw);
-    if (over(period, now)) return [];
-    const n = shownAs(raw, period);
-    const night = allNightService(n, now);
-    return night ? [{ ...night, notice: { ...n, kind: 'allNight', group: 'allnight' } }] : [];
-  });
 }
 
 // The hours of a day (ADR-0033 decision 6): a range, or "from" an hour. Any other wording means the whole day.
@@ -292,6 +297,115 @@ const shownAs = (notice, { start, end }) => ({
   ...(notice.start && start === null && { start: null }),
   ...(notice.end && end !== Date.parse(notice.end) && { end: end && new Date(end).toISOString() }),
 });
+
+// Special timetable (ADR-0033, decision 16a): words about other hours or another service, on days the text or the fields give.
+const SPECIAL = new RegExp('(?<![a-z])(?:(?:horari(?:o|os|s)?|servi(?:cio|cios|ci|cis|ei|eis)) (?:especial(?:es|s)?|ampliad\\w*|ampliat\\w*|nocturn\\w*)'
+  + '|special (?:timetables?|hours|schedules?|service)|(?:extended|night) (?:service|hours)'
+  + '|(?:amplia|amplian|ampliara|ampliaran|amplien|adapta|adaptan|adaptara|adaptaran|adapten) (?:(?:su|sus|el|els|los|seu|seus) )?(?:horari\\w*|servi\\w*)'
+  + '|(?:extends?|adapts?) (?:its |their |the )?(?:opening )?(?:timetables?|hours|schedules?))');
+// "Servicio a Fira València del 26 de diciembre al 4 de enero. Consulta los horarios."
+const SERVICE_TO = /^(?:servicio|servei|servici) (?:a|al) [^.!?\n]{0,60}?(?<![a-z])(?:del|des del|desde el) \d/;
+const TIMES_ELSEWHERE = /horari|schedule|timetable/;
+// Not the trains: fares, offices, phones, machines, named before the words or as what they are for.
+const NOT_SERVICE = `(?:${OTHER_THING}|tarifa|precio|preu|price|fares?(?![a-z])|abono|abonament|bono|billete|bitllet|tarjeta|targeta|recarga|oficina|client|customer|atencion|atencio)`;
+const NOT_SERVICE_BEFORE = new RegExp(`(?<![a-z])${NOT_SERVICE}`);
+const NOT_SERVICE_AFTER = new RegExp(`^[a-z]* (?:de |d'|del |en |at |on |for |by |a |al )(?:[a-z']+ ){0,2}${NOT_SERVICE}`);
+const CALLED_OFF = new RegExp(`${NOT}(?: [a-z']+){0,3} $`);
+const saysSpecial = (sentence, text) => {
+  const hit = SPECIAL.exec(sentence) ?? (TIMES_ELSEWHERE.test(text) ? SERVICE_TO.exec(sentence) : null);
+  if (!hit) return false;
+  const before = sentence.slice(0, hit.index);
+  return !NOT_SERVICE_BEFORE.test(before) && !CALLED_OFF.test(before) && !NOT_SERVICE_AFTER.test(sentence.slice(hit.index + hit[0].length));
+};
+// "el 19 de julio", "los días 24, 25 y 31 de diciembre"; a single day after "desde" or "a partir del" is a start, not the days.
+const DAY_LIST = new RegExp(`(?<![\\d:.])((?:\\d{1,2}(?:, | (?:y|i|and) (?:(?:el|dia|the) )?)){0,12}\\d{1,2}) (?:de |d'|of )?(${MONTHS.flat().join('|')})(?![a-z])`, 'g');
+const STARTS = /(?<![a-z])(?:a partir del?|desde(?: el)?|des del?|from|hasta(?: el)?|until) $/;
+const MAX_SPECIAL_DAYS = 62; // shortcut: a longer span is taken for a misread
+/** Every day a sentence names, as YYYYMMDD. */
+function daysNamed(sentence, today) {
+  const days = [];
+  const rest = sentence.replace(SPAN, (...args) => {
+    if (!args[5]) return args[0]; // no second day: left for the list
+    const [first, end] = spanOf(args, today) ?? [];
+    if (end && (end - first) / DAY_MS < MAX_SPECIAL_DAYS) days.push(...keysFrom(first, (end - first) / DAY_MS + 1));
+    return ' ';
+  });
+  for (const hit of rest.matchAll(DAY_LIST)) {
+    if (STARTS.test(rest.slice(0, hit.index))) continue;
+    for (const d of hit[1].match(/\d+/g)) days.push(...keysFrom(nearest(Number(d), monthOf(hit[2]), today), 1));
+  }
+  return days;
+}
+/** `{ days }` of the dates in the text, `{}` when only the fields give them, null when the notice announces no special timetable. */
+function specialTimetable(notice, now) {
+  const texts = plainTexts(notice);
+  const sentences = texts.map((t) => t.split(SENTENCE).map((s) => s.trim()).filter(Boolean));
+  if (!texts.some((text, i) => sentences[i].some((s) => saysSpecial(s, text)))) return null;
+  const today = Date.parse(madridDay(now));
+  for (const list of sentences) {
+    const days = list.flatMap((s) => daysNamed(s, today));
+    if (days.length) return { days };
+  }
+  return notice.start && notice.end ? {} : null;
+}
+
+const SERVICE_DAY_STARTS = 4; // as in services/stationTimetable.js, which this file cannot import: plain node reads it too
+/** The Service Day of an instant, YYYY-MM-DD, and the minutes since its midnight. */
+function serviceDay(ms) {
+  const wall = clockFormat.format(ms);
+  const [h, m] = [Number(wall.slice(11, 13)), Number(wall.slice(14, 16))];
+  const early = h < SERVICE_DAY_STARTS;
+  return { day: early ? dayBefore(wall.slice(0, 10)) : wall.slice(0, 10), minutes: (early ? h + 24 : h) * 60 + m };
+}
+
+const ALL_NIGHT_FROM_MIN = 18 * 60; // the evening the Live tab starts to say it
+const isoDay = (key) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6)}`;
+
+/** True while an All-night Service on the Service Days `days` (YYYYMMDD) is what to tell about `now`: from 18:00 of the first until the
+ *  first timetabled train of the morning after the last (`firstTrain`, Service Day minutes; unknown ends it with the Service Day). */
+export function allNightOn(days, now, firstTrain) {
+  const { day, minutes } = serviceDay(now);
+  const listed = days.map(isoDay);
+  if (listed.includes(day)) return day !== listed[0] || minutes >= ALL_NIGHT_FROM_MIN;
+  return listed.includes(dayBefore(day)) && minutes < firstTrain;
+}
+
+const ORDER = ['disruption', 'allNight', 'special', 'change', 'access']; // access: by station name, not yet on boards (#499)
+
+/** The notices that count on a board of `lines` of one network, most serious first: on the Service Day `day` (YYYYMMDD), or else at `now`
+ *  (ADR-0033, decisions 3, 5, 6, 13 and 16a). The one rule for the Notice Lines, the day dots and the Line Mark. */
+export function noticesAt(notices, lines, now, { day, firstTrain } = {}) {
+  const wanted = lines.map(String);
+  if (!wanted.length) return [];
+  const today = serviceDay(now).day;
+  const shown = day ? isoDay(day) : today;
+  const counted = (raw) => {
+    if (!raw.lines?.some((l) => wanted.includes(l))) return null;
+    const period = noticePeriod(raw);
+    if (over(period, now)) return null;
+    const n = shownAs(raw, period);
+    const night = allNightService(n, now);
+    if (night) return (day ? night.days.includes(day) : allNightOn(night.days, now, firstTrain)) ? { ...n, kind: 'allNight', group: 'allnight', days: night.days } : null;
+    const kind = noticeKind(n);
+    const { start, end } = period;
+    const first = start === null ? null : madridDay(start);
+    // An end after midnight belongs to the evening's Service Day.
+    const last = end === null ? null : dayOnly(end) ? madridDay(end) : serviceDay(end).day;
+    const group = start > now ? 'soon' : null;
+    if (kind === 'info') {
+      const special = specialTimetable(n, now);
+      const covers = special && (special.days ? special.days.includes(shown.replaceAll('-', '')) : shown >= first && shown <= last);
+      return covers ? { ...n, kind: 'special', group: group ?? 'older' } : null;
+    }
+    if (kind !== 'disruption' && kind !== 'change') return null;
+    if (kind === 'change' && first !== null && daysBetween(first, shown) > NEW_DAYS) return null;
+    if (!day) return activeIn(period, now) ? { ...n, kind, group: kind === 'change' ? 'new' : kind } : null;
+    if (first === null ? shown !== today : shown < first) return null; // no start: today only
+    if (last !== null ? shown > last : kind === 'disruption' && shown > today && shown !== first) return null;
+    return { ...n, kind, group: group ?? (kind === 'change' ? 'new' : kind) };
+  };
+  return (notices ?? []).map(counted).filter(Boolean).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+}
 
 const GROUP = { disruption: 0, allnight: 1, new: 2, soon: 3, older: 4 };
 

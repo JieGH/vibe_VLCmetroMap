@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allNightService, allNightsAt, networkStatus } from './operatorNotices';
+import { allNightService, noticesAt, networkStatus } from './operatorNotices';
 import { allNight, fira } from './__fixtures__/metroNotices.json'; // the live answer of 2026-12-30
 
 const NOW = Date.parse('2026-12-30T12:00:00Z');
@@ -67,18 +67,12 @@ describe('allNightService', () => {
 
 const march = say('Servicio ininterrumpido desde la noche del 17 de marzo hasta la mañana del 18 de marzo.');
 
-describe('allNightsAt', () => {
-  it('finds the notices that name one of the lines, ready for the card', () => {
-    expect(allNightsAt([fira, allNight], ['3', '9'], NOW)).toMatchObject([{ days: ['20261231'], notice: { id: allNight.id, kind: 'allNight' } }]);
-    expect(allNightsAt([{ ...allNight, lines: ['4'] }], ['3', '9'], NOW)).toEqual([]);
-    expect(allNightsAt([{ ...allNight, end: '2026-12-01T00:00:00Z' }], ['3'], NOW)).toEqual([]);
-    expect(allNightsAt(undefined, ['3'], NOW)).toEqual([]);
-  });
-
+describe('noticesAt with All-night Services', () => {
   // An old notice still listed must not hide another one.
   it.each(['2026-12-31T21:00:00Z', '2027-01-02T12:00:00Z', '2027-03-17T21:00:00Z'])('gives the nights of both notices, in either order, on %s', (at) => {
     for (const list of [[allNight, march], [march, allNight]]) {
-      expect(allNightsAt(list, ['3'], Date.parse(at)).flatMap((n) => n.days).map((d) => d.slice(4)).sort()).toEqual(['0317', '1231']);
+      expect(noticesAt(list, ['3'], Date.parse(at), { day: '20261231' }).map((n) => n.days)).toEqual([['20261231']]);
+      expect(noticesAt(list, ['3'], Date.parse(at), { day: '20270317' }).map((n) => n.days)).toEqual([['20270317']]);
     }
   });
 });

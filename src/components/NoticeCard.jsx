@@ -1,6 +1,6 @@
 // The card of one Operator Notice (#293), in the status sheet and under a board's Notice Line (#492).
 import React, { useState } from 'react';
-import { Check, Construction, Info, TriangleAlert, ChevronDown, ExternalLink, Accessibility, Moon } from 'lucide-react';
+import { Check, Construction, Info, TriangleAlert, ChevronDown, ExternalLink, Accessibility, Moon, CalendarClock } from 'lucide-react';
 import { languageCode } from '../i18n';
 import { BusBadge } from './BusBadge';
 import RenfeLineBadge from './RenfeLineBadge';
@@ -10,7 +10,7 @@ import { renfeLineStyle } from '../utils/renfeMapLayers';
 import { safeLink, pickText, splitText, madridDay, noticePeriod } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
-const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check, allNight: Moon };
+export const KIND_ICON = { disruption: TriangleAlert, change: Construction, access: Accessibility, info: Info, resolved: Check, allNight: Moon, special: CalendarClock };
 const LOCALE = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
 const formats = {};
 // One set of formatters per language; building an Intl.DateTimeFormat for every notice is slow.
@@ -28,7 +28,7 @@ export const formatsFor = (language) => {
 };
 const MAX_CHIPS = 6;
 
-const LineChips = ({ network, lines, t }) => {
+export const LineChips = ({ network, lines, t }) => {
   if (!lines?.length) return null;
   const shown = lines.slice(0, MAX_CHIPS);
   return (
@@ -59,7 +59,7 @@ export const dateOf = (iso, language, now) => {
 
 const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 // The hours of each of those days, in digits only, so no language needs its own words.
-const hours = (n) => {
+export const hoursOf = (n) => {
   const h = noticePeriod(n).hours;
   return h ? `${clock(h.from)}–${h.to === null ? '' : clock(h.to)}` : '';
 };
@@ -86,7 +86,7 @@ export const Notice = ({ network, n, language, now, t }) => {
     <article className={`ss-notice ss-group-${n.group}`}>
       <div className="ss-notice-head">
         <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(`serviceStatus.kind.${n.kind}`)}</span>
-        <span className="ss-date">{[dates(n, language, now, t), hours(n)].filter(Boolean).join(' · ')}</span>
+        <span className="ss-date">{[dates(n, language, now, t), hoursOf(n)].filter(Boolean).join(' · ')}</span>
       </div>
       <LineChips network={network} lines={n.lines} t={t} />
       {rest ? (

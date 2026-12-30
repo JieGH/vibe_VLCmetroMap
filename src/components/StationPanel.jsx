@@ -43,7 +43,8 @@ import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
-import StationTimetable, { TimetableFill, useServiceEnded, useAllNightNow, AllNightLine, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import NoticeLine from './NoticeLine';
 
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
@@ -346,7 +347,7 @@ const StationPanel = ({
   }, [arrivalsShown, warmLng, warmLat]);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
-  const allNightNow = useAllNightNow(station?.properties, station ? (focus.servedLines || []) : [], now);
+  const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', station ? (focus.servedLines || []) : [], now);
   if (!station) return null;
 
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
@@ -843,7 +844,7 @@ const StationPanel = ({
               <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              {allNightNow && <AllNightLine key={stationId} allNight={allNightNow} stationLines={stationLines} now={now} />}
+              {liveNotices.length > 0 && <NoticeLine key={stationId} network="metrovalencia" notices={liveNotices} boardLines={stationLines} now={now} />}
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}

@@ -2,7 +2,7 @@
 // day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check, Clock, ListFilter, Moon, Sunrise, Sunset } from 'lucide-react';
+import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
@@ -10,12 +10,12 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
-import { useAllNights } from '../services/useServiceStatus';
+import { useNotices } from '../services/useServiceStatus';
 import NoticeLine from './NoticeLine';
-import { Notice } from './NoticeCard';
+import { noticesAt } from '../utils/operatorNotices';
 import { JOURNEY_BACK } from '../utils/androidBack';
 import {
-  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour, serviceDayOf, allNightOn, dayBefore,
+  chipStart, departuresFor, lastDepartures, targetIndex, formatMinutes, isExpired, listDays, resolveStopId, timetableFill, serviceEnded, HOURS, hourToMin, stepHour, serviceDayOf,
 } from '../services/stationTimetable';
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
@@ -80,67 +80,55 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
   return data;
 };
 
-/** The All-night Service to tell a Metro Station of these lines about right now (ADR-0033, decision 13), or null. */
-export const useAllNightNow = (stationProps, lineIds, nowMs) => {
-  const nights = useAllNights(lineIds, nowMs);
-  const now = new Date(nowMs);
-  const { key } = serviceDayOf(now);
-  const yesterday = dayBefore(key);
-  // The morning after: the line stays until the first timetabled train here, so only then is the timetable read.
-  const morning = nights.some((n) => n.days.includes(yesterday) && !n.days.includes(key));
-  const data = useStationTimetableData(morning ? lineIds.join(',') : '', morning ? loadStationTimetable : null);
+// The times of these lines may differ on their days, so no "End of service" and no last-train marks (ADR-0033, decisions 15 and 16a).
+const offTimetable = (n) => n.kind === 'allNight' || n.kind === 'special';
+
+/** The notices to tell a board of these lines about right now (ADR-0033). */
+export const useLiveNotices = (stationProps, network, lines, nowMs) => {
+  const list = useNotices(network, lines, nowMs);
+  const { key } = serviceDayOf(new Date(nowMs));
+  // The morning after an All-night Service: it stays until the first timetabled train here, so only then is the Metro timetable read.
+  const morning = network === 'metrovalencia'
+    && noticesAt(list, lines, nowMs, { firstTrain: Infinity }).some((n) => n.kind === 'allNight' && !n.days.includes(key));
+  const data = useStationTimetableData(morning ? lines.join(',') : '', morning ? loadStationTimetable : null);
   const first = useMemo(
     () => (morning && data && data !== 'error' ? departuresFor(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), key)[0]?.min : undefined),
     [morning, data, key, stationProps?.name], // eslint-disable-line react-hooks/exhaustive-deps -- once a day, not per second tick
   );
-  return nights.find((n) => allNightOn(n.days, now, first)) ?? null;
-};
-
-/** The Notice Line of an All-night Service; the badges show only when it leaves some of the Station's lines out. */
-export const AllNightLine = ({ allNight, stationLines, now }) => {
-  const { t, language } = useTranslation();
-  const named = stationLines.filter((l) => allNight.lines.includes(String(l)));
-  return (
-    <NoticeLine
-      icon={Moon}
-      text={t('stationPanel.allNight')}
-      badges={named.length < stationLines.length && named.map((l) => <MetroLineBadge key={l} line={l} size={18} />)}
-    >
-      <Notice network="metrovalencia" n={allNight.notice} language={language} now={now} t={t} />
-    </NoticeLine>
-  );
+  return noticesAt(list, lines, nowMs, { firstTrain: first });
 };
 
 const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, now: nowMs }) => {
   const bus = kind === 'bus';
   const data = useStationTimetableData(lineIds.join(','), lineIds.length === 0 ? null : bus ? loadStopTimetable : loadStationTimetable);
   const minute = Math.floor(nowMs / 60000);
-  const allNight = useAllNightNow(stationProps, bus ? [] : lineIds, nowMs); // the timetable is wrong that night (ADR-0033, decision 15)
+  const live = useLiveNotices(stationProps, bus ? 'emt' : 'metrovalencia', lineIds, nowMs);
+  const allNight = !bus && live.some((n) => n.kind === 'allNight'); // bus boards keep their own words
   const ended = useMemo(() => {
     if (!data || data === 'error' || lineIds.length === 0) return false;
     const stopId = bus ? busStopId : resolveStopId(data.calendar, stationProps);
     return serviceEnded(data.lines, data.calendar, stopId, new Date(minute * 60000));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
   }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
-  return { ended, allNight };
+  return { ended, allNight: allNight ? live : null, special: live.some((n) => n.kind === 'special') };
 };
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */
 export const useServiceEnded = (args) => {
-  const { ended, allNight } = useEnded(args);
-  return ended && !allNight;
+  const { ended, allNight, special } = useEnded(args);
+  return ended && !allNight && !special;
 };
 
 /** The text for a card with no live rows: "End of service" once the timetable says so, else `children`.
  *  On an all-night night the All-night Notice Line stands where "End of service" would. */
 export const ServiceEndedText = ({ children, compact, ...args }) => {
   const { t } = useTranslation();
-  const { ended, allNight } = useEnded(args);
-  if (!ended) return children;
+  const { ended, allNight, special } = useEnded(args);
+  if (!ended || (special && !allNight)) return children;
   if (!allNight) return t('stationPanel.serviceEnded');
   if (compact) return t('stationPanel.allNight'); // the narrow column of the All tab cannot hold the line's box
   // Its own taps: a card around it opens the station.
-  return <div onClick={(e) => e.stopPropagation()}><AllNightLine allNight={allNight} stationLines={args.lineIds} now={args.now} /></div>;
+  return <div onClick={(e) => e.stopPropagation()}><NoticeLine network="metrovalencia" notices={allNight} boardLines={args.lineIds} now={args.now} /></div>;
 };
 
 /** Now-tab fill (#165): scheduled departures for the next 2 h, below the live rows. Renders nothing when there are none. */
@@ -235,7 +223,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const nowPick = () => (calendarNow === undefined ? chipStart('now', { deps: [], dayIndex: 0, now }) : { dayIndex: 0, min: calendarNow });
   const hours = calendarNow === undefined ? HOURS : DAY_HOURS;
   const toMin = calendarNow === undefined ? hourToMin : (h) => h * 60;
-  const allNights = useAllNights(plan || bus ? [] : lineIds, nowMs);
+  // A plan names its network and lines (the Renfe boards); the flights name none.
+  const network = plan ? plan.network : bus ? 'emt' : 'metrovalencia';
+  const boardLines = (plan ? plan.lines : lineIds) ?? [];
+  const notices = useNotices(network, boardLines, nowMs);
+  const noticesOn = (day) => noticesAt(notices, boardLines, nowMs, { day });
   const [pick, setPick] = useState(() => ({ ...nowPick(), chip: 'now' })); // `chip` = highlighted chip; any other pick drops it
   const [picked, setPicked] = useState(() => new Set()); // empty = every line, else the one picked line
   const [draft, setDraft] = useState(null); // non-null = sheet open
@@ -281,9 +273,16 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const dayKey = days[pick.dayIndex]?.key;
   // A plan whose rows are searched names the last of every line from the whole day, or a found train would pass for the last one (#473).
   const lastSet = useMemo(() => (pick.last ? new Set(lastDepartures(plan?.allRows && dayKey ? shown(plan.allRows(dayKey)) : deps)) : null), [pick.last, deps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nightShown = allNights.find((n) => n.days.includes(dayKey));
+  const dayNotices = useMemo(() => (dayKey ? noticesOn(dayKey) : []), [notices, dayKey, nowMinute, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const offLines = dayNotices.filter(offTimetable).flatMap((n) => n.lines).join();
+  // No last-train mark on a line whose times may differ; a MetroBus row on a mixed stop is another network's line.
+  const marks = useMemo(() => {
+    if (!lastSet || !offLines) return lastSet;
+    const off = new Set(offLines.split(','));
+    return new Set([...lastSet].filter((r) => r.network === 'metrobus' || !off.has(String(r.line))));
+  }, [lastSet, offLines]);
   // A day of a train station is long: the list is drawn again only when its rows change.
-  const planList = useMemo(() => (plan && dayKey ? plan.list(dayKey, rows, lastSet) : null), [plan?.list, dayKey, rows, lastSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planList = useMemo(() => (plan && dayKey ? plan.list(dayKey, rows, marks) : null), [plan?.list, dayKey, rows, marks]); // eslint-disable-line react-hooks/exhaustive-deps
   // A compact bar that would leave no full row under it gives way (#466, ADR-0032 decision 4): the tabs always stay, the hour stepper
   // with them where a row still shows under both, and the rest scrolls away with the list.
   const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
@@ -306,7 +305,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(decide, 100); });
     [host, ...parts].forEach((el) => ro.observe(el));
     return () => { ro.disconnect(); clearTimeout(timer); };
-  }, [host, ready, rows.length > 0, plan?.listKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle). When only the bar changed (a rotation, a resize),
   // a user who has scrolled since stays where they are (#466 review).
   const placed = useRef(null); // { why: what a scroll was for, top: where it went }
@@ -326,7 +325,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.children[2].offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, Boolean(nightShown)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextVis = visibleOn(pick.dayIndex + 1);
   const prevVis = visibleOn(pick.dayIndex - 1);
@@ -359,7 +358,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       }}>
         <style>{'@keyframes tt-sheet-up{0%{transform:translateY(100%)}100%{transform:none}}'}</style>
         <div style={scrollRow}>
-          {days.map((d, i) => (
+          {days.map((d, i) => {
+            // The dot's words, once per kind.
+            const said = [...new Set(noticesOn(d.key).map((n) => t(n.kind === 'allNight' ? 'stationPanel.allNightDot' : `serviceStatus.kind.${n.kind}`)))].join(', ');
+            return (
             <button
               key={d.key} type="button" className="pressable" aria-pressed={i === draft.dayIndex}
               onClick={() => setDraft((p) => ({ ...p, dayIndex: i }))}
@@ -367,14 +369,15 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
             >
               <span style={{ fontSize: '.68rem', opacity: 0.8 }}>{i === 0 ? t('stationPanel.ttToday') : d.date.toLocaleDateString(language, { weekday: 'short' })}</span>
               <span style={{ fontSize: '1rem', fontWeight: 800 }}>{d.date.getDate()}</span>
-              {allNights.some((n) => n.days.includes(d.key)) && (
+              {said && (
                 <>
-                  <span aria-hidden="true" style={{ position: 'absolute', top: 5, right: 7, width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
-                  <span className="visually-hidden"> {t('stationPanel.allNightDot')}</span>
+                  <span aria-hidden="true" className="tt-day-dot" style={{ position: 'absolute', top: 5, right: 7, width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+                  <span className="visually-hidden"> {said}</span>
                 </>
               )}
             </button>
-          ))}
+            );
+          })}
         </div>
         {/* Rough planning: hour slider, snaps to whole hours, labelled every 2 h. */}
         {/* A point on a ruler, not a filled bar: ticks every hour, labels every 2 h, one marker at the start hour.
@@ -473,7 +476,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {nightShown && <AllNightLine allNight={nightShown} stationLines={lineIds} now={nowMs} />}
+            {dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} />}
             {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
             {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>
@@ -497,7 +500,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, fontSize: bus ? '.98rem' : '1.08rem' }}>
             {r.headsign}
           </span>
-          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: lastSet?.has(r) && !nightShown?.lines.includes(String(r.line)) ? 'var(--last-departure)' : undefined }}>
+          <span style={{ fontWeight: bus ? 700 : 800, fontSize: bus ? '1rem' : '1.08rem', fontVariantNumeric: 'tabular-nums', color: marks?.has(r) ? 'var(--last-departure)' : undefined }}>
             {formatMinutes(r.min)}
             {r.min >= 1440 && <sup style={{ fontSize: '.62em', marginLeft: 2, fontWeight: 700 }}>+1</sup>}{/* past midnight: next calendar day */}
           </span>
