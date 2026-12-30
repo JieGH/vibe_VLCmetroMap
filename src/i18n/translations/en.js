@@ -186,6 +186,7 @@ export default {
   },
   journey: {
     allNight: 'Metro runs all night · its night trains are missing from these results',
+    allNightOnly: 'Metro runs all night',
     notLive: 'Not real time',
     toField: 'Destination',
     searchingAddresses: 'Searching addresses…',

@@ -88,9 +88,10 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
 
 // These nights' times are not in the timetable, so no "End of service" and no last-train marks (ADR-0033, decisions 15 and 16a).
 // EMT and Renfe have their special days in theirs; only Metro's feed does not.
-const offTimetable = (n, network) => n.kind === 'allNight' || (network === 'metrovalencia' && n.longer);
+export const offTimetable = (n, network) => n.kind === 'allNight' || (network === 'metrovalencia' && n.longer);
 
-/** The notices to tell a board of these lines about right now (ADR-0033). */
+/** The notices to tell a board of these lines about right now (ADR-0033). Without `stationProps` (a Journey with no Metro leg) the morning
+ *  lasts until the network's first train. */
 export const useLiveNotices = (stationProps, network, lines, nowMs) => {
   const { key } = serviceDayOf(new Date(nowMs));
   const all = useCurrentNotices(network, lines, nowMs, { firstTrain: Infinity });
@@ -99,7 +100,11 @@ export const useLiveNotices = (stationProps, network, lines, nowMs) => {
     && all.some((n) => n.kind === 'allNight' && !n.days.includes(key));
   const data = useStationTimetableData(morning ? lines.join(',') : '', morning ? loadStationTimetable : null);
   const first = useMemo(
-    () => (morning && data && data !== 'error' ? departuresFor(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), key)[0]?.min : undefined),
+    () => {
+      if (!morning || !data || data === 'error') return undefined;
+      const stops = stationProps ? [resolveStopId(data.calendar, stationProps)] : Object.keys(data.calendar.stops);
+      return stops.flatMap((id) => departuresFor(data.lines, data.calendar, id, key).slice(0, 1)).map((d) => d.min).sort((a, b) => a - b)[0];
+    },
     [morning, data, key, stationProps?.name], // eslint-disable-line react-hooks/exhaustive-deps -- once a day, not per second tick
   );
   return useCurrentNotices(network, lines, nowMs, { firstTrain: first });

@@ -50,7 +50,7 @@ Facts checked on 2026-12-30:
     - Metrovalencia's feed gave 31 December the service of 30 December, so on Metro boards the line adds that the times may differ. Only when the notice says longer or night hours ("hasta las 3:00", "amplía su horario") are "End of service" and the last-train marks left out for its lines. A daytime extra such as the service to Fira València does not touch them.
 
 ### Journeys and delivery
-17. **Journeys show it and do not plan around it:** the mark on the leg, the notice in the detail. The planner does not avoid a line, because a notice does not say which part is affected. For a Journey in an all-night period the list says that night trains are missing.
+17. **Journeys show it and do not plan around it:** the mark on the leg, the notice in the detail. The planner does not avoid a line, because a notice does not say which part is affected. For a Journey in an all-night period the list says that night trains are missing. A Journey says "End of service" and "No service now" of Metro only where a board would (decisions 15 and 16a), and a leg after midnight counts the notices of both its dates.
 18. **One read for all.** The app keeps its one request every 5 minutes and shares the answer. The server sends the same sources. `?serviceStatus=0` turns off the lines and marks too.
 19. **All-night Service ships first,** on its own, because the first case is the night of 31 December 2026.
 

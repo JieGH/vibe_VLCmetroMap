@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Operator Notices on a Journey (#500, ADR-0033 decision 17). The plan is asked for at 18:00; leg 5/7 leaves 18:11, leg 32 18:07.
-import { render, screen, act, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, renderHook, screen, act, fireEvent, cleanup, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../../i18n';
 import { resetServiceStatusSwitch } from '../../utils/serviceStatusSwitch';
@@ -8,6 +8,8 @@ import { POLL_MS } from '../../services/useServiceStatus';
 import { SAMPLE_JOURNEY_PLAN } from '../../services/journeyPlanner/sampleJourneyPlan';
 import JourneyUI from './JourneyWithPill';
 import OnTrip from './OnTrip';
+import { useLegNotices } from './useLegNotices';
+import { planJourney } from '../../services/journeyPlanner';
 import { allNight } from '../../utils/__fixtures__/metroNotices.json';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
@@ -127,5 +129,80 @@ describe('the night of an All-night Service', () => {
   it('says nothing by day', async () => {
     await show('2026-12-31T11:00:00Z');
     expect(lineButton(LINE)).toBeNull();
+  });
+});
+
+describe('a leg after midnight', () => {
+  const LEGS = [['23:30', '2026-12-30T23:30'], ['00:45', '2026-12-31T00:45'], ['03:59', '2026-12-31T03:59'], ['04:00', '2026-12-31T04:00'], ['noon', '2026-12-31T12:00'], ['a day later', '2027-01-01T12:00']];
+  const marked = async (more) => {
+    const now = Date.parse('2026-12-30T23:00:00+01:00');
+    vi.setSystemTime(now);
+    lists = { metrovalencia: [notice('n', '5', 'n', more)] };
+    const { result } = renderHook(() => useLegNotices({ plan: { plannedAtMin: 1380 }, plannedAtWallMs: now, nowMs: now, nowMin: 1380 }));
+    await settle();
+    return LEGS.filter(([, iso]) => result.current({ mode: 'metro', lines: ['5'], departMin: 1380 + (Date.parse(`${iso}:00+01:00`) - now) / 60_000 }).notices.length).map(([name]) => name);
+  };
+  const start = '2026-12-31T00:30:00+01:00';
+
+  it.each([
+    ['a disruption from 00:30', { kind: 'disruption', start }, ['00:45', '03:59', '04:00', 'noon']],
+    ['a change from 00:30', { start }, ['00:45', '03:59', '04:00', 'noon', 'a day later']],
+    ['a change from the date 31 December', { start: '2026-12-31T00:00:00+01:00' }, ['00:45', '03:59', '04:00', 'noon', 'a day later']],
+    ['an undated change (today only)', { kind: 'change' }, ['23:30', '00:45', '03:59']],
+    ['an undated disruption (not on a later day)', { kind: 'disruption' }, ['23:30', '00:45', '03:59']],
+  ])('counts %s as the boards do', async (_, more, expected) => {
+    expect(await marked(more)).toEqual(expected);
+  });
+});
+
+describe('what a Journey says Metro does in an all-night period', () => {
+  const longer = notice('long', '5', 'Special timetable on 31 December: Metro extends its hours until 3:00.', {});
+  const special = async (iso, list, mode = 'metro') => {
+    vi.setSystemTime(new Date(iso));
+    lists = { metrovalencia: list, emt: list };
+    const journey = SAMPLE_JOURNEY_PLAN.journeys[0];
+    const legs = journey.legs.map((l, i) => (i === 1 ? { ...l, mode, serviceEnded: true } : l));
+    const steps = ['walk', 'board', 'ride'].map((kind, i) => ({ kind, legIndex: i ? 1 : 0, status: ['done', 'current', 'next'][i] }));
+    render(<I18nProvider><OnTrip journey={{ ...journey, legs }} progress={{ steps, current: 1, arrived: false }} nowMin={1500} wallMs={Date.now()} position={null} destinationName="Colón" theme="dark" onBack={() => {}} onEnd={() => {}} /></I18nProvider>);
+    await settle();
+    return screen.getByTestId('journey-on-trip').textContent;
+  };
+
+  it.each([
+    ['says End of service on an ordinary night', '2026-12-30T01:00:00+01:00', [allNight], 'metro', true],
+    ['not in the night of an All-night Service', '2027-01-01T01:00:00+01:00', [allNight], 'metro', false],
+    ['not with longer hours', '2027-01-01T01:00:00+01:00', [longer], 'metro', false],
+    ['still on a bus leg that night', '2027-01-01T01:00:00+01:00', [allNight], 'bus', true],
+  ])('%s', async (_, iso, list, mode, ended) => {
+    expect((await special(iso, list, mode)).includes('End of service')).toBe(ended);
+  });
+
+  const busOnly = { ...SAMPLE_JOURNEY_PLAN, journeys: [SAMPLE_JOURNEY_PLAN.journeys[1]] };
+  const showPlan = async (plan, iso) => {
+    lists = { metrovalencia: [allNight] };
+    planJourney.mockResolvedValueOnce(plan);
+    await show(iso);
+    await settle();
+  };
+
+  it.each([
+    ['until the first train with no Metro leg in the results', '2027-01-01T05:30:00+01:00', true],
+    ['not after it', '2027-01-01T08:00:00+01:00', false],
+  ])('keeps the line %s', async (_, iso, said) => {
+    await showPlan(busOnly, iso);
+    expect(Boolean(lineButton(/Metro runs all night/))).toBe(said);
+  });
+
+  it('with no result says only that Metro runs all night', async () => {
+    await showPlan({ ...SAMPLE_JOURNEY_PLAN, status: 'noJourney', journeys: [] }, '2027-01-01T02:00:00+01:00');
+    expect(lineButton(/Metro runs all night/).textContent).not.toContain('missing');
+  });
+
+  it.each([
+    ['not in that night', '2027-01-01T02:00:00+01:00', false],
+    ['by day', '2026-12-31T12:00:00+01:00', true],
+  ])('says No service now %s', async (_, iso, said) => {
+    await showPlan({ ...busOnly, status: 'noServiceNow' }, iso);
+    expect(Boolean(screen.queryByText('No service now'))).toBe(said);
   });
 });

@@ -182,6 +182,7 @@ export default {
   },
   journey: {
     allNight: 'Metro circula toda la noche · sus trenes de la noche faltan en estos resultados',
+    allNightOnly: 'Metro circula toda la noche',
     notLive: 'No es en tiempo real',
     toField: 'Destino',
     searchingAddresses: 'Buscando direcciones…',

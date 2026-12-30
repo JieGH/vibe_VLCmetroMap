@@ -13,7 +13,18 @@ import { quiet, card, rowStyle, CARD_BG } from './journeyStyles';
 import { Live, WalkTile, PlaceText, PlaceMark, WalkText, WalkSize, Badges, Countdown, LegBadge, LegNotice } from './journeyParts';
 import { EntrySign, ExitSign } from './EntryExitSigns';
 import EndTripDialog from './EndTripDialog';
+import { useLiveNotices, offTimetable } from '../StationTimetable';
 import { JOURNEY_BACK } from '../../utils/androidBack';
+
+// "End of service" as on the boards: in a night that is not in Metro's timetable it is not said of a Metro leg (ADR-0033 decisions 15 and 16a).
+function ServiceEnded({ leg, now }) {
+  const { t } = useTranslation();
+  const metro = leg.mode === 'metro';
+  const off = useLiveNotices(metro ? { stop_id: leg.from.id, name: leg.from.name } : undefined, 'metrovalencia', metro ? leg.lines : [], now)
+    .filter((n) => offTimetable(n, 'metrovalencia'));
+  if (!off.length) return <div style={quiet}>{t('stationPanel.serviceEnded')}</div>;
+  return off.some((n) => n.kind === 'allNight') ? <div style={quiet}>{t('stationPanel.allNight')}</div> : null;
+}
 
 function StepCard({ status, children }) {
   return (
@@ -170,13 +181,14 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
             const departure = plannedDeparture(leg) ?? { atMin: leg.departMin, live: false };
             // Same Line and headsign: the second time has no badge of its own.
             const following = leg.departures.find((d) => d.atMin > departure.atMin && !d.cancelled && sameBus(d, departure));
+            const line = departure.line ?? leg.lines[0];
             return (
               <div key={i} data-testid="trip-step" data-status={status}>
                 <StepCard status={status}>
                   <div style={{ ...rowStyle, gap: 5, justifyContent: 'space-between' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}><EntrySign size={14} />{t('journey.board')}</span>
-                      <LegBadge leg={leg} line={departure.line ?? leg.lines[0]} mark={said?.marks[departure.line ?? leg.lines[0]]} />
+                      <LegBadge leg={leg} line={line} mark={said?.marks[line]} />
                       <span data-testid="board-headsign" style={{ flex: 1, minWidth: 0, fontSize: '.76rem', lineHeight: 1.15, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{departure.headsign ?? leg.headsign}</span>
                     </span>
                     {status !== 'done' && (
@@ -190,7 +202,7 @@ export default function OnTrip({ journey, progress, nowMin, position, fixAtMs = 
                   {/* The walk or the previous ride named the stop; only a first leg that is a ride has not. */}
                   {step.legIndex === 0 && <div data-testid="board-stop" style={{ ...quiet, display: 'flex', alignItems: 'center', gap: 4 }}><PlaceMark place={leg.from} />{leg.from.name}</div>}
                   {leg.missedMin != null && <div style={quiet}>{t('journey.missed', { time: formatClock(leg.missedMin) })}</div>}
-                  {leg.serviceEnded && <div style={quiet}>{t('stationPanel.serviceEnded')}</div>}
+                  {leg.serviceEnded && <ServiceEnded leg={leg} now={wallMs} />}
                   {tail}
                 </StepCard>
               </div>

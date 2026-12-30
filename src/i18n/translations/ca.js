@@ -182,6 +182,7 @@ export default {
   },
   journey: {
     allNight: 'Metro circula tota la nit · els seus trens de la nit falten en estos resultats',
+    allNightOnly: 'Metro circula tota la nit',
     notLive: 'No és en temps real',
     toField: 'Destí',
     searchingAddresses: 'Cercant adreces…',

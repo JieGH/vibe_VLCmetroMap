@@ -14,7 +14,7 @@ import { formatKm } from '../../utils/formatKm';
 import { Live, WalkChip, WalkTile, CountText, PlaceMark, WalkText, WalkSize, Badges, Mins, DepartureLine, LegNotice } from './journeyParts';
 import { useLegNotices } from './useLegNotices';
 import NoticeLine from '../NoticeLine';
-import { useLiveNotices } from '../StationTimetable';
+import { useLiveNotices, offTimetable } from '../StationTimetable';
 import { walkMinutesShown } from '../../services/journeyPlanner/walkPace';
 import OnTrip from './OnTrip';
 import ToField from './ToField';
@@ -72,14 +72,20 @@ const linesOf = (id) => id.split('|').filter((leg) => leg !== 'w').map((leg) => 
 
 const METRO_LINES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
-// The planner knows no night trains, so the list says they are missing (ADR-0033 decision 17).
-function AllNightLine({ journeys, now }) {
+// The planner knows no night trains. In a night whose times are not in the timetable it does not say "No service now", and on an
+// all-night one the list says Metro runs, and that its trains are missing (ADR-0033 decision 17).
+function ServiceLines({ status, journeys, now }) {
   const { t } = useTranslation();
-  // shortcut: the first train is known only at a Metro boarding stop of these Journeys; without one the line goes when the Service Day ends, 04:00.
   const metro = journeys.flatMap((j) => j.legs).find((l) => l.mode === 'metro');
-  const notices = useLiveNotices(metro && { stop_id: metro.from.id, name: metro.from.name }, 'metrovalencia', METRO_LINES, now)
-    .filter((n) => n.kind === 'allNight');
-  return notices.length ? <NoticeLine network="metrovalencia" notices={notices} boardLines={METRO_LINES} now={now} words={t('journey.allNight')} /> : null;
+  const off = useLiveNotices(metro && { stop_id: metro.from.id, name: metro.from.name }, 'metrovalencia', METRO_LINES, now)
+    .filter((n) => offTimetable(n, 'metrovalencia'));
+  const night = off.filter((n) => n.kind === 'allNight');
+  return (
+    <>
+      {status === 'noServiceNow' && !off.length && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
+      {night.length > 0 && <NoticeLine network="metrovalencia" notices={night} boardLines={METRO_LINES} now={now} words={t(journeys.length ? 'journey.allNight' : 'journey.allNightOnly')} />}
+    </>
+  );
 }
 
 function Row({ journey, nowMin, noticesOf, onClick }) {
@@ -345,9 +351,8 @@ export default function JourneyUI({ origin, destination: sheetDestination, theme
     const noJourneyText = !r ? t('journey.noJourney') : r.kind === 'regionalOnly' ? t('journey.regionalOnly') : t('journey.noStopNear', { name: r.name, km: formatKm(r.metres, language) });
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 12px' }}>
-        {plan.status === 'noServiceNow' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{t('journey.noService')}</div>}
         {plan.status === 'noJourney' && <div role="status" style={{ ...quiet, fontSize: '.78rem' }}>{noJourneyText}</div>}
-        <AllNightLine journeys={live.journeys} now={live.wallMs} />
+        <ServiceLines status={plan.status} journeys={live.journeys} now={live.wallMs} />
         {live.journeys.map((j) => <Row key={j.id} journey={j} nowMin={nowMin} noticesOf={noticesOf} onClick={() => open(j)} />)}
       </div>
     );
