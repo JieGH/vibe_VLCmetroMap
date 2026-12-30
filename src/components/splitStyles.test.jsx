@@ -5,7 +5,7 @@ import { SPLIT_HEADER, SPLIT_TICK, badgeGridStyle, splitHeaderBoxStyle, timeUnit
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 
-const feeders = [{ stopCode: 'P-2261', stopName: 'X', walkMin: 2, lines: ['6'], arrivals: [{ line: '6', destination: 'T', dueSeconds: 300, minutes: 5 }] }];
+const feeders = [{ stopCode: 'P-2261', stopName: 'X', walkMin: 2, lines: ['6'], arrivals: [{ line: '6', network: 'emt', destination: 'T', dueSeconds: 300, minutes: 5 }] }];
 const nearbyMetro = [{ name: 'Xàtiva', walkMin: 3, lines: ['3'], arrivals: [{ line: '3', destination: 'A', seconds: 420 }] }];
 
 describe('#112 split-view headers', () => {

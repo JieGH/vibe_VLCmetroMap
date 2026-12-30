@@ -13,7 +13,7 @@ describe('ConnectingBusSection component', () => {
       lines: ['6', '8', '19'],
       arrivals: [
         {
-          line: '6',
+          line: '6', network: 'emt',
           destination: 'Torrefiel',
           dueSeconds: 30,
           minutes: 0,
@@ -22,7 +22,7 @@ describe('ConnectingBusSection component', () => {
           wheelchair: true,
         },
         {
-          line: '8',
+          line: '8', network: 'emt',
           destination: 'Pta.de la Mar',
           dueSeconds: 300,
           minutes: 5,
@@ -148,7 +148,7 @@ describe('ConnectingBusSection component', () => {
 
 describe('ConnectingBusSection countdown formatting and states (#90)', () => {
   const feeder = (arrivals) => [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'], arrivals }];
-  const arr = (over) => ({ line: '6', destination: 'Torrefiel', dueSeconds: 300, isLive: true, ...over });
+  const arr = (over) => ({ line: '6', network: 'emt', destination: 'Torrefiel', dueSeconds: 300, isLive: true, ...over });
 
   it('formats 2 and 15 minute departures as whole minutes with a unit', () => {
     const html = renderToStaticMarkup(

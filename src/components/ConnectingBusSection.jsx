@@ -27,10 +27,10 @@ import { stopKey } from '../data/metrobusData';
 import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
 import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
-import { EMT, METROBUS, busNetworkOf, isMetrobus } from '../services/journeyPlanner/legMode';
+import { EMT, METROBUS, busNetworkOf, isMetrobus, withNetwork } from '../services/journeyPlanner/legMode';
 
-const asMetrobus = (rows) => rows.map((a) => ({ ...a, network: METROBUS }));
-const asEmt = (rows) => rows.map((a) => ({ ...a, network: EMT }));
+const asMetrobus = (rows) => withNetwork(rows, METROBUS);
+const asEmt = (rows) => withNetwork(rows, EMT);
 const stopCodeOf = (stop) => normalizeStopCode(stop.stopCode || stop.code || stop.id);
 // A stop is its network plus its code (ADR-0018 decision 7): EMT and MetroBus both have a 721. EMT and Shared
 // Stops keep the plain number, so the EMT cache and in-flight checks take the key as it is.
@@ -342,7 +342,7 @@ export const ConnectingBusSection = ({
 
         const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
           ? liveArrivals
-          : (Array.isArray(stop.arrivals)
+          : Array.isArray(stop.arrivals)
             ? stop.arrivals
             : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
               ? stop.lines
@@ -352,9 +352,9 @@ export const ConnectingBusSection = ({
                     destination: '...',
                     dueSeconds: null,
                     isLive: false,
+                    network: busNetworkOf(stop),
                   }))
-                : []
-          ).map((a) => ({ network: busNetworkOf(stop), ...a }));
+                : [];
 
         return (
           <div

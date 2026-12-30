@@ -1,5 +1,4 @@
-// Consistent EMT Bus Badge Component
-// Renders all EMT bus line badges with consistent official red branding.
+// Bus line badge: EMT red or MetroBus yellow, as `network` says.
 import React from 'react';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
@@ -43,7 +42,7 @@ export const BusBadge = ({
     lg: { ...busBadgeBox(30), fontSize: '0.92rem', iconSize: 14 },
   }[size] || { ...busBadgeBox(24), fontSize: '0.80rem', iconSize: 12 };
 
-  // Unified EMT red branding matching the stop marker badge on the map
+  // The colours of the stop marker badge on the map
   const isMetrobus = network === METROBUS;
   const badgeColor = isMetrobus ? METROBUS_COLOR : '#D62828';
 

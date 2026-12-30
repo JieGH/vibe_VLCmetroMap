@@ -6,7 +6,7 @@ import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-
 import { useTranslation } from '../i18n';
 import { lineColor } from '../utils/lineColor';
 import BusBadge from './BusBadge';
-import { EMT, METROBUS } from '../services/journeyPlanner/legMode';
+import { EMT, METROBUS, withNetwork } from '../services/journeyPlanner/legMode';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { loadStationTimetable, loadStopTimetable } from '../services/stationTimetableData';
 import { trapFocus } from '../utils/trapFocus';
@@ -22,7 +22,7 @@ import {
 } from '../services/stationTimetable';
 
 // Bundled bus times are EMT's; MetroBus rows come in already tagged (`extra`).
-const asEmt = (rows) => rows.map((d) => ({ ...d, network: EMT }));
+const asEmt = (rows) => withNetwork(rows, EMT);
 
 // Row metrics match the bus stop board (BusStopBoard); shared with the Now-tab arrivals table.
 export const ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to BusStopBoard's ROW_HEIGHT_PX

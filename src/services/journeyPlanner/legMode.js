@@ -9,5 +9,7 @@ export const isRenfe = (x) => x === RENFE;
 /** A Metro or Renfe stop: a station with a platform, not a bus stop. */
 export const isStationMode = (mode) => mode === 'metro' || mode === RENFE;
 export const networkOf = (leg) => (leg.mode === METROBUS ? METROBUS : leg.mode === RENFE ? RENFE : undefined);
+/** Live or timetable rows that say their network; a row that already does keeps it. */
+export const withNetwork = (rows, network) => rows.map((r) => ({ network, ...r }));
 /** The bus network of a stop, line or Ride Leg: only MetroBus says so itself. Not for live or timetable rows, which are tagged where they arrive. */
 export const busNetworkOf = (x) => (isMetrobus(x?.network) || isMetrobus(x?.mode) ? METROBUS : EMT);
