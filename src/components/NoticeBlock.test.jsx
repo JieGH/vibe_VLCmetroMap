@@ -298,3 +298,29 @@ describe('the Now tab counts the whole day, as the Timetable does (#525)', () =>
     expect(word()).toBe('All night');
   });
 });
+
+describe('the special timetable of every MetroBus line, which has no days (#526)', () => {
+  const christmas = { ...notice('nav', 'Horarios de Navidad', ['161', '170']), special: true };
+  const board = async (stop) => { render(<I18nProvider><BusStopBoard stop={{ name: 'Stop', ...stop }} onClose={() => {}} /></I18nProvider>); await loaded(); };
+
+  it('is on both tabs of a MetroBus stop, says that the times may differ, and is gone on another day', async () => {
+    networks = { metrobus: [christmas] };
+    await board({ stopCode: '4053', network: 'metrobus', lines: ['161'] });
+    expect(word()).toBe('Special');
+    fireEvent.click(block());
+    expect(document.querySelector('.notice-line-said').textContent).toContain('may differ');
+    await tab('Timetable');
+    expect([word(), lineCount()]).toEqual(['Special', 1]);
+    pickDay(1);
+    expect(block()).toBeNull();
+  });
+
+  it('is at a stop of both networks, and not at an EMT stop', async () => {
+    networks = { emt: [], metrobus: [christmas] };
+    await board({ stopCode: '2164', lines: ['60'], metrobusLines: ['161'] });
+    expect(word()).toBe('Special');
+    cleanup();
+    await board({ stopCode: '20', lines: ['161'] });
+    expect(block()).toBeNull();
+  });
+});

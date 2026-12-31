@@ -92,7 +92,7 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
 };
 
 // These nights' times are not in the timetable, so no "End of service" and no last-train marks (ADR-0033, decisions 15 and 16a).
-// EMT and Renfe have their special days in theirs; only Metro's feed does not.
+// EMT and Renfe have their special days in theirs; Metro's feed does not. Nor does MetroBus, whose rows this never touches.
 export const offTimetable = (n, network) => n.kind === 'allNight' || (network === 'metrovalencia' && n.longer);
 
 /** The notices to tell a board of these lines about right now (ADR-0033). Without `stationProps` (a Journey with no Metro leg) the morning

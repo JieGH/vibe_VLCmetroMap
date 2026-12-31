@@ -7,11 +7,13 @@ import { noticeWord } from '../utils/operatorNotices';
 import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
+// The timetables that lack the special day (decision 16a): Metro's feed and MetroBus's API (#526).
+const LACKS_SPECIAL = new Set(['metrovalencia', 'metrobus']);
+
 // The words are about the lines, never about this stop (decision 12); a notice that names this stop (`here`) says only its kind.
 const wordsOf = (n, t, network, mixed) => {
   if (n.kind === 'allNight') return t('stationPanel.allNight');
-  // Only Metro's timetable lacks the special day (decision 16a).
-  if (n.kind === 'special') return t(network === 'metrovalencia' ? 'stationPanel.special' : 'serviceStatus.kind.special');
+  if (n.kind === 'special') return t(LACKS_SPECIAL.has(network) ? 'stationPanel.special' : 'serviceStatus.kind.special');
   return [t(mixed ? 'serviceStatus.kind.change' : noticeWord(n)), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
@@ -37,7 +39,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
   const chips = !top.here && leftOut && named.map((b) => <LineChips key={b.network} network={b.network} lines={b.lines} t={t} />);
   // What no card says itself: that the night, or the special day, is not in the timetable.
   const unsaid = block ? [...new Set(notices
-    .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && netOf(n) === 'metrovalencia'))
+    .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && LACKS_SPECIAL.has(netOf(n))))
     .map((n) => wordsOf(n, t, netOf(n))))] : [];
   return {
     button: (

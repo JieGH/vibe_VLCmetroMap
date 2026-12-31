@@ -26,7 +26,12 @@ function metgoLink(attrs) {
   } catch { return null; }
 }
 
-const linesOf = (title) => [...new Set([...title.matchAll(NAMED)].flatMap(m => m[1].match(/\d{3}[A-Z]?/g)).filter(l => KNOWN.has(l)))];
+// "líneas 136" is the family 136A, 136B and 136C, unless a line has just that number.
+const family = (l) => (KNOWN.has(l) ? [l] : [...KNOWN].filter(k => k.slice(0, -1) === l));
+const linesOf = (title) => [...new Set([...title.matchAll(NAMED)].flatMap(m => m[1].match(/\d{3}[A-Z]?/g)).flatMap(family))];
+// "Horarios de Navidad" with no line and no date is the special timetable of every line, for as long as it is listed (#526). A title that
+// has a number, or is about an office, is not.
+const EVERY_LINE = /^(?:nuevos )?horarios? (?:de |del |en |especial)(?!.*(?:\d|atenci[oó]n|oficina|taquilla|tel[eé]fono|l[ií]nea|parada))/i;
 
 // "Actualizado a fecha 22/12/2026 – 9:00" is the operator's own date for the whole list.
 function updatedOf(content) {
@@ -49,7 +54,8 @@ export function parseMetgo(html) {
     if (!url && !/\bvc_btn3\b/.test(attrs)) { unread = true; return []; }
     const title = plain(inner);
     if (!title) throw new Error('a link of the Met Go notices has no text');
-    return [{ id: `metgo-${slug(title)}`, kind: null, lines: linesOf(title), start: null, end: null, texts: { es: titled(title) }, link: url?.href ?? null }];
+    const every = EVERY_LINE.test(title);
+    return [{ id: `metgo-${slug(title)}`, kind: null, lines: every ? [...KNOWN] : linesOf(title), ...(every && { special: true }), start: null, end: null, texts: { es: titled(title) }, link: url?.href ?? null }];
   });
   if (unread && !notices.length) throw new Error('no notice could be read');
   const updatedAt = updatedOf(content);

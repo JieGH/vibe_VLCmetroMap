@@ -484,8 +484,9 @@ export function noticesAt(notices, lines, now, { day, firstTrain, anyAge } = {})
     const last = end === null ? null : dayOnly(end) ? madridDay(end) : serviceDay(end).day;
     const group = soonGroup(start, now);
     if (kind === 'info') {
-      const special = specialTimetable(n, now);
-      const covers = special && (special.days ? special.days.includes(shown.replaceAll('-', '')) : shown >= first && shown <= last);
+      // `special`: the server knows it for one, without days (MetroBus, #526). It counts today, for as long as it is listed.
+      const special = specialTimetable(n, now) ?? (raw.special && { listed: true });
+      const covers = special && (special.listed ? shown === today : special.days ? special.days.includes(shown.replaceAll('-', '')) : shown >= first && shown <= last);
       return covers ? { ...n, kind: 'special', longer: special.longer, group: group ?? 'older' } : null;
     }
     if (kind !== 'disruption' && kind !== 'change') return null;

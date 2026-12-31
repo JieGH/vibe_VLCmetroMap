@@ -2,11 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { createServiceStatus } from '../functions/service-status.js';
 import { metrobus, parseMetgo } from '../status-sources/metrobus.js';
+import LINES from '../../src/data/metrobus/lines.json' with { type: 'json' };
 import { noticeKind } from '../../src/utils/operatorNotices.js';
 
 // A trimmed copy of https://metgovalencia.com/avisos-de-lineas/ of 2026-12-23: the menu, the list and a cookie banner.
 const page = fs.readFileSync(new URL('./fixtures/metrobus-avisos.html', import.meta.url), 'utf8');
 const html = (status = 200) => (body) => new Response(body, { status, headers: { 'Content-Type': 'text/html' } });
+
+const ALL = LINES.map(l => l.shortName);
 
 async function networkOf(body, status = 200) {
   const fetch = vi.fn(async () => html(status)(body));
@@ -44,11 +47,20 @@ describe('MetroBus notices from Met Go', () => {
 
   it('takes the lines a title names, and no year, date or number that is not a line', async () => {
     const { net } = await networkOf(page);
-    expect(net.notices.map(n => n.lines)).toEqual([[], [], [], [], [], ['130B', '136C', '140N']]);
+    expect(net.notices.map(n => n.lines)).toEqual([[], [], ALL, ['136A', '136B', '136C'], [], ['130B', '136C', '140N']]);
     const one = (title) => parseMetgo(page.replace('Horarios de Navidad', title)).notices[2].lines;
     expect(one('Desvío de las líneas 130B y 136C por la CV-35 en 2026')).toEqual(['130B', '136C']);
     expect(one('Línea 111: parada 1234 suprimida el 23/12/2026')).toEqual(['111']);
     expect(one('Obras en la CV-35, parada 680 y año 2026')).toEqual([]);
+  });
+
+  it('takes a timetable without a line or a number for the special one of every line (#526)', async () => {
+    const { net } = await networkOf(page);
+    expect(net.notices.map(n => n.special)).toEqual([undefined, undefined, true, undefined, undefined, undefined]);
+    const one = (title) => parseMetgo(page.replace('Horarios de Navidad', title)).notices[2];
+    for (const title of ['Horario de verano', 'Horarios especiales de Fallas', 'Horarios en Semana Santa']) expect([title, one(title).special, one(title).lines.length]).toEqual([title, true, ALL.length]);
+    for (const title of ['Horarios de atención al cliente', 'Horario de la oficina', 'Horarios de la línea 112A', 'Paradas en Navidad']) expect([title, one(title).special]).toEqual([title, undefined]);
+    expect(one('Horarios de la línea 112A').lines).toEqual(['112A']);
   });
 
   it('leaves the kind to the words: detours are changes, timetables and lists of stops are information', async () => {
