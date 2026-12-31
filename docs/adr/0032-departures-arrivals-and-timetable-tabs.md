@@ -44,7 +44,7 @@ Facts checked on 2026-12-28:
 - **After the last day of the Cercanías calendar** the feed still lists long-distance trains, so there the weekday decides which of them are C rows.
 - **Names** are Adif's where the feed spells a station differently (`scripts/renfe-adif-names.json`).
 
-- 2026-12-31 (#524, owner): the train boards, like the Metro and bus stop boards, have one row of buttons in place of the chips and the hour stepper (first, the day shown, last, calendar). The row takes the stepper's place in decision 4, and there are no hour steps there. The airport is unchanged (decision 11).
+- 2026-12-31 (#524, owner): the train boards, like the Metro and bus stop boards, have one row of buttons in place of the chips and the hour stepper (first, now, last, calendar with the day shown). The row takes the stepper's place in decision 4, and there are no hour steps there. The airport is unchanged (decision 11).
 
 ## Alternatives
 
