@@ -101,9 +101,9 @@ describe('broken lifts', () => {
 it('a Renfe Station says the notice that names only it, on both tabs, also without lines', async () => {
   networks = { renfe: [notice('a', 'Ascensor de la estación de Almenara se encuentra fuera de servicio.', [], { stops: ['65202'] })] };
   await show(<RenfeStationBoard station={{ id: 'renfe:65202', name: 'Almenara', lines: ['C6'] }} onClose={() => {}} />);
-  expect(words()).toBe('Accessibility');
+  expect(words()).toBe('Access');
   await timetable();
-  expect(words()).toBe('Accessibility');
+  expect(words()).toBe('Access');
   cleanup();
   resetServiceStatusSwitch();
   await show(<RenfeStationBoard station={{ id: 'renfe:65208', name: 'Vila-Real', lines: ['C6'] }} onClose={() => {}} />);

@@ -79,8 +79,14 @@ describe('a bus stop board', () => {
     expect(document.querySelector('.station-header-meta .line-mark')).toBeNull();
   });
 
-  it('is as today while nothing of its lines applies', async () => {
+  it('has no mark for a special timetable, only the notice block (#525), and nothing for a line that does not stop here', async () => {
     networks = { emt: [notice('sp', 'Horarios especiales el 30 de diciembre', ['19'])], metrobus: [] };
+    await show(board());
+    expect(line().textContent).toContain('Special');
+    expect(document.querySelector('.line-mark')).toBeNull();
+    cleanup();
+    resetServiceStatusSwitch();
+    networks = { emt: [notice('sp', 'Desvío por obras', ['99'])], metrobus: [] };
     await show(board());
     expect(line()).toBeNull();
     expect(document.querySelector('.line-mark')).toBeNull();
