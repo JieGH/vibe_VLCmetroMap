@@ -54,12 +54,17 @@ describe('MetroBus notices from Met Go', () => {
     expect(one('Obras en la CV-35, parada 680 y año 2026')).toEqual([]);
   });
 
-  it('takes a timetable without a line or a number for the special one of every line (#526)', async () => {
+  it('takes the timetable of a season for the special one of every line (#526)', async () => {
     const { net } = await networkOf(page);
     expect(net.notices.map(n => n.special)).toEqual([undefined, undefined, true, undefined, undefined, undefined]);
     const one = (title) => parseMetgo(page.replace('Horarios de Navidad', title)).notices[2];
-    for (const title of ['Horario de verano', 'Horarios especiales de Fallas', 'Horarios en Semana Santa']) expect([title, one(title).special, one(title).lines.length]).toEqual([title, true, ALL.length]);
-    for (const title of ['Horarios de atención al cliente', 'Horario de la oficina', 'Horarios de la línea 112A', 'Paradas en Navidad']) expect([title, one(title).special]).toEqual([title, undefined]);
+    for (const title of ['Horario de verano', 'Horarios especiales de Fallas', 'Horarios en Semana Santa y Pascua', 'Horarios de Navidad 2026', 'Horarios de Navidad 2026-27', 'Horarios Navidad', 'HORARIOS DE NAVIDAD Y REYES']) {
+      expect([title, one(title).special, one(title).lines.length]).toEqual([title, true, ALL.length]);
+    }
+    for (const title of ['Horarios de atención al cliente en Navidad', 'Horario de la oficina', 'Horarios de la línea 112A', 'Paradas en Navidad', 'Horarios de venta de bonos SUMA', 'Horario de la Feria de Muestras',
+      'Horarios de Navidad y desvíos en Torrent', 'Horarios de verano y cambios de recorrido']) {
+      expect([title, one(title).special, one(title).lines.length < 2]).toEqual([title, undefined, true]);
+    }
     expect(one('Horarios de la línea 112A').lines).toEqual(['112A']);
   });
 

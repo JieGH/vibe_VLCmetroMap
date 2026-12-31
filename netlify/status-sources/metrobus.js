@@ -29,9 +29,10 @@ function metgoLink(attrs) {
 // "líneas 136" is the family 136A, 136B and 136C, unless a line has just that number.
 const family = (l) => (KNOWN.has(l) ? [l] : [...KNOWN].filter(k => k.slice(0, -1) === l));
 const linesOf = (title) => [...new Set([...title.matchAll(NAMED)].flatMap(m => m[1].match(/\d{3}[A-Z]?/g)).flatMap(family))];
-// "Horarios de Navidad" with no line and no date is the special timetable of every line, for as long as it is listed (#526). A title that
-// has a number, or is about an office, is not.
-const EVERY_LINE = /^(?:nuevos )?horarios? (?:de |del |en |especial)(?!.*(?:\d|atenci[oó]n|oficina|taquilla|tel[eé]fono|l[ií]nea|parada))/i;
+// "Horarios de Navidad" has no line and no date: the special timetable of every line, for as long as it is listed (#526). The whole title must be
+// that, so one about a sales point, a fair or also a detour is not. shortcut: a season not in the list shows under Status only; add it here.
+const SEASON = '(?:navidad(?:es)?|fiestas(?: navideñas| de navidad)?|nochebuena|nochevieja|año nuevo|reyes|fallas|semana santa|pascua|verano|invierno|julio|agosto|festivos)';
+const EVERY_LINE = new RegExp(`^(?:nuevos? )?horarios?(?: especial(?:es)?)?(?: (?:de|en|para))?(?: (?:la|el|las|los))? ${SEASON}(?:(?:,| y| e) ${SEASON})*(?: (?:de )?\\d{4}(?:[/-]\\d{2,4})?)?\\.?$`, 'i');
 
 // "Actualizado a fecha 22/12/2026 – 9:00" is the operator's own date for the whole list.
 function updatedOf(content) {

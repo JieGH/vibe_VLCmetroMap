@@ -93,7 +93,7 @@ export const Notice = ({ network, n, language, now, t }) => {
         <span className="ss-kind"><KindIcon size={15} aria-hidden="true" />{t(noticeWord(n))}</span>
         <span className="ss-date">{[dates(n, language, now, t), hoursOf(n)].filter(Boolean).join(' · ')}</span>
       </div>
-      <LineChips network={network} lines={n.lines} t={t} />
+      {!n.special && <LineChips network={network} lines={n.lines} t={t} />}{/* `special`: every line of the network (#526) */}
       {folds ? (
         <button type="button" className="ss-text ss-text-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {body}<ChevronDown size={18} aria-hidden="true" className="ss-chev" />

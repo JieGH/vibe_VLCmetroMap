@@ -308,7 +308,8 @@ describe('the special timetable of every MetroBus line, which has no days (#526)
     await board({ stopCode: '4053', network: 'metrobus', lines: ['161'] });
     expect(word()).toBe('Special');
     fireEvent.click(block());
-    expect(document.querySelector('.notice-line-said').textContent).toContain('may differ');
+    expect(document.querySelector('.notice-line-said').textContent).toMatch(/^Special timetable .* may differ$/);
+    expect(document.querySelector('.notice-line-open .ss-chips')).toBeNull(); // not the 102 lines
     await tab('Timetable');
     expect([word(), lineCount()]).toEqual(['Special', 1]);
     pickDay(1);
@@ -319,6 +320,8 @@ describe('the special timetable of every MetroBus line, which has no days (#526)
     networks = { emt: [], metrobus: [christmas] };
     await board({ stopCode: '2164', lines: ['60'], metrobusLines: ['161'] });
     expect(word()).toBe('Special');
+    fireEvent.click(block());
+    expect(document.querySelector('.notice-line-said').textContent).toMatch(/^MetroBus: Special timetable/);
     cleanup();
     await board({ stopCode: '20', lines: ['161'] });
     expect(block()).toBeNull();

@@ -40,7 +40,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
   // What no card says itself: that the night, or the special day, is not in the timetable.
   const unsaid = block ? [...new Set(notices
     .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && LACKS_SPECIAL.has(netOf(n))))
-    .map((n) => wordsOf(n, t, netOf(n))))] : [];
+    .map((n) => `${also && netOf(n) === 'metrobus' ? 'MetroBus: ' : ''}${wordsOf(n, t, netOf(n))}`))] : []; // EMT's times beside them are right
   return {
     button: (
       <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open); }}>
