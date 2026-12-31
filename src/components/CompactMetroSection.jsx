@@ -9,6 +9,7 @@ import { busBadgeBox } from '../utils/busBadgeStyle';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import LineMark, { marked } from './LineMark';
+import WaveDots from './WaveDots';
 import { useLineMarks } from '../services/useServiceStatus';
 import { withRowLines } from '../utils/operatorNotices';
 import { WALK_RADIUS_METRO_METRES, walkRadiusMinutes } from '../utils/walkRadius';
@@ -342,7 +343,7 @@ const CompactMetroSection = ({
                       lineIds={stLines.map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id) : l))}
                       now={now}
                     >
-                      {t('stationPanel.tapForMore')}
+                      {m.waiting ? <WaveDots size={4} /> : t('stationPanel.tapForMore')}
                     </ServiceEndedText>
                   </div>
                 )}

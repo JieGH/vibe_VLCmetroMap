@@ -177,6 +177,19 @@ describe('live Arrivals fetched from FGV', () => {
     expect(arrivals.fetchError).toBeNull();
   });
 
+  it('asks once more, 2 s later, when the network fails at once (a phone waking up, #534)', async () => {
+    const fetch = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockImplementationOnce(respondWith(fgvPayload([[4, [['Mas del Rosari', 300, 4001]]]])));
+    vi.stubGlobal('fetch', fetch);
+
+    const pending = arrivalStore.getStationArrivals(ANGEL_GUIMERA);
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect((await pending).map(a => a.vehicleId)).toEqual(['4001']);
+  });
+
   it('stops after the one retry when the server keeps answering with an error', async () => {
     const fetch = vi.fn(httpError(503));
     vi.stubGlobal('fetch', fetch);

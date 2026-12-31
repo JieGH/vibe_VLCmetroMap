@@ -84,6 +84,8 @@ export function isRelaySource() {
 export const NETWORK_SYNC_INTERVAL_MS = 120000;
 
 export const CACHE_TTL_MS = 60000; // 60 seconds strict memory pause per station
+// How often an open sheet looks whether a Station is due. Heard from within CACHE_TTL_MS costs no request, so only a due or a failed one asks (#534).
+export const ARRIVAL_CHECK_MS = 15000;
 const MIN_REFRESH_COOLDOWN_MS = 30000; // 30 seconds cooldown between manual refreshes
 // Prevision requests one client keeps in flight at once. The web build sits behind
 // the local server's global upstream cap and shared cache, so it can go wider;
@@ -120,11 +122,11 @@ const FGV_ATTEMPT_TIMEOUT_MS = 4000;
 const FGV_ATTEMPTS = 2;
 // Slow spells pass in seconds: on 2026-12-30 three Stations got a 502 at once and trains again 3 s later.
 // shortcut: the pause holds its request slot, and the relay's 1 s spacing does not count the retry; release the slot if an outage makes taps wait.
-const SERVER_ERROR_RETRY_MS = 2000;
+const RETRY_PAUSE_MS = 2000;
 
 /**
- * Fetch one Station's predictions, retrying once when an attempt hangs or the
- * network fails, or after a pause when the server answers 5xx (our proxy's word
+ * Fetch one Station's predictions, retrying once when an attempt hangs, or
+ * after a pause when the network fails or the server answers 5xx (our proxy's word
  * for a slow FGV). Any other HTTP status is an answer and is returned as-is,
  * so a rate limit or a block is never knocked on twice. The body is read
  * inside the same timeout as the request.
@@ -139,7 +141,7 @@ async function fetchPrevision(url) {
         headers: { 'Accept': 'application/json' },
       });
       if (response.status >= 500 && attempt < FGV_ATTEMPTS) {
-        await new Promise(resolve => setTimeout(resolve, SERVER_ERROR_RETRY_MS));
+        await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE_MS));
         continue;
       }
       // The raw text is kept so a refusal can be told apart: a block page is
@@ -157,6 +159,8 @@ async function fetchPrevision(url) {
       return { response, data, bodyText };
     } catch (err) {
       if (attempt >= FGV_ATTEMPTS) throw err;
+      // No network fails within milliseconds (a phone waking up, #534): a second try without a pause would be lost too. A hang has waited already.
+      if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE_MS));
     } finally {
       clearTimeout(timeoutId);
     }

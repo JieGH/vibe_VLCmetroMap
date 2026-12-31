@@ -7,7 +7,7 @@
 // is the only place a thumb reaches at all.
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { X, Maximize2, Minimize2, Plane } from 'lucide-react';
-import arrivalStore, { CACHE_TTL_MS } from '../services/arrivalStore';
+import arrivalStore, { ARRIVAL_CHECK_MS } from '../services/arrivalStore';
 import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
@@ -177,6 +177,7 @@ const StationPanel = ({
   // Outcome of the last live fetch for this station. The arrival store drops an empty or failed
   // result from its cache view, so the panel keeps what its own fetch returned to tell "failed" from "no trains".
   const [liveResult, setLiveResult] = useState({ id: null, error: null });
+  const [noTrains, setNoTrains] = useState({}); // nearby stations (by name) whose last answer had no train, or failed; the others still wait for one
 
   const isPinPlace = isPin !== undefined
     ? isPin
@@ -251,9 +252,10 @@ const StationPanel = ({
         focus: mFocus,
         arrivals: mFocus.arrivals || [],
         lines: m.feature.properties.lines || mFocus.servedLines || [],
+        waiting: !noTrains[m.feature.properties.name],
       };
     });
-  }, [nearbyMetro, now]);
+  }, [nearbyMetro, now, noTrains]);
 
   const stationNameForFeeders = station?.properties?.name || station?.name || '';
   const isMapPing = Boolean(userLocation?.isMapClick) || stationNameForFeeders === 'Map Ping';
@@ -306,14 +308,18 @@ const StationPanel = ({
       if (nearbyMetro && nearbyMetro.length > 0) {
         nearbyMetro.forEach((m) => {
           if (m.feature?.properties) {
-            arrivalStore.getStationArrivals(m.feature.properties);
+            const { name } = m.feature.properties;
+            arrivalStore.getStationArrivals(m.feature.properties).then((res) => {
+              const none = !(res?.length > 0);
+              if (active) setNoTrains((prev) => (Boolean(prev[name]) === none ? prev : { ...prev, [name]: none }));
+            });
           }
         });
       }
     };
     fetchArrivals();
     // Back from hiding the old answer is stale: show loading, not an end or empty state, until this round answers.
-    const stop = visibleInterval(fetchArrivals, CACHE_TTL_MS + 1000, () => {
+    const stop = visibleInterval(fetchArrivals, ARRIVAL_CHECK_MS, () => {
       if (station.properties) setLiveResult({ id: null, error: null });
       fetchArrivals();
     });
