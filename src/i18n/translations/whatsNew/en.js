@@ -4,7 +4,7 @@ export default {
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
   itemLowBarTitle: "A lower top bar",
-  itemLowBarDesc: "The bar at the top of the map is a fifth lower, so you see more of the map. Nord and Sorolla now have a small drawing of their station, and only Status has colour, so a disruption stands out.",
+  itemLowBarDesc: "The bar at the top of the map is a fifth lower, so you see more of the map. Nord and Sorolla now have a small drawing of their station, and of these buttons only Status has colour, so a disruption stands out.",
   itemNoticeBlockTitle: "Notices take less room",
   itemNoticeBlockDesc: "On Metro stations and bus stops, a notice now stands beside Now and Timetable as one word, such as \"Diversion\", so you see more departures. Tap it to read the whole notice and which lines it is about. In the timetable, also at train stations, one row of buttons shows the day, and you choose the hour in the calendar.",
   itemNarrowHeaderTitle: 'More room for the stop name',

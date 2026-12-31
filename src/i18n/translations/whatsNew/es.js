@@ -4,7 +4,7 @@ export default {
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
   itemLowBarTitle: "Una barra superior más baja",
-  itemLowBarDesc: "La barra de arriba es una quinta parte más baja, así que ves más mapa. Nord y Sorolla tienen ahora un pequeño dibujo de su estación, y solo Estado lleva color, así una incidencia destaca.",
+  itemLowBarDesc: "La barra de arriba es una quinta parte más baja, así que ves más mapa. Nord y Sorolla tienen ahora un pequeño dibujo de su estación, y de estos botones solo Estado lleva color, así una incidencia destaca.",
   itemNoticeBlockTitle: "Los avisos ocupan menos",
   itemNoticeBlockDesc: "En las estaciones de metro y las paradas de autobús, el aviso está ahora junto a Ahora y Horarios con una sola palabra, como \"Desvío\", y así ves más salidas. Tócalo para leer el aviso completo y a qué líneas afecta. En los horarios, también en las estaciones de tren, una sola fila de botones muestra el día, y la hora se elige en el calendario.",
   itemNarrowHeaderTitle: 'Más sitio para el nombre de la parada',

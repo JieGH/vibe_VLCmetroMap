@@ -580,7 +580,8 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 
 /* ── Top Navigation Bar: Sidebar Toggle Button + Search Bar ──────────────── */
 
-:root { --bar-h: 42px; } /* the height of the top bar and the search field over it; what stands under the bar counts from it */
+/* The height of the top bar and the search field over it; what stands under the bar counts from 42px. Only the largest texts need more: an icon over a name. */
+:root { --bar-h: max(42px, calc(24px + .75rem * min(var(--text-zoom, 1), 1.3))); }
 :root { --bar-lift: 0px; } /* how far the Android app lifts the bar and the chips and notices under it: no 22px and iOS blur margin there */
 
 .top-bar-container {
@@ -778,9 +779,9 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 }
 
 .search-close-btn {
-  width: 44px;
-  height: 44px;
-  margin: -10px -4px -10px 0; /* 44px to hit, without growing the bar */
+  width: 36px;
+  height: 36px;
+  margin: -8px -4px -8px 0; /* inside the bar, without growing it; 48px to hit (.hit-area) */
   display: flex;
   align-items: center;
   justify-content: center;

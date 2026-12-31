@@ -48,9 +48,15 @@ describe('top navigation bar (#93)', () => {
 
   it('the search field and the hamburger button share one glass style, 42px high (52px before 1.45.0)', () => {
     const shared = css.match(/\.sidebar-toggle-btn,\s*\.search-field\s*\{([^}]*)\}/)?.[1] || '';
-    expect(css).toContain('--bar-h: 42px');
+    expect(css).toContain('--bar-h: max(42px,');
     expect(shared).toContain('width: var(--bar-h)');
     expect(shared).toContain('height: var(--bar-h)');
+  });
+
+  it('the buttons of the 42px bar have a 48px area to hit, the quick ones only up and down (#529)', () => {
+    const list = css.match(/([^{}]*\.hit-area) \{\s*position: relative/)[1];
+    for (const c of ['.quick-btn', '.ss-search', '.sidebar-toggle-btn', '.search-close-btn']) expect(list).toContain(c + ',');
+    expect(css).toMatch(/\.quick-btn \{ --hit-l: 0px; --hit-r: 0px; \}/);
   });
 
   it('feedback stays reachable and opens the feedback modal (now via the sidebar)', () => {
