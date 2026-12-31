@@ -4,7 +4,7 @@ import {
   createJourneyMarkers, syncLiveFix, journeyPadding, frameInView, frameInPaddedView, fitJourneyFrame, removeJourneyOverlay,
 } from './journeyMapLayers';
 import { walkColor } from '../services/journeyPlanner/journeyOverlay';
-import { OVERRIDES } from './mapStyle';
+import { buildVectorNoLabels, OVERRIDES } from './mapStyle';
 import { contrastRatio } from './readableText';
 
 const markers = [];
@@ -83,7 +83,8 @@ describe('journeyMapLayers', () => {
     expect(dashColour('dark')).toBe(walkColor(true));
     for (const [dark, flavour] of [[true, 'dark'], [false, 'white']]) {
       const { park_a, major, minor_b } = OVERRIDES[flavour];
-      for (const c of [dark ? '#1f1f1f' : '#ffffff', park_a, major, minor_b]) expect(contrastRatio(walkColor(dark), c), `${flavour} ${c}`).toBeGreaterThanOrEqual(3);
+      const land = buildVectorNoLabels(flavour).find((l) => l.id === 'earth').paint['fill-color'];
+      for (const c of [land, park_a, major, minor_b]) expect(contrastRatio(walkColor(dark), c), `${flavour} ${c}`).toBeGreaterThanOrEqual(3);
     }
   });
 

@@ -2,25 +2,27 @@ import { labelsWithCustomTheme, namedTheme, noLabelsWithCustomTheme } from 'prot
 import { OPERATOR_BLOCK_ZOOM } from './renfeMapLayers';
 const OPERATOR_BLOCK_BASEMAP_NAME = 'València Joaquín Sorolla';
 
-// The flavour colours of #456: parks, water and names reach the contrast the test asks for. Keys are the library's Theme keys.
+// The flavour colours of #456 and #537: parks, water and names reach the contrast the test asks for. Keys are the library's Theme keys.
 const group = (keys, colour) => Object.fromEntries(keys.split(' ').map((k) => [k, colour]));
 export const OVERRIDES = {
   white: {
-    ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#cbe7c8'),
-    water: '#aed3e8',
+    earth: '#e2e6eb', // the Map Ground (ADR-0035)
+    ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#b2d3ae'),
+    water: '#a5cce3',
     ...group('beach sand', '#f3e8c4'),
     hospital: '#f7e9e9',
     school: '#f3efe4',
-    industrial: '#f1f2f4',
-    ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#d9dce0'),
-    ...group('minor_b minor_service other bridges_minor bridges_other', '#e6e8eb'),
+    industrial: '#e2e6eb', // the land colour: a lighter fill hid the white streets on it
+    ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#ffffff'),
+    ...group('minor_b minor_service other bridges_minor bridges_other', '#eceff3'),
     railway: '#b5b9be',
-    ...group('roads_label_major roads_label_minor', '#6b6f75'),
+    ...group('roads_label_major roads_label_minor', '#62666c'),
     subplace_label: '#5f6368',
     city_label: '#3c4043',
-    ...group('ocean_label waterway_label', '#4a7690'),
+    ...group('ocean_label waterway_label', '#436b83'),
   },
   dark: {
+    earth: '#1a1c20',
     ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#1f3b2a'),
     water: '#1d3a50',
     ...group('beach sand', '#3a3628'),
@@ -36,8 +38,8 @@ export const OVERRIDES = {
 const themeOf = (flavour) => {
   const base = namedTheme(flavour);
   const over = OVERRIDES[flavour] ?? {};
-  // The white flavour has no places, so it takes the light ones. The library's blue for station names is 3.00:1 on the dark ground; only that colour changes.
-  const pois = flavour === 'white' ? namedTheme('light').pois : flavour === 'dark' ? { ...base.pois, lapis: '#7c9bf2' } : base.pois;
+  // The white flavour has no places, so it takes the light ones. The library's blue for station names is 3.00:1 on the dark ground and its light green for park names 3.79:1 on the grey one; only those colours change.
+  const pois = flavour === 'white' ? { ...namedTheme('light').pois, green: '#1d7545' } : flavour === 'dark' ? { ...base.pois, lapis: '#7c9bf2' } : base.pois;
   // Seen where tiles are not ready yet; the library's dark one is lighter than the land and flashed on a zoom-out (#509).
   return { ...base, ...over, background: over.earth ?? base.earth, pois };
 };

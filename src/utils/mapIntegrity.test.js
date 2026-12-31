@@ -87,7 +87,7 @@ describe('MapLibre GL & Basemap Integrity', () => {
       const parkCase = layers.find((l) => l.id === 'landuse_park').paint['fill-color'];
       for (const r of ratios([...['park', 'wood', 'scrub'].map((k) => byKind(parkCase, k)), ...paint('landuse_zoo', 'fill-color')])) expect(r, `${flavour} park`).toBeGreaterThanOrEqual(1.3);
       for (const r of ratios(paint('water', 'fill-color'))) expect(r, `${flavour} water`).toBeGreaterThanOrEqual(1.35);
-      for (const id of ['roads_labels_major', 'roads_labels_minor', 'places_subplace', 'places_locality']) {
+      for (const id of ['roads_labels_major', 'roads_labels_minor', 'places_subplace', 'places_locality', 'water_waterway_label', 'water_label_ocean', 'water_label_lakes']) {
         for (const r of ratios(paint(id, 'text-color'))) expect(r, `${flavour} ${id}`).toBeGreaterThanOrEqual(4.5);
       }
       // The station names are the lapis of the POI colours (dark's old blue was 3.00:1); the library's own last branch is for kinds the filter never lets through.
@@ -114,6 +114,22 @@ describe('MapLibre GL & Basemap Integrity', () => {
         for (const name of asked) expect(icons, `${sheet}${ratio} ${name}`).toHaveProperty([name]);
       }
     }
+  });
+
+  it('steps the map back: grey land in light, a little darker in dark, and the Empty Map in the same colour (ADR-0035)', () => {
+    const css = fs.readFileSync(path.join(rootDir, 'src/index.css'), 'utf8');
+    for (const [flavour, selector, land] of [['dark', ':root', '#1a1c20'], ['white', "[data-theme='light']", '#e2e6eb']]) {
+      const layers = buildVectorNoLabels(flavour);
+      expect(layers.find((l) => l.id === 'earth').paint['fill-color'], flavour).toBe(land);
+      expect(layers.find((l) => l.id === 'background').paint['background-color'], flavour).toBe(land);
+      const block = css.slice(css.indexOf(`\n${selector} {`));
+      expect(/--bg-canvas: (#[0-9a-f]{6});/.exec(block)[1], selector).toBe(land);
+    }
+  });
+
+  it('keeps the white streets of an industrial area as visible as on the other land (#537)', () => {
+    const { earth, industrial, major, minor_b } = OVERRIDES.white;
+    for (const street of [major, minor_b]) expect(contrastRatio(street, industrial)).toBeGreaterThanOrEqual(contrastRatio(street, earth));
   });
 
   it('only overrides colours that the library theme has (#456)', () => {
