@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt, HEAT_BANDS, DUE_THRESHOLD_SECONDS } from './countdownHeat';
+import { over } from '../testColours';
 
 // WCAG 2.2 SC 1.4.3 (Contrast Minimum), the 4.5:1 text threshold.
 const relativeLuminance = (hex) => {
@@ -19,15 +20,9 @@ const contrastRatio = (a, b) => {
 const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 const token = (theme, name) => {
   const from = css.indexOf(theme === 'light' ? "[data-theme='light'] {" : ':root {');
-  return css.slice(from, css.indexOf('\n}', from)).match(new RegExp(`${name}:\\s*([^;]+);`))[1];
+  const value = css.slice(from, css.indexOf('\n}', from)).match(new RegExp(`${name}:\\s*([^;]+);`))[1];
+  return value.startsWith('var(') ? token(theme, value.slice(4, -1)) : value;
 };
-const parts = (c) => (c.startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(1) : c.match(/[\d.]+/g).map(Number));
-// A see-through shade over a solid colour, as the browser paints it.
-const over = (shade, base) => {
-  const [r, g, b, a] = parts(shade);
-  return `#${[r, g, b].map((v, i) => Math.round(v * a + parts(base)[i] * (1 - a)).toString(16).padStart(2, '0')).join('')}`;
-};
-
 describe('countdown heat', () => {
   // The reason there are two ramps rather than one. A single palette cannot
   // clear 4.5:1 on both themes, so re-tuning either ramp by eye has to fail here.
@@ -43,16 +38,24 @@ describe('countdown heat', () => {
     }
   });
 
-  // Dark only: the light ramp was below 4.5:1 on these inner surfaces before ADR-0035 and stays.
-  it('keeps every band readable on the inner surfaces of a dark card', () => {
-    const panel = token('dark', '--bg-panel-solid');
-    const row = over(token('dark', '--bg-inset'), over(token('dark', '--bg-hover'), panel)); // a departure in a Metro or bus stop card
-    const pill = over('rgba(0, 0, 0, 0.18)', panel); // the countdown of a journey card
-    for (const b of [row, pill]) {
+  it.each(['dark', 'light'])('keeps every band readable on the inner surfaces of a %s card', (theme) => {
+    const panel = token(theme, '--bg-panel-solid');
+    const inset = token(theme, '--bg-inset');
+    const selected = over(`rgba(${over(token(theme, '--accent-ui'), '#000000').slice(1).match(/../g).map((h) => parseInt(h, 16))}, 0.12)`, panel); // the chosen departure of a journey
+    for (const [where, b] of [
+      ['a departure in a Metro or bus stop card', over(inset, over(token(theme, '--bg-hover'), panel))],
+      ['the countdown of a journey card', over(inset, panel)],
+      ['the countdown of the chosen departure', over(inset, selected)],
+    ]) {
       for (const band of HEAT_BANDS) {
-        expect(contrastRatio(colourAt(band, 'dark'), b), `${band.key} on ${b}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(colourAt(band, theme), b), `${theme} ${band.key} on ${where} ${b}`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it('gives the journey countdown pill that surface', () => {
+    const source = fs.readFileSync(new URL('../components/journey/journeyParts.jsx', import.meta.url), 'utf8');
+    expect(source).toContain("background: 'var(--bg-inset)'");
   });
 
   it('runs hot when a train is due and cool when it is far off', () => {

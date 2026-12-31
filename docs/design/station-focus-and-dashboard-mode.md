@@ -67,7 +67,7 @@ Two constraints from the research bind this, and they are why the palette is not
 | ≤ 10 min | `#a7c957` | 6.15:1 | `#4d7c0f` | 4.99:1 |
 | > 10 min | `#3dd68c` | 6.18:1 | `#146c43` | 6.45:1 |
 
-A test asserts every band clears 4.5:1 against its own theme's card colour in `src/index.css`, so the ramp cannot be re-tuned into an inaccessible one by eye.
+A test asserts every band clears 4.5:1 against its own theme's card colour in `src/index.css`, so the ramp cannot be re-tuned into an inaccessible one by eye. The test also measures the small boxes inside a card (`--bg-inset`), which in the light theme have the card colour (ADR-0035).
 
 ### Live API vs memory
 

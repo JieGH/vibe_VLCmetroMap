@@ -488,6 +488,13 @@ describe('departure identity and titles', () => {
     expect(pressed()).toEqual(['true', 'false', 'false']);
   });
 
+  it('a chosen departure that is cancelled keeps its outline and loses the blue tint, which its red word cannot stand on', () => {
+    open([{ ...A, cancelled: true }]);
+    const { style } = screen.getByTestId('ride-departure');
+    expect(style.outline).toContain('var(--accent-ui)');
+    expect(style.background).toBe('none');
+  });
+
   it('the ride title lists the distinct destinations, the planned one first, at most 2 then an ellipsis', () => {
     open([A, B, C]);
     expect(screen.getAllByTestId('journey-step')[1].textContent).toContain('Aeroport / Torrent');

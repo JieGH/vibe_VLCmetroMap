@@ -36,7 +36,7 @@
   --bg-hover: rgba(255, 255, 255, 0.10);
   --bg-hover-active: rgba(255, 255, 255, 0.18);
   --bg-stripe: rgba(255, 255, 255, 0.025); /* every second row of a board (ADR-0030); faint enough for the red digits, see statusColours.test.js */
-  --bg-inset: rgba(0, 0, 0, 0.22); /* a departure inside a Metro or bus stop card; keeps the Countdown Heat readable */
+  --bg-inset: rgba(0, 0, 0, 0.22); /* a departure inside a Metro or bus stop card, and the journey countdown; keeps the Countdown Heat readable */
   --text-primary: #f2f3f5;
   --text-secondary: #bec4ce;
   /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
@@ -106,7 +106,7 @@ html {
   --bg-hover: rgba(15, 23, 42, 0.07);
   --bg-hover-active: rgba(15, 23, 42, 0.14);
   --bg-stripe: rgba(15, 23, 42, 0.035);
-  --bg-inset: rgba(0, 0, 0, 0.12);
+  --bg-inset: var(--bg-panel-solid); /* any grey on a light card drops the Countdown Heat below 4.5:1 */
   --text-primary: #121212;
   --text-secondary: #525a68;
   /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
@@ -1762,7 +1762,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   border: 0;
   padding: 0;
   font: inherit;
-  color: var(--accent-blue, #007AFF);
+  color: var(--accent-ui);
   text-decoration: underline;
   cursor: pointer;
 }

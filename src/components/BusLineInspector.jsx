@@ -80,7 +80,7 @@ export const BusLineInspector = ({
                 style={{
                   fontSize: '0.72rem',
                   fontWeight: 700,
-                  color: '#4caf50',
+                  color: 'var(--status-go-text)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 3,

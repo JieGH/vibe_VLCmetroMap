@@ -125,7 +125,7 @@ function RideDepartures({ leg, nowMin, theme, marks, onChoose }) {
       {shown.map((d) => {
         const state = stateOf(d);
         const selected = d === planned;
-        const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) };
+        const style = { ...rowStyle, padding: '4px 6px', borderRadius: 8, ...(selected && { background: d.cancelled ? 'none' : 'color-mix(in srgb, var(--accent-ui) 12%, transparent)', outline: '1px solid var(--accent-ui)' }) }; // the red "Cancelled" drops below 4.5:1 on the tint
         const content = <DepartureLine leg={leg} d={d} nowMin={nowMin} theme={theme} state={state} marks={marks} />;
         const key = `${d.atMin}-${d.line ?? ''}-${d.headsign ?? ''}`;
         return onChoose && state !== 'missed' && !d.cancelled ? ( // a Cancelled Train is a plain row: no tap, no focus, no key

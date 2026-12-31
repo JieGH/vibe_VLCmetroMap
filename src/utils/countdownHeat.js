@@ -14,8 +14,8 @@ import { madridWall } from './madridTime';
 //    the countdown value, Line identity always rides on a labelled badge, and
 //    the countdown always shows its number. The colour is redundant encoding.
 // 2. Text must clear 4.5:1 (WCAG 2.2 SC 1.4.3) on the card, --bg-panel-solid. One ramp cannot do that on
-//    both themes: the amber this ramp is built around measures 9.20:1 on the
-//    dark panel and 1.80:1 on white. Hence two ramps of the same hue order,
+//    both themes: the amber this ramp is built around measures 6.43:1 on the
+//    dark card and 1.80:1 on white. Hence two ramps of the same hue order,
 //    each tuned to its own backdrop, and a test that fails if either drifts.
 
 // A train inside this many seconds reads as "arrived" rather than counted down

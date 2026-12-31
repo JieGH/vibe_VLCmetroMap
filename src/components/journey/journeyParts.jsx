@@ -156,7 +156,7 @@ export function Countdown({ departure, state, compact, nowMin, theme }) {
       data-state={state}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: compact ? 2 : 4, padding: compact ? '3px 4px' : '3px 6px', borderRadius: 6, flexShrink: 0,
-        background: theme === 'light' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.18)', opacity: state === 'missed' ? 0.45 : 1,
+        background: 'var(--bg-inset)', opacity: state === 'missed' ? 0.45 : 1,
       }}
     >
       <Live on={Boolean(departure.live)} />

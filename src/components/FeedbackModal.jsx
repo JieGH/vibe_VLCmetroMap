@@ -197,7 +197,7 @@ const FeedbackModal = ({ isOpen, onClose, onOpenPrivacy }) => {
                 height: '36px',
                 borderRadius: '10px',
                 background: 'var(--bg-hover)',
-                color: 'var(--accent-blue, #007AFF)',
+                color: 'var(--accent-ui)',
                 flexShrink: 0,
               }}
             >

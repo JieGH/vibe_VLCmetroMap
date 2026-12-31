@@ -1,17 +1,13 @@
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { contrastRatio } from './utils/readableText';
+import { over, parts } from './testColours';
 
 // Reads the Status Colours from the CSS itself (ADR-0028), so a changed value is checked where it is written.
 const index = fs.readFileSync(new URL('./index.css', import.meta.url), 'utf8');
 const block = (css, selector) => { const i = css.indexOf(`${selector} {`); return css.slice(i, css.indexOf('\n}', i)); };
 const vars = (css, selector) => Object.fromEntries([...block(css, selector).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]));
 const ROLES = ['place', 'go', 'change', 'hurry', 'off', 'past'];
-const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-const parts = (c) => (c.startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(1) : c.match(/[\d.]+/g).map(Number).concat(1).slice(0, 4));
-// The opened row: the hover shade (see-through) over the panel.
-const over = (shade, panel) => { const [r, g, b, a] = parts(shade); const p = parts(panel); return hex([r, g, b].map((v, i) => v * a + p[i] * (1 - a))); };
-
 const themes = { dark: vars(index, ':root'), light: vars(index, "[data-theme='light']") };
 
 describe('the Status Colours', () => {
@@ -58,6 +54,22 @@ describe('the cards (ADR-0035)', () => {
       ['exercise chip', v['--status-off-text'], over(exercise, panel)],
       ['MetroBus stop code', theme === 'light' ? '#7a5200' : '#FFAA00', over(amber, panel)],
     ].forEach(([what, ink, b]) => expect(contrastRatio(ink, b), `${what} on ${b}`).toBeGreaterThanOrEqual(4.5));
+  });
+
+  it.each(Object.entries(themes))('give the green and blue words 4.5:1 where they stand in the %s theme', (_, v) => {
+    const panel = v['--bg-panel-solid'];
+    const footer = over(v['--bg-hover'], panel);
+    [
+      ['buses on the line', v['--status-go-text'], panel],
+      ["What's New contact button", v['--accent-ui'], over('rgba(0, 122, 255, 0.08)', footer)],
+      ['feedback header icon', v['--accent-ui'], footer],
+      ['feedback privacy link and menu icon', v['--accent-ui'], panel],
+    ].forEach(([what, ink, b]) => expect(contrastRatio(ink, b), `${what} on ${b}`).toBeGreaterThanOrEqual(4.5));
+    const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    expect(read('components/BusLineInspector.jsx')).not.toMatch(/#4caf50/i);
+    ['components/FeedbackModal.jsx', 'components/Sidebar.jsx'].forEach((f) => expect(read(f), f).not.toContain('--accent-blue'));
+    expect(read('components/WhatsNewModal.jsx')).not.toMatch(/color: 'var\(--accent-blue/);
+    expect(block(index, '.feedback-privacy-link')).toContain('color: var(--accent-ui)');
   });
 
   it('leaves no red or orange written directly in those components', () => {

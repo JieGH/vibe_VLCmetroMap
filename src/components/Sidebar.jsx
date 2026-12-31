@@ -286,7 +286,7 @@ const Sidebar = ({
             </button>
           )}
 
-          <MenuRow onClick={onOpenFeedback} icon={<MessageSquare size={16} color="var(--accent-blue, #007AFF)" aria-hidden="true" />} label={t('sidebar.contact')} chevron />
+          <MenuRow onClick={onOpenFeedback} icon={<MessageSquare size={16} color="var(--accent-ui)" aria-hidden="true" />} label={t('sidebar.contact')} chevron />
           <MenuRow onClick={() => onOpenAbout('privacy')} icon={<ShieldCheck size={16} aria-hidden="true" />} label={t('sidebar.privacy')} chevron />
           <MenuRow onClick={() => onOpenAbout()} icon={<Info size={16} aria-hidden="true" />} label={t('sidebar.about')} chevron />
 

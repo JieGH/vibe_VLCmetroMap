@@ -19,7 +19,7 @@ import { useRenfeBoard } from '../utils/useRenfeBoard';
 const MAX_ROWS = 4;
 const TIME_STYLE = { fontWeight: 700, fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
-// The time of a train: red label when it leaves within 2 minutes (red digits would be 3.58:1 on the card, so the label), orange from 5 minutes late, else normal text.
+// The time of a train: red label when it leaves within 2 minutes (red digits would be 3.60:1 on the card, so the label), orange from 5 minutes late, else normal text.
 const Time = ({ role, children }) => role === 'hurry'
   ? <Label role="hurry" data-testid="renfe-card-time" style={{ ...TIME_STYLE, padding: '0 4px', lineHeight: 'inherit' }}>{children}</Label>
   : <span data-testid="renfe-card-time" style={{ ...TIME_STYLE, color: role ? `var(--status-${role}-text)` : 'var(--text-primary)' }}>{children}</span>;

@@ -303,7 +303,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
                 borderRadius: 'var(--radius)',
                 border: '1px solid var(--border-color)',
                 background: 'rgba(0, 122, 255, 0.08)',
-                color: 'var(--accent-blue, #007AFF)',
+                color: 'var(--accent-ui)',
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 cursor: 'pointer',
