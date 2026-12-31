@@ -243,6 +243,14 @@ _Avoid_: Renfe board, transfer list
 
 ### Layout
 
+**Card**:
+A surface in front of the map that holds content to read: a Side Panel, a bottom sheet, a dialog, a notice (ADR-0035).
+_Avoid_: Panel (as a name for the layer), tile
+
+**Floating Control**:
+A button or group of buttons that lies directly on the map: the top bar, search, locate, zoom. The front layer, with an outline (ADR-0035).
+_Avoid_: Widget, overlay, FAB
+
 **Side Panel**:
 The panel on the right that shows a board, "Todo", a Journey or the service status on a window 820 px wide or more, and on a Sideways Phone. An expanded board is at most 35rem wide (560 px at Font size M). What floats over the map, the locate button and the zoom buttons, stands beside it by measuring it (ADR-0031).
 _Avoid_: Sidebar, drawer, sheet (the sheet is the bottom panel of an upright phone)
@@ -312,6 +320,10 @@ _Avoid_: Fully loaded, idle
 **Empty Map**:
 A part of the map on screen that shows neither the street map nor the Region Picture, because its data is not ready yet.
 _Avoid_: Loading, white tiles, blank
+
+**Map Ground**:
+The colour of the land on the street map, the layer furthest back. Cards and Floating Controls must stand out from it (ADR-0035).
+_Avoid_: Background, canvas
 
 **Region Picture**:
 The rough picture of the whole region, without names, Lines or stops, that lies under the street map and shows until the sharp map is ready (ADR-0034).
