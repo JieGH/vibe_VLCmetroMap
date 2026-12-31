@@ -32,3 +32,38 @@ describe('the Status Colours', () => {
     [panel, tint].forEach((b) => expect(contrastRatio(v['--status-hurry-fill'], b), b).toBeGreaterThanOrEqual(4.5));
   });
 });
+
+describe('the cards (ADR-0035)', () => {
+  const { dark, light } = themes;
+  const tint = (v) => over(v['--bg-stripe'], v['--bg-panel-solid']);
+
+  it('are #323947 in the dark theme and white in the light one', () => {
+    expect([dark['--bg-panel-solid'], light['--bg-panel-solid']]).toEqual(['#323947', '#ffffff']);
+  });
+
+  it.each(Object.entries(themes))('give the muted text and the last departure 4.5:1 on the card and the striped row in the %s theme', (_, v) => {
+    [v['--bg-panel-solid'], tint(v)].forEach((b) => ['--text-muted', '--last-departure'].forEach((n) => expect(contrastRatio(v[n], b), `${n} on ${b}`).toBeGreaterThanOrEqual(4.5)));
+  });
+
+  // Coloured text on a tinted box inside a card. The tints are the components' own values.
+  it.each(Object.entries(themes))('give coloured text 4.5:1 on its tinted box in the %s theme', (theme, v) => {
+    const panel = v['--bg-panel-solid'];
+    const row = over(v['--bg-hover'], panel);
+    const exercise = `rgba(${parts(v['--status-off-text']).slice(0, 3)}, 0.14)`;
+    const amber = 'rgba(255, 170, 0, 0.149)'; // METROBUS_COLOR + '26'
+    [
+      ['live failure banner', v['--status-change-text'], over('rgba(255, 152, 0, 0.14)', panel)],
+      ['network refusal notice', v['--status-change-text'], row],
+      ['connecting stop code', v['--status-off-text'], over('rgba(214, 40, 40, 0.18)', row)],
+      ['exercise chip', v['--status-off-text'], over(exercise, panel)],
+      ['MetroBus stop code', theme === 'light' ? '#7a5200' : '#FFAA00', over(amber, panel)],
+    ].forEach(([what, ink, b]) => expect(contrastRatio(ink, b), `${what} on ${b}`).toBeGreaterThanOrEqual(4.5));
+  });
+
+  it('leaves no red or orange written directly in those components', () => {
+    ['components/StationPanel.jsx', 'components/ConnectingBusSection.jsx', 'components/journey/JourneyUI.jsx'].forEach((f) => {
+      expect(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/#(ffb74d|ff6369|ef4444)/i);
+    });
+    expect(block(index, '.refusal-notice')).toContain('color: var(--status-change-text)');
+  });
+});

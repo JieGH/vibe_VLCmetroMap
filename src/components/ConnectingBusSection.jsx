@@ -389,7 +389,7 @@ export const ConnectingBusSection = ({
                     fontSize: compact ? '0.58rem' : '0.72rem',
                     fontWeight: 800,
                     background: isMetrobus(stop.network) ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
-                    color: isMetrobus(stop.network) ? '#1a1a1a' : '#ff6369',
+                    color: isMetrobus(stop.network) ? '#1a1a1a' : 'var(--status-off-text)',
                     padding: compact ? '2px 4px' : '2px 6px',
                     borderRadius: 4,
                     flexShrink: 0,
@@ -480,7 +480,7 @@ export const ConnectingBusSection = ({
                         justifyContent: 'space-between',
                         padding: '3px 4px',
                         borderRadius: 6,
-                        background: 'rgba(0,0,0,0.12)',
+                        background: 'var(--bg-inset)',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>

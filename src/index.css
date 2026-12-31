@@ -31,27 +31,28 @@
   /* Theme Variables - Default Dark */
   --bg-base: #121212;
   --bg-canvas: #121212;
-  /* Restrained slate surfaces keep the route map and arrival data prominent. */
-  --bg-panel-solid: #262b35;
+  /* The Card colour (ADR-0035): it stands out from the Map Ground, and the coloured text stays readable on it. */
+  --bg-panel-solid: #323947;
   --bg-hover: rgba(255, 255, 255, 0.10);
   --bg-hover-active: rgba(255, 255, 255, 0.18);
   --bg-stripe: rgba(255, 255, 255, 0.025); /* every second row of a board (ADR-0030); faint enough for the red digits, see statusColours.test.js */
+  --bg-inset: rgba(0, 0, 0, 0.22); /* a departure inside a Metro or bus stop card; keeps the Countdown Heat readable */
   --text-primary: #f2f3f5;
-  --text-secondary: #b7bdc8;
+  --text-secondary: #bec4ce;
   /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
   --status-place-text: #16181d; --status-place-fill: #ffcc00;
-  --status-go-text: #3dd68c; --status-go-fill: #2a4a45;
-  --status-change-text: #ff9d5c; --status-change-fill: #4d3c36;
-  --status-hurry-text: #1b0d0e; --status-hurry-fill: #ff6369;
-  --status-off-text: #ff8a8f; --status-off-fill: #49343d;
-  --status-past-text: #b7bdc8; --status-past-fill: #373c45;
-  --text-muted: #9ba3b1;
+  --status-go-text: #46d893; --status-go-fill: #345453;
+  --status-change-text: #ffaa71; --status-change-fill: #574845;
+  --status-hurry-text: #1b0d0e; --status-hurry-fill: #ff8488;
+  --status-off-text: #ffa6aa; --status-off-fill: #53404c;
+  --status-past-text: #bec4ce; --status-past-fill: #424956;
+  --text-muted: #a9b0bc;
   --accent-ui: #8fc9ee;
   --exit-sign: #3DBE5A;
   --entry-sign: #FFCC00;
-  --last-departure: #ff6369;
+  --last-departure: #ff8488;
   --focus-ring: #8fc9ee;
-  --border-color: rgba(255, 255, 255, 0.10);
+  --border-color: rgba(255, 255, 255, 0.16);
   
   /* Metro Valencia colours, read from the official zonal fare map (Plano zonal tarifario) */
   --color-line-1: #E3AD43; /* Gold */
@@ -68,7 +69,7 @@
   /* Typography Scaling */
   --font-scale: 1;
 
-  --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-panel: 0 6px 20px rgba(0, 0, 0, 0.5);
   --radius: 16px; /* surfaces: panels, cards, notices, dialogs, lists */
   --radius-control: 999px; /* controls: buttons, tabs, segmented groups, chips, search inputs, toggles */
   --radius-control-wrap: 23px; /* a tab strip that may wrap: round on one line, and two lines do not become an oval */
@@ -101,28 +102,28 @@ html {
 [data-theme='light'] {
   --bg-base: #f0f2f5;
   --bg-canvas: #f0f2f5;
-  /* A quiet cool white separates cards from the pale map. */
-  --bg-panel-solid: #f6f8fb;
+  --bg-panel-solid: #ffffff;
   --bg-hover: rgba(15, 23, 42, 0.07);
   --bg-hover-active: rgba(15, 23, 42, 0.14);
   --bg-stripe: rgba(15, 23, 42, 0.035);
+  --bg-inset: rgba(0, 0, 0, 0.12);
   --text-primary: #121212;
   --text-secondary: #525a68;
   /* Status Colours (ADR-0028, docs/design/board-colours.md): the one place a role colour is written. */
   --status-place-text: #16181d; --status-place-fill: #ffcc00;
-  --status-go-text: #0f5a37; --status-go-fill: #d6e4e1;
-  --status-change-text: #9a3f00; --status-change-fill: #ece3dd;
+  --status-go-text: #0f5a37; --status-go-fill: #deeae5;
+  --status-change-text: #9a3f00; --status-change-fill: #f4e9e0;
   --status-hurry-text: #ffffff; --status-hurry-fill: #c62828;
-  --status-off-text: #a81f1f; --status-off-fill: #f1e3e6;
-  --status-past-text: #525a68; --status-past-fill: #e6e8ec;
+  --status-off-text: #a81f1f; --status-off-fill: #f9eaea;
+  --status-past-text: #525a68; --status-past-fill: #eeeff0;
   --text-muted: #626d7b;
   --accent-ui: #185b87;
   --exit-sign: #12801F;
   --entry-sign: #B58900;
   --last-departure: #C62828;
   --focus-ring: #185b87;
-  --border-color: rgba(15, 23, 42, 0.12);
-  --shadow-panel: 0 3px 12px rgba(15, 23, 42, 0.14);
+  --border-color: rgba(15, 23, 42, 0.16);
+  --shadow-panel: 0 2px 4px rgba(15, 23, 42, 0.16), 0 6px 20px rgba(15, 23, 42, 0.16);
 }
 
 * {
@@ -1299,7 +1300,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
   width: max-content;
-  color: #ffb74d;
+  color: var(--status-change-text);
 }
 
 /* Connection looks like it is outside Spain: a small yellow notice top-right, tap to dismiss. */

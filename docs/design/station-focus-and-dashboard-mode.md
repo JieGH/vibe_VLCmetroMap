@@ -59,15 +59,15 @@ Two constraints from the research bind this, and they are why the palette is not
 - **Colour is never the only signal.** TCRP 45 §3.5.1: "Even if routes are color-coded, do not let the color of the route be the only identifier", and there is a practical ceiling of about nine distinguishable colours — Metrovalencia already runs ten Lines. So the heat ramp is confined to the **countdown value alone**. Line identity always rides on a labelled badge carrying the Line number. The countdown also always shows its number, so the colour is redundant encoding rather than the message.
 - **Text must clear 4.5:1** (WCAG 2.2 SC 1.4.3). A single ramp cannot do that on both themes — the sketched amber `#ffb224` measures 1.80:1 on white. So there are two ramps, one per theme, holding the same hue order.
 
-| Band | Dark (on `#1e1e24`) | | Light (on `#ffffff`) | |
+| Band | Dark (on `#323947`) | | Light (on `#ffffff`) | |
 | :-- | :-- | :-- | :-- | :-- |
-| Due (≤ 0 s) | `#ff6369` | 5.72:1 | `#c62828` | 5.62:1 |
-| ≤ 2 min | `#ff8b3d` | 7.12:1 | `#a34500` | 6.16:1 |
-| ≤ 5 min | `#ffb224` | 9.20:1 | `#7a5200` | 6.92:1 |
-| ≤ 10 min | `#a7c957` | 8.79:1 | `#4d7c0f` | 4.99:1 |
-| > 10 min | `#3dd68c` | 8.84:1 | `#146c43` | 6.45:1 |
+| Due (≤ 0 s) | `#ff8488` | 4.92:1 | `#c62828` | 5.62:1 |
+| ≤ 2 min | `#ff8b3d` | 4.97:1 | `#a34500` | 6.16:1 |
+| ≤ 5 min | `#ffb224` | 6.43:1 | `#7a5200` | 6.92:1 |
+| ≤ 10 min | `#a7c957` | 6.15:1 | `#4d7c0f` | 4.99:1 |
+| > 10 min | `#3dd68c` | 6.18:1 | `#146c43` | 6.45:1 |
 
-A test asserts every band clears 4.5:1 against its own theme's panel, so the ramp cannot be re-tuned into an inaccessible one by eye.
+A test asserts every band clears 4.5:1 against its own theme's card colour in `src/index.css`, so the ramp cannot be re-tuned into an inaccessible one by eye.
 
 ### Live API vs memory
 

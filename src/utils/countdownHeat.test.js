@@ -1,5 +1,6 @@
+import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt, HEAT_BANDS, HEAT_BACKDROP, DUE_THRESHOLD_SECONDS } from './countdownHeat';
+import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt, HEAT_BANDS, DUE_THRESHOLD_SECONDS } from './countdownHeat';
 
 // WCAG 2.2 SC 1.4.3 (Contrast Minimum), the 4.5:1 text threshold.
 const relativeLuminance = (hex) => {
@@ -15,17 +16,42 @@ const contrastRatio = (a, b) => {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 };
 
+const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+const token = (theme, name) => {
+  const from = css.indexOf(theme === 'light' ? "[data-theme='light'] {" : ':root {');
+  return css.slice(from, css.indexOf('\n}', from)).match(new RegExp(`${name}:\\s*([^;]+);`))[1];
+};
+const parts = (c) => (c.startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(1) : c.match(/[\d.]+/g).map(Number));
+// A see-through shade over a solid colour, as the browser paints it.
+const over = (shade, base) => {
+  const [r, g, b, a] = parts(shade);
+  return `#${[r, g, b].map((v, i) => Math.round(v * a + parts(base)[i] * (1 - a)).toString(16).padStart(2, '0')).join('')}`;
+};
+
 describe('countdown heat', () => {
   // The reason there are two ramps rather than one. A single palette cannot
-  // clear 4.5:1 on both themes — the amber this ramp is built around measures
-  // 1.80:1 on white — so re-tuning either ramp by eye has to fail here.
-  it.each(['dark', 'light'])('keeps every band readable on the %s theme', (theme) => {
-    for (const band of HEAT_BANDS) {
-      const colour = countdownHeat(band.maxSeconds === Infinity ? 9999 : band.maxSeconds, theme);
-      expect(
-        contrastRatio(colour, HEAT_BACKDROP[theme]),
-        `${theme} ${band.key} (${colour})`
-      ).toBeGreaterThanOrEqual(4.5);
+  // clear 4.5:1 on both themes, so re-tuning either ramp by eye has to fail here.
+  // Measured on the card colour of index.css itself and on the faint tint of a striped row.
+  const colourAt = (band, theme) => countdownHeat(band.maxSeconds === Infinity ? 9999 : band.maxSeconds, theme);
+
+  it.each(['dark', 'light'])('keeps every band readable on the card of the %s theme', (theme) => {
+    const panel = token(theme, '--bg-panel-solid');
+    for (const b of [panel, over(token(theme, '--bg-stripe'), panel)]) {
+      for (const band of HEAT_BANDS) {
+        expect(contrastRatio(colourAt(band, theme), b), `${theme} ${band.key} on ${b}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  // Dark only: the light ramp was below 4.5:1 on these inner surfaces before ADR-0035 and stays.
+  it('keeps every band readable on the inner surfaces of a dark card', () => {
+    const panel = token('dark', '--bg-panel-solid');
+    const row = over(token('dark', '--bg-inset'), over(token('dark', '--bg-hover'), panel)); // a departure in a Metro or bus stop card
+    const pill = over('rgba(0, 0, 0, 0.18)', panel); // the countdown of a journey card
+    for (const b of [row, pill]) {
+      for (const band of HEAT_BANDS) {
+        expect(contrastRatio(colourAt(band, 'dark'), b), `${band.key} on ${b}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 

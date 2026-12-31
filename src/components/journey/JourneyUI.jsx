@@ -25,7 +25,7 @@ import { pendingTrip, saveTrip, clearTrip } from '../../utils/tripStore';
 
 const REPLAN_MIN_INTERVAL_MS = 60000;
 
-const EXERCISE_RED = '#ef4444';
+const EXERCISE_RED = 'var(--status-off-text)';
 
 // The walking Journey is exercise: the walking figure and a heart (icons, not emoji) plus a short caption.
 function Exercise() {

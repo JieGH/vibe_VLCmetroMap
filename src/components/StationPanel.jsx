@@ -110,7 +110,7 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
 export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
   <div role="status" style={{
     margin: '8px 0', padding: '8px 10px', borderRadius: 12,
-    background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
+    background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
   }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
       <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t(emptyKey)}</span>
@@ -126,7 +126,7 @@ export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'station
         {t('stationPanel.ttOpen')}
       </button>
     </div>
-    {detail && <div style={{ opacity: 0.8, marginTop: 2 }}>{detail}</div>}
+    {detail && <div style={{ marginTop: 2 }}>{detail}</div>}
   </div>
 );
 
@@ -756,7 +756,7 @@ const StationPanel = ({
           {focus.fetchError && (
             <div role="status" style={{
               margin: '6px 10px', padding: '6px 10px', borderRadius: 12,
-              background: 'rgba(255,152,0,.14)', color: '#ffb74d', fontSize: '.72rem', lineHeight: 1.35,
+              background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
             }}>
               {fetchErrorText}
             </div>

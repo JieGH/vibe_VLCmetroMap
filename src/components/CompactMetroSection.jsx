@@ -240,7 +240,7 @@ const CompactMetroSection = ({
                           justifyContent: 'space-between',
                           padding: '3px 4px',
                           borderRadius: 6,
-                          background: 'rgba(0, 0, 0, 0.14)',
+                          background: 'var(--bg-inset)',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1 }}>
@@ -429,7 +429,7 @@ const CompactMetroSection = ({
               justifyContent: 'space-between',
               padding: '3px 6px',
               borderRadius: 6,
-              background: 'rgba(0, 0, 0, 0.14)',
+              background: 'var(--bg-inset)',
               minHeight: 32,
               border: '1px solid var(--border-color, rgba(255, 255, 255, 0.05))',
               transition: 'background 0.15s ease',

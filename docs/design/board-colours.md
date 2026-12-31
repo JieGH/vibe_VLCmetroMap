@@ -31,30 +31,33 @@ Words always say the same as the colour. Colour is never the only signal.
 
 ## Values
 
-Label fills (place, Last call, and the cards of #377) are solid, not see-through: a see-through fill drops below 4.5:1 on an opened row in the dark theme (3.8:1 measured for orange).
+Label fills (place, Last call, and the cards of #377) are solid, not see-through: a see-through fill drops below 4.5:1 on an opened row in the dark theme (3.8:1 measured for orange on the card colour before ADR-0035).
+
+The fills of `go`, `change`, `off` and `past` are a role colour mixed into the card (#536). Dark: `go` 17% of `#3dd68c`, `change` 18% of `#ff8b3d`, `off` 16% of `#ff6369`, `past` 8% white. Light: `go` 14% of `#146c43`, `change` 12% of `#a34500`, `off` 10% of `#c62828`, `past` 7% of `#0f172a`. Make them again if the card colour changes.
 
 | Token | Dark text | Dark fill | Ratio | Light text | Light fill | Ratio |
 |---|---|---|---|---|---|---|
 | `place` | `#16181d` | `#ffcc00` | 11.75 | `#16181d` | `#ffcc00` | 11.75 |
-| `go` | `#3dd68c` | `#2a4a45` | 5.17 | `#0f5a37` | `#d6e4e1` | 6.32 |
-| `change` | `#ff9d5c` | `#4d3c36` | 5.08 | `#9a3f00` | `#ece3dd` | 5.38 |
-| `hurry` | `#1b0d0e` | `#ff6369` | 6.52 | `#ffffff` | `#c62828` | 5.62 |
-| `off` | `#ff8a8f` | `#49343d` | 5.04 | `#a81f1f` | `#f1e3e6` | 5.86 |
-| `past` | `#b7bdc8` | `#373c45` | 5.87 | `#525a68` | `#e6e8ec` | 5.67 |
+| `go` | `#46d893` | `#345453` | 4.53 | `#0f5a37` | `#deeae5` | 6.70 |
+| `change` | `#ffaa71` | `#574845` | 4.65 | `#9a3f00` | `#f4e9e0` | 5.70 |
+| `hurry` | `#1b0d0e` | `#ff8488` | 8.02 | `#ffffff` | `#c62828` | 5.62 |
+| `off` | `#ffa6aa` | `#53404c` | 5.12 | `#a81f1f` | `#f9eaea` | 6.24 |
+| `past` | `#bec4ce` | `#424956` | 5.16 | `#525a68` | `#eeeff0` | 6.04 |
 
-Plain text, on the panel, on the tint of every second row (`--bg-stripe`: white 2.5% in the dark theme, `#0f172a` 3.5% in the light one, giving `#2b303a` and `#eef0f4`) and on an opened flight row (measured by `src/statusColours.test.js`, which reads the variables):
+Plain text, on the card (`--bg-panel-solid`, ADR-0035), on the tint of every second row (`--bg-stripe`: white 2.5% in the dark theme, `#0f172a` 3.5% in the light one, giving `#373e4c` and `#f7f7f8`) and on an opened flight row (measured by `src/statusColours.test.js`, which reads the variables):
 
-| Text | Dark: panel `#262b35` | tint | opened row | Light: panel `#f6f8fb` | tint | opened row |
+| Text | Dark: card `#323947` | tint | opened row | Light: card `#ffffff` | tint | opened row |
 |---|---|---|---|---|---|---|
-| Normal, `--text-primary` | 12.79 | 11.87 | 9.34 | 17.61 | 16.43 | 15.29 |
-| Quiet, `--text-secondary` (number, Service Note) | 7.52 | 6.98 | 5.49 | 6.53 | 6.09 | 5.68 |
-| `go` | 7.57 | 7.03 | 5.53 | 7.78 | 7.26 | 6.76 |
-| `change` (status, time) | 6.91 | 6.42 | 5.05 | 6.40 | 5.97 | 5.56 |
-| `off` | 6.28 | 5.83 | 4.58 | 6.85 | 6.39 | 5.95 |
-| `past` | 7.52 | 6.98 | 5.49 | 6.53 | 6.09 | 5.68 |
-| `hurry` digits (`#ff6369` / `#c62828`) | 4.89 | 4.54 | not used | 5.28 | 4.93 | not used |
+| Normal, `--text-primary` | 10.44 | 9.67 | 7.65 | 18.73 | 17.50 | 16.27 |
+| Quiet, `--text-secondary` (number, Service Note) | 6.61 | 6.12 | 4.84 | 6.95 | 6.49 | 6.04 |
+| `go` | 6.35 | 5.88 | 4.65 | 8.27 | 7.73 | 7.19 |
+| `change` (status, time) | 6.20 | 5.75 | 4.54 | 6.81 | 6.36 | 5.91 |
+| `off` | 6.23 | 5.77 | 4.56 | 7.29 | 6.81 | 6.33 |
+| `past` | 6.61 | 6.12 | 4.84 | 6.95 | 6.49 | 6.04 |
+| `hurry` digits (`#ff8488` / `#c62828`), and `--last-departure` | 4.92 | 4.55 | not used | 5.62 | 5.25 | not used |
+| `--text-muted` (foot of the Status sheet) | 5.31 | 4.92 | not used | 5.26 | 4.91 | not used |
 
-The red digits set the limit of the tint: at white 3% on the dark panel they drop to 4.48, so the dark tint is 2.5%. On the dark Connecting Trains card, which has the background of an opened row, they fail (3.58:1), so there the time is a red label. Red digits are for trains only, and train rows do not open. If a row with red digits ever opens, it needs a lighter red in the dark theme (3.58:1 now). The Android app has the website's colours, so there is nothing else to check.
+The red digits set the limit of the tint, so the dark tint stays at 2.5%. On the dark Connecting Trains card, which has the background of an opened row, they fail (3.60:1), so there the time is a red label. Red digits are for trains only, and train rows do not open. If a row with red digits ever opens, it needs a lighter red in the dark theme. The Android app has the website's colours, so there is nothing else to check.
 
 ## The row
 
@@ -112,7 +115,7 @@ Top: a train 70 minutes late (new clock in orange, Delayed on line 2). Middle: a
 
 ## Small places
 
-- **Connecting Trains cards** keep their one-line rows. They take the time colours, and "Cancelled" keeps its place instead of the time, in `off`. Within 2 minutes the time is a red label, because red digits reach only 3.58:1 on the card in the dark theme.
+- **Connecting Trains cards** keep their one-line rows. They take the time colours, and "Cancelled" keeps its place instead of the time, in `off`. Within 2 minutes the time is a red label, because red digits reach only 3.60:1 on the card in the dark theme.
 - **Renfe train panel** (tap a train on the map) keeps its shape. Platform becomes the `place` label, the delay `change`, Cancelled `off`. When its data is old, the text goes quiet, the platform turns `past` and the panel says so in words (not for a Cancelled Train, which stays cancelled).
 
 ## Not included
