@@ -28,5 +28,5 @@
 /* A sideways phone is about 300 px high, and at the largest Font sizes the tabs and the note use all of it: they scroll with the list, which keeps room for flights. */
 @media (min-width: 769px) and (max-height: 500px) {
   .fb-root { overflow-y: auto; overscroll-behavior: contain; }
-  .fb-scroll { min-height: 7rem; }
+  .fb-scroll, .fb-cards ~ .fb-scroll { min-height: 7rem; }
 }

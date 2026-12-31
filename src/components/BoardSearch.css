@@ -36,7 +36,7 @@
    the list keeps a row. */
 /* Basis 0, against the inline auto: a long list would otherwise press the cards together. */
 .fb-cards ~ .fb-scroll { flex-basis: 0 !important; min-height: 4rem; }
-.fb-cards { flex: 0 1 auto; min-height: 0; max-height: 40%; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px; }
+.fb-cards { flex: 0 1 auto; min-height: 3rem; max-height: 40%; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px; }
 .fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
 /* Two classes: it must beat .hit-area's position: relative. */
 .fb-find .fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
