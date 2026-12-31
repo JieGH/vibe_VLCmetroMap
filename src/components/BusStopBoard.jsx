@@ -406,7 +406,7 @@ export const BusStopBoard = ({
                 minWidth: 40, padding: '2px 1px', borderRadius: 4, textAlign: 'center', whiteSpace: 'nowrap', // as wide as a mark; larger text widens it
                 fontSize: '0.60rem', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums',
                 background: isMetrobusOnly ? `${METROBUS_COLOR}26` : 'rgba(214, 40, 40, 0.2)',
-                color: isMetrobusOnly ? (theme === 'light' ? '#7a5200' : METROBUS_COLOR) : (theme === 'light' ? '#a31d1d' : '#ff8a8f'),
+                color: isMetrobusOnly ? (theme === 'light' ? '#7a5200' : METROBUS_COLOR) : 'var(--status-off-text)',
               }}
             >
               {stopCode}

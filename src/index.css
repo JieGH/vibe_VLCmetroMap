@@ -53,6 +53,7 @@
   --last-departure: #ff8488;
   --focus-ring: #8fc9ee;
   --border-color: rgba(255, 255, 255, 0.16);
+  --stop-label-outline: rgba(255, 255, 255, 0.55); /* the chosen bus stop's label on the map */
   /* Floating Controls and the menu (ADR-0035): one step in front of the Cards, with their own surface, outline and quiet text. The hover darkens, because a lighter one loses the text. */
   --float-bg: #414b5c;
   --float-outline: #8c99ae;
@@ -129,6 +130,7 @@ html {
   --last-departure: #C62828;
   --focus-ring: #185b87;
   --border-color: rgba(15, 23, 42, 0.16);
+  --stop-label-outline: #D62828;
   --float-bg: #ffffff;
   --float-outline: #76839a;
   --float-hover: var(--bg-hover);
@@ -617,7 +619,7 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 /* Quick buttons: the airport, the two big Renfe stations and the service status, an icon over a short name. */
 .quick-access {
   display: flex; align-items: stretch; height: var(--bar-h); box-sizing: border-box; padding: 0 6px; gap: 0; min-width: 0;
-  border-radius: var(--radius-control); border: 1px solid var(--border-color); background: var(--bg-panel-solid); box-shadow: var(--shadow-panel);
+  border-radius: var(--radius-control); background: var(--bg-panel-solid);
 }
 .quick-btn {
   flex: 1 1 auto; min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px;

@@ -67,8 +67,6 @@ describe('the cards (ADR-0035)', () => {
     ].forEach(([what, ink, b]) => expect(contrastRatio(ink, b), `${what} on ${b}`).toBeGreaterThanOrEqual(4.5));
     const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     expect(read('components/BusLineInspector.jsx')).not.toMatch(/#4caf50/i);
-    ['components/FeedbackModal.jsx', 'components/Sidebar.jsx'].forEach((f) => expect(read(f), f).not.toContain('--accent-blue'));
-    expect(read('components/WhatsNewModal.jsx')).not.toMatch(/color: 'var\(--accent-blue/);
     expect(block(index, '.feedback-privacy-link')).toContain('color: var(--accent-ui)');
   });
 

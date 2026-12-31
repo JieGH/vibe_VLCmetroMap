@@ -2,20 +2,7 @@ import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { countdownHeat, countdownLabel, countdownUnit, showsClock, clockAt, HEAT_BANDS, DUE_THRESHOLD_SECONDS } from './countdownHeat';
 import { over } from '../testColours';
-
-// WCAG 2.2 SC 1.4.3 (Contrast Minimum), the 4.5:1 text threshold.
-const relativeLuminance = (hex) => {
-  const c = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4]
-    .map((i) => parseInt(c.substr(i, 2), 16) / 255)
-    .map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrastRatio = (a, b) => {
-  const [l1, l2] = [relativeLuminance(a), relativeLuminance(b)];
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-};
+import { contrastRatio } from './readableText';
 
 const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 const token = (theme, name) => {

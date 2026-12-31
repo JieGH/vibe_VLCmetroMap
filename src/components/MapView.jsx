@@ -1544,7 +1544,7 @@ const MapView = ({
       asDecorative(element);
       // A visual anchor only — no countdowns to tick, so it's rendered once per
       // selection rather than on an interval. Arrivals live in the Station panel.
-      element.innerHTML = renderStationHighlight(selectedStation.properties, themeRef.current, true);
+      element.innerHTML = renderStationHighlight(selectedStation.properties, true);
       marker = new Marker({ element, anchor: 'center', offset: [0, 0] })
         .setLngLat(coordinates)
         .addTo(map);
@@ -1615,7 +1615,7 @@ const MapView = ({
     const element = document.createElement('div');
     element.className = 'bus-focus-node';
     asDecorative(element);
-    element.innerHTML = renderBusStopHighlight(selectedBusStop, themeRef.current, true, languageRef.current);
+    element.innerHTML = renderBusStopHighlight(selectedBusStop, true, languageRef.current);
     marker = new Marker({ element, anchor: 'center', offset: [0, 0] })
       .setLngLat(highlightCoords)
       .addTo(map);

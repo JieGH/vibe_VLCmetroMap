@@ -55,6 +55,6 @@ describe('the Floating Controls (ADR-0035)', () => {
   });
 
   it('use no colour that is defined nowhere', () => {
-    expect(index + read('./components/WhatsNewModal.jsx')).not.toContain('--accent-blue');
+    expect(index + ['WhatsNewModal', 'FeedbackModal', 'Sidebar'].map((f) => read(`./components/${f}.jsx`)).join('')).not.toContain('--accent-blue');
   });
 });

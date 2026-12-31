@@ -95,16 +95,13 @@ const chipGridMarkup = (chips, chipStyle) => {
 
 /**
  * Renders the compact HTML marker for a selected Metro Station.
+ * Theme colours are CSS variables, because the label is not built again when the theme changes.
  *
  * @param {{ name: string, lines?: (string|number)[] }} properties
- * @param {'light'|'dark'} theme
  * @param {boolean} [isSelected=false] the selected station's own label (stays unfaded, #114)
  * @returns {string} HTML string
  */
-export const renderStationHighlight = (properties, theme, isSelected = false) => {
-  const panel = 'var(--bg-panel-solid)'; // the Card colour (ADR-0035)
-  const text = theme === 'light' ? '#121212' : '#ffffff';
-  const border = theme === 'light' ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.16)';
+export const renderStationHighlight = (properties, isSelected = false) => {
   const lines = properties?.lines || [];
   const rawName = properties?.name || '';
   const displayName = shortenStopName(rawName, 6);
@@ -116,9 +113,9 @@ export const renderStationHighlight = (properties, theme, isSelected = false) =>
   return `
     <div class="station-floating-chart${isSelected ? ' is-selected' : ''}" style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;">
       <!-- Two-row square-ish bubble: station name + line badges (transport logo omitted since marker has it) -->
-      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 6px;border-radius:7px;background:${panel};border:1px solid ${border};box-shadow:0 3px 12px rgba(0,0,0,.4);white-space:nowrap;transform:translateZ(0);width:max-content;text-align:center;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 6px;border-radius:7px;background:var(--bg-panel-solid);border:1px solid var(--border-color);box-shadow:0 3px 12px rgba(0,0,0,.4);white-space:nowrap;transform:translateZ(0);width:max-content;text-align:center;">
         <!-- Row 1: Shortened Station Name -->
-        <span style="font:800 11px/1.1 var(--font-ui);color:${text};letter-spacing:-0.01em;">${escapeHtml(displayName)}</span>
+        <span style="font:800 11px/1.1 var(--font-ui);color:var(--text-primary);letter-spacing:-0.01em;">${escapeHtml(displayName)}</span>
         <!-- Row 2: Metro Line Badges -->
         ${lines.length ? lineBadges : ''}
       </div>
@@ -131,15 +128,11 @@ export const renderStationHighlight = (properties, theme, isSelected = false) =>
  * isSelected only adds the .is-selected class: the box looks the same at every zoom.
  *
  * @param {{ stopCode?: string|number, stopName?: string, name?: string, lines?: (string|number)[] }} stop
- * @param {'light'|'dark'} theme
  * @param {boolean} [isSelected=false]
  * @returns {string} HTML string
  */
-export const renderBusStopHighlight = (stop, theme, isSelected = false, lang = FALLBACK_LANGUAGE) => {
-  const panel = 'var(--bg-panel-solid)'; // the Card colour (ADR-0035)
-  const text = theme === 'light' ? '#121212' : '#ffffff';
-  // One look for the chosen stop's box at every zoom and line count: white outline, fixed chips.
-  const border = theme === 'light' ? '#D62828' : 'rgba(255,255,255,0.55)';
+export const renderBusStopHighlight = (stop, isSelected = false, lang = FALLBACK_LANGUAGE) => {
+  // One look for the chosen stop's box at every zoom and line count: one outline, fixed chips.
   // MetroBus stops show yellow chips; a Shared Stop adds its MetroBus lines after the red EMT ones.
   const isMetrobus = stop?.network === 'metrobus';
   const chips = [
@@ -152,12 +145,12 @@ export const renderBusStopHighlight = (stop, theme, isSelected = false, lang = F
     ? chipGridMarkup(chips, (chip) => (chip.metrobus
       ? `background:${METROBUS_COLOR};color:#1a1a1a;`
       : `background:${chip.isMore ? '#8f1d1d' : '#D62828'};color:#ffffff;`))
-    : `<span style="font:800 11.5px/1.1 var(--font-ui);color:${text};">${translate(lang, 'common.bus')}</span>`;
+    : `<span style="font:800 11.5px/1.1 var(--font-ui);color:var(--text-primary);">${translate(lang, 'common.bus')}</span>`;
 
   return `
     <div class="bus-floating-chart${isSelected ? ' is-selected' : ''}" style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;">
       <!-- Compact bubble: line chips only (transport logo & stop ID omitted to save space) -->
-      <div style="display:flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:8px;background:${panel};border:0.75px solid ${border};box-shadow:0 4px 16px rgba(0,0,0,.5);white-space:nowrap;transform:translateZ(0);width:max-content;text-align:center;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:8px;background:var(--bg-panel-solid);border:0.75px solid var(--stop-label-outline);box-shadow:0 4px 16px rgba(0,0,0,.5);white-space:nowrap;transform:translateZ(0);width:max-content;text-align:center;">
         ${content}
       </div>
     </div>`;

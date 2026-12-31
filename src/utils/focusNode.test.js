@@ -44,28 +44,38 @@ describe('renderStationHighlight', () => {
   const properties = { name: 'Àngel Guimerà', lines: ['3', '5'] };
 
   it('renders the shortened station name', () => {
-    const html = renderStationHighlight(properties, 'dark');
+    const html = renderStationHighlight(properties);
     expect(html).toContain('Àngel');
   });
 
   it('renders the line badges and omits redundant transport logo', () => {
-    const html = renderStationHighlight(properties, 'dark');
+    const html = renderStationHighlight(properties);
     expect(html).toContain('3</span>');
     expect(html).toContain('5</span>');
     expect(html).not.toContain('>m</span>'); // omitted since map already has logo
   });
 
   it('escapes HTML in the station name', () => {
-    const html = renderStationHighlight({ name: '<tag>', lines: [] }, 'dark');
+    const html = renderStationHighlight({ name: '<tag>', lines: [] });
     expect(html).not.toContain('<tag>');
     expect(html).toContain('&lt;tag&gt;');
   });
 
   it('shows no arrival, countdown, or leader line', () => {
-    const html = renderStationHighlight(properties, 'dark');
+    const html = renderStationHighlight(properties);
     expect(html).not.toMatch(/\bmin\b/);
     expect(html).not.toContain('Live API');
     expect(html).not.toContain('height:22px'); // Leader line removed
+  });
+});
+
+describe('the name labels on the map', () => {
+  it('follow a theme switch while they are shown: every theme colour is a CSS variable (#539)', () => {
+    for (const html of [renderStationHighlight({ name: 'Xàtiva', lines: [] }), renderBusStopHighlight({ stopCode: '1', lines: [] })]) {
+      expect(html).toContain('background:var(--bg-panel-solid)');
+      expect(html).toContain('color:var(--text-primary)');
+      expect(html).toMatch(/border:[\d.]+px solid var\(--/);
+    }
   });
 });
 
@@ -77,13 +87,13 @@ describe('renderBusStopHighlight', () => {
   };
 
   it('omits redundant transport logo and stop ID to save space in small bubble view', () => {
-    const html = renderBusStopHighlight(busStop, 'dark');
+    const html = renderBusStopHighlight(busStop);
     expect(html).not.toContain('>EMT</span>');
     expect(html).not.toContain('P-1024');
   });
 
   it('renders line badges in consistent EMT red without stop name text', () => {
-    const html = renderBusStopHighlight(busStop, 'dark');
+    const html = renderBusStopHighlight(busStop);
     // Stop name text removed
     expect(html).not.toContain('Ajunt…');
     expect(html).not.toContain("Plaça de l'Ajuntament");
@@ -96,49 +106,49 @@ describe('renderBusStopHighlight', () => {
   });
 
   it('draws MetroBus stop chips in MetroBus yellow and appends them to a Shared Stop', () => {
-    const mb = renderBusStopHighlight({ network: 'metrobus', lines: ['M1'] }, 'dark');
+    const mb = renderBusStopHighlight({ network: 'metrobus', lines: ['M1'] });
     expect(mb).toContain(`background:${METROBUS_COLOR}`);
     expect(mb).not.toContain('background:#D62828');
-    const shared = renderBusStopHighlight({ ...busStop, metrobusLines: ['M2'] }, 'dark');
+    const shared = renderBusStopHighlight({ ...busStop, metrobusLines: ['M2'] });
     expect(shared.indexOf('C1</span>')).toBeLessThan(shared.indexOf('M2</span>'));
     expect(shared).toContain(`background:${METROBUS_COLOR}`);
   });
 
   it('falls back gracefully to Bus placeholder when lines are empty', () => {
-    const html = renderBusStopHighlight({ stopCode: '1024', lines: [] }, 'light');
+    const html = renderBusStopHighlight({ stopCode: '1024', lines: [] });
     expect(html).toContain('Bus</span>');
   });
 
   it('does not contain a leader line or target circle', () => {
-    const html = renderBusStopHighlight(busStop, 'dark');
+    const html = renderBusStopHighlight(busStop);
     expect(html).not.toContain('height:22px');
     expect(html).not.toContain('opacity:0.25');
   });
 
   it('lays line chips out by the one grid rule (see chipGridLayout)', () => {
-    const one = renderBusStopHighlight({ stopCode: '1', lines: ['19'] }, 'dark', true);
+    const one = renderBusStopHighlight({ stopCode: '1', lines: ['19'] }, true);
     expect(one).toContain('--focus-cols:1');
-    const two = renderBusStopHighlight({ stopCode: '2', lines: ['19', 'C1'] }, 'dark', true);
+    const two = renderBusStopHighlight({ stopCode: '2', lines: ['19', 'C1'] }, true);
     expect(two).toContain('--focus-cols:2');
     expect(two).not.toContain('focus-chip-last-odd');
-    const three = renderBusStopHighlight({ stopCode: '3', lines: ['19', 'C1', '92'] }, 'dark', true);
+    const three = renderBusStopHighlight({ stopCode: '3', lines: ['19', 'C1', '92'] }, true);
     expect(three).toContain('--focus-cols:2');
     expect(three.match(/focus-chip-last-odd/g)).toHaveLength(1);
   });
 
   it('a 4-character MetroBus name is not squeezed into the fixed 22px chip', () => {
-    const html = renderBusStopHighlight({ stopCode: '9', lines: ['112A', '6'], network: 'metrobus' }, 'dark', true);
+    const html = renderBusStopHighlight({ stopCode: '9', lines: ['112A', '6'], network: 'metrobus' }, true);
     expect(html).toContain('focus-chip-wide');
     expect(html).toContain('--focus-col-w:auto');
-    const emt = renderBusStopHighlight({ stopCode: '1', lines: ['19', '12A'] }, 'dark', true);
+    const emt = renderBusStopHighlight({ stopCode: '1', lines: ['19', '12A'] }, true);
     expect(emt).not.toContain('focus-chip-wide');
     expect(emt).not.toContain('--focus-col-w');
   });
 
   it('draws the same box whether or not the stop is flagged selected (one layout)', () => {
-    const selected = renderBusStopHighlight(busStop, 'dark', true);
+    const selected = renderBusStopHighlight(busStop, true);
     expect(selected).toContain('is-selected');
-    expect(selected).toContain('border:0.75px solid rgba(255,255,255,0.55)');
+    expect(selected).toContain('border:0.75px solid var(--stop-label-outline)');
     expect(selected).toContain('class="focus-chip-grid"');
   });
 });
@@ -182,7 +192,7 @@ describe('highlightChips and chipGridLayout (one layout for 1..8 lines)', () => 
   });
 
   it('renders at most 6 chips for 8 lines, the last one the +N chip', () => {
-    const html = renderBusStopHighlight({ lines: lines(8) }, 'dark', true);
+    const html = renderBusStopHighlight({ lines: lines(8) }, true);
     expect(html.match(/class="focus-chip[" ]/g)).toHaveLength(6);
     expect(html).toContain('+3</span>');
   });
@@ -190,7 +200,7 @@ describe('highlightChips and chipGridLayout (one layout for 1..8 lines)', () => 
 
 describe('renderStationHighlight uses the same chip grid', () => {
   it('draws metro line chips as focus-chips in the same grid', () => {
-    const html = renderStationHighlight({ name: 'Xàtiva', lines: ['3', '5', '9'] }, 'dark', true);
+    const html = renderStationHighlight({ name: 'Xàtiva', lines: ['3', '5', '9'] }, true);
     expect(html).toContain('class="focus-chip-grid"');
     expect(html).toContain('--focus-cols:2');
     expect(html.match(/focus-chip-last-odd/g)).toHaveLength(1);
@@ -199,8 +209,8 @@ describe('renderStationHighlight uses the same chip grid', () => {
 
 describe('chosen-stop highlight has no caret (anchored on the stop, no offset)', () => {
   it('renders no pointing caret for a station or a bus stop', () => {
-    const station = renderStationHighlight({ name: 'Xàtiva', lines: ['3'] }, 'light', true);
-    const bus = renderBusStopHighlight({ stopCode: '1', lines: ['9'] }, 'light', true);
+    const station = renderStationHighlight({ name: 'Xàtiva', lines: ['3'] }, true);
+    const bus = renderBusStopHighlight({ stopCode: '1', lines: ['9'] }, true);
     expect(station).not.toContain('border-top');
     expect(bus).not.toContain('border-top');
   });
