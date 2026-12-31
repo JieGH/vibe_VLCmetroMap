@@ -32,7 +32,7 @@ Apple's Dark Mode guidance gives surfaces in front a brighter colour than those 
 8. **No switch and no new setting.** Light, Dark and Auto stay; each step is one commit that can be reverted.
 9. **Colours only.** No size, place, shape or text changes.
 10. **The hairline and the panel shadow are a little stronger,** as in the chosen picture. `--border-color` is white 16% (dark) and `#0f172a` 16% (light), and `--shadow-panel` changed with it.
-11. **`--bg-inset` is the surface of the small boxes inside a card:** a departure in a Metro or bus stop card, and the journey countdown. In the dark theme it is black 22%, darker than the card. In the light theme it is the card colour, because any grey there drops the Countdown Heat below 4.5:1 and the ramp does not change (decision 5).
+11. **`--bg-inset` is the surface of the small boxes inside a card:** a departure in a Metro or bus stop card, and the journey countdown. In the dark theme it is black 22%, darker than the card. In the light theme it is the card colour, because a visible grey (6% black or more) there drops the Countdown Heat below 4.5:1 and the ramp does not change (decision 5).
 12. **Journey cards have the card colour,** so the red "Cancelled" stays readable on them. A cancelled departure that is chosen keeps its outline and has no blue tint.
 
 ## Alternatives
