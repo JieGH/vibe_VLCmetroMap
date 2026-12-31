@@ -49,7 +49,7 @@ import { useNoticeBlock } from './noticeParts';
 import { SwitchRow } from './NoticeLine';
 import LineMark, { marked } from './LineMark';
 import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
-import { useStopNotices } from '../services/useServiceStatus';
+import { useStopNotices, useTodayNotices } from '../services/useServiceStatus';
 
 const WARM_QUIET_MS = 3000; // nobody touched the screen for this long: no second Station or map move is competing for the line
 
@@ -355,7 +355,7 @@ const StationPanel = ({
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
-  const notices = withStopNotices(liveNotices, ownNotices);
+  const notices = withStopNotices(useTodayNotices('metrovalencia', boardLines, now, liveNotices), ownNotices);
   const stationId = station?.properties?.name;
   const view = viewState.id === stationId ? viewState.view : 'now';
   const noticeBlock = useNoticeBlock(`${stationId}|${view}`, bodyRef, { network: 'metrovalencia', notices, boardLines, now });

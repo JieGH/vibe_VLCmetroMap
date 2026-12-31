@@ -184,11 +184,23 @@ describe('a Renfe board', () => {
     expect(line().textContent).toContain('Diversion');
   });
 
-  it('says only "Special timetable" on its day', async () => {
+  it('says only "Special" on its day', async () => {
     vi.setSystemTime(new Date('2026-12-31T11:00:00Z'));
     networks = { renfe: [renfeSpecial] };
     await show(board());
-    expect(line().querySelector('.notice-line-text').textContent).toBe('Special timetable');
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Special');
+  });
+
+  it('has one block under the tabs, before the row of buttons, in all three tabs', async () => {
+    networks = { renfe: [notice('r', 'Desvío por obras', ['C1'])] };
+    await show(board());
+    for (const name of ['Departures', 'Arrivals', 'Timetable']) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      await loaded();
+      expect(document.querySelectorAll('.notice-line-btn')).toHaveLength(1);
+      expect(line().matches('.notice-line-end > .notice-block')).toBe(true);
+    }
+    expect(line().compareDocumentPosition(document.querySelector('.tt-row')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows nothing for another network\'s C1', async () => {

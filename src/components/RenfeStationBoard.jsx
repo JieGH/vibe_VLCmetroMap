@@ -16,7 +16,7 @@ import { useWindowLayout } from '../utils/useWindowLayout';
 import WaveDots from './WaveDots';
 import RenfeLineBadge from './RenfeLineBadge';
 import { lineMarks, withRowLines, withStopNotices } from '../utils/operatorNotices';
-import { useStopNotices } from '../services/useServiceStatus';
+import { useStopNotices, useTodayNotices } from '../services/useServiceStatus';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
@@ -247,7 +247,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const boardLines = withRowLines(station.lines ?? [], (adif.rows || rows || []).filter((r) => r.line));
   const liveNotices = useLiveNotices(undefined, 'renfe', boardLines, Date.now());
   const marks = lineMarks(liveNotices);
-  const notices = withStopNotices(liveNotices, useStopNotices('renfe', stationId, Date.now()));
+  const notices = withStopNotices(useTodayNotices('renfe', boardLines, Date.now(), liveNotices), useStopNotices('renfe', stationId, Date.now()));
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -375,7 +375,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {tabs}
         </div>
-        {notices.length > 0 && <NoticeLine network="renfe" notices={notices} boardLines={boardLines} now={Date.now()} />}
+        {notices.length > 0 && <NoticeLine block network="renfe" notices={notices} boardLines={boardLines} now={Date.now()} />}
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>

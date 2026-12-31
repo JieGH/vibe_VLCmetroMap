@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { setFlightBoardOff } from './flightBoardOff';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
-import { usableEntry, noticesAt, lineMarks } from '../utils/operatorNotices';
+import { usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
@@ -82,11 +82,13 @@ export function useNotices(network, lines, now, wanted = lines.length > 0) {
   return wanted ? usableEntry(networks?.[network], now)?.notices : undefined;
 }
 
-/** The notices about the stop `place` itself (stopNoticesAt), read again per answer and per minute. */
+const withToday = (current, today) => [...current, ...today.filter((n) => !current.some((c) => c.id === n.id))];
+
+/** The notices about the stop `place` itself (stopNoticesAt), now or later today, read again per answer and per minute. */
 export function useStopNotices(network, place, now) {
   const list = useNotices(network, [], now, Boolean(place));
   const minute = Math.floor(now / 60_000);
-  return useMemo(() => stopNoticesAt(list, network, place, now), [list, network, place, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => withToday(stopNoticesAt(list, network, place, now), stopNoticesAt(list, network, place, now, { day: serviceDayKey(now) })), [list, network, place, minute]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** What noticesAt says counts now: read again per answer and per minute, not on each one-second tick. */
@@ -97,6 +99,18 @@ export function useCurrentNotices(network, lines, now, { firstTrain, anyAge } = 
   return useMemo(
     () => noticesAt(list, lines, now, { firstTrain, anyAge }),
     [list, key, minute, firstTrain, anyAge], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+}
+
+/** For the notice block of a live tab: what counts now (`current`) and what the Timetable says of today, so a detour that starts at 10:00
+ *  is there at 09:00 too (#525). */
+export function useTodayNotices(network, lines, now, current) {
+  const list = useNotices(network, lines, now);
+  const minute = Math.floor(now / 60_000);
+  const key = lines.join();
+  return useMemo(
+    () => noticesBySeriousness(withToday(current, noticesAt(list, lines, now, { day: serviceDayKey(now) }))),
+    [list, key, minute, current], // eslint-disable-line react-hooks/exhaustive-deps
   );
 }
 

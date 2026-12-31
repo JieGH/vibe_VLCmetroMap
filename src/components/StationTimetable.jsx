@@ -535,6 +535,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
         {block.cards}
         {!message && (
           <>
+            {plan && dayNotices.length > 0 && <NoticeLine block key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {buttonRow}
             {stepper && (
               <>
@@ -569,7 +570,6 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
                 ))}
               </div>
             )}
-            {plan && dayNotices.length > 0 && <NoticeLine key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {/* A plan's bar has no bottom padding: this gap holds the switch's touch area. Always the same, so the rows do not move when the bar gives way. */}
             {plan && <div style={{ marginBottom: GAP_PX }}>{plan.heading}</div>}
           </>

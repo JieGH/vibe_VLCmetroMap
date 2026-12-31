@@ -415,6 +415,9 @@ function serviceDay(ms) {
   return { day: early ? dayBefore(wall.slice(0, 10)) : wall.slice(0, 10), minutes: (early ? h + 24 : h) * 60 + m };
 }
 
+/** The Service Day of an instant, YYYYMMDD. */
+export const serviceDayKey = (ms) => serviceDay(ms).day.replaceAll('-', '');
+
 const ALL_NIGHT_FROM_MIN = 18 * 60; // the evening the Live tab starts to say it
 const isoDay = (key) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6)}`;
 

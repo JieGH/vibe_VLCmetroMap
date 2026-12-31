@@ -243,3 +243,51 @@ describe('the Timetable block with two networks', () => {
     expect([lineCount(), word()]).toEqual([1, 'Diversion']);
   });
 });
+
+describe('the Now tab counts the whole day, as the Timetable does (#525)', () => {
+  const at = (id, title, lines) => ({ ...notice(id, title, lines), start: '2026-12-29T23:00:00.000Z', end: '2026-12-30T22:59:59.999Z' });
+  const later = (lines) => at('later', 'Desvío por obras. Entre las 14:00 y las 20:00 h.', lines); // it is 12:00
+  const signs = () => document.querySelectorAll('[class*=line-mark]').length;
+  const bus = async (stop) => { render(<I18nProvider><BusStopBoard stop={{ name: 'Stop', ...stop }} onClose={() => {}} /></I18nProvider>); await loaded(); };
+  const sameOnBothTabs = async (said) => {
+    expect([word(), lineCount(), inRow()]).toEqual([said, 1, true]);
+    await tab('Timetable');
+    expect([word(), lineCount(), inRow()]).toEqual([said, 1, true]);
+  };
+
+  it('at a Metro station, without a sign on the badges yet', async () => {
+    notices = [later(['3'])];
+    await show();
+    expect(signs()).toBe(0);
+    await sameOnBothTabs('Diversion');
+  });
+
+  it('at an EMT stop, and at a MetroBus one', async () => {
+    networks = { emt: [later(['60'])], metrobus: [later(['161'])] };
+    await bus({ stopCode: '20', lines: ['60'] });
+    expect(signs()).toBe(0);
+    await sameOnBothTabs('Diversion');
+    cleanup();
+    await bus({ stopCode: '4053', network: 'metrobus', lines: ['161'] });
+    await sameOnBothTabs('Diversion');
+  });
+
+  it('at a bus stop whose only notice is a special timetable', async () => {
+    networks = { emt: [notice('s', 'Horarios especiales del 30 al 31 de diciembre', ['60'])] };
+    await bus({ stopCode: '20', lines: ['60'] });
+    await sameOnBothTabs('Special');
+  });
+
+  it('but not when its hours are over, or it is for tomorrow', async () => {
+    notices = [at('gone', 'Desvío por obras. Entre las 8:00 y las 10:00 h.', ['3']), { ...later(['3']), id: 'next', start: '2026-12-30T23:00:00.000Z', end: '2026-12-31T22:59:59.999Z' }];
+    await show();
+    expect(block()).toBeNull();
+  });
+
+  it('keeps an all-night service the morning after, which is no notice of that day', async () => {
+    vi.setSystemTime(new Date('2026-12-31T03:30:00Z')); // 04:30 in Madrid: the next Service Day, before the first train
+    notices = [notice('n', 'Servicio ininterrumpido, desde la noche del 30 de diciembre hasta la mañana del 31 de diciembre', ['3', '5', '9'])];
+    await show();
+    expect(word()).toBe('All night');
+  });
+});

@@ -6,7 +6,7 @@ import BusBadge from './BusBadge';
 import SheetHandle, { keepTap } from './SheetHandle';
 import { useNoticeBlock } from './noticeParts';
 import { SwitchRow } from './NoticeLine';
-import { useCurrentNotices, useStopNotices } from '../services/useServiceStatus';
+import { useCurrentNotices, useStopNotices, useTodayNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import { clockAt } from '../utils/countdownHeat';
@@ -282,9 +282,9 @@ export const BusStopBoard = ({
   const emtMarks = lineMarks(emtNotices);
   const mbMarks = lineMarks(mbNotices);
   const ownNotices = useStopNotices('emt', hasEmt ? cleanCode : null, now);
-  const byLine = Object.keys(emtMarks).length || Object.keys(mbMarks).length // without a mark or a notice about this stop the board is as before
-    ? noticesBySeriousness([...emtNotices.map((n) => ({ ...n, network: 'emt' })), ...mbNotices.map((n) => ({ ...n, network: METROBUS }))])
-    : [];
+  const emtToday = useTodayNotices('emt', emtBoardLines, now, emtNotices);
+  const mbToday = useTodayNotices(METROBUS, mbBoardLines, now, mbNotices);
+  const byLine = noticesBySeriousness([...emtToday.map((n) => ({ ...n, network: 'emt' })), ...mbToday.map((n) => ({ ...n, network: METROBUS }))]);
   const notices = withStopNotices(byLine, ownNotices.map((n) => ({ ...n, network: 'emt' })));
   const markOf = (r) => (isMetrobus(r.network) ? mbMarks : emtMarks)[r.line];
   // Nothing loads while live rows show: no lines are handed in.
