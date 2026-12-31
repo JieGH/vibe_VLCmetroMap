@@ -132,6 +132,25 @@ describe('MapLibre GL & Basemap Integrity', () => {
     for (const street of [major, minor_b]) expect(contrastRatio(street, industrial)).toBeGreaterThanOrEqual(contrastRatio(street, earth));
   });
 
+  it('draws no area lighter than the land, apart from the named ones, so nothing is a white block (#537)', () => {
+    const { earth, beach, sand, school, hospital, minor_b } = OVERRIDES.white;
+    for (const flavour of ['white', 'dark']) {
+      const layers = buildVectorNoLabels(flavour);
+      // Runway fills are how a runway shows, as its line does.
+      const fills = layers.filter((l) => l.type === 'fill' && !['earth', 'landuse_runway'].includes(l.id));
+      for (const l of fills) {
+        for (const colour of JSON.stringify(l.paint['fill-color']).match(/#[0-9a-f]{6}/gi) ?? []) {
+          // Dark: the library's own fills are a shade above the land; none may come near a white block.
+          if (flavour === 'dark') expect(contrastRatio(colour, OVERRIDES.dark.earth), `dark ${l.id} ${colour}`).toBeLessThan(1.5);
+          else if (![beach, sand, school, hospital, l.id === 'landuse_pedestrian' && minor_b].includes(colour)) {
+            // Lighter than the land would contrast more with black than the land does.
+            expect(contrastRatio(colour, '#000000'), `light ${l.id} ${colour}`).toBeLessThanOrEqual(contrastRatio(earth, '#000000'));
+          }
+        }
+      }
+    }
+  });
+
   it('only overrides colours that the library theme has (#456)', () => {
     for (const [flavour, over] of Object.entries(OVERRIDES)) {
       for (const key of Object.keys(over)) expect(namedTheme(flavour), `${flavour}.${key}`).toHaveProperty(key);

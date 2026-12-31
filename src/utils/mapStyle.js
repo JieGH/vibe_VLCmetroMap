@@ -4,17 +4,19 @@ const OPERATOR_BLOCK_BASEMAP_NAME = 'València Joaquín Sorolla';
 
 // The flavour colours of #456 and #537: parks, water and names reach the contrast the test asks for. Keys are the library's Theme keys.
 const group = (keys, colour) => Object.fromEntries(keys.split(' ').map((k) => [k, colour]));
+const LIGHT_LAND = '#e2e6eb'; // the Map Ground (ADR-0035)
 export const OVERRIDES = {
   white: {
-    earth: '#e2e6eb', // the Map Ground (ADR-0035)
+    earth: LIGHT_LAND,
     ...group('park_a park_b wood_a wood_b scrub_a scrub_b zoo', '#b2d3ae'),
     water: '#a5cce3',
     ...group('beach sand', '#f3e8c4'),
     hospital: '#f7e9e9',
     school: '#f3efe4',
-    industrial: '#e2e6eb', // the land colour: a lighter fill hid the white streets on it
+    // The land colour: the library's near-white areas are white blocks on the grey land, and a lighter industrial fill hid the white streets.
+    ...group('industrial aerodrome military glacier pier', LIGHT_LAND),
     ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#ffffff'),
-    ...group('minor_b minor_service other bridges_minor bridges_other', '#eceff3'),
+    ...group('minor_b minor_service other bridges_minor bridges_other pedestrian', '#eceff3'), // pedestrian squares are walked on like small streets
     railway: '#b5b9be',
     ...group('roads_label_major roads_label_minor', '#62666c'),
     subplace_label: '#5f6368',
@@ -44,8 +46,8 @@ const themeOf = (flavour) => {
   return { ...base, ...over, background: over.earth ?? base.earth, pois };
 };
 
-// Protomaps' basemap flavours. 'white' gives the clean near-white ground the
-// app already had; 'dark' rather than 'black' for the other, because 'black'
+// Protomaps' basemap flavours. 'white' is the base of the light theme (its ground
+// is the grey Map Ground from OVERRIDES); 'dark' rather than 'black' for the other, because 'black'
 // paints earth #141414 under roads #333333 and the structure of the city simply
 // does not survive that little contrast — it reads as an empty screen with
 // Lines floating on it. The light theme keeps the 'white' colours but takes the 'light' sprite sheet,
