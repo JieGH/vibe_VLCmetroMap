@@ -284,6 +284,13 @@ describe('the Now tab counts the whole day, as the Timetable does (#525)', () =>
     expect(block()).toBeNull();
   });
 
+  it('after midnight still counts the Service Day that runs', async () => {
+    vi.setSystemTime(new Date('2026-12-30T23:30:00Z')); // 00:30 on the 31st in Madrid
+    notices = [notice('s', 'Horarios especiales el 30 de diciembre', ['3'])];
+    await show();
+    expect(word()).toBe('Special');
+  });
+
   it('keeps an all-night service the morning after, which is no notice of that day', async () => {
     vi.setSystemTime(new Date('2026-12-31T03:30:00Z')); // 04:30 in Madrid: the next Service Day, before the first train
     notices = [notice('n', 'Servicio ininterrumpido, desde la noche del 30 de diciembre hasta la mañana del 31 de diciembre', ['3', '5', '9'])];

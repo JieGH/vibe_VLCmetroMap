@@ -38,7 +38,7 @@ Facts checked on 2026-12-30:
 
 ### Which notices count
 5. **Current notices only:** disruptions in force; changes that started at most 7 days before the day shown; and on a future day, those that cover it. A change without a date counts today for as long as the operator lists it. Only what an operator publishes counts: ordinary road traffic is not part of this (owner, 2026-12-30: later). Older changes stay in the Status sheet and on the Line Card, which the user opened to ask about that line.
-6. **Hours are read from the text** when it has them. "Now" places show the notice only within its hours; a day in the Timetable shows it with its hours. An end after midnight runs into the next day. Hours that cannot be read mean the whole day. A disruption always counts for the whole day, because its hours may be those of the repair and a wrong hour would hide it.
+6. **Hours are read from the text** when it has them. "Now" places (the Line Mark, a Journey) show the notice only within its hours, except the notice block, which counts the whole day (#525); a day in the Timetable shows it with its hours. An end after midnight runs into the next day. Hours that cannot be read mean the whole day. A disruption always counts for the whole day, because its hours may be those of the repair and a wrong hour would hide it.
 7. **An end before the start is ignored,** so the notice is shown without an end instead of being hidden. When it has readable hours, it is for its start day only (with the run past midnight).
 8. **One text is one notice.** Notices of one network with the same text are merged and their lines joined.
 9. **An FGV incident is a disruption unless its text only names another platform** ("circulan por la vía 2"), which is a change in force now. An unknown wording stays a disruption.
@@ -49,7 +49,7 @@ Facts checked on 2026-12-30:
 12. **A line's notice never says that this stop is affected.** The operators do not say which stops a detour skips, so the words are about the line.
 
 ### All-night Service
-13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train. The Live tab shows it from 18:00.
+13. **It belongs to a night between two Service Days,** and is shown on the first: 31 December, not 1 January. In the morning it stays until the first timetabled train. The Live tab's notice block shows it all that day (#525); "End of service" follows it from 18:00.
 14. **It is recognised from words and dates in the operator's text,** in Spanish, Valencian or English, not switched on by hand. No festival or date is written in the app, so Fallas or San Juan work without a release. Without a date, or with a denial ("no habrá servicio ininterrumpido"), nothing shows on boards.
 15. **It corrects what the timetable gets wrong that night:** no "End of service", and no last-train marks on the lines it names. It invents no times: the line says that the night's times are not in the timetable.
 16. **It is good news:** a moon in neutral colour, no warning colour, and it never raises the Network Status.
