@@ -47,7 +47,7 @@ const inRow = () => Boolean(document.querySelector('.notice-row [role=tablist]')
 // jsdom keeps no scroll position: give the board's body one.
 const scroll = (top) => Object.defineProperty(document.querySelector('.station-panel-body'), 'scrollTop', { value: top, writable: true, configurable: true }) && document.querySelector('.station-panel-body');
 const pickDay = (i) => {
-  fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+  fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
   const sheet = screen.getByRole('dialog');
   fireEvent.click(sheet.querySelectorAll('[aria-pressed]')[i]);
   fireEvent.click([...sheet.querySelectorAll('button')].at(-1));

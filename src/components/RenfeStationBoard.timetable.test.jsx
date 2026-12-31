@@ -41,20 +41,20 @@ const rowOf = (number) => rows().find((r) => numberOf(r) === number);
 const chip = (name) => screen.getByRole('button', { name });
 const press = async (el) => { fireEvent.click(el); await advance(); };
 const pickDay = async (n) => {
-  await press(screen.getByRole('button', { name: 'Choose day and time' }));
+  await press(screen.getByRole('button', { name: /Choose day and time$/ }));
   const dialog = screen.getByRole('dialog');
   await press(dialog.querySelectorAll('button[aria-pressed]')[n]);
   await press([...dialog.querySelectorAll('button')].at(-1));
 };
 // The picked day and time, as the confirm button of the day sheet says them.
 const day = async () => {
-  await press(screen.getByRole('button', { name: 'Choose day and time' }));
+  await press(screen.getByRole('button', { name: /Choose day and time$/ }));
   const text = [...screen.getByRole('dialog').querySelectorAll('button')].at(-1).textContent;
   await press(screen.getByRole('dialog').previousElementSibling); // the shade closes it
   return text;
 };
 const pickHour = async (h) => {
-  await press(screen.getByRole('button', { name: 'Choose day and time' }));
+  await press(screen.getByRole('button', { name: /Choose day and time$/ }));
   const slider = screen.getByRole('slider', { name: 'Hour' });
   fireEvent.change(slider, { target: { value: String(h - 4) } }); // the Service Day's hours start at 04
   await press([...screen.getByRole('dialog').querySelectorAll('button')].at(-1));

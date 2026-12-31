@@ -20,7 +20,7 @@ describe.each(['metro', 'bus'])('the day sheet of the %s timetable', (kind) => {
     // extra: departures that show without the bundled timetable, so the bar with the day button is there.
     const departures = [{ line: '170', headsign: 'Lliria', min: 660, start: 660, lineLast: 1700, network: 'metrobus' }];
     render(<div style={{ overflowY: 'auto' }}><StationTimetable kind={kind} stopId="1" now={Date.now()} pill={null} extra={{ lines: ['170'], departures }} /></div>);
-    fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+    fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
     expect(screen.queryByRole('dialog')).not.toBeNull();
     act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
     expect(screen.queryByRole('dialog')).not.toBeNull();

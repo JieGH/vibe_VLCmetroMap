@@ -21,7 +21,7 @@ describe('StationTimetable bar', () => {
     const html = renderToStaticMarkup(
       <StationTimetable kind="bus" stopId="1" lineIds={['19', '92']} now={new Date(2026, 10, 28, 10, 0).getTime()} pill={null} />,
     );
-    expect(html).toContain('aria-label="Choose day and time"');
+    expect(html).toMatch(/aria-label="[^"]*Choose day and time"/);
     expect(html).toContain('aria-label="Filter by line"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).not.toContain('aria-label="Day"');

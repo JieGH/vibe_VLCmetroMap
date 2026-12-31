@@ -251,7 +251,6 @@ export default {
     ttLast: 'Last trains',
     ttLastOne: 'Last train', // beside one time, for a screen reader
     ttToday: 'Today',
-    ttNowAria: '{{day}}, day shown. Go to now',
     ttPickAria: 'Choose day and time',
     ttHourAria: 'Hour',
     ttLinesAria: 'Filter by line',

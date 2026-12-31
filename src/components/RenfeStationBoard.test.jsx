@@ -218,7 +218,7 @@ describe('RenfeStationBoard (#232)', () => {
     openTimetable();
     await waitFor(() => expect(screen.getByText('Gandia')).toBeTruthy());
     expect(screen.queryByText('Regional Only')).toBeNull();
-    expect(screen.getByLabelText('Choose day and time')).toBeTruthy();
+    expect(screen.getByLabelText(/Choose day and time$/)).toBeTruthy();
     vi.useRealTimers();
   });
 

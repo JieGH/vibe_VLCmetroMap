@@ -247,7 +247,6 @@ export default {
     ttLast: 'Últimos trenes',
     ttLastOne: 'Último tren', // beside one time, for a screen reader
     ttToday: 'Hoy',
-    ttNowAria: '{{day}}, día mostrado. Ir a ahora',
     ttPickAria: 'Elegir día y hora',
     ttHourAria: 'Hora',
     ttLinesAria: 'Filtrar por línea',

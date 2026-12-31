@@ -1,4 +1,4 @@
-// The Timetable tab of the single-station panel (#165): a sticky bar with one row of buttons (first, day shown, last, calendar;
+// The Timetable tab of the single-station panel (#165): a sticky bar with one row of buttons (first, now, last, calendar with the day shown;
 // the airport keeps a chip and a ±1h stepper), a day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -506,7 +506,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     </button>
   ));
 
-  // The one row of a station's board (#524): icons, and the day shown on the clock, which goes to now. Weekday then number in every language.
+  // The one row of a station's board (#524): icons, and the day shown on the calendar. Weekday then number in every language.
   const shownDay = noticeDay ? dateOfKey(noticeDay) : null;
   const dayText = shownDay && `${shownDay.toLocaleDateString(language, { weekday: 'short' })} ${shownDay.getDate()}`;
   // Stays with the tabs as the airport's stepper does; its own padding holds the 48px touch areas.
@@ -514,15 +514,15 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     <div data-tt-keep className="tt-row" role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')} style={stays === 'stepper' ? { ...stuck(tabsHeight, 2), padding: undefined, paddingInline: 10 } : undefined}>
       {CHIPS.map(([id, key, Icon]) => (
         <button
-          key={id} type="button" className="pressable hit-area" aria-pressed={pick.chip === id} aria-label={id === 'now' ? t('stationPanel.ttNowAria', { day: dayText }) : chipWords(key)}
+          key={id} type="button" className="pressable hit-area" aria-pressed={pick.chip === id} aria-label={chipWords(key)}
           style={{ ...ctrl(pick.chip === id), padding: '4px', borderColor: chipBorder(id) }} onClick={() => pickChip(id)}
         >
           <Icon size={18} aria-hidden="true" />
-          {id === 'now' && <span>{dayText}</span>}
         </button>
       ))}
-      <button type="button" className="pressable hit-area" aria-label={t('stationPanel.ttPickAria')} style={{ ...ctrl(), padding: '4px' }} onClick={() => setDraft(pick)}>
+      <button type="button" className="pressable hit-area" aria-label={[dayText, t('stationPanel.ttPickAria')].filter(Boolean).join(', ')} style={{ ...ctrl(), padding: '4px' }} onClick={() => setDraft(pick)}>
         <CalendarDays size={18} aria-hidden="true" />
+        <span>{dayText}</span>
       </button>
     </div>
   );

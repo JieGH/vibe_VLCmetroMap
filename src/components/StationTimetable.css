@@ -1,8 +1,8 @@
-/* The one row of a station's timetable (#524): four buttons share the width, the day's one more than twice as wide, so a new day moves none.
+/* The one row of a station's timetable (#524): four buttons share the width, the calendar with the day more than twice as wide, so a new day moves none.
    7px above and below make the 48px touch areas, clear of the neighbours' (6px apart, so none sideways). */
 .tt-row { display: flex; gap: 6px; padding: 7px 0; }
 .tt-row > button { flex: 1 1 0; min-width: 44px; min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 5px; --hit-t: -8px; --hit-b: -8px; --hit-l: 0px; --hit-r: 0px; }
-.tt-row > button:nth-child(2) { flex-grow: 2.2; min-width: max-content; }
+.tt-row > button:last-child { flex-grow: 2.2; min-width: max-content; }
 .tt-row > button > svg { flex-shrink: 0; }
 .tt-row > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 /* The airport's compact bar (#469): its one chip always fits. */

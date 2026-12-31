@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The one row of a station's timetable (#524): first trains, the day shown, last trains, calendar.
+// The one row of a station's timetable (#524): first trains, now, last trains, calendar with the day shown.
 import React from 'react';
 import { render, screen, act, fireEvent, cleanup, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -27,8 +27,9 @@ const row = () => screen.getByRole('group', { name: 'Departure time' });
 const buttons = (group = row()) => within(group).getAllByRole('button');
 const names = (group) => buttons(group).map((b) => b.getAttribute('aria-label'));
 const clock = (group = row()) => buttons(group)[1];
+const calendar = () => buttons()[3];
 const pickTomorrow = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+  fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
   const dialog = screen.getByRole('dialog');
   fireEvent.click(dialog.querySelectorAll('button[aria-pressed]')[1]);
   fireEvent.click([...dialog.querySelectorAll('button')].at(-1));
@@ -40,8 +41,8 @@ describe.each([
 ])('the row of a %s board', (_, board, many) => {
   it('has four buttons with their names, the day as the only text, and no hour steps', async () => {
     await show(board());
-    expect(names()).toEqual([`First ${many}`, 'Fri 1, day shown. Go to now', `Last ${many}`, 'Choose day and time']);
-    expect(buttons().map((b) => b.textContent)).toEqual(['', 'Fri 1', '', '']);
+    expect(names()).toEqual([`First ${many}`, 'Now', `Last ${many}`, 'Fri 1, Choose day and time']);
+    expect(buttons().map((b) => b.textContent)).toEqual(['', '', '', 'Fri 1']);
     expect(screen.queryByRole('button', { name: /1 hour/ })).toBeNull();
     expect(row().textContent).not.toMatch(/:|Now|Today/);
   });
@@ -50,13 +51,13 @@ describe.each([
     await show(board());
     expect(clock().getAttribute('aria-pressed')).toBe('true');
     pickTomorrow();
-    expect(clock().textContent).toBe('Sat 2');
+    expect(calendar().textContent).toBe('Sat 2');
     expect(clock().getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(buttons()[0]);
-    expect(clock().textContent).toBe('Sat 2');
+    expect(calendar().textContent).toBe('Sat 2');
     expect(buttons()[0].getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(clock());
-    expect(clock().textContent).toBe('Fri 1');
+    expect(calendar().textContent).toBe('Fri 1');
     expect(clock().getAttribute('aria-pressed')).toBe('true');
   });
 });
@@ -74,7 +75,7 @@ it('a Renfe station has the same row', async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
   await loaded();
   const group = screen.getByRole('group', { name: 'Time' });
-  expect(names(group)).toEqual(['First trains', 'Fri 1, day shown. Go to now', 'Last trains', 'Choose day and time']);
+  expect(names(group)).toEqual(['First trains', 'Now', 'Last trains', 'Fri 1, Choose day and time']);
   expect(screen.queryByRole('button', { name: /1 hour/ })).toBeNull();
   expect(document.querySelector('.tt-chips')).toBeNull();
 });

@@ -48,7 +48,7 @@ const show = async (node) => {
 const scrolled = (node) => <div style={{ overflowY: 'auto' }}>{node}</div>;
 const metro = () => scrolled(<StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={Date.now()} pill={null} />);
 const line = () => document.querySelector('.notice-line-btn');
-const days = () => { fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' })); return screen.getByRole('dialog'); };
+const days = () => { fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ })); return screen.getByRole('dialog'); };
 const red = () => { fireEvent.click(screen.getByRole('button', { name: /Last (trains|bus)/ })); return [...document.querySelectorAll('.station-timetable-row span')].filter((el) => el.style.color.includes('last-departure')); };
 
 describe('the notice block of a day', () => {

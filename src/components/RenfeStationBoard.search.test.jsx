@@ -150,7 +150,7 @@ describe('search on a train board (#473)', () => {
     type('gandia');
     tab('Timetable');
     await advance(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+    fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
     expect(back()).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(field().value).toBe('gandia');

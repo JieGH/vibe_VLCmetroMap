@@ -47,7 +47,7 @@ const show = async (iso, node) => {
 };
 const timetable = (now) => <div style={{ overflowY: 'auto' }}><StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={now} pill={null} /></div>;
 const lineButton = () => screen.queryByRole('button', { name: LINE });
-const openDays = () => { fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' })); return screen.getByRole('dialog'); };
+const openDays = () => { fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ })); return screen.getByRole('dialog'); };
 const dotted = (sheet) => within(sheet).getAllByRole('button').filter((b) => b.textContent.includes('Runs all night'));
 const pickDay = (n) => {
   const sheet = openDays();
