@@ -297,29 +297,39 @@ const StationPanel = ({
   useEffect(() => {
     if (!station) return undefined;
     let active = true;
+    setNoTrains((prev) => (Object.keys(prev).length ? {} : prev)); // another place: its stations have not answered yet
+    let round = 0;
+    const failed = {}; // failed rounds in a row, per station
+    // A failed station is asked again in the next round. After three it gets one round in four, so a long outage costs a request a minute.
+    const ask = (properties) => {
+      const { name } = properties;
+      if (failed[name] >= 3 && round % 4) return null;
+      return arrivalStore.getStationArrivals(properties).then((res) => {
+        failed[name] = res?.fetchError ? (failed[name] ?? 0) + 1 : 0;
+        return res;
+      });
+    };
     const fetchArrivals = () => {
+      round += 1;
       if (station.properties) {
         const id = station.properties.name;
-        arrivalStore.getStationArrivals(station.properties).then(
+        ask(station.properties)?.then(
           (res) => { if (active) setLiveResult({ id, error: res?.fetchError || null }); },
           () => { if (active) setLiveResult({ id, error: 'arrivals.errors.unavailable' }); },
         );
       }
-      if (nearbyMetro && nearbyMetro.length > 0) {
-        nearbyMetro.forEach((m) => {
-          if (m.feature?.properties) {
-            const { name } = m.feature.properties;
-            arrivalStore.getStationArrivals(m.feature.properties).then((res) => {
-              const none = !(res?.length > 0);
-              if (active) setNoTrains((prev) => (Boolean(prev[name]) === none ? prev : { ...prev, [name]: none }));
-            });
-          }
+      nearbyMetro?.forEach((m) => {
+        const name = m.feature?.properties?.name;
+        if (name) ask(m.feature.properties)?.then((res) => {
+          const none = !(res?.length > 0);
+          if (active) setNoTrains((prev) => (Boolean(prev[name]) === none ? prev : { ...prev, [name]: none }));
         });
-      }
+      });
     };
     fetchArrivals();
     // Back from hiding the old answer is stale: show loading, not an end or empty state, until this round answers.
     const stop = visibleInterval(fetchArrivals, ARRIVAL_CHECK_MS, () => {
+      round = 3; // the next round asks every station, also a failed one
       if (station.properties) setLiveResult({ id: null, error: null });
       fetchArrivals();
     });

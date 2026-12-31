@@ -45,6 +45,18 @@ describe('metro cards of the two-column view (#534)', () => {
     for (const c of cards()) expect(c.textContent).toContain('Rafelbunyol');
   });
 
+  it('ask less often in a long outage: four rounds in the first minute, then one a minute', async () => {
+    metro = async () => { throw new TypeError('Failed to fetch'); };
+    open();
+    await tick(300_000);
+    const { id, at } = calls[0];
+    const mine = calls.filter((c) => c.id === id).map((c) => c.at - at);
+    expect(mine.filter((t) => t > 60_000 && t <= 300_000).length).toBeLessThanOrEqual(8); // two tries a minute
+    metro = ok;
+    await tick(62_000);
+    for (const c of cards()) expect(c.textContent).toContain('Rafelbunyol');
+  });
+
   it('show waiting dots, not "Tap to see more", until the first answer', async () => {
     metro = () => new Promise((resolve) => { setTimeout(() => resolve(ok()), 3000); });
     open();
