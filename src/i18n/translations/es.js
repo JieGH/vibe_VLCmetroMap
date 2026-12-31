@@ -299,7 +299,7 @@ export default {
     alsoWithinWalk: 'También a menos de {{min}} min a pie:',
     openStation: 'Abrir {{station}}',
     switchToStation: 'Cambiar a {{station}} ({{min}} min a pie)',
-    linesCheckBoard: 'Líneas {{lines}} · Consulta el panel de la estación',
+    linesCheckBoard: 'Líneas {{lines}} · Toca para ver más',
     regularSchedule: 'Horario habitual en vigor',
   },
   aboutModal: {

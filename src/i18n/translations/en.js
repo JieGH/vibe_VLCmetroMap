@@ -303,7 +303,7 @@ export default {
     alsoWithinWalk: 'Also within {{min}} min walk:',
     openStation: 'Open {{station}}',
     switchToStation: 'Switch to {{station}} ({{min}} min walk)',
-    linesCheckBoard: 'Lines {{lines}} · Check station board',
+    linesCheckBoard: 'Lines {{lines}} · Tap to see more',
     regularSchedule: 'Regular schedule active',
   },
   aboutModal: {

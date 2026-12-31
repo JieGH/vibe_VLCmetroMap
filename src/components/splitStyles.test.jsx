@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
-import { SPLIT_HEADER, SPLIT_TICK, badgeGridStyle, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
+import { SPLIT_HEADER, SPLIT_TICK, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
 
@@ -78,20 +78,9 @@ describe('split-view station line badges', () => {
   const render = (lines, compact = true) =>
     renderToStaticMarkup(<CompactMetroSection nearbyMetro={station(lines)} compact={compact} isPinMode theme="dark" />);
 
-  it('badgeGridStyle: 1-2 lines in a row, 3-4 in a 2x2 grid, 5 or more in a 3x3 grid, never stacked outside the split view', () => {
-    expect(badgeGridStyle(true, 1).display).toBe('flex');
-    expect(badgeGridStyle(true, 2).display).toBe('flex');
-    expect(badgeGridStyle(true, 3)).toMatchObject({ display: 'grid', gridTemplateColumns: 'repeat(2, 18px)' });
-    expect(badgeGridStyle(true, 4)).toMatchObject({ display: 'grid', gridTemplateColumns: 'repeat(2, 18px)' });
-    expect(badgeGridStyle(true, 5)).toMatchObject({ display: 'grid', gridTemplateColumns: 'repeat(3, 18px)' });
-    expect(badgeGridStyle(true, 9)).toMatchObject({ gridTemplateColumns: 'repeat(3, 18px)' });
-    expect(badgeGridStyle(false, 6).display).toBe('flex');
-  });
-
-  it('renders the grid in the compact split view and a row otherwise', () => {
-    expect(render(['5', '7', '6', '8'])).toContain('grid-template-columns:repeat(2, 18px)');
-    expect(render(['5', '7', '6', '8', '3'])).toContain('grid-template-columns:repeat(3, 18px)');
-    expect(render(['5', '7'])).not.toContain('grid-template-columns');
-    expect(render(['5', '7', '6', '8'], false)).not.toContain('grid-template-columns');
+  it('shows them beside the name in the Metro tab, not in the split view, where the rows say the line (#533)', () => {
+    const badges = (html) => html.match(/>[5-8]<\/span>/g) ?? [];
+    expect(badges(render(['5', '7', '6', '8'], false))).toHaveLength(5); // four beside the name, one in the train's row
+    expect(badges(render(['5', '7', '6', '8']))).toEqual(['>7</span>']);
   });
 });

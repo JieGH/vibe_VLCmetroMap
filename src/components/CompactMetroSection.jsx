@@ -12,7 +12,7 @@ import LineMark, { marked } from './LineMark';
 import { useLineMarks } from '../services/useServiceStatus';
 import { withRowLines } from '../utils/operatorNotices';
 import { WALK_RADIUS_METRO_METRES, walkRadiusMinutes } from '../utils/walkRadius';
-import { SPLIT_HEADER, badgeGridStyle, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
+import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 
 const CompactMetroSection = ({
   arrivals = [],
@@ -173,31 +173,33 @@ const CompactMetroSection = ({
                   >
                     {stName}
                   </span>
-                  {/* Split view: 1-2 lines stay in a row, 3-4 stack as a 2x2 grid, 5 or more as a 3x3 grid. */}
-                  <div style={badgeGridStyle(compact, stLines.length)}>
-                    {stLines.map((l, lIdx) => {
-                      const lineId = typeof l === 'object' && l !== null ? (l.line || l.id || '') : l;
-                      return (
-                        <span
-                          key={lineId || lIdx}
-                          style={{
-                            ...busBadgeBox(18),
-                            borderRadius: 4,
-                            background: lineColor(lineId),
-                            color: '#ffffff',
-                            fontSize: '0.70rem',
-                            fontWeight: 900,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            lineHeight: 1,
-                          }}
-                        >
-                          {lineId}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  {/* Not in the split view: the name needs the width, and the rows below say the lines (#533). */}
+                  {!compact && (
+                    <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
+                      {stLines.map((l, lIdx) => {
+                        const lineId = typeof l === 'object' && l !== null ? (l.line || l.id || '') : l;
+                        return (
+                          <span
+                            key={lineId || lIdx}
+                            style={{
+                              ...busBadgeBox(18),
+                              borderRadius: 4,
+                              background: lineColor(lineId),
+                              color: '#ffffff',
+                              fontSize: '0.70rem',
+                              fontWeight: 900,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              lineHeight: 1,
+                            }}
+                          >
+                            {lineId}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
                 {showDistance && (
                   <span

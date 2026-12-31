@@ -158,7 +158,7 @@ describe('the board of a map pin', () => {
   it('adds nothing while trains still run that evening', async () => {
     await show('2026-12-31T18:00:00Z', pin);
     expect(lineButton()).toBeNull();
-    expect(document.body.textContent).toContain('Check station board');
+    expect(document.body.textContent).toContain('Tap to see more');
   });
 });
 
