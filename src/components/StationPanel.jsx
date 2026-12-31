@@ -69,7 +69,7 @@ export const EXPANDED_SHEET_HEIGHT =
 
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
 // A compact switch, 34 px high with a 48 px hit area (more above, where the margin is). Two tabs are equal halves as wide as the longer word.
-// Three tabs are each as wide as their word, at the left (#542), and may take a second line (large Font sizes on a small phone).
+// Three tabs (#542) are as wide as their words and share the free width of their row (BoardSearch.css); they may take a second line (large Font sizes on a small phone).
 const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
 export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => {
   const wraps = tabs.length > 2;
