@@ -132,7 +132,7 @@ describe('MapLibre GL & Basemap Integrity', () => {
     for (const street of [major, minor_b]) expect(contrastRatio(street, industrial)).toBeGreaterThanOrEqual(contrastRatio(street, earth));
   });
 
-  it('draws no area lighter than the land, apart from the named ones, so nothing is a white block (#537)', () => {
+  it('draws no white block: in light no area is lighter than the land apart from the named ones, in dark none is far from it (#537)', () => {
     const { earth, beach, sand, school, hospital, minor_b } = OVERRIDES.white;
     for (const flavour of ['white', 'dark']) {
       const layers = buildVectorNoLabels(flavour);

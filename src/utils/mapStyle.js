@@ -14,7 +14,7 @@ export const OVERRIDES = {
     hospital: '#f7e9e9',
     school: '#f3efe4',
     // The land colour: the library's near-white areas are white blocks on the grey land, and a lighter industrial fill hid the white streets.
-    ...group('industrial aerodrome military glacier pier', LIGHT_LAND),
+    ...group('industrial aerodrome glacier pier', LIGHT_LAND),
     ...group('highway major link minor_a bridges_highway bridges_major bridges_link', '#ffffff'),
     ...group('minor_b minor_service other bridges_minor bridges_other pedestrian', '#eceff3'), // pedestrian squares are walked on like small streets
     railway: '#b5b9be',
