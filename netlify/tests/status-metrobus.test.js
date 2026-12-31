@@ -58,7 +58,8 @@ describe('MetroBus notices from Met Go', () => {
     const { net } = await networkOf(page);
     expect(net.notices.map(n => n.special)).toEqual([undefined, undefined, true, undefined, undefined, undefined]);
     const one = (title) => parseMetgo(page.replace('Horarios de Navidad', title)).notices[2];
-    for (const title of ['Horario de verano', 'Horarios especiales de Fallas', 'Horarios en Semana Santa y Pascua', 'Horarios de Navidad 2026', 'Horarios de Navidad 2026-27', 'Horarios Navidad', 'HORARIOS DE NAVIDAD Y REYES']) {
+    for (const title of ['Horario de verano', 'Horarios especiales de Fallas', 'Horarios en Semana Santa y Pascua', 'Horarios de Navidad 2026', 'Horarios de Navidad 2026-27', 'Horarios Navidad', 'HORARIOS DE NAVIDAD Y REYES',
+      'Horarios de Navidad – 2026', 'Horarios Navidad 2026 – 2027', 'Horarios de Navidad (2026)', 'Horarios de Navidad y Año Nuevo'.normalize('NFD')]) {
       expect([title, one(title).special, one(title).lines.length]).toEqual([title, true, ALL.length]);
     }
     for (const title of ['Horarios de atención al cliente en Navidad', 'Horario de la oficina', 'Horarios de la línea 112A', 'Paradas en Navidad', 'Horarios de venta de bonos SUMA', 'Horario de la Feria de Muestras',

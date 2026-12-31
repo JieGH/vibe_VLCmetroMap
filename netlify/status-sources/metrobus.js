@@ -32,7 +32,7 @@ const linesOf = (title) => [...new Set([...title.matchAll(NAMED)].flatMap(m => m
 // "Horarios de Navidad" has no line and no date: the special timetable of every line, for as long as it is listed (#526). The whole title must be
 // that, so one about a sales point, a fair or also a detour is not. shortcut: a season not in the list shows under Status only; add it here.
 const SEASON = '(?:navidad(?:es)?|fiestas(?: navideñas| de navidad)?|nochebuena|nochevieja|año nuevo|reyes|fallas|semana santa|pascua|verano|invierno|julio|agosto|festivos)';
-const EVERY_LINE = new RegExp(`^(?:nuevos? )?horarios?(?: especial(?:es)?)?(?: (?:de|en|para))?(?: (?:la|el|las|los))? ${SEASON}(?:(?:,| y| e) ${SEASON})*(?: (?:de )?\\d{4}(?:[/-]\\d{2,4})?)?\\.?$`, 'i');
+const EVERY_LINE = new RegExp(`^(?:nuevos? )?horarios?(?: especial(?:es)?)?(?: (?:de|en|para))?(?: (?:la|el|las|los))? ${SEASON}(?:(?:,| y| e) ${SEASON})*(?:(?: -)? (?:de )?\\d{4}(?: ?[/-] ?\\d{2,4})?)?\\.?$`, 'i');
 
 // "Actualizado a fecha 22/12/2026 – 9:00" is the operator's own date for the whole list.
 function updatedOf(content) {
@@ -55,7 +55,7 @@ export function parseMetgo(html) {
     if (!url && !/\bvc_btn3\b/.test(attrs)) { unread = true; return []; }
     const title = plain(inner);
     if (!title) throw new Error('a link of the Met Go notices has no text');
-    const every = EVERY_LINE.test(title);
+    const every = EVERY_LINE.test(title.normalize('NFC').replace(/[–—]/g, '-').replace(/[\s()]+/g, ' ').trim());
     return [{ id: `metgo-${slug(title)}`, kind: null, lines: every ? [...KNOWN] : linesOf(title), ...(every && { special: true }), start: null, end: null, texts: { es: titled(title) }, link: url?.href ?? null }];
   });
   if (unread && !notices.length) throw new Error('no notice could be read');
