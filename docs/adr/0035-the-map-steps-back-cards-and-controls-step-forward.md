@@ -4,7 +4,7 @@ Date: 2026-12-31
 
 ## Status
 
-Accepted, not built yet. The owner chose version E ("layers + outline") from five pictures on 2026-12-31 and asked for the recommended answers of the grilling to be taken as given.
+Accepted. Built: decisions 1 to 3 and 5 to 12 for the Cards and the Map Ground (#536, #537), and decision 4 with the Floating Control and menu surface (#538). Open: the check of all screens (#539) and the owner's phone test and release (#540, #541). The owner chose version E ("layers + outline") from five pictures on 2026-12-31 and asked for the recommended answers of the grilling to be taken as given.
 
 ## Context
 
