@@ -173,7 +173,7 @@ const CompactMetroSection = ({
                   >
                     {stName}
                   </span>
-                  {/* Not in the split view: the name needs the width, and the rows below say the lines (#533). */}
+                  {/* Not in the split view: the name needs the width, and each row below has its line (#533). */}
                   {!compact && (
                     <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
                       {stLines.map((l, lIdx) => {
@@ -342,7 +342,7 @@ const CompactMetroSection = ({
                       lineIds={stLines.map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id) : l))}
                       now={now}
                     >
-                      {stLines.length > 0 ? t('stationPanel.linesCheckBoard', { lines: stLines.map(l => typeof l === 'object' && l !== null ? (l.line || l.id) : l).join(', ') }) : t('stationPanel.regularSchedule')}
+                      {t('stationPanel.tapForMore')}
                     </ServiceEndedText>
                   </div>
                 )}
