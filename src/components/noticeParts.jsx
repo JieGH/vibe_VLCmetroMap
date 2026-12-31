@@ -1,4 +1,4 @@
-// The parts of a Notice Line (ADR-0033, decisions 3 and 4) and of the block beside the Now | Timetable switch (#523): there it is one word,
+// The parts of a Notice Line (ADR-0033, decisions 3 and 4) and of the block in the row of a board's tabs (#523, #542): there it is one word or only its sign,
 // and the rest stays in the accessible name and at the top of the opened cards.
 import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -68,7 +68,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
 
 const toTop = (ref) => { if (ref.current) ref.current.scrollTop = 0; };
 
-/** The block of a Metro Station or bus stop board (#523): its `button` for the switch's row and, while open, its `cards`. Open for one
+/** The block of a board (#523, #542): its `button` for the tabs' row and, while open, its `cards`. Open for one
  *  `place` (station or stop and tab; in a Timetable the picked time and line), so another starts closed. `body`: the scrolling body. */
 export const useNoticeBlock = (place, body, props) => {
   const { t, language } = useTranslation();

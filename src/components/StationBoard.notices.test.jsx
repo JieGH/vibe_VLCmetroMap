@@ -6,6 +6,8 @@ import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import StationTimetable, { ServiceEndedText } from './StationTimetable';
 import StationPanel from './StationPanel';
 import RenfeStationBoard from './RenfeStationBoard';
+import FlightBoard from './FlightBoard';
+import { setFlightBoardOff } from '../services/flightBoardOff';
 import { noticesAt } from '../utils/operatorNotices';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
@@ -191,16 +193,34 @@ describe('a Renfe board', () => {
     expect(line().querySelector('.notice-line-text').textContent).toBe('Special');
   });
 
-  it('has one block under the tabs, before the row of buttons, in all three tabs', async () => {
+  it('has one block in the row of the tabs and the search, before the row of buttons, in all three tabs', async () => {
     networks = { renfe: [notice('r', 'Desvío por obras', ['C1'])] };
     await show(board());
     for (const name of ['Departures', 'Arrivals', 'Timetable']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await loaded();
       expect(document.querySelectorAll('.notice-line-btn')).toHaveLength(1);
-      expect(line().matches('.notice-line-end > .notice-block')).toBe(true);
+      expect(line().matches('.fb-row > .notice-block')).toBe(true);
+      expect(line().parentElement.contains(screen.getByRole('tablist'))).toBe(true);
+      expect(line().parentElement.contains(screen.getByRole('searchbox'))).toBe(true);
+      expect(line().textContent).toContain('Diversion');
+      fireEvent.click(line());
+      expect(screen.getByRole('article').closest('.fb-row')).toBeNull(); // the cards open under the row
+      fireEvent.click(line());
     }
     expect(line().compareDocumentPosition(document.querySelector('.tt-row')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('speaks in the Timetable of the day shown there', async () => {
+    networks = { renfe: [renfeSpecial] }; // for 31 December; today is the 30th
+    await show(board());
+    fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
+    await loaded();
+    expect(line()).toBeNull();
+    fireEvent.click(within(days()).getByRole('button', { name: /31/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button').at(-1));
+    expect(line().matches('.fb-row > .notice-block')).toBe(true);
+    expect(line().textContent).toContain('Special timetable');
   });
 
   it('shows nothing for another network\'s C1', async () => {
@@ -263,4 +283,38 @@ it('the day sheet does not read the notices of its days again on each tick', asy
   rerender(board(at + 1000));
   rerender(board(at + 2000));
   expect(forDays()).toBe(before);
+});
+
+describe('the airport board', () => {
+  const disruption = { ...notice('a', 'Huelga: servicio interrumpido', []), kind: 'disruption' };
+  const advice = { ...notice('i', 'Consejos para viajar en Navidad', []), kind: 'info' };
+  afterEach(() => act(() => setFlightBoardOff(false)));
+
+  it('has the block in the row of its tabs, in all three, with its full name and no folded information', async () => {
+    networks = { airport: [disruption, advice] };
+    await show(<FlightBoard theme="dark" />);
+    for (const name of ['Departures', 'Arrivals', 'Timetable']) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      await loaded();
+      expect(line().matches('.fb-row > .notice-block')).toBe(true);
+      expect(line().textContent).not.toContain('+');
+    }
+    expect(screen.getByRole('button', { name: /^Disruption/ })).toBe(line());
+    fireEvent.click(line());
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('article').textContent).not.toContain('Consejos');
+  });
+
+  it('has none for folded information only, and none when switched off', async () => {
+    networks = { airport: [advice] };
+    await show(<FlightBoard theme="dark" />);
+    expect(line()).toBeNull();
+    cleanup();
+    resetServiceStatusSwitch();
+    networks = { airport: [disruption] };
+    localStorage.setItem('xarxa_service_status', '0');
+    await show(<FlightBoard theme="dark" />);
+    expect(line()).toBeNull();
+    expect(screen.getByRole('tablist')).toBeTruthy();
+  });
 });

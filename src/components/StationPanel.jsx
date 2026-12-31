@@ -68,8 +68,8 @@ export const EXPANDED_SHEET_HEIGHT =
   'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 96px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';
 
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
-// Two tabs make a compact switch: equal halves as wide as the longer word, 34 px high, its hit area 48 px (more above, where the margin is).
-// With three tabs a tab is as wide as its word needs and the strip takes a second line (large Font sizes on a small phone).
+// A compact switch, 34 px high with a 48 px hit area (more above, where the margin is). Two tabs are equal halves as wide as the longer word.
+// Three tabs are each as wide as their word, at the left (#542), and may take a second line (large Font sizes on a small phone).
 const NOW_TIMETABLE = [['now', 'stationPanel.tabNow'], ['timetable', 'stationPanel.tabTimetable']];
 export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'stationPanel.viewAria' }) => {
   const wraps = tabs.length > 2;
@@ -78,7 +78,9 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
       role="tablist"
       aria-label={t(label)}
       style={{
-        ...(wraps ? { display: 'flex', flexWrap: 'wrap', margin: '10px 0 6px' } : { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', width: 'fit-content', margin: '10px auto 6px' }),
+        // The 22 px between two lines of three tabs keep their touch areas apart.
+        ...(wraps ? { display: 'flex', flexWrap: 'wrap', rowGap: 22, margin: '10px 0 6px' } : { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', margin: '10px auto 6px' }),
+        width: 'fit-content', maxWidth: '100%',
         padding: 3,
         borderRadius: wraps ? 'var(--radius-control-wrap)' : 'var(--radius-control)',
         background: 'var(--bg-hover)', border: '1px solid var(--border-color)',
@@ -87,13 +89,13 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
       {tabs.map(([id, key]) => (
         <button
           key={id}
-          className={wraps ? 'pressable' : 'pressable hit-area'}
+          className="pressable hit-area"
           type="button"
           role="tab"
           aria-selected={view === id}
           onClick={(e) => { e.stopPropagation(); onChange(id); }}
           style={{
-            ...(wraps ? { flex: '1 1 auto', minHeight: 40, padding: '7px 8px' } : { minHeight: 26, padding: '2px 10px', '--hit-t': '-13px', '--hit-b': '-9px', '--hit-l': '0px', '--hit-r': '0px' }), borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
+            minHeight: 26, padding: '2px 10px', '--hit-t': '-13px', '--hit-b': '-9px', '--hit-l': '0px', '--hit-r': '0px', borderRadius: 'var(--radius-control)', border: 'none', cursor: 'pointer',
             fontWeight: 700, fontSize: '.86rem', fontFamily: 'inherit',
             background: view === id ? 'var(--accent-ui)' : 'transparent',
             color: view === id ? 'var(--bg-panel-solid)' : 'var(--text-primary)',

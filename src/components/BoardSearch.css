@@ -1,24 +1,39 @@
 /* The board search (#305, #473): what inline styles cannot say. */
-/* The row of the tabs (#468): the pill is as wide as its three words on one line, so the search stays beside it where they fit and takes
-   the next line where they would not. The buttons are narrow for that, also at 320 px. */
-.fb-pill { flex: 1000 1 auto; min-width: 0; }
-.fb-pill [role='tab'] { padding-inline: 4px !important; }
-@media (max-width: 359px) { .fb-pill [role='tab'] { padding-inline: 1px !important; } }
+/* The row of the tabs (#468, #542): tabs, search, notice block, with the spacing of .notice-row. The tabs are narrow so that all three stay on
+   one line on a 360 px phone. */
+.fb-row { container: fb-row / inline-size; justify-content: flex-start; }
+.fb-row > [role='tablist'] { min-width: 0; }
+.fb-row [role='tab'] { padding-inline: 4px !important; }
 
-/* The search (#305): a 44 px magnifier beside the pill; it opens to a field when focused or filled and then takes its own line.
-   The font is at least 16 px, or iPhone zooms the page on focus. */
-/* isolation: the label's grown touch area (.hit-area) stays behind its input and clear button. */
-.fb-find { position: relative; order: 1; flex: 1 0 44px; height: 44px; display: block; container-type: inline-size; isolation: isolate; }
+/* The search (#305): a 34 px round button after the tabs; it opens to a field when focused or filled and then takes its own line. Where there is
+   spare width it is a field already. The font is at least 16 px, or iPhone zooms the page on focus. */
+/* isolation: the label's grown touch area (.hit-area) stays behind its input and clear button. Its sides fill the 8 px gaps without overlapping. */
+.fb-find { position: relative; order: 1; flex: 1 0 34px; height: 34px; display: block; container-type: inline-size; isolation: isolate; --hit-t: -7px; --hit-b: -7px; --hit-l: -10px; --hit-r: -4px; }
 .fb-find::after { z-index: -1; }
-.fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--text-secondary); pointer-events: none; }
-.fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: var(--radius-control); background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
+.fb-find > svg { position: absolute; left: 8px; top: 8px; color: var(--text-secondary); pointer-events: none; }
+.fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 34px; border: 0; border-radius: var(--radius-control); background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
 .fb-find input::-webkit-search-cancel-button { display: none; }
-/* Narrow and closed, it is the round button. On a line of its own it is wide and shows its words. */
-@container (max-width: 100px) {
-  input:not(:focus, :not(:placeholder-shown)) { padding: 0 !important; cursor: pointer; }
+/* Closed there is no clear button to leave room for. */
+.fb-find input:placeholder-shown:not(:focus) { padding-right: 8px; }
+/* Narrow and closed, it is the round button: a field only where its words have room. */
+@container (max-width: 9.99rem) {
+  input:not(:focus, :not(:placeholder-shown)) { width: 34px; padding: 0 !important; cursor: pointer; }
   input:not(:focus, :not(:placeholder-shown))::placeholder { color: transparent !important; }
 }
-.fb-find:is(:focus-within, [data-has-text]) { order: 2; flex: 1 0 100%; margin-bottom: 4px; }
+.fb-find:is(:focus-within, [data-has-text]) { order: 3; flex: 1 0 100%; height: 44px; margin-bottom: 4px; --hit-t: -2px; --hit-b: -2px; --hit-l: 0px; --hit-r: 0px; }
+.fb-find:is(:focus-within, [data-has-text]) > svg { left: 12px; top: 12px; }
+.fb-find:is(:focus-within, [data-has-text]) input { padding-left: 40px; }
+
+/* The notice block at the far right (#542): only its sign, a 34 px round button, unless the row is wide enough for its word too. The words stay
+   in the accessible name. Its 48 px touch area grows to the right, into the 10 px beside the row. */
+.fb-row > .notice-block { order: 2; margin-left: auto; }
+@container fb-row (max-width: 26.99rem) {
+  .fb-row > .notice-line-btn.notice-block { justify-content: center; width: 34px; padding: 0; --hit-t: -8px; --hit-b: -8px; --hit-l: -5px; --hit-r: -11px; }
+  .notice-block > .notice-line-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .notice-block > .notice-line-chev { display: none; }
+}
+/* The opened cards of the airport stand above its list, not in it: they scroll and leave the list most of the sheet. */
+.fb-cards { flex: none; max-height: 40%; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px; }
 .fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
 /* Two classes: it must beat .hit-area's position: relative. */
 .fb-find .fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }

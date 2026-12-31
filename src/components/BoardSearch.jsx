@@ -4,19 +4,20 @@ import { X, Search } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import './BoardSearch.css';
 
-/** `pill`: the tabs. `label`: what the field searches, its placeholder and accessible name. */
-export default function BoardSearch({ pill, label, query, onQuery, style }) {
+/** `pill`: the tabs. `block`: the button of the notice block, if the board has one (#542). `label`: what the field searches, its placeholder and accessible name. */
+export default function BoardSearch({ pill, block, label, query, onQuery, style }) {
   const { t } = useTranslation();
   const field = useRef(null);
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 6px', ...style }}>
-      <div className="fb-pill">{pill}</div>
+    <div className="notice-row fb-row" style={style}>
+      {pill}
       <label className="fb-find hit-area" data-has-text={query ? '' : undefined}>
         <Search size={20} aria-hidden="true" />
         <input ref={field} type="search" value={query} onChange={(e) => onQuery(e.target.value)} aria-label={label} placeholder={label}
           enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         {query && <button type="button" className="fb-clear hit-area" aria-label={t('flights.searchClear')} onClick={() => { onQuery(''); field.current.focus(); }}><X size={18} aria-hidden="true" /></button>}
       </label>
+      {block}
     </div>
   );
 }

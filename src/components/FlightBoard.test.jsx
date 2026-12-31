@@ -365,7 +365,8 @@ describe('the rows', () => {
 describe('the states', () => {
   it('says loading until the first answer', async () => {
     let release;
-    vi.stubGlobal('fetch', vi.fn(() => new Promise((r) => { release = r; })));
+    // The airport's notices ask too (#542): only the flights' request is held.
+    vi.stubGlobal('fetch', vi.fn((url) => new Promise((r) => { if (!String(url).includes('service-status')) release = r; })));
     await mount();
     expect(screen.getByText('Loading flights…')).toBeTruthy();
     await act(async () => { release({ ok: true, json: async () => respond() }); });

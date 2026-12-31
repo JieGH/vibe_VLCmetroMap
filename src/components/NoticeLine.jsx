@@ -3,13 +3,11 @@ import React, { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { noticeParts } from './noticeParts';
 
-/** `block`: the button is the block of #523, at the right in a row of its own, for a board with no room beside its tabs.
- *  `open` and `onToggle`: for a board that moves when the cards open. */
-const NoticeLine = ({ open: held, onToggle, ...props }) => {
+const NoticeLine = (props) => {
   const { t, language } = useTranslation();
-  const [own, setOwn] = useState(false);
-  const { button, cards } = noticeParts({ ...props, open: held ?? own, onToggle: onToggle ?? setOwn, t, language });
-  return <div className={`notice-line${props.block ? ' notice-line-end' : ''}`}>{button}{cards}</div>;
+  const [open, setOpen] = useState(false);
+  const { button, cards } = noticeParts({ ...props, open, onToggle: setOpen, t, language });
+  return <div className="notice-line">{button}{cards}</div>;
 };
 
 // The switch, and beside it the notice block (#523). `left`: it keeps its place at the left with no block.

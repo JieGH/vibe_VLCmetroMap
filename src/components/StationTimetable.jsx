@@ -218,6 +218,7 @@ const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontS
 const pad = (n) => String(n).padStart(2, '0');
 
 // plan: the caller's own rows per day, used by the Renfe boards instead of the Metro and bus data (#466). It brings the compact bar.
+// `pill`: the tabs. For a plan it is a function that takes the notice block's button and puts it in its row (#542).
 //   { days: [{ key, date }], message: string | null, rows(dayKey) => every row of the day in time order, the same array for the same day
 //     ({ min, line: what the filter and Last trains group by }), filters: [keys], badge(key), list(dayKey, rows, lastSet) => node whose
 //     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter,
@@ -305,12 +306,12 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const own = noticesOn(noticeDay);
     const here = stopNoticesAt(notices, network, place, nowMs, { day: noticeDay });
     const line = withStopNotices(own, here);
-    if (plan) return [line, []];
+    if (plan) return [line, line];
     const tag = (list, net) => list.map((n) => ({ ...n, network: net }));
     const both = noticesBySeriousness([...tag(own, network), ...tag(noticesAt(mbList, mbLines, nowMs, { day: noticeDay }), METROBUS)]);
     return [line, withStopNotices(both, tag(here, network))];
   }, [notices, mbList, noticeDay, nowMinute, lineKeys, place]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The block of the two-tab boards. Its cards are open for one picked time and line filter.
+  // The notice block of the shown day. Its cards are open for one picked time and line filter.
   const reader = useMemo(() => ({}), [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const block = useNoticeBlock(reader, { current: host }, {
     ...(boardLines.length || !mbLines.length
@@ -334,10 +335,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // (the airport's hour stepper: `data-tt-keep`) with them where a row still shows under both, and the rest scrolls away with the list.
   const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
   const [tabsHeight, setTabsHeight] = useState(0);
-  // Opened notices (a plan's line, else the block's cards) cannot be read in a bar that stays: they go under the tabs and the bar scrolls, until they close.
-  const [readingPick, setReadingPick] = useState(null);
-  const reading = Boolean(block.cards) || readingPick === pick;
-  if (readingPick && !dayNotices.length) setReadingPick(null); // the notices went: a later one starts closed
+  // Opened notices cannot be read in a bar that stays: they go under the tabs and the bar scrolls, until they close.
+  const reading = Boolean(block.cards);
   const stays = reading ? 'tabs' : keep;
   useEffect(() => {
     if (!plan || reading || !host || typeof ResizeObserver === 'undefined') return undefined;
@@ -403,7 +402,6 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
 
   // One line or all: tap a line to show only it, tap another to switch, tap it again for all.
   const toggle = (l) => {
-    setReadingPick(null); // to the rows, as without a notice
     setPicked((s) => (s.has(l) ? new Set() : new Set([l])));
   };
   const when = (dayIndex, min) => `${dayIndex === 0
@@ -531,11 +529,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     <>
       {/* display contents: the tabs and the row of buttons (or the stepper) then stick on their own, and the rest scrolls away. */}
       <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill : <SwitchRow pill={pill} block={block.button} left={left} />}</div>
+        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill?.(block.button) : <SwitchRow pill={pill} block={block.button} left={left} />}</div>
         {block.cards}
         {!message && (
           <>
-            {plan && dayNotices.length > 0 && <NoticeLine block key={dayKey} network={network} notices={dayNotices} boardLines={boardLines} now={nowMs} open={reading} onToggle={(open) => setReadingPick(open ? pick : null)} />}
             {buttonRow}
             {stepper && (
               <>
