@@ -102,7 +102,7 @@ const chipGridMarkup = (chips, chipStyle) => {
  * @returns {string} HTML string
  */
 export const renderStationHighlight = (properties, theme, isSelected = false) => {
-  const panel = theme === 'light' ? '#ffffff' : '#1e1e24';
+  const panel = 'var(--bg-panel-solid)'; // the Card colour (ADR-0035)
   const text = theme === 'light' ? '#121212' : '#ffffff';
   const border = theme === 'light' ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.16)';
   const lines = properties?.lines || [];
@@ -136,7 +136,7 @@ export const renderStationHighlight = (properties, theme, isSelected = false) =>
  * @returns {string} HTML string
  */
 export const renderBusStopHighlight = (stop, theme, isSelected = false, lang = FALLBACK_LANGUAGE) => {
-  const panel = theme === 'light' ? '#ffffff' : '#1e1e24';
+  const panel = 'var(--bg-panel-solid)'; // the Card colour (ADR-0035)
   const text = theme === 'light' ? '#121212' : '#ffffff';
   // One look for the chosen stop's box at every zoom and line count: white outline, fixed chips.
   const border = theme === 'light' ? '#D62828' : 'rgba(255,255,255,0.55)';

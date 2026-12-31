@@ -48,7 +48,7 @@ describe('the Floating Controls (ADR-0035)', () => {
     Object.entries(surfaces(v)).forEach(([where, b]) => ['normal', 'new', 'active', 'disrupted', 'nodata'].forEach((l) => expect(contrastRatio(v[`--ss-${l}`], b), `${l} on ${where} ${b}`).toBeGreaterThanOrEqual(3)));
   });
 
-  it.each(Object.entries(themes))('give a field hint 4.5:1 on a card, a field and a Floating Control in the %s theme', (_, v) => {
+  it.each(Object.entries(themes))('give a field hint 4.5:1 on a card and a field in the %s theme', (_, v) => {
     expect(index).toContain('input::placeholder, textarea::placeholder { color: var(--text-secondary); opacity: 1; }');
     const card = v['--bg-panel-solid'];
     [card, over(v['--bg-hover'], card)].forEach((b) => expect(contrastRatio(v['--text-secondary'], b), b).toBeGreaterThanOrEqual(4.5));

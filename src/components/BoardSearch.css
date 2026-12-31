@@ -12,7 +12,6 @@
 .fb-find::after { z-index: -1; }
 .fb-find > svg { position: absolute; left: 12px; top: 12px; color: var(--text-secondary); pointer-events: none; }
 .fb-find input { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0 44px 0 40px; border: 0; border-radius: var(--radius-control); background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: max(16px, 1rem); }
-.fb-find input::placeholder { color: var(--text-secondary); opacity: 1; }
 .fb-find input::-webkit-search-cancel-button { display: none; }
 /* Narrow and closed, it is the round button. On a line of its own it is wide and shows its words. */
 @container (max-width: 100px) {
