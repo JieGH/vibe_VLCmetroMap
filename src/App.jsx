@@ -1222,11 +1222,10 @@ function App() {
         <button
           onClick={handleToggleSidebar}
           className="sidebar-toggle-btn glass-panel"
-          style={update?.version ? { position: 'relative' } : undefined}
           title={isSidebarOpen ? t('app.closeSidebar') : t('app.openSidebar')}
           aria-label={isSidebarOpen ? t('app.closeSidebar') : t('app.openSidebar')}
         >
-          <AppBadge size={40} bare />
+          <AppBadge size={32} bare />
           {update?.version && <span className="update-dot" aria-hidden="true" />}
         </button>
         <button
@@ -1238,7 +1237,7 @@ function App() {
           aria-label={t('searchBar.placeholder')}
           aria-expanded={isSearchOpen}
         >
-          <Search size={22} aria-hidden="true" />
+          <Search size={20} aria-hidden="true" />
         </button>
         <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); closeMenuOverPanel(); handleSelectRenfeStation({ ...st, expanded: true }); })}>
           {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={openStatus} />}

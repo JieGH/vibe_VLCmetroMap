@@ -580,6 +580,7 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 
 /* ── Top Navigation Bar: Sidebar Toggle Button + Search Bar ──────────────── */
 
+:root { --bar-h: 42px; } /* the height of the top bar and the search field over it; what stands under the bar counts from it */
 :root { --bar-lift: 0px; } /* how far the Android app lifts the bar and the chips and notices under it: no 22px and iOS blur margin there */
 
 .top-bar-container {
@@ -596,21 +597,25 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 }
 .top-bar-container > * { pointer-events: auto; }
 
-/* The search button: the bar's own 52px glass circle with the magnifier. */
-.search-field.ss-search { width: 52px; min-width: 52px; max-width: 52px; flex: 0 0 52px; height: 52px; align-self: auto; justify-content: center; }
+/* The search button: the bar's own glass circle with the magnifier. */
+.search-field.ss-search { width: var(--bar-h); min-width: var(--bar-h); max-width: var(--bar-h); flex: 0 0 var(--bar-h); height: var(--bar-h); align-self: auto; justify-content: center; }
 .search-field.ss-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* Quick buttons: the airport, the two big Renfe stations and the service status, an icon over a short name. */
 .quick-access {
-  display: flex; align-items: stretch; height: 52px; box-sizing: border-box; padding: 0 6px; gap: 0; min-width: 0;
+  display: flex; align-items: stretch; height: var(--bar-h); box-sizing: border-box; padding: 0 6px; gap: 0; min-width: 0;
   border-radius: var(--radius-control); border: 1px solid var(--border-color); background: var(--bg-panel-solid); box-shadow: var(--shadow-panel);
 }
 .quick-btn {
-  flex: 1 1 auto; min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 4px;
+  flex: 1 1 auto; min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px;
   position: relative; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer;
 }
 .quick-btn:hover { background: var(--bg-hover); }
-.quick-btn + .quick-btn::before { content: ''; position: absolute; left: 0; top: 16px; width: 1px; height: 20px; background: color-mix(in srgb, var(--border-color), var(--text-primary) 20%); }
+/* Up and down only: the buttons stand side by side (see .hit-area). */
+.quick-btn { --hit-l: 0px; --hit-r: 0px; }
+.quick-btn + .quick-btn::before { content: ''; position: absolute; left: 0; top: 10px; width: 1px; height: 20px; background: color-mix(in srgb, var(--border-color), var(--text-primary) 20%); }
+/* Phones 320px wide: "Aeropuerto" and "Sorolla" need the room beside the names. */
+@media (max-width: 359px) { .quick-access { padding: 0 4px; } .quick-btn { min-width: 36px; padding: 0 1px; } }
 /* The names stop growing where 130% system text still fits the bar (the system zoom is read back in fontSize.js), so no name is cut at 200%. */
 .quick-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(.68rem * min(1, 1.3 / var(--text-zoom, 1))); font-weight: 700; line-height: 1.1; }
 
@@ -639,11 +644,10 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 
 .sidebar-toggle-btn,
 .search-field {
-  /* 52px circle matching the design system standard */
-  width: 52px;
-  height: 52px;
-  min-width: 52px;
-  min-height: 52px;
+  width: var(--bar-h);
+  height: var(--bar-h);
+  min-width: var(--bar-h);
+  min-height: var(--bar-h);
   border-radius: var(--radius-control);
   border: 1px solid var(--border-color);
   background: var(--bg-panel-solid);
@@ -713,7 +717,7 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
   max-width: 580px;
   flex: 1;
   min-width: 0;
-  min-height: 52px;
+  min-height: var(--bar-h);
   box-sizing: border-box;
   touch-action: pan-y;
 }
@@ -762,21 +766,21 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 
 @media (min-width: 769px) {
   /* The search opens where its button is, over the quick buttons, and leaves the map as it is. The overlay still
-     catches the click outside. Left = the bar's left, plus the menu button (52px + gap) while the menu is closed. */
+     catches the click outside. Left = the bar's left, plus the menu button (and its gap) while the menu is closed. */
   .search-overlay {
     align-items: flex-start;
     padding-right: calc(20px + env(safe-area-inset-right, 0px));
     padding-left: var(--bar-left);
   }
-  .search-overlay.sidebar-collapsed { padding-left: calc(var(--bar-left) + 62px); }
+  .search-overlay.sidebar-collapsed { padding-left: calc(var(--bar-left) + var(--bar-h) + 10px); }
   .search-backdrop { background: transparent; }
-  .search-overlay .search-bar-container { box-shadow: var(--shadow-panel); height: 52px; } /* as tall as the bar's buttons */
+  .search-overlay .search-bar-container { box-shadow: var(--shadow-panel); height: var(--bar-h); } /* as tall as the bar's buttons */
 }
 
 .search-close-btn {
   width: 44px;
   height: 44px;
-  margin: -4px -4px -4px 0; /* 44px to hit, without growing the 52px bar */
+  margin: -10px -4px -10px 0; /* 44px to hit, without growing the bar */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -986,7 +990,7 @@ button:active {
 
 .hub-chips-container {
   position: absolute;
-  top: calc(90px + env(safe-area-inset-top, 0px) - var(--bar-lift));
+  top: calc(80px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   left: 12px;
   right: 12px;
   z-index: 39; /* just under the top bar (40) */
@@ -1271,7 +1275,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 
 .locate-notice {
   position: absolute;
-  top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift));
+  top: calc(124px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
@@ -1289,7 +1293,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 
 /* Train API refused this network (#123): one line under the locate notice, tap to dismiss. */
 .refusal-notice {
-  top: calc(174px + env(safe-area-inset-top, 0px) - var(--bar-lift));
+  top: calc(164px + env(safe-area-inset-top, 0px) - var(--bar-lift));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1814,8 +1818,8 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
     margin-bottom: 8px;
   }
 
-  .hub-chips-container { top: calc(82px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); } /* 8px under the bar */
-  .region-notice { top: calc(112px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); right: 12px; width: min(200px, calc(100vw - 24px)); }
+  .hub-chips-container { top: calc(72px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); } /* 8px under the bar */
+  .region-notice { top: calc(102px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift)); right: 12px; width: min(200px, calc(100vw - 24px)); }
 
   /* Android: the bar sits 8px under the status bar, without the 22px and the iOS blur margin below. */
   html.android { --bar-lift: calc(14px + min(12px, env(safe-area-inset-top, 0px))); }
@@ -1833,14 +1837,14 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   /* Big system text: the four names no longer fit beside the menu and search buttons, so the bar goes under them rather than cut a name. */
   :root[data-text-zoom='big'] .top-bar-container { flex-wrap: wrap; }
   :root[data-text-zoom='big'] .quick-access { flex: 1 0 auto; }
-  :root[data-text-zoom='big'] :is(.hub-chips-container, .region-notice) { margin-top: 60px; } /* under the bar's second row */
+  :root[data-text-zoom='big'] :is(.hub-chips-container, .region-notice) { margin-top: calc(var(--bar-h) + 8px); } /* under the bar's second row */
 
-  /* Same height as the search bar beside it (the bar row stretches both), a 52px circle, so the two line up exactly. */
+  /* Same height as the search bar beside it (the bar row stretches both), a circle, so the two line up exactly. */
   .sidebar-toggle-btn {
-    width: 52px;
+    width: var(--bar-h);
     height: auto;
     align-self: stretch;
-    min-width: 52px;
+    min-width: var(--bar-h);
     flex-shrink: 0;
     display: flex;
   }
@@ -1884,10 +1888,10 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 @media (min-width: 769px) and (max-height: 500px) {
   html.android { --bar-lift: calc(14px + min(12px, env(safe-area-inset-top, 0px))); }
   /* The side panel (sidePanelStyle) fills the height beside the bar; an open menu pushes the bar right, so the panel starts under it. */
-  .app-container.menu-open { --side-panel-top: calc(84px + env(safe-area-inset-top, 0px)); }
+  .app-container.menu-open { --side-panel-top: calc(74px + env(safe-area-inset-top, 0px)); }
   .station-panel .station-panel-expand { display: none; } /* it has no size to change here */
   /* The notices stand in the free part left of the panel (--side-panel-right is measured: sidePanelEdge.js), under the bar, one under the other. */
-  .notice-stack { position: absolute; z-index: 41; top: calc(134px + env(safe-area-inset-top, 0px) - var(--bar-lift)); left: var(--bar-left-collapsed); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100vw - var(--bar-left-collapsed) - var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px)))); pointer-events: none; }
+  .notice-stack { position: absolute; z-index: 41; top: calc(124px + env(safe-area-inset-top, 0px) - var(--bar-lift)); left: var(--bar-left-collapsed); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100vw - var(--bar-left-collapsed) - var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px)))); pointer-events: none; }
   .notice-stack > * { position: static; transform: none; animation: none; /* filterBannerIn centres with a transform */ width: auto; max-width: 100%; white-space: normal; text-align: left; pointer-events: auto; }
   /* The line card sits left of the panel and of the locate button's column (48px + 12px gap); the panel's edge is measured, never a copied width. */
   .bus-line-inspector { --line-card-left: var(--bar-left-collapsed); --line-card-right: calc(var(--side-panel-right, calc(-48px + env(safe-area-inset-right, 0px))) + 60px); } /* no panel: clear of the notch, like the bar */
@@ -2486,7 +2490,7 @@ a:focus-visible,
 
 /* Touch area of at least 48px, the look unchanged (#434): an invisible ::after grows each side that is shorter. --hit-t/-r/-b/-l set one side
    by hand where a neighbour is close, so the nearer control wins. A box that scrolls or clips cuts off the part outside it. */
-.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .hit-area {
+.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .quick-btn, .ss-search, .sidebar-toggle-btn, .hit-area {
   position: relative;
   &::after {
     content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));

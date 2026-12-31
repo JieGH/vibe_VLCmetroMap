@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemLowBarTitle: "Una barra superior més baixa",
+  itemLowBarDesc: "La barra de dalt és una cinquena part més baixa, així que veus més mapa. Nord i Sorolla tenen ara un dibuix menut de la seua estació, i només Estat porta color, així una incidència destaca.",
   itemNoticeBlockTitle: "Els avisos ocupen menys",
   itemNoticeBlockDesc: "En les estacions de metro i les parades d’autobús, l’avís està ara al costat d’Ara i Horaris amb una sola paraula, com \"Desviament\", i així veus més eixides. Toca’l per a llegir l’avís complet i a quines línies afecta. En els horaris, també en les estacions de tren, una sola fila de botons mostra el dia, i l’hora es tria en el calendari.",
   itemNarrowHeaderTitle: 'Més lloc per al nom de la parada',

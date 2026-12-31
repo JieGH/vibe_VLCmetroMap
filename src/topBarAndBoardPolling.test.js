@@ -46,10 +46,11 @@ describe('top navigation bar (#93)', () => {
     expect(app).toMatch(/\{isSearchOpen && \(/);
   });
 
-  it('the search field and the hamburger button share one 52px glass style', () => {
+  it('the search field and the hamburger button share one glass style, 42px high (52px before 1.45.0)', () => {
     const shared = css.match(/\.sidebar-toggle-btn,\s*\.search-field\s*\{([^}]*)\}/)?.[1] || '';
-    expect(shared).toContain('width: 52px');
-    expect(shared).toContain('height: 52px');
+    expect(css).toContain('--bar-h: 42px');
+    expect(shared).toContain('width: var(--bar-h)');
+    expect(shared).toContain('height: var(--bar-h)');
   });
 
   it('feedback stays reachable and opens the feedback modal (now via the sidebar)', () => {

@@ -20,6 +20,13 @@ describe('QuickAccess', () => {
     expect(screen.getByRole('button', { name: 'València-Joaquín Sorolla' }).textContent).toBe('Sorolla');
   });
 
+  it('draws each station in the text colour, silent for a screen reader: only Status has colour (#528)', () => {
+    mount({ onOpenFlights: () => {} });
+    const marks = screen.getAllByRole('button').map((b) => b.querySelector('svg'));
+    for (const m of marks) expect([m.getAttribute('stroke'), m.getAttribute('fill'), m.getAttribute('aria-hidden')]).toEqual(['currentColor', 'none', 'true']);
+    expect(new Set(marks.map((m) => m.innerHTML)).size).toBe(3);
+  });
+
   it('has no airport button without onOpenFlights (the board is off)', () => {
     mount({});
     expect(screen.queryByRole('button', { name: 'Airport flights' })).toBeNull();

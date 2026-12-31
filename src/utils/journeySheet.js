@@ -35,6 +35,6 @@ export const safeBottomPx = () => sheetGap() - EDGE_GAP_PX;
 export const sheetPx = (size, viewportHeight) => {
   const gap = sheetGap();
   if (size === 'min') return viewportHeight * SHEET_MIN_FRACTION + gap;
-  if (size === 'large') return Math.min(viewportHeight * 0.82, viewportHeight - 94 - gap) + gap; // 106 = 94 + the 12 px of the gap
+  if (size === 'large') return Math.min(viewportHeight * 0.82, viewportHeight - 84 - gap) + gap; // 96 = 84 + the 12 px of the gap
   return Math.min(viewportHeight * 0.5, 400) + 60 + gap;
 };

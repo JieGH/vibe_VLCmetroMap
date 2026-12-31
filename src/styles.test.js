@@ -37,16 +37,16 @@ describe('Top bar CSS layout stability', () => {
     expect(mobileSection).toContain('right: calc(12px + env(safe-area-inset-right, 0px))');
   });
 
-  it('keeps the menu button a 52px-wide circle stretched to the search bar\'s height on mobile', () => {
+  it('keeps the menu button a circle as wide as the bar is high, stretched to the search bar\'s height on mobile', () => {
     const mobileSection = extractMediaSection(/@media\s*\(\s*max-width:\s*768px\s*\)\s*\{([\s\S]*?)\n\}/);
     const rule = mobileSection.match(/\.sidebar-toggle-btn\s*\{([^}]*)\}/)?.[1] || '';
-    expect(rule).toContain('width: 52px');
+    expect(rule).toContain('width: var(--bar-h)');
     expect(rule).toContain('align-self: stretch');
     expect(rule).toContain('flex-shrink: 0');
-    expect(css).toMatch(/\.search-bar-container\s*\{[^}]*min-height: 52px/);
+    expect(css).toMatch(/\.search-bar-container\s*\{[^}]*min-height: var\(--bar-h\)/);
   });
 
-  it('styles magnifier search button with matching 52px dimensions and glass overlay', () => {
+  it('styles magnifier search button with matching dimensions and glass overlay', () => {
     expect(css).toMatch(/\.search-toggle-btn/);
     expect(css).toMatch(/\.search-overlay\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.search-backdrop\s*\{[^}]*position:\s*absolute/);
@@ -55,7 +55,7 @@ describe('Top bar CSS layout stability', () => {
   it('opens the search at its button on a wide window, with a clear backdrop and no change below 769px (#386)', () => {
     const wide = css.match(/@media \(min-width: 769px\) \{\s*\/\* The search opens[\s\S]*?\n\}/)?.[0] || '';
     expect(wide).toMatch(/\.search-backdrop\s*\{\s*background:\s*transparent/);
-    expect(wide).toMatch(/\.search-overlay\.sidebar-collapsed\s*\{[^}]*62px/);
+    expect(wide).toMatch(/\.search-overlay\.sidebar-collapsed\s*\{[^}]*var\(--bar-h\) \+ 10px/);
     expect(css).toMatch(/\.search-backdrop\s*\{[^}]*rgba\(0, 0, 0, 0\.45\)/);
   });
 });

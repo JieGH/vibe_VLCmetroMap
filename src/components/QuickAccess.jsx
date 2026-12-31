@@ -2,12 +2,12 @@
 import React from 'react';
 import { Plane } from 'lucide-react';
 import { useTranslation } from '../i18n';
-import { RenfeMark } from './ModeMarks';
+import { NordMark, SorollaMark } from './ModeMarks';
 import { renfeTapStation } from '../utils/renfeMapLayers';
 import { allTrainsOn } from '../utils/allTrainsSwitch';
 import renfeStations from '../data/renfe/stations.json';
 
-const STATIONS = [['renfe:65000', 'Nord'], ['renfe:03216', 'Sorolla']];
+const STATIONS = [['renfe:65000', 'Nord', NordMark], ['renfe:03216', 'Sorolla', SorollaMark]];
 
 // Built like a map tap (renfeTapStation), so the board opens the same way; null leaves the station out (Sorolla with ?allTrains=0).
 const tapStation = (id) => {
@@ -17,7 +17,7 @@ const tapStation = (id) => {
 
 export default function QuickAccess({ onOpenFlights, onSelectRenfe, children }) {
   const { t } = useTranslation();
-  const stations = STATIONS.map(([id, label]) => ({ station: tapStation(id), label })).filter((s) => s.station);
+  const stations = STATIONS.map(([id, label, Mark]) => ({ station: tapStation(id), label, Mark })).filter((s) => s.station);
   if (!onOpenFlights && !stations.length && !children) return null;
   return (
     <div className="quick-access glass-panel" role="group" aria-label={t('quickAccess.group')}>
@@ -26,9 +26,9 @@ export default function QuickAccess({ onOpenFlights, onSelectRenfe, children }) 
           <Plane size={20} aria-hidden="true" /><span>{t('quickAccess.airport')}</span>
         </button>
       )}
-      {stations.map(({ station, label }) => (
+      {stations.map(({ station, label, Mark }) => (
         <button key={station.id} type="button" className="quick-btn pressable" onClick={() => onSelectRenfe(station)} title={station.name} aria-label={station.name}>
-          <RenfeMark size={20} /><span>{label}</span>
+          <Mark size={20} /><span>{label}</span>
         </button>
       ))}
       {children}

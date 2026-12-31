@@ -50,6 +50,17 @@ export const RenfeMark = ({ size = 14, style, ...rest }) => (
   </span>
 );
 
+// The two big stations as line drawings in the text colour, like the plane beside them in the top bar: there only the Status button has colour.
+const landmark = (paths) => ({ size = 20, ...rest }) => (
+  <svg {...rest} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d={paths} />
+  </svg>
+);
+/** Estació del Nord: two towers and the arch between them. */
+export const NordMark = landmark('M2 21h20M3 21V8l2-3 2 3v13M17 21V8l2-3 2 3v13M7 11a5 5 0 0 1 10 0M10 21v-5a2 2 0 0 1 4 0v5');
+/** Joaquín Sorolla: the wave of its roof on columns. */
+export const SorollaMark = landmark('M2 21h20M2 9c4-4 7-4 10-2s6 2 10-1M5 9v12M12 9v12M19 9v12');
+
 /** The plane of the airport in the colours of its map marker (.airport-marker), in the box of RenfeMark. `size` is the side in px. */
 export const AirportMark = ({ size = 14, style, ...rest }) => (
   <span

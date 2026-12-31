@@ -133,7 +133,7 @@ export const usableArea = ({
   const width = containerRect ? containerRect.right - containerLeft : viewportWidth;
   const height = containerRect ? containerRect.bottom - containerTop : viewportHeight;
 
-  const top = (searchBarRect && Number.isFinite(searchBarRect.bottom) ? searchBarRect.bottom - containerTop : 84) + 12;
+  const top = (searchBarRect && Number.isFinite(searchBarRect.bottom) ? searchBarRect.bottom - containerTop : 74) + 12;
   let left = FOCUS_EDGE_PX;
   if (menuRect && Number.isFinite(menuRect.right)) {
     // Never so far right that the aperture below cannot fit inside the container.

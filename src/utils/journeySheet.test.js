@@ -18,14 +18,14 @@ describe('sheetPx', () => {
     expect(sheetPx('medium', 800)).toBe(400 + 60 + 12);
     expect(sheetPx('medium', 600)).toBe(300 + 60 + 12);
     expect(sheetPx('large', 800)).toBe(656 + 12);
-    expect(sheetPx('large', 300)).toBe(194 + 12);
+    expect(sheetPx('large', 300)).toBe(204 + 12);
   });
 
   it('adds the bottom safe area of the gap, and takes it from a large sheet held down by the top bar', () => {
     document.documentElement.style.setProperty('--sheet-gap', '46px'); // 12 + 34
     expect(sheetPx('min', 800)).toBe(120 + 46);
     expect(sheetPx('medium', 800)).toBe(460 + 46);
-    expect(sheetPx('large', 667)).toBeCloseTo(667 - 106 - 34 + 46); // 82 % is 546.9, the room under the bar is 527
+    expect(sheetPx('large', 667)).toBeCloseTo(667 - 96 - 34 + 46); // 82 % is 546.9, the room under the bar is 537
   });
 
   it('asks a hidden element for the px where the browser cannot register --sheet-gap', () => {
