@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemHeadingUpTitle: "El mapa gira amb tu",
+  itemHeadingUpDesc: "Prem una altra vegada el botó d’ubicació quan el mapa està centrat en tu: el mapa gira cap a on mires i un con blau mostra la direcció. Prem-lo de nou i el nord torna a dalt. Si gires el mapa amb dos dits, un botó menut de brúixola recupera el nord. Cal un mòbil amb brúixola; prop de metall, com en un tramvia, la direcció pot fallar.",
   itemLayersTitle: "Els botons i panells destaquen sobre el mapa",
   itemLayersDesc: "En el tema clar el mapa és ara d’un gris suau, així que la barra de dalt, els botons i els panells blancs es troben abans. En el tema fosc la barra i els panells són més clars que el mapa.",
   itemSmallTabsTitle: "Més trens i vols en pantalla",

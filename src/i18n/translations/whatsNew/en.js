@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemHeadingUpTitle: "The map turns with you",
+  itemHeadingUpDesc: "Press the locate button once more while the map is on you: the map turns to where you look, and a blue cone shows the direction. Press again and north is up. Turn the map with two fingers, and a small compass button brings north back. This needs a phone with a compass; near metal, such as in a tram, the direction can be wrong.",
   itemLayersTitle: "Buttons and boards stand out from the map",
   itemLayersDesc: "In the light theme the map is now a soft grey, so the white top bar, buttons and boards are easier to find. In the dark theme the bar and the boards are lighter than the map.",
   itemSmallTabsTitle: "More trains and flights on screen",

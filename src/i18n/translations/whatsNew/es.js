@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemHeadingUpTitle: "El mapa gira contigo",
+  itemHeadingUpDesc: "Pulsa otra vez el botón de ubicación cuando el mapa está centrado en ti: el mapa gira hacia donde miras y un cono azul muestra la dirección. Púlsalo de nuevo y el norte vuelve arriba. Si giras el mapa con dos dedos, un pequeño botón de brújula recupera el norte. Hace falta un móvil con brújula; cerca de metal, como en un tranvía, la dirección puede fallar.",
   itemLayersTitle: "Los botones y paneles destacan sobre el mapa",
   itemLayersDesc: "En el tema claro el mapa es ahora de un gris suave, así que la barra de arriba, los botones y los paneles blancos se encuentran antes. En el tema oscuro la barra y los paneles son más claros que el mapa.",
   itemSmallTabsTitle: "Más trenes y vuelos en pantalla",
