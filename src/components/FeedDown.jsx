@@ -3,6 +3,7 @@ import React from 'react';
 import { Calendar } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { countdownHeat } from '../utils/countdownHeat';
+import { Live } from './journey/journeyParts';
 
 // The signal of Live, in red with a cross: shape, not only colour, tells it apart.
 const DownSign = ({ color }) => (
@@ -27,7 +28,13 @@ export const FeedDownLine = ({ down, offline, theme }) => {
   );
 };
 
-export const TimetableSign = ({ gap = 0 }) => {
+const TimetableSign = ({ gap = 0 }) => {
   const { t } = useTranslation();
   return <Calendar data-testid="timetable-sign" role="img" aria-label={t('stationPanel.tabTimetable')} size={15} strokeWidth={2.2} style={{ color: 'var(--text-secondary)', flexShrink: 0, verticalAlign: 'middle', marginRight: gap }} />;
+};
+
+/** The sign before a metro time. Never the old-time signal (ADR-0038): an old row has no sign until an answer. */
+export const FeedSign = ({ down, live, gap = 0 }) => {
+  if (down) return <TimetableSign gap={gap} />;
+  return live ? <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', flexShrink: 0, marginRight: gap }}><Live on /></span> : null;
 };

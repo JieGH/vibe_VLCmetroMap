@@ -35,8 +35,7 @@ import { hubDisplayName } from '../utils/hubName';
 import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
-import RowLive from './RowLive';
-import { FeedDownLine, TimetableSign } from './FeedDown';
+import { FeedDownLine, FeedSign } from './FeedDown';
 import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
 import { isRowLive } from '../utils/liveRow';
 import WaveDots from './WaveDots';
@@ -357,10 +356,10 @@ const StationPanel = ({
     wait();
     return stop;
   }, [arrivalsShown, warmLng, warmLat]);
-  // Nothing loads while live trains show: no lines are handed in.
   // A row may carry the green signal if it was fresh when the series of tries started, or was heard since.
   const isFresh = (a) => isRowLive(a, series.startedAt);
   const feedDown = feedIsDown(series, focus.arrivals.filter(isFresh).length);
+  // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length && !feedDown ? [] : (focus.servedLines || []), now });
   const scheduled = useScheduledRows({ stationProps: station?.properties, lineIds: focus.servedLines || [], now, wanted: feedDown });
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
@@ -377,11 +376,7 @@ const StationPanel = ({
 
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
-  // The sign before a time. A metro board never shows the old-time signal (ADR-0038): an old row has no sign until an answer.
-  const sign = (a, gap) => {
-    if (feedDown) return <TimetableSign gap={gap} />;
-    return isFresh(a) ? <RowLive row={a} now={series.startedAt} gap={gap} /> : null;
-  };
+  const sign = (a, gap) => <FeedSign down={feedDown} live={isFresh(a)} gap={gap} />;
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {

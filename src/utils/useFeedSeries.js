@@ -32,15 +32,15 @@ export const watchFeed = (station, onChange) => {
   const good = () => {
     failures = 0;
     arrivalStore.outages.delete(key);
-    publish({ settled: true, failed: false, spent: false });
-    later(ARRIVAL_CHECK_MS);
+    publish({ settled: true, failed: false, spent: false, offline: deviceOffline() });
+    later(Math.max(0, lastTry + ARRIVAL_CHECK_MS - Date.now())); // from the start of the try, or a check just inside the memory pause would ask early
   };
   const bad = (noRetry) => {
     failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
     // `spent` lasts until a good answer: a new series, or a reopened board, must not bring older live times back.
     const spent = state.spent || failures > FEED_RETRIES;
     arrivalStore.outages.set(key, spent);
-    publish({ settled: true, failed: true, spent });
+    publish({ settled: true, failed: true, spent, offline: deviceOffline() });
     later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
   };
   function attempt() {
@@ -63,7 +63,7 @@ export const watchFeed = (station, onChange) => {
     publish({ settled: state.failed, startedAt: Date.now() });
     later(Math.max(0, lastTry + FEED_RETRY_MS - Date.now())); // quick hide and show cannot flood a failing server
   };
-  const onOnline = () => { failures = 0; publish({ offline: false, startedAt: Date.now() }); later(0); }; // later() sends nothing while hidden
+  const onOnline = () => { failures = 0; publish({ startedAt: Date.now() }); later(0); }; // "offline" stays until that try answers; later() sends nothing while hidden
   const onOffline = () => { publish({ offline: true }); attempt(); };
   // The sweep may hear the Station between two of our tries.
   const unsubscribe = arrivalStore.subscribe(() => {

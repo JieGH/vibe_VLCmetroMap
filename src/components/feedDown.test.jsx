@@ -8,6 +8,11 @@ import { loadStationTimetable } from '../services/stationTimetableData';
 import { countdownHeat } from '../utils/countdownHeat';
 import StationPanel from './StationPanel';
 
+let current = null; // the notices in force, for the nights of ADR-0033
+vi.mock('../services/useServiceStatus', async (orig) => {
+  const real = await orig();
+  return { ...real, useCurrentNotices: (...args) => { const own = real.useCurrentNotices(...args); return current ?? own; } };
+});
 vi.mock('../services/stationTimetableData', async (orig) => ({ ...(await orig()), loadStationTimetable: vi.fn() }));
 
 // Xàtiva, Monday 12:00. Departures at 12:02, 12:08, 12:09 and 13:19.
@@ -43,7 +48,7 @@ const remember = (ageSec, dueSec = 300) => arrivalStore.memory.set('14', {
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOON });
-  hidden = false; online = true; feed.status = 502;
+  hidden = false; online = true; feed.status = 502; current = null;
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
   loadStationTimetable.mockImplementation(async () => timetable);
@@ -205,6 +210,7 @@ it('follows a change of connection in the text', async () => {
   await setOnline(false);
   expect(line(container)).toBe("You're offline");
   await setOnline(true);
+  await tick(10);
   expect(line(container)).toBe('Official feed is down');
 });
 
@@ -283,10 +289,10 @@ it('forgets the outage on the next good answer, also one heard while the board i
   first.unmount();
   feed.status = 200;
   await act(async () => { await arrivalStore.getStationArrivals(xativa.properties); });
+  await tick(100000); // that answer is old by now, so the next board must ask
+  hangFeed();
   const { container } = render(board());
-  await tick(100);
-  expect(line(container)).toBeNull();
-  expect(signs(container, 'live')).toBe(1);
+  expect(line(container)).toBeNull(); // before its own first try has answered
 });
 
 it('puts no sign on rows already old when the series starts, and changes to the timetable at the first failure', async () => {
@@ -359,4 +365,38 @@ it('says there are no more trains rather than show an empty board', async () => 
   await tick(100);
   expect(line(container)).toBe('Official feed is down');
   expect(container.textContent).toContain('No more trains this day');
+});
+
+it('asks a good open board every 75 s, as before: a check just inside the memory pause costs nothing', async () => {
+  const at = [];
+  vi.stubGlobal('fetch', vi.fn((u) => { if (String(u).endsWith('/14')) at.push(Math.round((Date.now() - NOON) / 1000)); return new Promise((r) => setTimeout(() => r(answer(200, good)), 400)); }));
+  render(board());
+  await tick(180000);
+  expect(at).toEqual([0, 75, 150]);
+});
+
+it('keeps "You\'re offline" after the connection returns, until the first try has answered', async () => {
+  online = false;
+  const { container } = render(board());
+  await tick(100);
+  hangFeed();
+  await setOnline(true);
+  await tick(3900);
+  expect(line(container)).toBe("You're offline");
+  await tick(200);
+  expect(line(container)).toBe('Official feed is down');
+});
+
+it.each([
+  ['all night', { kind: 'allNight', days: ['2027-01-04'], lines: ['3'] }, 'Runs all night · night times are not in the timetable'],
+  ['longer service', { kind: 'special', longer: true, days: ['2027-01-04'], lines: ['3'] }, 'Special timetable · the times here may differ'],
+])('does not say "No more trains" on a night with %s', async (_, notice, text) => {
+  current = [notice];
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBe('Official feed is down');
+  expect(container.textContent).toContain(text);
+  expect(container.textContent).not.toContain('No more trains');
+  expect(container.textContent).not.toContain('End of service');
 });

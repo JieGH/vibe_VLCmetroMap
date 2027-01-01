@@ -136,6 +136,7 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
  *  A departure leaves as a live train does. */
 export const useScheduledRows = ({ stationProps, lineIds, now, wanted }) => {
   const data = useStationTimetableData(lineIds.join(','), wanted ? loadStationTimetable : null);
+  const live = useLiveNotices(stationProps, 'metrovalencia', lineIds, now);
   if (data === 'error') return { rows: [], emptyKey: 'stationPanel.ttLoadError' };
   if (!data) return null;
   const { key, minutes } = serviceDayOf(new Date(now));
@@ -149,7 +150,9 @@ export const useScheduledRows = ({ stationProps, lineIds, now, wanted }) => {
       return { line: d.line, destination: d.headsign, seconds: Math.max(0, seconds), targetTimestamp: now + seconds * 1000 };
     })
     .filter((r) => r.targetTimestamp + DWELL_GRACE_PERIOD_MS > now);
-  return { rows, emptyKey: !stopId ? 'stationPanel.ttNoStation' : expired ? 'stationPanel.ttExpired' : 'stationPanel.ttNoMore' };
+  // On these nights trains run that the timetable does not have (ADR-0033).
+  const noMore = live.some((n) => n.kind === 'allNight') ? 'stationPanel.allNight' : live.some((n) => n.longer) ? 'stationPanel.special' : 'stationPanel.ttNoMore';
+  return { rows, emptyKey: !stopId ? 'stationPanel.ttNoStation' : expired ? 'stationPanel.ttExpired' : noMore };
 };
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */
