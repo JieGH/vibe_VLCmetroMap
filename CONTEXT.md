@@ -286,8 +286,12 @@ The state of one network, shown in the sheet of the Status quick button in the t
 _Avoid_: Service level, traffic light, Network Sync
 
 **Notice Line**:
-The one line on a board that says which Operator Notice applies to the day, the lines or the stop shown there. It opens in place to the full notice. A board where nothing applies has none. On boards with the Now | Timetable switch it is the **notice block** beside the switch: the sign and one word; on the Now tab it is about all of today, on the Timetable tab about the day shown (#523, #525). Renfe Stations have the same block under their tabs.
+The one line on the Line Card or a Journey that says which Operator Notice applies to the day, the lines or the stop shown there. It opens in place to the full notice. Where nothing applies there is none. Station, stop and airport boards have the Board Status Button instead (ADR-0037).
 _Avoid_: Banner, alert, warning
+
+**Board Status Button**:
+The button at the right of a board's tabs that opens the Service Status sheet at the board's own network. Its word and colour are about the notices that count on this board, not about the whole network: on the Now tab all of today, on the Timetable tab the day shown. With none it says "Status" and has no colour, which does not mean Normal (ADR-0037).
+_Avoid_: Notice block (its name before ADR-0037), network button, alert button
 
 **Line Mark**:
 The small sign on a line's badge that says a current Operator Notice is about that line. It is about the line, never about the stop where it is seen.
