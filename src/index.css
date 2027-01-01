@@ -1069,7 +1069,7 @@ button:active {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 10px; /* two 38px buttons with 48px to hit each just touch */
   pointer-events: none;
   transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -1130,6 +1130,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   cursor: pointer;
   padding: 0;
 }
+.north-button { width: 38px; height: 38px; } /* the size of the locate button under it */
 .zoom-button:disabled { cursor: default; background: var(--bg-panel-solid); } /* also under the mouse, where button:hover is see-through */
 .zoom-button:disabled svg { opacity: 0.35; }
 
@@ -1149,9 +1150,9 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
 
 .locate-button {
   position: relative;
-  /* 48px: the height of the walking box, so the two read as one row when a Station is open. */
-  width: 48px;
-  height: 48px;
+  /* 38px: 20% smaller than the 48px it had (the owner's choice, 2027-01-01); .hit-area keeps 48px to hit. */
+  width: 38px;
+  height: 38px;
   /* No margin: its right edge sits on the Station sheet's right edge and its bottom on the walking box's. */
   margin: 0;
   flex-shrink: 0;
@@ -1169,12 +1170,6 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
-}
-
-.locate-button::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
 }
 
 .locate-button:active {
@@ -2527,7 +2522,7 @@ a:focus-visible,
 
 /* Touch area of at least 48px, the look unchanged (#434): an invisible ::after grows each side that is shorter. --hit-t/-r/-b/-l set one side
    by hand where a neighbour is close, so the nearer control wins. A box that scrolls or clips cuts off the part outside it. */
-.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .quick-btn, .ss-search, .sidebar-toggle-btn, .hit-area {
+.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .quick-btn, .ss-search, .sidebar-toggle-btn, .locate-button, .north-button, .hit-area {
   position: relative;
   &::after {
     content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));

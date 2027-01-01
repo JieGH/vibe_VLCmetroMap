@@ -110,7 +110,7 @@ const LocateButton = ({ state = 'idle', showingLocation = false, mode, onLocate,
       title={label}
       aria-label={label}
     >
-      <Icon size={26} className={state === 'locating' ? 'spin' : undefined} fill={shownMode === 'headingUp' ? 'currentColor' : 'none'} />
+      <Icon size={21} className={state === 'locating' ? 'spin' : undefined} fill={shownMode === 'headingUp' ? 'currentColor' : 'none'} />
     </button>
   );
 };

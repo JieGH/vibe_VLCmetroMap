@@ -38,7 +38,7 @@ const NorthButton = ({ map, onPress }) => {
       onPress?.(); // Heading-up keeps the map moving, so it ends first (#546)
       northUp();
     }} title={t('north.up')} aria-label={t('north.up')}>
-      <svg ref={(el) => { needle.current = el; point(); }} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <svg ref={(el) => { needle.current = el; point(); }} width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2l4.5 10h-9z" fill="var(--accent-ui)" />
         <path d="M12 22l-4.5-10h9z" fill="var(--float-outline)" />
       </svg>
