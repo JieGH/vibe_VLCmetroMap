@@ -1,6 +1,6 @@
 // One network (EMT or MetroBus) of one bus stop (ADR-0039): its series of tries and, while its feed is down, its Scheduled Departures.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { emtOutages, fetchStopArrivals, getEmtLastFailure, projectEmtArrivals } from '../services/emtArrivalService';
+import { emtOutages, fetchStopArrivals, getEmtDiverted, getEmtLastFailure, projectEmtArrivals } from '../services/emtArrivalService';
 import {
   bundledMetrobusDepartures, fetchMetrobusArrivals, getMetrobusLastFailure, matchMetrobusLine, metrobusOutages, metrobusServiceEnded,
 } from '../services/metrobusArrivalService';
@@ -75,7 +75,14 @@ export const useBusFeed = ({ network, code, lines, now, watch = true, ask, perio
   const over = Boolean(network) && (mb ? Array.isArray(mbTimes) && metrobusServiceEnded(mbTimes, new Date(now)) : emtOver);
   // After an empty answer the line goes once "End of service" shows, without waiting for the next try.
   const down = Boolean(network) && feedIsDown(series) && !(over && series.empty && !series.offline);
-  const emtScheduled = useScheduledRows({ kind: 'bus', stopId: code, lineIds: network === EMT ? lines : [], now, wanted: down && !mb });
+  // From the last good answer only; `down` after an empty answer is a good one, after a failed try or offline it is not.
+  const heard = (series.rows ?? fallback) != null;
+  const diverted = network === EMT && heard && !series.offline && (!series.failed || series.empty) ? getEmtDiverted(code) : [];
+  const emtScheduled = useScheduledRows({
+    kind: 'bus', stopId: code, lineIds: network === EMT ? [...new Set([...lines, ...diverted])] : [], now,
+    wanted: !mb && (down || diverted.length > 0),
+  });
+  const isDiverted = (r) => diverted.includes(String(r.line));
 
   let scheduled = null;
   if (down) {
@@ -87,10 +94,13 @@ export const useBusFeed = ({ network, code, lines, now, watch = true, ask, perio
       scheduled = { rows: countdownRows(soonOrNextFive(soon, mbTimes, now), now), emptyKey: 'stationPanel.ttNoMoreBus' };
     }
   }
+  // While the feed works, only the diverted lines take timetable rows: those of the next 2 h.
+  const timetable = down ? scheduled?.rows ?? []
+    : diverted.length ? (emtScheduled?.rows ?? []).filter((r) => isDiverted(r) && r.seconds <= FILL_WINDOW_MIN * 60) : [];
   return {
     network, name: mb ? 'MetroBus' : 'EMT', series, over, down, offline: series.offline, empty: series.empty,
-    loading: down && !scheduled, emptyKey: scheduled?.emptyKey,
-    // Timetable rows, shaped like a bus row; `scheduled` puts the calendar sign before the time.
-    rows: withNetwork((scheduled?.rows ?? []).map((r) => ({ ...r, dueSeconds: r.seconds, scheduled: true, isLive: false })), network),
+    loading: down && !scheduled, emptyKey: scheduled?.emptyKey, diverted,
+    // Timetable rows, shaped like a bus row; `scheduled` puts the calendar sign before the time, `diverted` the question mark.
+    rows: withNetwork(timetable.map((r) => ({ ...r, dueSeconds: r.seconds, scheduled: true, isLive: false, ...(isDiverted(r) && { diverted: true }) })), network),
   };
 };

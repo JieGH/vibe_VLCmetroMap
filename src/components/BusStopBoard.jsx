@@ -252,7 +252,8 @@ export const BusStopBoard = ({
   const serviceOver = arrivals.length === 0 && feeds.every((f) => f.series.settled && f.over); // a slow live answer is not declared ended early
   const emptyKey = feeds.find((f) => f.emptyKey)?.emptyKey;
   const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: dueOf(a) }));
-  const fill = { kind: 'bus', stopId: cleanCode, lineIds: emtFeed.down ? [] : emtLineIds, arrivals: fillArrivals, now, extraRows: mbFill, markOf };
+  // A diverted line stands in the list above, not in the timetable below too.
+  const fill = { kind: 'bus', stopId: cleanCode, lineIds: emtFeed.down ? [] : emtLineIds.filter((l) => !emtFeed.diverted.includes(l)), arrivals: fillArrivals, now, extraRows: mbFill, markOf };
 
   return (
     <>
@@ -439,7 +440,7 @@ export const BusStopBoard = ({
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
-        <BusFeedLines feeds={feeds} theme={theme} />
+        <BusFeedLines feeds={feeds} theme={theme} diversion={arrivals.some((a) => a.diverted)} />
         {isLoading ? (
           <p
             data-testid="arrivals-loading"

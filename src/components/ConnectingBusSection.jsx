@@ -121,7 +121,7 @@ const useCardFeed = ({ network, stop, stored, heard, loading, offline, now, onRo
     if (!answer.fetchError) onRows(stopKeyOf(stop), network, answer);
     return answer;
   };
-  return useBusFeed({ network, code, lines, now, watch, ask, hasRows: !failed && rows.length > 0 });
+  return useBusFeed({ network, code, lines, now, watch, ask, fallback: stored, hasRows: !failed && rows.length > 0 });
 };
 
 // Split view is an overview: each stop card lists only the soonest arrivals.
@@ -138,10 +138,10 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
   // Every row expired: the stop said nothing new, so show the placeholders, not "no buses".
   const expired = Array.isArray(stored) && stored.length > 0 && projected.length === 0;
   const liveArrivals = expired ? null : projected;
-  // A down network shows only its timetable rows, beside the live rows of the other one, in time order.
-  const downRows = down.length && [
+  // A down network shows only its timetable rows, and a working one those of its diverted lines, beside the live rows, in time order.
+  const timetabled = (down.length > 0 || feeds.some((f) => f.rows.length)) && [
     ...(projected ?? []).filter((a) => !down.some((f) => (f.network === METROBUS) === isMetrobus(a.network))),
-    ...down.flatMap((f) => f.rows),
+    ...feeds.flatMap((f) => f.rows),
   ].sort(byDue);
 
   // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
@@ -149,7 +149,7 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
   const waiting = !liveArrivals && !expired && loading && (asked || !stopFailed(stop)); // failed and not asked again: no dots for ever
   const checking = feeds.some((f) => f.loading); // the timetable of a down network is on its way
 
-  const itemsToRender = down.length ? downRows
+  const itemsToRender = timetabled ? timetabled
     : (liveArrivals !== null && liveArrivals !== undefined)
     ? liveArrivals
     : Array.isArray(stop.arrivals)
@@ -253,7 +253,7 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
 
       {/* Feeder lines departure rows. One block, so the empty live region of a good feed takes no gap. */}
       <div style={{ marginTop: 2 }}>
-        <BusFeedLines feeds={feeds} theme={theme} compact={compact} />
+        <BusFeedLines feeds={feeds} theme={theme} compact={compact} diversion={itemsToRender.slice(0, MAX_CARD_ARRIVALS).some((a) => a.diverted)} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {itemsToRender.length === 0 ? (
           <div
@@ -274,7 +274,7 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
         ) : (
           itemsToRender.slice(0, MAX_CARD_ARRIVALS).map((busObj, bIdx) => {
             const dueSec = busObj.dueSeconds ?? busObj.seconds;
-            const heat = countdownHeat(dueSec ?? 0, theme);
+            const heat = busObj.diverted ? 'var(--text-secondary)' : countdownHeat(dueSec ?? 0, theme);
             return (
               <div
                 key={bIdx}
@@ -311,7 +311,7 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
-                  {dueSec != null && (busObj.scheduled ? <FeedSign down compact={compact} /> : <RowLive row={busObj} now={now} />)}
+                  {dueSec != null && (busObj.scheduled ? <FeedSign down compact={compact} diverted={busObj.diverted} theme={theme} /> : <RowLive row={busObj} now={now} />)}
                   <span
                     style={{
                       fontSize: '0.90rem',

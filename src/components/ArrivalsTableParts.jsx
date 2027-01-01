@@ -36,10 +36,10 @@ export const BoardHead = ({ labels, top = 0 }) => {
   );
 };
 
-// The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt), or scheduled for a timetable time of a down feed.
+// The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt), or scheduled for a timetable time of a down feed or of a diverted line (quiet, not the heat colour).
 export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
-  const heat = countdownHeat(dueSec, theme);
-  const sign = (gap) => (row.scheduled ? <FeedSign down gap={gap} /> : <RowLive row={row} now={now} gap={gap} />);
+  const heat = row.diverted ? 'var(--text-secondary)' : countdownHeat(dueSec, theme);
+  const sign = (gap) => (row.scheduled ? <FeedSign down gap={gap} diverted={row.diverted} theme={theme} /> : <RowLive row={row} now={now} gap={gap} />);
   return (
     <td
       className="station-arrival-due"
