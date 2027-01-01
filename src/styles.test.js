@@ -479,7 +479,7 @@ describe('Big system text (#425)', () => {
   it('lets the boards and the stop name wrap and gives the sheet a gap under the two-row bar', () => {
     expect(css).toContain(".station-arrivals-table:not(.board-table) tbody > tr > td:nth-child(2) > div,");
     expect(css).toContain(":root[data-text-zoom='big'] .station-panel-header h2 { display: block !important; }");
-    expect(css).toContain(":root[data-text-zoom='big'] { --sheet-top-extra: 8px; }");
+    expect(css).toMatch(/:root\[data-text-zoom='big'\] \{ --sheet-top: calc\([^;]*2 \* var\(--bar-h\)/);
   });
 
   it('shrinks the text of the stop chips on the map back into their fixed boxes', () => {

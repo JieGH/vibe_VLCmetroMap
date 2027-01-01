@@ -923,6 +923,10 @@ button:active {
    stays where the floating card had it. Registered, so journeySheet.js can read it in px. */
 @property --sheet-gap { syntax: '<length>'; inherits: true; initial-value: 12px; }
 :root { --sheet-gap: calc(12px + env(safe-area-inset-bottom, 0px)); }
+/* The highest top edge of a bottom sheet: under the top bar (its phone `top`, --bar-h) there is room for the locate button and the map credit:
+   16px, the 38px button, 10px. Registered for journeySheet.js too. */
+@property --sheet-top { syntax: '<length>'; inherits: true; initial-value: 128px; }
+:root { --sheet-top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift) + var(--bar-h) + 64px); }
 /* The space at the end of a bottom sheet's lists; a Side Panel leaves it unset. */
 .station-panel[data-landscape="false"] { --sheet-end: env(safe-area-inset-bottom, 0px); }
 /* What is scrolled into view (an opened flight) ends above that space too; the Timetable reads it to measure its room. */
@@ -1851,6 +1855,7 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); opacit
   :root[data-text-zoom='big'] .top-bar-container { flex-wrap: wrap; }
   :root[data-text-zoom='big'] .quick-access { flex: 1 0 auto; }
   :root[data-text-zoom='big'] :is(.hub-chips-container, .region-notice) { margin-top: calc(var(--bar-h) + 8px); } /* under the bar's second row */
+  :root[data-text-zoom='big'] { --sheet-top: calc(22px + env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)) - var(--bar-lift) + 2 * var(--bar-h) + 72px); }
 
   /* Same height as the search bar beside it (the bar row stretches both), a circle, so the two line up exactly. */
   .sidebar-toggle-btn {
@@ -2369,8 +2374,6 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); opacit
 }
 /* Big system text: the name takes the whole line and the buttons go under it, so the name never breaks inside a word (the name's own flex: 1 is inline). */
 :root[data-text-zoom='big'] .station-panel-header > div:first-child { flex: 1 1 auto !important; }
-/* The bar has two rows now, so the expanded sheet starts a few px lower to keep the gap under it (EXPANDED_SHEET_HEIGHT). */
-:root[data-text-zoom='big'] { --sheet-top-extra: 8px; }
 /* Privacy: a pill this tall has no room for four lines of label at its round ends. */
 :root[data-text-zoom='big'] { --switch-radius: 16px; }
 /* The name: no cut after two or three lines (the clamp is inline). */

@@ -412,19 +412,14 @@ describe('StationPanel component', () => {
     expect(html).not.toContain('>Bus<');
   });
 
-  it('sizes the expanded portrait sheet to clear the top bar using both safe-area insets', () => {
-    expect(EXPANDED_SHEET_HEIGHT).toContain('env(safe-area-inset-top');
-    expect(EXPANDED_SHEET_HEIGHT).toContain('env(safe-area-inset-bottom');
-  });
-
   it('the CSS heights and the px the map is padded for agree, with a bottom safe area', () => {
     // Works the CSS out for one screen: 667 px high, no top inset, 34 px at the bottom.
     const px = (css, vh = 667) => Function('min', `return ${css
       .replace(/env\(safe-area-inset-bottom[^)]*\)/g, '34').replace(/env\([^)]*\)/g, '0')
-      .replace('var(--sheet-gap)', '46').replace('var(--sheet-top-extra, 0px)', '0')
+      .replace('var(--sheet-gap)', '46').replace('var(--sheet-top)', '128')
       .replace(/([\d.]+)dvh/g, `($1*${vh}/100)`).replace(/px/g, '').replace(/calc/g, '')}`)(Math.min);
     vi.stubGlobal('document', { documentElement: {} });
-    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '46px' }));
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name) => (name === '--sheet-top' ? '128px' : '46px') }));
     expect(px(COLLAPSED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('medium', 667));
     expect(px(EXPANDED_SHEET_HEIGHT)).toBeCloseTo(sheetPx('large', 667));
     expect(px(JOURNEY_SHEET_MIN)).toBeCloseTo(sheetPx('min', 667));

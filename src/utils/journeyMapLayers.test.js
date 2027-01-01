@@ -320,7 +320,7 @@ describe('journeyMapLayers', () => {
     const h = window.innerHeight;
     expect(bottom('min')).toBe(Math.round(h * 0.15 + 12) + 20);
     expect(bottom('medium')).toBe(Math.round(Math.min(h * 0.5, 400) + 72) + 20);
-    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82, h - 96) + 12) + 20);
+    expect(bottom('large')).toBe(Math.round(Math.min(h * 0.82 + 12, h - 128)) + 20);
     expect(bottom(undefined)).toBe(bottom('medium'));
   });
 

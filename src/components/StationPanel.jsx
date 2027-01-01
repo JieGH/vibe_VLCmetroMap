@@ -60,12 +60,10 @@ const allMetroStations = gtfsData.features.filter(f => f.geometry.type === 'Poin
 export const SPLIT_LAYOUT = { columns: '1fr 1.25fr', gap: 0, sidePadding: 6, metroPadRight: 10, busPadLeft: 10 };
 
 // Portrait sheets stand on the screen edge (BOTTOM_SHEET_STYLE), and both heights grow by --sheet-gap (12px + bottom
-// inset, index.css), so the top edge stays at 100dvh - height, where the floating card had it. Subtracting both insets
-// plus 96px keeps the expanded top at (top inset + 84px), just below the top bar row (22px offset, up to 12px more
-// under an inset, 42px tall, 8px gap), including Dynamic Island devices.
+// inset, index.css), so the top edge stays at 100dvh - height, where the floating card had it. The expanded top never goes above
+// --sheet-top (index.css): the locate button and the map credit stay visible between it and the top bar.
 export const COLLAPSED_SHEET_HEIGHT = 'calc(min(50dvh, 400px) + 60px + var(--sheet-gap))';
-export const EXPANDED_SHEET_HEIGHT =
-  'calc(min(82dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 96px) - var(--sheet-top-extra, 0px) + var(--sheet-gap))';
+export const EXPANDED_SHEET_HEIGHT = 'min(82dvh + var(--sheet-gap), 100dvh - var(--sheet-top))';
 
 // Now | Timetable switch under the header of a single-station panel; the Flight Board and the Renfe boards pass their own tabs.
 // A compact switch, 34 px high with a 48 px hit area (more above, where the margin is). Two tabs are equal halves as wide as the longer word.
