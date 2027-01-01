@@ -38,6 +38,7 @@ import GetMeHereButton from './journey/GetMeHereButton';
 import RowLive from './RowLive';
 import { FeedDownLine, TimetableSign } from './FeedDown';
 import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
+import { isRowLive } from '../utils/liveRow';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
@@ -357,9 +358,11 @@ const StationPanel = ({
     return stop;
   }, [arrivalsShown, warmLng, warmLat]);
   // Nothing loads while live trains show: no lines are handed in.
-  const down = feedIsDown(series, focus.arrivals.length);
-  const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length && !down ? [] : (focus.servedLines || []), now });
-  const scheduled = useScheduledRows({ stationProps: station?.properties, lineIds: focus.servedLines || [], now, wanted: down });
+  // A row may carry the green signal if it was fresh when the series of tries started, or was heard since.
+  const isFresh = (a) => isRowLive(a, series.startedAt);
+  const feedDown = feedIsDown(series, focus.arrivals.filter(isFresh).length);
+  const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length && !feedDown ? [] : (focus.servedLines || []), now });
+  const scheduled = useScheduledRows({ stationProps: station?.properties, lineIds: focus.servedLines || [], now, wanted: feedDown });
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
@@ -374,8 +377,11 @@ const StationPanel = ({
 
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
-  // The sign before a time. A metro board never shows the old-time signal (ADR-0038), so a live row's age is not asked.
-  const sign = (a, gap) => (feedDown ? <TimetableSign gap={gap} /> : <RowLive row={a} now={a.fetchedAt ?? now} gap={gap} />);
+  // The sign before a time. A metro board never shows the old-time signal (ADR-0038): an old row has no sign until an answer.
+  const sign = (a, gap) => {
+    if (feedDown) return <TimetableSign gap={gap} />;
+    return isFresh(a) ? <RowLive row={a} now={series.startedAt} gap={gap} /> : null;
+  };
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
@@ -389,11 +395,10 @@ const StationPanel = ({
   // Until the first fetch settles the station is loading, not failing.
   const settled = series.settled;
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
-  const feedDown = down && !serviceOver;
   // Fetch OK but nothing is due.
-  const liveFailure = !serviceOver && !series.failed && settled && focus.arrivals.length === 0 ? 'empty' : null;
+  const liveFailure = !serviceOver && !feedDown && settled && focus.arrivals.length === 0 ? 'empty' : null;
   // Live times and timetable times are never mixed (ADR-0038).
-  const listRows = feedDown ? (scheduled || []) : focus.arrivals;
+  const listRows = feedDown ? (scheduled?.rows || []) : focus.arrivals;
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const isMultimodal = Boolean(isPinPlace);
@@ -874,10 +879,10 @@ const StationPanel = ({
                 />
               )}
               {listRows.length === 0 ? (
-                !liveFailure && (!feedDown || scheduled === null) && (
-                  settled && !feedDown ? (
+                !liveFailure && (
+                  serviceOver || (feedDown ? scheduled : settled) ? (
                     <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-                      {t(serviceOver ? 'stationPanel.serviceEnded' : 'stationPanel.noLiveTrains')}
+                      {t(serviceOver ? 'stationPanel.serviceEnded' : feedDown ? scheduled.emptyKey : 'stationPanel.noLiveTrains')}
                     </p>
                   ) : (
                     <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', margin: 0 }}>

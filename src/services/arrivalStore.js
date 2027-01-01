@@ -180,6 +180,7 @@ class ArrivalStore {
     this.memory = new Map();
     this.inFlightRequests = new Map();
     this.listeners = new Set();
+    this.outages = new Map(); // Station key -> retries spent; held until the next good answer (ADR-0038)
     this.activeRequests = 0;
     this.requestQueue = [];
     this.lastRequestTimestamp = 0;
@@ -614,6 +615,7 @@ class ArrivalStore {
           this.refusal.recordSuccess();
           recordApiSuccess('train');
           this.memory.set(key, updatedEntry);
+          this.outages.delete(key);
           this.persistToSessionStorage();
           this.notify();
 

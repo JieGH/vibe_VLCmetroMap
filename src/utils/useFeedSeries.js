@@ -7,17 +7,22 @@ export const FEED_RETRIES = 3;
 export const FEED_RETRY_MS = 3000;
 export const FEED_OUTAGE_MS = 60000;
 
-const START = { settled: false, failed: false, spent: false, offline: false };
+const deviceOffline = () => globalThis.navigator?.onLine === false;
 
-/** The one answer to "is the feed down?", read by the line and the rows alike. A place with live rows keeps them until the retries are spent. */
-export const feedIsDown = (series, liveRows) => series.failed && (series.spent || liveRows === 0);
+/** What a board knows before its first answer. A Station still in an outage opens in it. */
+const startState = (key) => {
+  const failed = arrivalStore.outages.has(key);
+  return { settled: failed, failed, spent: arrivalStore.outages.get(key) ?? false, offline: deviceOffline(), startedAt: Date.now() };
+};
+
+/** The one answer to "is the feed down?", read by the line and the rows alike. Offline is down at once; else a place with fresh live rows keeps them until the retries are spent. */
+export const feedIsDown = (series, liveRows) => series.offline || (series.failed && (series.spent || liveRows === 0));
 
 /** Watches one Station until the returned function is called. */
 export const watchFeed = (station, onChange) => {
   const key = arrivalStore.getStationKey(station);
-  let state = { ...START, offline: navigator.onLine === false };
+  let state = startState(key);
   let failures = 0;
-  let failedAt = 0;
   let lastTry = 0;
   let run = 0; // an answer to anything but the latest try is ignored
   let timer;
@@ -26,22 +31,24 @@ export const watchFeed = (station, onChange) => {
   const later = (ms) => { clearTimeout(timer); if (!document.hidden) timer = setTimeout(attempt, ms); };
   const good = () => {
     failures = 0;
+    arrivalStore.outages.delete(key);
     publish({ settled: true, failed: false, spent: false });
     later(ARRIVAL_CHECK_MS);
   };
   const bad = (noRetry) => {
     failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
-    if (!state.failed) failedAt = Date.now();
-    // `spent` lasts until a good answer: a new series must not bring older live times back.
-    publish({ settled: true, failed: true, spent: state.spent || failures > FEED_RETRIES });
+    // `spent` lasts until a good answer: a new series, or a reopened board, must not bring older live times back.
+    const spent = state.spent || failures > FEED_RETRIES;
+    arrivalStore.outages.set(key, spent);
+    publish({ settled: true, failed: true, spent });
     later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
   };
   function attempt() {
     clearTimeout(timer);
     const mine = ++run;
     lastTry = Date.now();
-    const asked = navigator.onLine === false
-      ? Promise.resolve({ fetchError: true }) // nothing to send
+    const asked = deviceOffline()
+      ? Promise.resolve({ fetchError: true, noRetry: true }) // nothing to send, nothing to retry
       : arrivalStore.getStationArrivals(station, { attempts: 1 });
     asked.then(
       (res) => { if (mine === run) { if (res.fetchError) bad(res.noRetry); else good(); } },
@@ -53,14 +60,14 @@ export const watchFeed = (station, onChange) => {
     if (document.hidden) { clearTimeout(timer); return; }
     run += 1;
     failures = 0;
-    publish({ settled: false });
+    publish({ settled: state.failed, startedAt: Date.now() });
     later(Math.max(0, lastTry + FEED_RETRY_MS - Date.now())); // quick hide and show cannot flood a failing server
   };
-  const onOnline = () => { publish({ offline: false }); failures = 0; attempt(); };
-  const onOffline = () => { publish({ offline: true }); if (!state.failed) attempt(); };
+  const onOnline = () => { failures = 0; publish({ offline: false, startedAt: Date.now() }); later(0); }; // later() sends nothing while hidden
+  const onOffline = () => { publish({ offline: true }); attempt(); };
   // The sweep may hear the Station between two of our tries.
   const unsubscribe = arrivalStore.subscribe(() => {
-    if (state.failed && arrivalStore.memory.get(key)?.fetchedAt > failedAt) { run += 1; good(); }
+    if (state.failed && !arrivalStore.outages.has(key)) { run += 1; good(); }
   });
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', onOnline);
@@ -80,11 +87,11 @@ export const watchFeed = (station, onChange) => {
 
 export const useFeedSeries = (station) => {
   const id = station ? arrivalStore.getStationKey(station) : null;
-  const [series, setSeries] = useState({ id: null, ...START });
+  const [series, setSeries] = useState({ id: null });
   // Keyed by id, not object: a location hub refreshed in place keeps its series.
   useEffect(() => {
     if (!id) return undefined;
     return watchFeed(station, (next) => setSeries({ id, ...next }));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  return series.id === id ? series : START;
+  return series.id === id ? series : startState(id);
 };

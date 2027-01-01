@@ -48,7 +48,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
   loadStationTimetable.mockImplementation(async () => timetable);
   arrivalStore.notifyPending = false; // a flush lost with an earlier test's clock
-  arrivalStore.memory.clear(); arrivalStore.inFlightRequests.clear(); arrivalStore.rateLimitedUntil = 0; arrivalStore.resetApiRefusal();
+  arrivalStore.memory.clear(); arrivalStore.inFlightRequests.clear(); arrivalStore.outages.clear(); arrivalStore.rateLimitedUntil = 0; arrivalStore.resetApiRefusal();
   vi.stubGlobal('fetch', vi.fn(async () => answer(feed.status, feed.status < 400 ? good : {})));
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -170,10 +170,14 @@ it('counts Scheduled Departures down like live rows, and drops the ones that hav
 });
 
 it('tells a screen reader the line once, and that each time comes from the timetable', async () => {
+  feed.status = 200;
   const { container } = render(board());
   await tick(100);
+  const regions = [...container.querySelectorAll('[aria-live="polite"]')]; // those that stand before the feed fails
+  feed.status = 502;
+  await tick(90000);
   const status = container.querySelector('[data-testid="feed-down"]').closest('[aria-live="polite"]');
-  expect(status).not.toBeNull();
+  expect(regions).toContain(status);
   const node = status.firstChild;
   await tick(5000);
   expect(status.firstChild).toBe(node);
@@ -210,10 +214,12 @@ it('shows the line, and no loading dots, when the timetable cannot load either',
   await tick(100);
   expect(line(container)).toBe('Official feed is down');
   expect(container.querySelector('[data-testid="arrivals-loading"]')).toBeNull();
+  expect(container.textContent).toContain('The timetable could not be loaded.');
 });
 
-it('leaves "End of service" as it was', async () => {
+it('leaves "End of service" as it was while the feed answers', async () => {
   vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  vi.stubGlobal('fetch', vi.fn(async () => answer(200, { previsiones: [] })));
   const { container } = render(board());
   await tick(10000);
   expect(container.textContent).toContain('End of service');
@@ -241,4 +247,116 @@ it('the sweep, the map and route planning send no more requests than before in a
   await vi.advanceTimersByTimeAsync(10000);
   await one;
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+const hangFeed = () => vi.stubGlobal('fetch', vi.fn((u, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))));
+const allSigns = (c) => signs(c, 'live') + signs(c, 'not-live') + signs(c, 'timetable-sign');
+
+it('shows the line and "End of service", and no late live row, when the feed fails after the last departure', async () => {
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  remember(85, 600);
+  const { container } = render(board());
+  await tick(10000);
+  expect(line(container)).toBe('Official feed is down');
+  expect(container.textContent).toContain('End of service');
+  expect(container.textContent).not.toContain('Aeroport');
+  expect(allSigns(container)).toBe(0);
+});
+
+it('remembers the outage of a Station: a reopened board shows the timetable at once and tries again', async () => {
+  remember(85);
+  const first = render(board());
+  await tick(10000);
+  first.unmount();
+  const before = asked();
+  const { container } = render(board());
+  expect(line(container)).toBe('Official feed is down');
+  expect(container.textContent).not.toContain('Aeroport');
+  await tick(9100);
+  expect(asked() - before).toBe(4);
+  expect(signs(container, 'live')).toBe(0);
+});
+
+it('forgets the outage on the next good answer, also one heard while the board is closed', async () => {
+  const first = render(board());
+  await tick(10000);
+  first.unmount();
+  feed.status = 200;
+  await act(async () => { await arrivalStore.getStationArrivals(xativa.properties); });
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBeNull();
+  expect(signs(container, 'live')).toBe(1);
+});
+
+it('puts no sign on rows already old when the series starts, and changes to the timetable at the first failure', async () => {
+  hangFeed();
+  remember(200);
+  const { container } = render(board());
+  await tick(1000);
+  expect(container.textContent).toContain('Aeroport');
+  expect(allSigns(container)).toBe(0);
+  await tick(3100);
+  expect(line(container)).toBe('Official feed is down');
+  expect(container.textContent).not.toContain('Aeroport');
+});
+
+it('puts no green signal on rows that grew old on a hidden page', async () => {
+  remember(5, 900);
+  const { container } = render(board());
+  await tick(100);
+  expect(signs(container, 'live')).toBe(1);
+  await setHidden(true);
+  await tick(200000);
+  hangFeed();
+  await setHidden(false);
+  expect(container.textContent).toContain('Aeroport');
+  expect(allSigns(container)).toBe(0);
+});
+
+it('shows "You\'re offline" and the timetable at once over live rows, and live rows again once online', async () => {
+  feed.status = 200;
+  remember(5);
+  const { container } = render(board());
+  await tick(100);
+  await setOnline(false);
+  expect(line(container)).toBe("You're offline");
+  expect(container.textContent).not.toContain('Aeroport');
+  expect(signs(container, 'live')).toBe(0);
+  await tick(100000);
+  expect(asked()).toBe(0);
+  await setOnline(true);
+  await tick(100);
+  expect(asked()).toBe(1);
+  expect(line(container)).toBeNull();
+  expect(signs(container, 'live')).toBe(1);
+});
+
+it('sends nothing on a change of connection while the page is hidden', async () => {
+  render(board());
+  await tick(3100);
+  await setHidden(true);
+  await setOnline(false);
+  await setOnline(true);
+  await tick(200000);
+  expect(asked()).toBe(2);
+  await setHidden(false);
+  await tick(10);
+  expect(asked()).toBe(3);
+});
+
+it('shows the next 5 Scheduled Departures when none leaves within 2 h', async () => {
+  loadStationTimetable.mockImplementation(async () => ({ ...timetable, lines: [{ ...timetable.lines[0], starts: { S: { 0: [720, 10, 10, 10, 10, 10, 10] } } }] }));
+  vi.setSystemTime(new Date('2027-01-04T04:30:00+01:00'));
+  const { container } = render(board());
+  await tick(100);
+  expect(rows(container)).toEqual(['12:00', '12:10', '12:20', '12:30', '12:40']);
+});
+
+it('says there are no more trains rather than show an empty board', async () => {
+  vi.setSystemTime(new Date('2027-01-04T13:25:00+01:00')); // after 13:19, before "End of service"
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBe('Official feed is down');
+  expect(container.textContent).toContain('No more trains this day');
 });

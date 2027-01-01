@@ -215,7 +215,7 @@ describe('StationPanel component', () => {
     expect(liveHtml).not.toContain('not-live');
     expect(liveHtml).not.toContain('>confirmed just now<');
 
-    // An old answer: a Metro board keeps the live signal until the feed fails (ADR-0038).
+    // An old answer, before the next one arrives: a Metro board shows no sign (ADR-0038).
     arrivalStore.memory.set('10', {
       stationId: 10,
       stationName: 'Xàtiva',
@@ -238,7 +238,7 @@ describe('StationPanel component', () => {
     );
     expect(memoryHtml).not.toContain('station-status-badge');
     expect(memoryHtml).not.toContain('station-confirmed-badge');
-    expect(memoryHtml.match(/data-testid="live"/g)).toHaveLength(1);
+    expect(memoryHtml).not.toContain('data-testid="live"');
     expect(memoryHtml).not.toContain('not-live');
     expect(memoryHtml).not.toContain('>confirmed 2 min ago<');
   });
