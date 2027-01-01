@@ -400,3 +400,81 @@ it.each([
   expect(container.textContent).not.toContain('No more trains');
   expect(container.textContent).not.toContain('End of service');
 });
+
+// #560: the metro cards at a pin. Colón (15) and Xàtiva (16) are the two Stations within walking reach of this point.
+const pin = { isPin: true, properties: { name: 'Map Ping' }, geometry: { coordinates: [-0.3741513938, 39.468666076649995] } };
+const both = { ...timetable, lines: [{ ...timetable.lines[0], patterns: [{ h: 'Rafelbunyol', s: 'X Y Z', o: '0 2 3' }] }] };
+const card = (c, name) => [...c.querySelectorAll('[data-testid="metro-card"]')].find((el) => el.textContent.includes(name));
+const feedBy = (status) => vi.stubGlobal('fetch', vi.fn(async (u) => {
+  const s = status[String(u).split('/').at(-1)] ?? 200;
+  return answer(s, s < 400 ? good : {});
+}));
+const openPin = async (ms = 100) => {
+  loadStationTimetable.mockImplementation(async () => both);
+  const view = render(board(pin));
+  await tick(ms);
+  return view;
+};
+
+it('lets one card be down while its neighbour is live, with 3 retries and live rows again after', async () => {
+  const status = { 16: 502 };
+  feedBy(status);
+  const { container } = await openPin();
+  const xat = () => card(container, 'Xàtiva');
+  const col = () => card(container, 'Colón');
+  expect(line(xat())).toBe('Official feed is down');
+  expect(signs(xat(), 'timetable-sign')).toBe(3);
+  expect(signs(xat(), 'live') + signs(xat(), 'not-live')).toBe(0);
+  expect(line(col())).toBeNull();
+  expect(signs(col(), 'live')).toBe(1);
+  expect(signs(col(), 'timetable-sign')).toBe(0);
+  for (const n of [2, 3, 4]) { await tick(3000); expect(asked(16)).toBe(n); }
+  await tick(30000);
+  expect(asked(16)).toBe(4);
+  expect(asked(15)).toBe(1);
+  status[16] = 200;
+  await tick(31000);
+  expect(line(xat())).toBeNull();
+  expect(signs(xat(), 'live')).toBe(1);
+  expect(signs(xat(), 'timetable-sign')).toBe(0);
+});
+
+it('asks each Station of a healthy pin sheet every 75 s, as before', async () => {
+  const at = { 15: [], 16: [] };
+  vi.stubGlobal('fetch', vi.fn((u) => { at[String(u).split('/').at(-1)]?.push(Math.round((Date.now() - NOON) / 1000)); return new Promise((r) => setTimeout(() => r(answer(200, good)), 400)); }));
+  await openPin(180000);
+  expect(at).toEqual({ 15: [0, 75, 150], 16: [0, 75, 150] });
+  expect(fetch.mock.calls.filter(([u]) => String(u).includes('prevision'))).toHaveLength(6);
+});
+
+it('keeps live rows on a card during the retries and never the dotted signal', async () => {
+  feed.status = 200;
+  const { container } = await openPin();
+  feedBy({ 15: 502, 16: 502 });
+  await tick(60000); // this mock answers at once, so the card asks again at 60 s
+  const xat = card(container, 'Xàtiva');
+  expect(line(xat)).toBeNull();
+  expect(signs(xat, 'live')).toBe(1);
+  await tick(10000);
+  expect(line(xat)).toBe('Official feed is down');
+  expect(signs(container, 'not-live') + signs(container, 'live')).toBe(0);
+});
+
+it('says "You\'re offline" on each card without a connection', async () => {
+  online = false;
+  const { container } = await openPin();
+  expect([...container.querySelectorAll('[data-testid="feed-down"]')].map((p) => p.textContent)).toEqual(["You're offline", "You're offline"]);
+  expect(asked(15) + asked(16)).toBe(0);
+});
+
+it('words an empty down card by the timetable, and "End of service" stays', async () => {
+  vi.setSystemTime(new Date('2027-01-04T13:25:00+01:00'));
+  const { container } = await openPin();
+  expect(card(container, 'Xàtiva').textContent).toContain('No more trains this day');
+  cleanup();
+  arrivalStore.memory.clear(); arrivalStore.outages.clear(); arrivalStore.resetApiRefusal();
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  const later = await openPin();
+  expect(card(later.container, 'Xàtiva').textContent).toContain('End of service');
+  expect(line(card(later.container, 'Xàtiva'))).toBe('Official feed is down');
+});

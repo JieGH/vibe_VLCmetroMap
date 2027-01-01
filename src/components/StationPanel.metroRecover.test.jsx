@@ -39,7 +39,7 @@ describe('metro cards of the two-column view (#534)', () => {
     open();
     await tick(5000);
     expect(cards().length).toBeGreaterThan(0);
-    for (const c of cards()) expect(c.textContent).toContain('Tap to see more');
+    for (const c of cards()) expect(c.textContent).toContain('Official feed is down'); // with timetable rows (#560)
     metro = ok;
     await tick(15000);
     for (const c of cards()) expect(c.textContent).toContain('Rafelbunyol');

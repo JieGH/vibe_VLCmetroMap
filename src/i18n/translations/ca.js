@@ -540,16 +540,6 @@ export default {
     ttNotKnown: 'Els trens de llarga distància d’este dia encara no es coneixen.',
     train: { aria: 'Tren Renfe {{line}}', towards: 'Direcció {{destination}}', next: 'Propera estació', due: 'arribant', onTime: 'Puntual', old: 'Últimes dades conegudes' },
   },
-  arrivals: {
-    errors: {
-      refreshedRecently: 'Actualitzat fa poc. Mostrant el compte enrere de la memòria.',
-      noEndpoint: 'N/D — esta estació no té previsió en directe.',
-      rateLimited: 'Límit de consultes en directe actiu. Compte enrere des de la sincronització anterior.',
-      networkRefused: 'El servei de trens ha rebutjat esta xarxa. Compte enrere des de la sincronització anterior.',
-      updateFailed: 'Ha fallat l\'actualització en directe. Mostrant el compte enrere de la sincronització anterior.',
-      unavailable: 'Les previsions en directe no estan disponibles ara mateix.',
-    },
-  },
   errorBoundary: {
     title: 'Ha ocorregut un error imprevist',
     body: 'Alguna cosa ha eixit mal. Toca ací baix per a tornar a carregar el mapa de la xarxa i continuar el trajecte.',

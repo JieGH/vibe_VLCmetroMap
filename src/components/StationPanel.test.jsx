@@ -264,9 +264,9 @@ describe('StationPanel component', () => {
       { name: 'Stale', lines: ['3'], walkMin: 3, arrivals: row(now - 200_000) },
     ];
     const html = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} />);
-    expect(html.match(/data-testid="live"/g)).toHaveLength(1);
-    expect(html.match(/data-testid="not-live"/g)).toHaveLength(1);
-    expect(html.indexOf('data-testid="live"')).toBeLessThan(html.indexOf('data-testid="not-live"'));
+    const [fresh, stale] = html.split('>Stale<');
+    expect(fresh).toContain('data-testid="live"');
+    expect(stale).not.toMatch(/data-testid="(live|not-live)"/); // a metro card has no old-time signal (ADR-0038)
   });
 
   describe('clock time past 60 minutes (#278)', () => {

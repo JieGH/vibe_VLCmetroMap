@@ -175,10 +175,6 @@ const StationPanel = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, [viewState]);
-  // The arrival store drops an empty or failed result from its cache view, so the series says "failed" or "no trains".
-  const series = useFeedSeries(station?.properties);
-  const [noTrains, setNoTrains] = useState({}); // nearby stations (by name) whose last answer had no train, or failed; the others still wait for one
-
   const isPinPlace = isPin !== undefined
     ? isPin
     : Boolean(
@@ -188,6 +184,9 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
+  // The arrival store drops an empty or failed result from its cache view, so the series says "failed" or "no trains".
+  // A pin is no Station: its cards each follow their own.
+  const series = useFeedSeries(isPinPlace ? null : station?.properties);
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
   const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
   guardRef.current = journeySheet.guard;
@@ -244,19 +243,6 @@ const StationPanel = ({
       .slice(0, 8);
   }, [anchorCoords, station?.properties?.name]);
 
-  const nearbyMetroWithFocus = useMemo(() => {
-    return nearbyMetro.map((m) => {
-      const mFocus = getStationFocus(m.feature.properties, now);
-      return {
-        ...m,
-        focus: mFocus,
-        arrivals: mFocus.arrivals || [],
-        lines: m.feature.properties.lines || mFocus.servedLines || [],
-        waiting: !noTrains[m.feature.properties.name],
-      };
-    });
-  }, [nearbyMetro, now, noTrains]);
-
   const stationNameForFeeders = station?.properties?.name || station?.name || '';
   const isMapPing = Boolean(userLocation?.isMapClick) || stationNameForFeeders === 'Map Ping';
   const metrobus = useMetrobus();
@@ -292,39 +278,29 @@ const StationPanel = ({
   // also runs inside MapView's floating node every second and must not fire a
   // network request from there. Something has to actually ask the API, or any
   // Station outside the Strategic Hubs and Major Stations stays "confirmed never
-  // fetched" forever: useFeedSeries for the Station itself, this effect for the nearby ones.
+  // fetched" forever: useFeedSeries for an open Station and for each card at a pin,
+  // this effect for the Stations around an open Station.
   useEffect(() => {
-    if (!station) return undefined;
-    let active = true;
-    setNoTrains((prev) => (Object.keys(prev).length ? {} : prev)); // another place: its stations have not answered yet
+    if (!station || isPinPlace) return undefined;
     let round = 0;
     const failed = {}; // failed rounds in a row, per station
     // A failed station is asked again in the next round. After three it gets one round in four, so a long outage costs a request a minute.
-    const ask = (properties) => {
-      const { name } = properties;
-      if (failed[name] >= 3 && round % 4) return null;
-      return arrivalStore.getStationArrivals(properties).then((res) => {
-        failed[name] = res?.fetchError ? (failed[name] ?? 0) + 1 : 0;
-        return res;
-      });
-    };
     const fetchArrivals = () => {
       round += 1;
       nearbyMetro?.forEach((m) => {
         const name = m.feature?.properties?.name;
-        if (name) ask(m.feature.properties)?.then((res) => {
-          const none = !(res?.length > 0);
-          if (active) setNoTrains((prev) => (Boolean(prev[name]) === none ? prev : { ...prev, [name]: none }));
+        if (!name || (failed[name] >= 3 && round % 4)) return;
+        arrivalStore.getStationArrivals(m.feature.properties).then((res) => {
+          failed[name] = res?.fetchError ? (failed[name] ?? 0) + 1 : 0;
         });
       });
     };
     fetchArrivals();
-    const stop = visibleInterval(fetchArrivals, ARRIVAL_CHECK_MS, () => {
+    return visibleInterval(fetchArrivals, ARRIVAL_CHECK_MS, () => {
       round = 3; // the next round asks every station, also a failed one
       fetchArrivals();
     });
-    return () => { active = false; stop(); };
-  }, [station, nearbyMetro]);
+  }, [station, nearbyMetro, isPinPlace]);
 
   useEffect(() => {
     if (!station) return undefined;
@@ -371,9 +347,6 @@ const StationPanel = ({
   if (!station) return null;
 
   const shownName = station.properties?.label || hubDisplayName(focus.name, t);
-  // The arrival store reports why a list is stale as a dictionary key; show it in the viewer's language.
-  const fetchErrorText = focus.fetchError && focus.fetchError.startsWith('arrivals.errors.') ? t(focus.fetchError) : focus.fetchError;
-
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
   const sign = (a, gap) => <FeedSign down={feedDown} live={isFresh(a)} gap={gap} />;
@@ -750,15 +723,6 @@ const StationPanel = ({
         <JourneyUI origin={journey.origin} destination={journeyDestination} theme={theme} fixChannel={liveFixChannel} onOverlayChange={journeySheet.onOverlay} goSignal={journeySheet.goSignal} tripSheet={{ kind: 'station', key: journey.sheetKey, object: station }} onBack={() => { journey.close(); setIsExpanded(false); }} failure={journey.failure} onRetry={journey.retry} onOpenSettings={journey.openSettings} />
       ) : isMultimodal ? (
         <div style={{ position: 'relative', overflow: 'hidden', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          {focus.fetchError && (
-            <div role="status" style={{
-              margin: '6px 10px', padding: '6px 10px', borderRadius: 12,
-              background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
-            }}>
-              {fetchErrorText}
-            </div>
-          )}
-
           {/* #107: one grid, one instance of each section. Tabs only toggle column visibility
               and per-tab props, so a tab switch never unmounts/remounts the sections (no cold
               placeholder flash, no extra fetches). */}
@@ -799,7 +763,7 @@ const StationPanel = ({
                 lineIds={stationLines}
                 walkMetres={metroWalkMeters}
                 walkMin={metroWalkMin}
-                nearbyMetro={nearbyMetroWithFocus}
+                nearbyMetro={nearbyMetro}
                 showDistance={activeTab !== 'split'}
                 compact={activeTab === 'split'}
                 onSelectStation={onSelectStation}

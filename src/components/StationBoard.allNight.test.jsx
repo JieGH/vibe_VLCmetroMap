@@ -8,6 +8,7 @@ import StationTimetable, { ServiceEndedText, useLiveNotices } from './StationTim
 import CompactMetroSection from './CompactMetroSection';
 import { loadStationTimetable } from '../services/stationTimetableData';
 import StationPanel from './StationPanel';
+import arrivalStore from '../services/arrivalStore';
 import ServiceStatusBar from './ServiceStatusBar';
 import { allNight } from '../utils/__fixtures__/metroNotices.json';
 
@@ -135,6 +136,8 @@ describe('useLiveNotices', () => {
 });
 
 describe('the board of a map pin', () => {
+  beforeEach(() => { vi.spyOn(arrivalStore, 'getStationArrivals').mockResolvedValue([]); }); // a feed that answers, with no trains
+  afterEach(() => vi.restoreAllMocks());
   const onSelect = vi.fn();
   const pin = (now, compact = false) => (
     <CompactMetroSection isPinMode compact={compact} now={now} onSelectStation={onSelect}

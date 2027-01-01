@@ -540,16 +540,6 @@ export default {
     ttNotKnown: 'Los trenes de larga distancia de este día aún no se conocen.',
     train: { aria: 'Tren Renfe {{line}}', towards: 'Dirección {{destination}}', next: 'Próxima estación', due: 'llegando', onTime: 'Puntual', old: 'Últimos datos conocidos' },
   },
-  arrivals: {
-    errors: {
-      refreshedRecently: 'Actualizado hace poco. Mostrando la cuenta atrás de la memoria.',
-      noEndpoint: 'N/D — esta estación no tiene previsión en directo.',
-      rateLimited: 'Límite de consultas en directo activo. Cuenta atrás desde la sincronización anterior.',
-      networkRefused: 'El servicio de trenes ha rechazado esta red. Cuenta atrás desde la sincronización anterior.',
-      updateFailed: 'Falló la actualización en directo. Mostrando la cuenta atrás de la sincronización anterior.',
-      unavailable: 'Las previsiones en directo no están disponibles ahora mismo.',
-    },
-  },
   errorBoundary: {
     title: 'Ha ocurrido un error inesperado',
     body: 'Algo ha salido mal. Toca abajo para recargar el mapa de la red y continuar tu trayecto.',

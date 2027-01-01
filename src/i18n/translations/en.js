@@ -544,16 +544,6 @@ export default {
     ttNotKnown: 'Long-distance trains for this day are not known yet.',
     train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time', old: 'Last known data' },
   },
-  arrivals: {
-    errors: {
-      refreshedRecently: 'Refreshed recently. Showing countdown from memory.',
-      noEndpoint: 'N/A — this station has no live prediction endpoint.',
-      rateLimited: 'Live rate limit active. Counting down from previous sync.',
-      networkRefused: 'Train service refused this network. Counting down from previous sync.',
-      updateFailed: 'Live update failed. Showing countdown from earlier sync.',
-      unavailable: 'Live predictions are currently unavailable.',
-    },
-  },
   errorBoundary: {
     title: 'Something unexpected happened',
     body: 'Something went wrong. Tap below to reload the network map and resume your journey.',

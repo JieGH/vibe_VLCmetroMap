@@ -89,7 +89,7 @@ describe('a 429 pause (#341)', () => {
     const answer = await arrivalStore.getStationArrivals({ apiId: MAJOR_STATIONS[1].id, name: MAJOR_STATIONS[1].name });
     expect(f.mock.calls.length - before).toBe(0);
     expect(answer).toHaveLength(0);
-    expect(answer.fetchError).toBe('arrivals.errors.rateLimited');
+    expect(answer.fetchError).toBe('rateLimited');
     vi.setSystemTime(Date.now() + 21000);
     arrivalStore.resetApiRefusal();
     await arrivalStore.getStationArrivals({ apiId: MAJOR_STATIONS[1].id, name: MAJOR_STATIONS[1].name });

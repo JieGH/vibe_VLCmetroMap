@@ -8,15 +8,14 @@ import liveStations from '../data/live_stations.json';
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiSuccess } from '../utils/diagnostics';
 
-// Why an arrival list is stale or empty. The store has no access to the UI language, so `fetchError` carries
-// one of these dictionary keys and the UI shows t(fetchError).
+// Why an arrival list is stale or empty, as `fetchError`. No screen words it: a metro list says "feed down" (ADR-0038).
 export const ARRIVAL_ERRORS = {
-  refreshedRecently: 'arrivals.errors.refreshedRecently',
-  noEndpoint: 'arrivals.errors.noEndpoint',
-  rateLimited: 'arrivals.errors.rateLimited',
-  networkRefused: 'arrivals.errors.networkRefused',
-  updateFailed: 'arrivals.errors.updateFailed',
-  unavailable: 'arrivals.errors.unavailable',
+  refreshedRecently: 'refreshedRecently',
+  noEndpoint: 'noEndpoint',
+  rateLimited: 'rateLimited',
+  networkRefused: 'networkRefused',
+  updateFailed: 'updateFailed',
+  unavailable: 'unavailable',
 };
 
 // Build complete 141-station API ID map

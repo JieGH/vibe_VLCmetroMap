@@ -102,6 +102,7 @@ it('the Connecting Buses cards mark their rows by network', async () => {
 
 it('the trains of a placed pin mark their rows, not the header badges of a card', async () => {
   networks = { metrovalencia: [works('3')] };
+  vi.spyOn(arrivalStore, 'getStationArrivals').mockResolvedValue([]); // a feed that answers: the card keeps the rows handed in
   const arrivals = [{ line: '3', destination: 'X', seconds: 300 }];
   await show(<CompactMetroSection isPinMode nearbyMetro={[{ name: 'Colón', lines: ['3'], arrivals, walkMin: 2 }]} />);
   expect(badges('.line-mark').length).toBe(1);
