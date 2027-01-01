@@ -1,4 +1,4 @@
-// The Notice Line of a board (ADR-0033, decisions 3 and 4): icon, a few words, line badges where needed, "+2" for more. A tap opens the cards in place.
+// The Notice Line of the Line Card and of Journeys (ADR-0033, decisions 3 and 4): icon, a few words, line badges where needed, "+2" for more. A tap opens the cards in place.
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { noticeParts } from './noticeParts';

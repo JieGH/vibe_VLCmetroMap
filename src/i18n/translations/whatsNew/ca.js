@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemStatusButtonTitle: "Un botó d’estat en cada panell",
+  itemStatusButtonDesc: "Les estacions de metro, les parades d’autobús, les estacions de tren i l’aeroport tenen ara sempre un botó d’estat a la dreta de les pestanyes, i Ara | Horaris queda a l’esquerra. Un avís li dona color: roig si hi ha una interrupció, taronja si hi ha un canvi o un desviament, blau si és un horari especial o d’accessibilitat. En tocar-lo s’obri la pàgina d’estat d’eixe transport damunt del panell, amb els avisos d’eixe panell primer, i en tancar-la tornes on eres.",
   itemHeadingUpTitle: "El mapa gira amb tu",
   itemHeadingUpDesc: "Prem una altra vegada el botó d’ubicació quan el mapa està centrat en tu: el mapa gira cap a on mires i un con blau mostra la direcció. Prem-lo de nou i el nord torna a dalt. Si gires el mapa amb dos dits, un botó menut de brúixola recupera el nord. Cal un mòbil amb brúixola; prop de metall, com en un tramvia, la direcció pot fallar.",
   itemLayersTitle: "Els botons i panells destaquen sobre el mapa",

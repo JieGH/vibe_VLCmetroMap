@@ -102,7 +102,7 @@ export function useCurrentNotices(network, lines, now, { firstTrain, anyAge } = 
   );
 }
 
-/** For the notice block of a live tab: what counts now (`current`) and what the Timetable says of today, so a detour that starts at 10:00
+/** For the Board Status Button of a live tab: what counts now (`current`) and what the Timetable says of today, so a detour that starts at 10:00
  *  is there at 09:00 too (#525). */
 export function useTodayNotices(network, lines, now, current) {
   const list = useNotices(network, lines, now);

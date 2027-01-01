@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemStatusButtonTitle: "Un botón de estado en cada panel",
+  itemStatusButtonDesc: "Las estaciones de metro, las paradas de autobús, las estaciones de tren y el aeropuerto tienen ahora siempre un botón de estado a la derecha de sus pestañas, y Ahora | Horarios queda a la izquierda. Un aviso le da color: rojo si hay una interrupción, naranja si hay un cambio o un desvío, azul si es un horario especial o de accesibilidad. Al tocarlo se abre la página de estado de ese transporte encima del panel, con los avisos de ese panel primero, y al cerrarla vuelves a donde estabas.",
   itemHeadingUpTitle: "El mapa gira contigo",
   itemHeadingUpDesc: "Pulsa otra vez el botón de ubicación cuando el mapa está centrado en ti: el mapa gira hacia donde miras y un cono azul muestra la dirección. Púlsalo de nuevo y el norte vuelve arriba. Si giras el mapa con dos dedos, un pequeño botón de brújula recupera el norte. Hace falta un móvil con brújula; cerca de metal, como en un tranvía, la dirección puede fallar.",
   itemLayersTitle: "Los botones y paneles destacan sobre el mapa",

@@ -4,7 +4,18 @@ Date: 2027-01-01
 
 ## Status
 
-Accepted, not built yet. Grilled 2027-01-01; the owner asked for the recommended answers to be taken as given. It replaces decisions 2 (for boards), 3 (for the notice block) and 4 (for the notice block) of [ADR-0033](0033-notices-where-they-matter.md). The Notice Line of the Line Card and of Journeys, the Line Mark and the rules for which notices count do not change.
+Accepted and built: #552 (Metro and bus stop boards), #553 (Renfe Station and airport boards), #554 (the colours), checked in #555. Not released yet.
+
+Differences from the decisions below, accepted in the reviews:
+
+- The airport has no button when the server leaves its network out, so decision 2 does not hold there.
+- Browser Back on a computer closes the Flight Board together with the sheet, as it closed the board before. Decision 4 holds for the close button, swipe, Escape and Android Back.
+- The menu beside a wide window leaves the sheet open.
+- A pressed button fills with the accent, so its sign is a solid shape while pressed.
+- In the dark theme the tint is mixed with the Map Ground colour, darker than the panel, because the red word reaches only 4.0:1 on the panel.
+- Escape on a computer now closes the day sheet of a Metro or bus stop timetable too, after the status sheet.
+
+Grilled 2027-01-01; the owner asked for the recommended answers to be taken as given. It replaces decisions 2 (for boards), 3 (for the notice block) and 4 (for the notice block) of [ADR-0033](0033-notices-where-they-matter.md). The Notice Line of the Line Card and of Journeys, the Line Mark and the rules for which notices count do not change.
 
 ## Context
 

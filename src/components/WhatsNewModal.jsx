@@ -39,6 +39,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: texts.itemStatusButtonTitle, desc: texts.itemStatusButtonDesc },
     { title: texts.itemHeadingUpTitle, desc: texts.itemHeadingUpDesc },
     { title: texts.itemLayersTitle, desc: texts.itemLayersDesc },
     { title: texts.itemSmallTabsTitle, desc: texts.itemSmallTabsDesc },
