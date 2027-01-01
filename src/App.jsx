@@ -30,7 +30,8 @@ import WhatsNewModal from './components/LazyWhatsNewModal';
 import MovedNotice from './components/MovedNotice';
 import BetaInvite from './components/BetaInvite';
 import { locate, findNearestStation, NEAREST_STATION_RANGE_M } from './services/userLocation';
-import { createLiveTracker, createLiveFixChannel } from './services/liveTracking';
+import { createLiveTracker, createLiveFixChannel, IDLE_STOP_AFTER_MS } from './services/liveTracking';
+import { useHeadingUp } from './components/useHeadingUp';
 import { createAutoLocator } from './services/autoLocate';
 import { isInNetworkRegion } from './utils/mapRegion';
 import { pendingTrip } from './utils/tripStore';
@@ -249,6 +250,34 @@ function App() {
   const ownGenRef = useRef(0);
   // Counts every pick of a stop, station or line; a locate that sees it move since it began stands down.
   const pickSeqRef = useRef(0);
+  // A journey that ended, or Heading-up: the static dot takes the last live fix, so it does not jump back.
+  const keepDot = (last) => {
+    if (last) setCentre((c) => (c?.fix ? { ...c, fix: { ...c.fix, coordinates: last.coordinates, accuracy: last.accuracy, updatedAt: last.updatedAt } } : c));
+  };
+  // Where the dot is when no live fix has arrived.
+  const dotFix = () => (centreModeRef.current && centre?.fix) || userLocationRef.current;
+  const handleLocateRef = useRef(null);
+  // Heading-up (#546, ADR-0036). Tracking runs while it is on: the pin a locate drops stops it otherwise (ADR-0013).
+  // shortcut: the sheet and the pin stay where Heading-up began while the dot walks on; republish them if the phone test asks for it.
+  const heading = useHeadingUp({
+    map,
+    liveFixChannel: liveFixChannelRef.current,
+    getDot: () => dotFix()?.coordinates,
+    onStart: () => {
+      const dot = liveFixChannelRef.current.get() ?? dotFix();
+      if (liveTrackerRef.current.state !== 'tracking') liveTrackerRef.current.start({ coordinates: dot.coordinates, accuracy: dot.accuracy });
+    },
+    onEnd: keepDot,
+    onFail: (why) => {
+      if (why === 'refused') setLocateNotice({ text: t('locate.compassRefused'), _ts: Date.now() });
+      else handleLocateRef.current({ retry: true }); // no compass: the press does what it did before
+    },
+  });
+  // Journeys are north up (ADR-0036). In the report itself, so that a fit that follows replaces this turn.
+  const handleJourneyOpen = useCallback((open) => {
+    if (open) { heading.end(); heading.northUp(); }
+    setJourneyOpen(open);
+  }, [heading.end, heading.northUp]);
   const clearPin = () => {
     setUserLocation(null);
     userLocationRef.current = null;
@@ -257,6 +286,8 @@ function App() {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
     setStatusNetwork(null); // and under the status sheet
     autoLocatorRef.current?.interrupt();
+    heading.end(); // before the camera goes to the pick, so that the next heading cannot pull it back
+    setFollowing(false);
     pickSeqRef.current += 1;
     lineTokenRef.current += 1; // a MetroBus line still loading must not replace what was picked since
   };
@@ -629,12 +660,22 @@ function App() {
   // the map. That rule is about incidental clicks; this is a single explicit
   // ask, and answering "where am I" without moving the map would answer
   // nothing. It is the only exception.
-  const handleLocate = async () => {
-    reportUsage('feature_open', { feature: 'locate' }); // a press of the button; the launch-time locate does not come through here
+  // "Centred" (ADR-0036): the camera is still on the dot. A dot as old as a rested one is located again first.
+  const isCentred = () => {
+    if (!following || journeyOpen || onTrip || !userLocation) return false;
+    if (liveTrackerRef.current.state === 'tracking') return true;
+    const dot = liveFixChannelRef.current.get() ?? dotFix();
+    return Date.now() - (dot?.updatedAt ?? dot?.fetchedAt) < IDLE_STOP_AFTER_MS;
+  };
+
+  const handleLocate = async ({ retry = false } = {}) => {
+    if (!retry) reportUsage('feature_open', { feature: 'locate' }); // a press of the button; the launch-time locate does not come through here
     // On trip the button recenters on the current step and resumes following; it takes no fix.
     if (journeyOverlay?.view === 'trip') { setJourneyRecenter((n) => n + 1); return; }
     // A press while a fix is in flight is ignored rather than queued.
     if (locateState === 'locating') return;
+    // Turning the map, or putting it back, takes no fix and leaves every sheet alone. Nothing may be awaited before this (iPhone).
+    if (!retry && heading.press(isCentred())) return;
     if (backStateRef.current.flightBoardOpen) closeFlights(); // only this press: the launch-time locate and its refinements leave the board open
     setStatusNetwork(null); // the same for the status sheet
 
@@ -657,7 +698,8 @@ function App() {
     // No hub: a fix feeds only the dot and tracker, and only for a press made over a Journey that is still the same
     // one, which must stay put. Any other lost place drops the fix: nothing the viewer owns changes.
     let delivered = false;
-    const applyFix = (fix) => {
+    const applyFix = (found) => {
+      const fix = { ...found, northUp: true }; // framing a press turns the map north up (#546)
       const may = mayApplyHub();
       // Every delivery after the first of this press (the exact fix, or the rough one again) leaves the hub and camera of a touched map alone
       const touched = delivered && centreGesture.getState().touched;
@@ -709,6 +751,8 @@ function App() {
       });
     }
   };
+
+  handleLocateRef.current = handleLocate;
 
   // Holding the locate button clears the dot. The fix is a snapshot that goes
   // stale on its own — the fade says so — and once it has served its purpose
@@ -784,6 +828,7 @@ function App() {
     // Outside the map's region the dot stays where it was and the camera is not pulled there; a trip keeps every fix (#429).
     const outside = (fix) => !onTripRef.current && !isInNetworkRegion(fix.coordinates);
     liveTrackerRef.current = createLiveTracker({
+      onStateChange: (state) => { if (state === 'resting') setFollowing(false); }, // the next press locates again
       onFix: (fix) => {
         if (outside(fix)) return;
         liveFixChannelRef.current.publish(fix);
@@ -835,20 +880,28 @@ function App() {
   // Every way of ending the located state (hold-to-hide, closing the hub, dismissing GPS mode, dropping a ping)
   // clears `userLocation`; tracking ends with it.
   const liveEligible = Boolean(userLocation) && userLocation.status === 'located' && !userLocation.isMapClick;
+  // The centre pin publishing itself keeps the camera on the dot, so it keeps `following`.
   useEffect(() => {
-    if (!liveEligible) setFollowing(false);
-  }, [liveEligible]);
+    if (!liveEligible && !userLocation?.centrePin) setFollowing(false);
+  }, [liveEligible, userLocation]);
+  // Heading-up ends with following (a hand, a pick, hide, rest) and under a Journey screen.
+  useEffect(() => {
+    if (!following || journeyOpen) heading.end();
+  }, [following, journeyOpen, heading.end]);
+  useEffect(() => {
+    if (mode === 'dashboard') setFollowing(false);
+  }, [mode]);
   // A journey screen keeps the tracker alive whatever `userLocation` holds (#183); it stops when neither does.
   // On close the static GPS dot (centre.fix) takes the last live fix, so it does not jump back to the launch fix.
   const getFix = useJourneyTracking({
     tracker: liveTrackerRef.current,
     channel: liveFixChannelRef.current,
     journeyOpen,
-    liveEligible,
+    liveEligible: liveEligible || heading.on,
     userLocationRef,
     locateFix,
     onTrip,
-    onClose: (last) => setCentre((c) => (c?.fix ? { ...c, fix: { ...c.fix, coordinates: last.coordinates, accuracy: last.accuracy } } : c)),
+    onClose: keepDot,
   });
   // Centre mode ends with the hub it belongs to (closed, hidden, GPS mode dismissed, or a station chosen from the map).
   useEffect(() => {
@@ -1186,7 +1239,7 @@ function App() {
         hoverLine={hoverLine}
         userLocation={userLocation}
         onReady={(readyMap) => { setMapReady(true); setMap(readyMap ?? null); }}
-        onUserInteract={() => { autoLocatorRef.current?.interrupt(); setFollowing(false); }}
+        onUserInteract={() => { autoLocatorRef.current?.interrupt(); heading.end(); setFollowing(false); }}
         liveFixChannel={liveFixChannelRef.current}
         following={following}
         centrePinActive={centrePinActive}
@@ -1352,11 +1405,12 @@ function App() {
         className="bottom-stack"
         data-sheet={sheetSide}
       >
-        <NorthButton map={map} />
-        <ZoomButtons map={map} />
+        <NorthButton map={map} onPress={heading.end} />
+        <ZoomButtons map={map} onPress={heading.end} />
         <LocateButton
           state={locateState}
           showingLocation={Boolean(userLocation)}
+          mode={heading.on ? 'headingUp' : heading.available && isCentred() ? 'centred' : undefined}
           onLocate={handleLocate}
           onHide={handleHideLocation}
         />
@@ -1380,7 +1434,7 @@ function App() {
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
           onJourneyOverlayChange={setJourneyOverlay}
-          onJourneyOpenChange={setJourneyOpen}
+          onJourneyOpenChange={handleJourneyOpen}
           isPin={Boolean(
             selectedStation?.isPin ||
             selectedStation?.properties?.isPin ||
@@ -1409,7 +1463,7 @@ function App() {
           getFix={getFix}
           liveFixChannel={liveFixChannelRef.current}
           onJourneyOverlayChange={setJourneyOverlay}
-          onJourneyOpenChange={setJourneyOpen}
+          onJourneyOpenChange={handleJourneyOpen}
           onSelectLine={(lineId, network) => {
             if (network === 'metrobus') {
               openMetrobusLine(lineId);
@@ -1423,7 +1477,7 @@ function App() {
 
       {selectedRenfeTrain && <RenfeTrainPanel key={selectedRenfeTrain} tripId={selectedRenfeTrain} trains={renfeTrains} onClose={() => setSelectedRenfeTrain(null)} />}
       {selectedRenfeStation && (
-        <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={setJourneyOpen} />
+        <RenfeStationBoard key={selectedRenfeStation.id} station={selectedRenfeStation} theme={theme} onClose={closeRenfeStation} userLocation={userLocation} getFix={getFix} liveFixChannel={liveFixChannelRef.current} onJourneyOverlayChange={setJourneyOverlay} onJourneyOpenChange={handleJourneyOpen} />
       )}
 
       {rationale && (

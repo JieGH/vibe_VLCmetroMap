@@ -5,7 +5,7 @@ import { useTranslation } from '../i18n';
 import { CAMERA_EASE_MS } from '../utils/mapCamera';
 import { reducedMotion } from '../utils/reducedMotion';
 
-const ZoomButtons = ({ map }) => {
+const ZoomButtons = ({ map, onPress }) => {
   const { t } = useTranslation();
   const [limits, setLimits] = useState({ min: false, max: false });
   const target = useRef(null); // where our own ease is going, null while none runs
@@ -29,6 +29,7 @@ const ZoomButtons = ({ map }) => {
   }, [map]);
 
   const zoomBy = (step, originalEvent) => {
+    onPress?.(); // Heading-up keeps the map moving, so it ends first (#546)
     // Another movement runs (a wheel zoom, a flight to a Station): let it arrive, then zoom from there.
     if (target.current === null && map.isMoving()) { map.once('moveend', () => zoomBy(step, originalEvent)); return; }
     // Fast clicks add up: they start from where our ease is going, not from the zoom in between.

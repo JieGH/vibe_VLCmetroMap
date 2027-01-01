@@ -4,7 +4,12 @@ Date: 2027-01-01
 
 ## Status
 
-Partly built: decisions 1, 13 and 6 without the Heading-up part (#544), and the compass service of decisions 2, 8, 10, 12 and 14 (#545), which nothing on the screen uses yet.
+Built (#544, #545, #546); the check of the turned map and the phone test (#543) are open.
+
+Two things differ from the text below or add to it (#546):
+
+- **"Centred" does not ask for running tracking.** The centre pin that a locate drops stops the tracker (ADR-0013), so decision 4 would never hold. "Centred" is: the camera still follows the dot, no Journey screen, and the dot is younger than the 10 minutes after which tracking rests. The pin publishing itself keeps following on. The tracker runs while Heading-up is on, and the sheet and the pin stay where it began.
+- **Reduced motion** makes the turn to the Device Heading and the turn back north instant. The small steps while turning stay eased, because 3 degree jumps flicker more than a glide and the viewer asked for a turning map.
 
 Accepted as a design. The owner asked for a toggle like the one in Google Maps, without the 3D effect, and for the recommended answers of the grilling to be taken as given. Builds on [ADR-0012](0012-battery-aware-live-location-tracking.md) (following) and [ADR-0013](0013-centre-pin-buffered-updates.md) (centre pin).
 

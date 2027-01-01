@@ -53,6 +53,9 @@ export default {
     up: 'Posa el nord a dalt',
   },
   locate: {
+    turnWithMe: 'Girar el mapa cap on mire',
+    northUp: 'Tornar al nord amunt',
+    compassRefused: 'No s’ha permés usar la brúixola, així que el mapa continua amb el nord amunt.',
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',
     locating: 'Buscant la teua ubicació…',
     unavailableLabel: 'La ubicació no està disponible — toca per a més detalls',
@@ -311,7 +314,7 @@ export default {
       whereTitle: "On va i quant de temps es guarda",
       whereText: "Al desenvolupador: un xat privat de Telegram, on els missatges es queden fins que s'esborren a mà, i un registre en servidors de la UE, que els esborra als 90 dies. Els dos guarden el teu lloc aproximat (com la ciutat i el país), calculat a partir de la teua connexió. Cap dels dos guarda la teua adreça IP.",
       locationTitle: "La teua ubicació",
-      locationText: "El teu mòbil l'usa per a trobar les estacions pròximes i mostrar-te en el mapa, només mentre l'app està oberta en pantalla. La teua posició exacta no s'envia a ningú.",
+      locationText: "El teu mòbil l'usa per a trobar les estacions pròximes i mostrar-te en el mapa, només mentre l'app està oberta en pantalla. La teua posició exacta no s'envia a ningú. Mentre el mapa gira amb tu, l’app llig la brúixola del mòbil; la direcció es queda en el teu mòbil.",
       asksTitle: "A qui consulta l'app",
       asksText: "Per als temps en directe, el teu mòbil consulta directament FGV, EMT, MetroBus, Renfe, Adif i el servei d'autobusos de la ciutat; en el web, FGV i Renfe passen pel nostre servidor. El que escrius en el cercador o com a destinació va a CartoCiudad, per a trobar adreces. Els serveis que el teu mòbil consulta directament veuen la teua adreça IP, no la teua ubicació.",
       policy: "Política de privadesa completa",

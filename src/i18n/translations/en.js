@@ -57,6 +57,9 @@ export default {
     up: 'Turn the map north up',
   },
   locate: {
+    turnWithMe: 'Turn the map the way I face',
+    northUp: 'Back to north up',
+    compassRefused: 'Compass access was refused, so the map stays north up.',
     idle: 'Centre on me and show my nearest station',
     locating: 'Finding your location…',
     unavailableLabel: 'Location is unavailable — tap for details',
@@ -315,7 +318,7 @@ export default {
       whereTitle: "Where it goes and how long it stays",
       whereText: "To the developer: a private Telegram chat, where messages stay until they are deleted by hand, and a log on servers in the EU, which deletes them after 90 days. Both keep your approximate place (such as the city and country), worked out from your connection. Neither keeps your IP address.",
       locationTitle: "Your location",
-      locationText: "Your phone uses it to find the stations near you and to show you on the map, only while the app is open on screen. Your exact position is not sent to anyone.",
+      locationText: "Your phone uses it to find the stations near you and to show you on the map, only while the app is open on screen. Your exact position is not sent to anyone. While the map turns with you, the app reads the phone’s compass; the direction stays on your phone.",
       asksTitle: "Who the app asks",
       asksText: "For live times your phone asks FGV, EMT, MetroBus, Renfe, Adif and the city's bus service directly; on the website, FGV and Renfe go through our server. What you type in the search bar or as a destination goes to CartoCiudad, to find addresses. The services your phone asks directly see your IP address, not your location.",
       policy: "Full privacy policy",

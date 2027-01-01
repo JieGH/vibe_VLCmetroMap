@@ -1,3 +1,4 @@
+import { reducedMotion } from './reducedMotion';
 import { hasSidePanel, isSidewaysPhone, currentWindow } from './layout';
 
 /** A map tap sets a pin (Map Ping) from this zoom up; below it a tap only closes the sheet. */
@@ -231,10 +232,10 @@ export const cameraOnDismiss = () => null;
  * @param {object} map - MapLibre-like: getZoom, getContainer, project, easeTo
  * @param {[number, number]} center - lng/lat of the drawn marker
  * @param {{ top: number, right: number, bottom: number, left: number }} padding
- * @param {{ minZoom?: number, duration?: number, essential?: boolean }} [options]
+ * @param {{ minZoom?: number, bearing?: number, duration?: number, essential?: boolean }} [options] - a locate press passes bearing 0 (#546)
  * @returns {boolean}
  */
-export const focusTarget = (map, center, padding, { minZoom, duration = CAMERA_EASE_MS, essential = true } = {}) => {
+export const focusTarget = (map, center, padding, { minZoom, bearing, duration = CAMERA_EASE_MS, essential = true } = {}) => {
   const currentZoom = map.getZoom();
   const targetZoom = minZoom != null ? Math.max(currentZoom, minZoom) : calculateFocusZoom(currentZoom);
   const container = map.getContainer();
@@ -245,8 +246,10 @@ export const focusTarget = (map, center, padding, { minZoom, duration = CAMERA_E
     currentZoom,
     targetZoom,
   });
-  if (!needed) return false;
-  map.easeTo({ center, zoom: targetZoom, padding, duration, essential });
+  const turns = bearing != null && map.getBearing() !== bearing;
+  if (!needed && !turns) return false;
+  // The jump back north is not eased under reduced motion; MapLibre's own switch is off for essential eases.
+  map.easeTo({ center, zoom: targetZoom, padding, duration: turns && reducedMotion() ? 0 : duration, essential, ...(turns && { bearing }) });
   return true;
 };
 

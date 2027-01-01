@@ -3,13 +3,15 @@ import { readFileSync } from 'node:fs';
 
 // MapView has no DOM test environment: pin the wiring of the usable-area rule by source.
 const mapView = readFileSync(new URL('./components/MapView.jsx', import.meta.url), 'utf8');
+// The measuring itself, shared with Heading-up (#546).
+const measure = readFileSync(new URL('./utils/measurePadding.js', import.meta.url), 'utf8');
 
 describe('selection centring is wired to measured values', () => {
   it('measures the sheet from its resting layout, not an estimate', () => {
-    expect(mapView).toContain('restingSheetRect(');
-    expect(mapView).toContain('panel.offsetParent');
-    expect(mapView).not.toMatch(/offsetHeight\s*\|\|\s*0\)\s*\+\s*16/);
-    expect(mapView).not.toContain('panelHeight');
+    expect(measure).toContain('restingSheetRect(');
+    expect(measure).toContain('panel.offsetParent');
+    expect(measure).not.toMatch(/offsetHeight\s*\|\|\s*0\)\s*\+\s*16/);
+    expect(measure).not.toContain('panelHeight');
   });
 
   it('re-centres the same target when the sheet or the map is resized', () => {
@@ -21,13 +23,13 @@ describe('selection centring is wired to measured values', () => {
   });
 
   it('leaves the camera to a Journey that is shown: a turned phone must not centre the map on the destination (#385)', () => {
-    expect(mapView).toMatch(/const recentre = \(\) => \{\n\s*frame = 0;\n\s*if \(journeyOverlayRef\.current\) return;/);
+    expect(mapView).toMatch(/const recentre = \(\) => \{\n\s*frame = 0;\n\s*if \(journeyOverlayRef\.current \|\| map\.getContainer\(\)\.dataset\.headingUp\) return;/);
   });
 
   it('counts the open menu beside the map, from its resting place, and never the bottom sheet of a phone (#384)', () => {
-    expect(mapView).toMatch(/menu && window\.innerWidth > MOBILE_BREAKPOINT_PX \? restingSheetRect\(/);
-    expect(mapView).toContain('document.querySelector(OPEN_MENU)');
-    expect(mapView).toContain('menuRect: menuRest &&');
+    expect(measure).toMatch(/menu && window\.innerWidth > MOBILE_BREAKPOINT_PX \? restingSheetRect\(/);
+    expect(measure).toContain('document.querySelector(OPEN_MENU)');
+    expect(measure).toContain('menuRect: menuRest &&');
   });
 
   it('centres a Renfe Station too, but only on a wide window (#384)', () => {

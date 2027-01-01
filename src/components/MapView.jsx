@@ -18,9 +18,7 @@ import {
   STATION_FOCUS_ZOOM,
   CAMERA_EASE_MS,
   fitBoundsOptions,
-  panelAwarePadding as computePanelPadding,
   focusTarget,
-  restingSheetRect,
   samePadding,
   recentreOnResize,
   visibleCentreLngLat,
@@ -35,7 +33,8 @@ const PIN_DROP_FALLBACK_MS = 900;
 import { NETWORK_BBOX, boundsOf, regionMinZoom } from '../utils/mapRegion';
 import { zoomCurve, dotScale, trainScale } from '../utils/zoomCurve';
 import { lineRanks, allowedRank } from '../utils/lineReveal';
-import { MOBILE_BREAKPOINT_PX, OPEN_MENU } from '../utils/layout';
+import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
+import { measurePadding as panelAwarePadding } from '../utils/measurePadding';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
 import { startTrainTracker } from '../services/trainTracker';
 import { useTranslation, translate } from '../i18n';
@@ -595,43 +594,6 @@ const userFixOpacity = (ageMs) => {
 const metresPerPixel = (latitude, zoom) =>
   (156543.03392 * Math.cos((latitude * Math.PI) / 180)) / Math.pow(2, zoom);
 
-// Measures the real sheet, the open menu and the search bar, then asks the pure usableArea rule (mapCamera) for the
-// padding that centres a selected stop in what is left. The sheet's resting position comes from its
-// layout offsets, so the slide-in animation cannot skew it.
-const panelAwarePadding = (map, { hasPanel } = {}) => {
-  const container = map?.getContainer();
-  const containerRect = container ? container.getBoundingClientRect() : undefined;
-  const searchBarRect = (document.querySelector('.search-bar-container') ?? document.querySelector('.quick-access'))?.getBoundingClientRect(); // the open search, else the quick buttons
-  const panel = document.querySelector('.station-panel, .bus-stop-board');
-
-  const sheetRect = panel
-    ? restingSheetRect({
-        rect: panel.getBoundingClientRect(),
-        offsetParentRect: panel.offsetParent?.getBoundingClientRect(),
-        offsetTop: panel.offsetTop,
-        offsetLeft: panel.offsetLeft,
-      })
-    : undefined;
-
-  // The open menu beside the map (not the bottom sheet at 768 px and below) takes its place from the left.
-  // Decided from the open state and the resting place, so a closing menu counts for nothing at once.
-  const menu = document.querySelector(OPEN_MENU);
-  const menuRest = menu && window.innerWidth > MOBILE_BREAKPOINT_PX ? restingSheetRect({
-    rect: menu.getBoundingClientRect(),
-    offsetParentRect: menu.offsetParent?.getBoundingClientRect(),
-    offsetTop: menu.offsetTop,
-    offsetLeft: menu.offsetLeft,
-  }) : undefined;
-
-  return computePanelPadding({
-    containerRect,
-    searchBarRect,
-    sheetRect,
-    menuRect: menuRest && { right: menuRest.left + menu.offsetWidth },
-    hasPanel: hasPanel ?? Boolean(panel),
-  });
-};
-
 // The viewer's blue dot, shared by the live marker (with its accuracy ring) and the static one that
 // stays at the GPS fix while the centre pin has taken over `userLocation`.
 const createUserDot = ({ accuracyRing = false } = {}) => {
@@ -646,6 +608,7 @@ const createUserDot = ({ accuracyRing = false } = {}) => {
   `;
   wrapper.innerHTML = `
     ${accuracyRing ? '<div class="user-location-accuracy" style="display:none;"></div>' : ''}
+    <div class="user-location-cone"></div>
     <div class="user-location-dot"></div>
   `;
   return wrapper;
@@ -1187,13 +1150,6 @@ const MapView = ({
         map.setMinZoom(regionMinZoom({ width: clientWidth, height: clientHeight }, regionBbox));
       });
 
-      // `originalEvent` is set only when a hand moved the camera (drag, pinch,
-      // wheel, key); the app's own easeTo/fitBounds carry none. That difference is
-      // how auto-locate tells a viewer taking over from its own framing.
-      map.on('movestart', (event) => {
-        if (event.originalEvent && interactRef.current) interactRef.current();
-      });
-
       const trainCount = document.createElement('div');
       trainCount.className = 'line3-train-count glass-panel';
       trainCount.setAttribute('aria-live', 'polite');
@@ -1202,9 +1158,17 @@ const MapView = ({
       updateTrainCount(trainPositionEngine.getLiveVehiclesFromMemory(Date.now()));
       mapRef.current = map;
       // Any hand gesture (drag, zoom, wheel, pinch, rotate, pitch; also in place) marks the map as touched: the exact
-      // fix that follows a locate must then leave camera and hub alone (#334). The app's own eases carry no originalEvent.
+      // fix that follows a locate must then leave camera and hub alone (#334). The app's own eases carry no originalEvent,
+      // which is how auto-locate, following and Heading-up tell a viewer taking over. All the starts count: a hand that
+      // interrupts an ease gets no movestart.
       GESTURE_START_EVENTS.forEach((name) =>
-        map.on(name, (e) => { if (e?.originalEvent) centreGesture.setTouched(true); }));
+        map.on(name, (e) => {
+          if (!e?.originalEvent) return;
+          centreGesture.setTouched(true);
+          interactRef.current?.();
+        }));
+      // A mouse wheel zoom starts without an originalEvent, so the wheel itself counts (#546).
+      map.on('wheel', () => { centreGesture.setTouched(true); interactRef.current?.(); });
 
       const updateZoomScale = () => {
         const zoom = map.getZoom();
@@ -1436,6 +1400,7 @@ const MapView = ({
         const bounds = new LngLatBounds(onLine[0].geometry.coordinates, onLine[0].geometry.coordinates);
         onLine.forEach((st) => bounds.extend(st.geometry.coordinates));
         const pad = panelAwarePadding(map, { hasPanel: Boolean(selectedStationRef.current) });
+        interactRef.current?.(); // a fit by the app ends following and Heading-up (#546)
         map.fitBounds(bounds, fitBoundsOptions({
           top: pad.top + 56, // the line-chip row under the search pill
           bottom: Math.max(pad.bottom, 0) + 32,
@@ -1673,7 +1638,7 @@ const MapView = ({
     let frame = 0;
     const recentre = () => {
       frame = 0;
-      if (journeyOverlayRef.current) return; // a Journey frames the map itself (useJourneyMapOverlay), and a turned phone must not pull it to the destination
+      if (journeyOverlayRef.current || map.getContainer().dataset.headingUp) return; // Heading-up carries the padding itself; a Journey frames the map itself (useJourneyMapOverlay), and a turned phone must not pull it to the destination
       const coords = focusCoordsRef.current;
       if (!coords) return;
       const padding = panelAwarePadding(map, { hasPanel: true });
@@ -1817,7 +1782,8 @@ const MapView = ({
       marker.setLngLat(fix.coordinates);
       sizeAccuracyRing();
       fade();
-      if (!followingRef.current) return;
+      // Heading-up moves the camera itself. A turn back north (a locate press, the north button) must not be cut off half way.
+      if (!followingRef.current || map.getContainer().dataset.headingUp || map.isRotating?.()) return;
       const dot = map.project(fix.coordinates);
       const middle = map.project(map.getCenter());
       if (Math.hypot(dot.x - middle.x, dot.y - middle.y) > FOLLOW_SLACK_PX) {
@@ -1844,7 +1810,9 @@ const MapView = ({
     const map = mapRef.current;
     if (!map || !gpsFix?.coordinates) return undefined;
     const marker = new Marker({ element: createUserDot(), anchor: 'center' }).setLngLat(gpsFix.coordinates).addTo(map);
-    return () => marker.remove();
+    // Tracking runs here only in Heading-up (#546); the dot then walks.
+    const unsubscribe = liveFixChannel?.subscribe((fix) => { if (fix) marker.setLngLat(fix.coordinates); });
+    return () => { unsubscribe?.(); marker.remove(); };
   }, [gpsFix, readyMap]);
 
   // The airport button on the map (the Flight Board); not drawn when the board is off.
@@ -1937,6 +1905,8 @@ const MapView = ({
     lastFramedFetchedAtRef.current = userLocation.fetchedAt;
     // The centre pin sits at the map centre already; framing it would only fight the viewer's pan (#136).
     if (isCentrePinRefresh(userLocation)) return;
+    // Heading-up moves the camera itself: a late exact fix must not turn the map north under it (#546).
+    if (map.getContainer().dataset.headingUp) return;
     if (refined) {
       if (centreGesture.getState().touched || !movedEnough(visibleCentreLngLat(map), userLocation.coordinates)) return;
     } else {
@@ -1945,6 +1915,7 @@ const MapView = ({
 
     focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
       minZoom: STATION_FOCUS_ZOOM,
+      bearing: userLocation.northUp ? 0 : undefined,
     });
     if (refined) {
       // The pending press-time pin would publish the middle of this ease: arm it again for after the ease.

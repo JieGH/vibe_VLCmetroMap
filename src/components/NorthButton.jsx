@@ -4,7 +4,7 @@ import { useTranslation } from '../i18n';
 import { CAMERA_EASE_MS } from '../utils/mapCamera';
 import { reducedMotion } from '../utils/reducedMotion';
 
-const NorthButton = ({ map }) => {
+const NorthButton = ({ map, onPress }) => {
   const { t } = useTranslation();
   const [turned, setTurned] = useState(false);
 
@@ -35,6 +35,7 @@ const NorthButton = ({ map }) => {
     <button type="button" className="north-button" onClick={(e) => {
       // A keyboard press has no click count; the button is about to go, so the focus moves to the map.
       if (e.detail === 0) map.getCanvas().focus();
+      onPress?.(); // Heading-up keeps the map moving, so it ends first (#546)
       northUp();
     }} title={t('north.up')} aria-label={t('north.up')}>
       <svg ref={(el) => { needle.current = el; point(); }} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">

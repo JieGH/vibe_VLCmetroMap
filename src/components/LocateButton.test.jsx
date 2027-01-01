@@ -55,3 +55,28 @@ describe('LocateButton component', () => {
     expect(html).not.toContain('style=');
   });
 });
+
+describe('LocateButton, the three states of Heading-up (#546)', () => {
+  const html = (mode) => renderToStaticMarkup(<LocateButton showingLocation={mode !== undefined} mode={mode} onLocate={() => {}} onHide={() => {}} />);
+
+  it('not centred: the crosshair, and no pressed state', () => {
+    expect(html(undefined)).toContain('lucide-locate-fixed');
+    expect(html(undefined)).not.toContain('aria-pressed');
+  });
+
+  it('centred: an arrow outline that offers to turn the map, and keeps the hold hint', () => {
+    const out = html('centred');
+    expect(out).toContain('lucide-navigation-2');
+    expect(out).toContain('fill="none"');
+    expect(out).toContain('Turn the map the way I face — hold to hide your location');
+    expect(out).not.toContain('aria-pressed');
+  });
+
+  it('heading-up: the arrow filled, pressed, and offers north up', () => {
+    const out = html('headingUp');
+    expect(out).toContain('lucide-navigation-2');
+    expect(out).toContain('fill="currentColor"');
+    expect(out).toContain('aria-pressed="true"');
+    expect(out).toContain('Back to north up — hold to hide your location');
+  });
+});

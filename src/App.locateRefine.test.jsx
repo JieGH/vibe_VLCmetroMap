@@ -56,10 +56,10 @@ vi.mock('./components/SearchBar', () => ({ default: (p) => <button onClick={() =
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
-vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
+vi.mock('./components/LocateButton', () => ({ default: (p) => <button data-mode={p.mode} onClick={p.onLocate}>locate</button> }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: h.interrupt }; } }));
 vi.mock('./services/userLocation', () => ({ locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 2000 }));
-vi.mock('./services/liveTracking', () => ({ createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { h.pub.push(f); v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
+vi.mock('./services/liveTracking', () => ({ IDLE_STOP_AFTER_MS: 600000, createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { h.pub.push(f); v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false, getStationArrivals() {} }, STATION_ID_MAP: {}, NETWORK_SYNC_INTERVAL_MS: 60000 }));
 vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [], renderState: new Map() } }));
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
@@ -270,5 +270,22 @@ describe('the exact fix and the viewer\'s hand', () => {
       await act0(() => h.trk.onFix({ coordinates: [-0.3720, 39.4699], accuracy: 8, updatedAt: Date.now() })); await wait(300);
       expect(h.pub.length).toBe(1);
     });
+  });
+});
+
+describe('"centred" for Heading-up (#546)', () => {
+  afterEach(() => { delete window.matchMedia; });
+
+  it('stays after the centre pin publishes itself, and a hand ends it', async () => {
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} }); // a finger
+    const now = { fetchedAt: Date.now() }; // the fixtures' fixes are old, and an old dot is located again
+    await start();
+    fireEvent.click(screen.getByText('locate'));
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, ...now }));
+    await fine({ ...FINE, ...now }); await wait(1500);
+    expect(screen.getByText('locate').dataset.mode).toBe('centred');
+    await act0(() => h.maps.at(-1).hand(0.002));
+    await wait(100);
+    expect(screen.getByText('locate').dataset.mode).toBeUndefined();
   });
 });

@@ -53,6 +53,9 @@ export default {
     up: 'Poner el norte arriba',
   },
   locate: {
+    turnWithMe: 'Girar el mapa hacia donde miro',
+    northUp: 'Volver al norte arriba',
+    compassRefused: 'No se ha permitido usar la brújula, así que el mapa sigue con el norte arriba.',
     idle: 'Céntrame y muéstrame mi estación más cercana',
     locating: 'Buscando tu ubicación…',
     unavailableLabel: 'La ubicación no está disponible — toca para más detalles',
@@ -311,7 +314,7 @@ export default {
       whereTitle: "Adónde va y cuánto tiempo se guarda",
       whereText: "Al desarrollador: un chat privado de Telegram, donde los mensajes se quedan hasta que se borran a mano, y un registro en servidores de la UE, que los borra a los 90 días. Los dos guardan tu lugar aproximado (como la ciudad y el país), calculado a partir de tu conexión. Ninguno guarda tu dirección IP.",
       locationTitle: "Tu ubicación",
-      locationText: "Tu móvil la usa para encontrar las estaciones cercanas y mostrarte en el mapa, solo mientras la app está abierta en pantalla. Tu posición exacta no se envía a nadie.",
+      locationText: "Tu móvil la usa para encontrar las estaciones cercanas y mostrarte en el mapa, solo mientras la app está abierta en pantalla. Tu posición exacta no se envía a nadie. Mientras el mapa gira contigo, la app lee la brújula del móvil; la dirección se queda en tu móvil.",
       asksTitle: "A quién consulta la app",
       asksText: "Para los tiempos en directo, tu móvil consulta directamente a FGV, EMT, MetroBus, Renfe, Adif y al servicio de autobuses de la ciudad; en la web, FGV y Renfe pasan por nuestro servidor. Lo que escribes en el buscador o como destino va a CartoCiudad, para encontrar direcciones. Los servicios que tu móvil consulta directamente ven tu dirección IP, no tu ubicación.",
       policy: "Política de privacidad completa",

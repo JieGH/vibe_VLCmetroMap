@@ -16,6 +16,7 @@ import {
   recentreOnResize,
   FOCUS_EDGE_PX,
   SHEET_GAP_PX,
+  focusTarget,
 } from './mapCamera';
 
 describe('mapCamera', () => {
@@ -273,5 +274,27 @@ describe('visibleCentreScreenPoint', () => {
       getPadding: () => ({ top: 100, right: 0, bottom: 400, left: 0 }),
     };
     expect(visibleCentreScreenPoint(map)).toEqual({ x: 195, y: 272 });
+  });
+});
+
+describe('focusTarget, turning the map back north (#546)', () => {
+  const map = (bearing) => {
+    const eases = [];
+    return {
+      eases, getZoom: () => 15, getBearing: () => bearing, getContainer: () => ({ clientWidth: 400, clientHeight: 800 }),
+      project: () => ({ x: 200, y: 400 }), easeTo: (o) => eases.push(o),
+    };
+  };
+
+  it('turns a turned map even when the target is already in the middle', () => {
+    const m = map(90);
+    expect(focusTarget(m, [0, 0], ZERO_PADDING, { bearing: 0 })).toBe(true);
+    expect(m.eases[0].bearing).toBe(0);
+  });
+
+  it('leaves a centred north-up map alone, and the bearing alone when not asked', () => {
+    expect(focusTarget(map(0), [0, 0], ZERO_PADDING, { bearing: 0 })).toBe(false);
+    const m = map(90);
+    expect(focusTarget(m, [0, 0], ZERO_PADDING)).toBe(false);
   });
 });
