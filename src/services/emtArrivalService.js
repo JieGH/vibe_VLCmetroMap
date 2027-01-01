@@ -53,6 +53,9 @@ function extractTagContent(chunk, tagName) {
 // stopCode -> failure kind of its last fetch; cleared by the next success. Lets the board tell "failed" from "no buses".
 const lastFailure = new Map();
 
+// Stops an open list found without live buses, kept until an answer with buses (ADR-0039): stopCode -> was the answer empty?
+export const emtOutages = new Map();
+
 /** Failure kind of the last fetch for a stop, or null when it succeeded or never ran. */
 export function getEmtLastFailure(stopCode) {
   return lastFailure.get(normalizeStopCode(stopCode)) ?? null;
@@ -205,6 +208,7 @@ export function clearEmtCache() {
   emtCache.clear();
   inFlightRequests.clear();
   lastFailure.clear();
+  emtOutages.clear();
   emtRefusal.recordSuccess();
 }
 

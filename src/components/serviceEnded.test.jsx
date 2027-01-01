@@ -94,12 +94,12 @@ describe('BusStopBoard', () => {
     expect(container.textContent).not.toContain('No info');
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
-  it('keeps the banner when not ended', async () => {
+  it('says "No live buses" when the answer is empty and service is not over', async () => {
     setClock(9);
     const { container } = render(board());
     await flush();
     expect(container.textContent).not.toContain(ENDED);
-    expect(container.querySelector('[role="status"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="feed-down"]').textContent).toBe('No live buses');
   });
   it('live rows win after the last timetabled departure', async () => {
     setClock(23);

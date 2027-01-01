@@ -16,7 +16,7 @@ import EndTripDialog from './journey/EndTripDialog';
 import { useDragToDismiss } from '../utils/useDragToDismiss';
 import { useTranslation } from '../i18n';
 import { busBadgeBox } from '../utils/busBadgeStyle';
-import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill, LiveFailureBanner } from './StationPanel';
+import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import GetMeHereButton from './journey/GetMeHereButton';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage, usageStopName } from '../utils/telemetry';
@@ -25,31 +25,26 @@ import { useGetMeHere } from './journey/useGetMeHere';
 import { EmtMark, MetrobusMark } from './ModeMarks';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { EMT, METROBUS, isMetrobus, withNetwork } from '../services/journeyPlanner/legMode';
-import StationTimetable, { TimetableFill, useServiceEnded } from './StationTimetable';
+import StationTimetable, { TimetableFill } from './StationTimetable';
+import { askBus, useBundledTimes, useBusFeed } from './useBusFeed';
+import { BusFeedLines } from './FeedDown';
 import {
-  fetchStopArrivals,
   getEmtCachedArrivals,
-  getEmtLastFailure,
   normalizeStopCode,
   projectEmtArrivals,
   EMT_CACHE_TTL_MS,
 } from '../services/emtArrivalService';
 import {
-  fetchMetrobusArrivals,
   fetchMetrobusTimetable,
   getMetrobusLastFailure,
   metrobusTimetableFill,
-  metrobusServiceEnded,
-  bundledMetrobusDepartures,
   matchMetrobusLine,
   METROBUS_CACHE_TTL_MS,
 } from '../services/metrobusArrivalService';
-import { loadMetrobusTimetable } from '../services/stationTimetableData';
 import { serviceDayOf } from '../services/stationTimetable';
 import { visibleInterval } from '../utils/visibleInterval';
 import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
 
-const emptyMb = (id) => ({ id, returning: false, arrivals: [], times: [], estFailed: false, timesFailed: false, estDone: false, timesDone: false });
 const dueOf = (a) => a.dueSeconds ?? a.seconds ?? 0;
 
 export const BusStopBoard = ({
@@ -114,10 +109,6 @@ export const BusStopBoard = ({
     return () => onJourneyOpenChange?.(false);
   }, [journeyIsOpen, onJourneyOpenChange]);
 
-  const [activeCode, setActiveCode] = useState(cleanCode);
-  const [liveArrivals, setLiveArrivals] = useState(() => (cleanCode ? getEmtCachedArrivals(cleanCode) : null));
-  const [hasAttemptedFetch, setHasAttemptedFetch] = useState(() => Boolean(cleanCode && getEmtCachedArrivals(cleanCode)));
-
   // Now | Timetable (#166): opens on Now, resets per stop, never persisted.
   const [viewState, setViewState] = useState({ id: null, view: 'now' });
   const bodyRef = useRef(null);
@@ -131,98 +122,40 @@ export const BusStopBoard = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, [viewState]);
-  // Outcome of the last fetch per stop: the service swallows failures, so "failed" and "no buses" look alike in the list.
-  const [liveResult, setLiveResult] = useState({ id: null, failed: false });
   const [now, setNow] = useState(Date.now);
   const dayKey = serviceDayOf(new Date(now)).key;
-  // MetroBus side (#197): estimations and the stop timetable, each with its own failure, fetched in parallel with EMT's.
-  const [mb, setMb] = useState(() => emptyMb(null));
   // Ticks like StationPanel's clock, so Leave now and the 2 h fill window stay current between fetches.
   useEffect(() => {
     return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
 
-  // Adjust state during render when cleanCode changes (React recommended pattern)
-  if (activeCode !== cleanCode) {
-    setActiveCode(cleanCode);
-    const cached = cleanCode ? getEmtCachedArrivals(cleanCode) : null;
-    setLiveArrivals(cached);
-    setHasAttemptedFetch(Boolean(cached));
-  }
-
-  useEffect(() => {
-    if (!stop || !cleanCode) return undefined;
-    if (!hasEmt) return undefined; // MetroBus-only: no EMT call
-    let isMounted = true;
-
-    const loadArrivals = async (force = false) => {
-      try {
-        const results = await fetchStopArrivals(cleanCode, { forceRefresh: force });
-        if (isMounted) {
-          setLiveArrivals(results);
-          setHasAttemptedFetch(true);
-          setLiveResult({ id: cleanCode, failed: Boolean(getEmtLastFailure(cleanCode)) });
-        }
-      } catch {
-        if (isMounted) {
-          setHasAttemptedFetch(true);
-          setLiveResult({ id: cleanCode, failed: true });
-        }
-      }
-    };
-
-    loadArrivals();
-
-    // Auto-refresh predictions every 20 seconds while board is open
-    // Back from hiding the old answer is stale: drop it, so no End of service or No info shows until this round answers.
-    const stopInterval = visibleInterval(() => loadArrivals(true), EMT_CACHE_TTL_MS, () => { setLiveResult({ id: null, failed: false }); loadArrivals(); });
-
-    return () => {
-      isMounted = false;
-      stopInterval();
-    };
-  }, [cleanCode, stop, hasEmt]);
-
+  // MetroBus stop timetable (#197): its own request, which can take seconds, so the live rows do not wait for it.
+  const [api, setApi] = useState({ id: null });
   useEffect(() => {
     if (!hasMetrobus || !cleanCode) return undefined;
     let isMounted = true;
-    // Each call lands on its own: the timetable can take seconds, and the live rows must not wait for it.
-    const merge = (patch) => setMb((prev) => ({ ...(prev.id === cleanCode ? prev : emptyMb(cleanCode)), ...patch }));
-    const load = (force = false) => {
-      const est = fetchMetrobusArrivals(cleanCode, { lines: mbLines, forceRefresh: force }).catch(() => null).then((arrivals) => {
-        if (isMounted) merge({ arrivals: arrivals ?? [], estFailed: arrivals === null || Boolean(getMetrobusLastFailure(cleanCode, 'est')), estDone: true });
-      });
+    const load = () => {
+      if (navigator.onLine === false) return;
       const day = serviceDayOf(new Date()).key;
-      const tt = fetchMetrobusTimetable(cleanCode).catch(() => null).then((times) => {
+      fetchMetrobusTimetable(cleanCode).catch(() => null).then((times) => {
         if (!isMounted) return;
         // same short name as the live rows (161A -> 161)
-        merge({ times: (times ?? []).map((d) => ({ ...d, line: matchMetrobusLine(d.line, mbLines) })), timesFailed: times === null || Boolean(getMetrobusLastFailure(cleanCode, 'times')), timesDone: true, day });
+        setApi({ id: cleanCode, day, times: (times ?? []).map((d) => ({ ...d, line: matchMetrobusLine(d.line, mbLines) })), failed: times === null || Boolean(getMetrobusLastFailure(cleanCode, 'times')) });
       });
-      Promise.all([est, tt]).then(() => { if (isMounted) merge({ returning: false }); });
     };
     load();
-    // Back from hiding, `returning` holds the old settled state off until both calls answer.
-    const stopInterval = visibleInterval(() => load(true), METROBUS_CACHE_TTL_MS, () => { merge({ returning: true }); load(true); }); // only while the board is open and visible
+    const stopInterval = visibleInterval(load, METROBUS_CACHE_TTL_MS); // a failed call is asked again; a good one is cached
     return () => { isMounted = false; stopInterval(); };
   }, [cleanCode, hasMetrobus, mbLines]);
 
   // Bundled timetable (#204): shows at once; the API's answer for today replaces it, and a failed call leaves it.
-  const [bundle, setBundle] = useState({ id: null, day: null, times: [] });
-  useEffect(() => {
-    if (!hasMetrobus || !cleanCode) return undefined;
-    let isMounted = true;
-    loadMetrobusTimetable(mbLines)
-      .then((data) => { if (isMounted) setBundle({ id: cleanCode, day: dayKey, times: bundledMetrobusDepartures(data, cleanCode, new Date()).map((d) => ({ ...d, line: matchMetrobusLine(d.line, mbLines) })) }); })
-      .catch(() => {}); // no bundle: the API call covers it
-    return () => { isMounted = false; };
-  }, [cleanCode, hasMetrobus, mbLines, dayKey]);
-  const bundled = bundle.id === cleanCode && bundle.day === dayKey ? bundle.times : []; // another Service Day's list is dropped at once
-  const apiTimesReady = mb.id === cleanCode && mb.timesDone && !mb.timesFailed && mb.day === dayKey;
+  const bundle = useBundledTimes(cleanCode, mbLines, now, hasMetrobus);
+  const bundled = Array.isArray(bundle) ? bundle : [];
+  const apiDone = api.id === cleanCode && api.day === dayKey;
+  const apiReady = apiDone && !api.failed;
   const hasBundle = bundled.length > 0;
-  const mbTimes = apiTimesReady ? mb.times : bundled;
-
-  const mbReady = mb.id === cleanCode && mb.estDone; // live rows are in
-  const mbDone = mbReady && mb.timesDone; // both calls answered
+  const mbTimes = apiReady ? api.times : bundled;
+  const timesKnown = apiReady || hasBundle || (apiDone && bundle !== null);
   const extra = useMemo(
     () => (hasMetrobus ? { departures: mbTimes.map((d) => ({ ...d, network: METROBUS })), lines: mbLines } : undefined),
     [hasMetrobus, mbTimes, mbLines],
@@ -254,21 +187,31 @@ export const BusStopBoard = ({
     : (Array.isArray(stop?.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
       ? stop.lines
       : null;
-  // Counted to the clock tick, so rows expire even when every poll fails.
-  const emtArrivals = withNetwork(!hasEmt ? [] : (liveArrivals !== null) ? projectEmtArrivals(liveArrivals, now) : (handedIn || []), EMT);
-  const mbArrivals = hasMetrobus && mbReady ? withNetwork(projectEmtArrivals(mb.arrivals, now), METROBUS) : [];
-  const arrivals = hasMetrobus
-    ? [...emtArrivals, ...mbArrivals].sort((a, b) => dueOf(a) - dueOf(b))
-    : emtArrivals;
-  const emtSettled = hasEmt && liveResult.id === cleanCode;
-  const mbReturning = hasMetrobus && mb.returning;
-  const mbFill = hasMetrobus && (mbDone || hasBundle)
+  // Each network has its own series of tries (ADR-0039), with its own 20 s refresh while it has buses.
+  const cached = useMemo(() => (hasEmt && cleanCode ? getEmtCachedArrivals(cleanCode) : null), [hasEmt, cleanCode]);
+  const ask = (network) => (again, refresh) => askBus(network, cleanCode, network === METROBUS ? mbLines : stopLines, again || refresh);
+  const emtFeed = useBusFeed({
+    network: hasEmt && cleanCode ? EMT : null, code: cleanCode, lines: stopLines, now, period: EMT_CACHE_TTL_MS,
+    ask: ask(EMT), fallback: cached ?? handedIn,
+  });
+  const mbFeed = useBusFeed({
+    network: hasMetrobus && cleanCode ? METROBUS : null, code: cleanCode, lines: mbLines, now, period: METROBUS_CACHE_TTL_MS,
+    ask: ask(METROBUS), times: !timesKnown ? null : apiReady || hasBundle ? mbTimes : 'error',
+  });
+  const feeds = [hasEmt && emtFeed, hasMetrobus && mbFeed].filter(Boolean);
+  // Counted to the clock tick, so rows expire. A down network shows only timetable rows: no old live minutes stay.
+  const emtAnswer = emtFeed.series.rows ?? cached;
+  const emtArrivals = !hasEmt || emtFeed.down ? [] : withNetwork(emtAnswer ? projectEmtArrivals(emtAnswer, now) : (handedIn ?? []), EMT);
+  const mbArrivals = !hasMetrobus || mbFeed.down ? [] : withNetwork(projectEmtArrivals(mbFeed.series.rows ?? [], now), METROBUS);
+  const arrivals = [...emtArrivals, ...mbArrivals, ...(hasEmt ? emtFeed.rows : []), ...(hasMetrobus ? mbFeed.rows : [])]
+    .sort((a, b) => dueOf(a) - dueOf(b));
+  const mbFill = hasMetrobus && !mbFeed.down && (mbFeed.series.settled || hasBundle)
     ? metrobusTimetableFill(mbTimes, mbArrivals, mbLines, new Date(now)).map((d) => ({ ...d, network: METROBUS }))
     : [];
-  // Loading while every network is waiting for its first answer, or a network is back from hiding with no live row and no MetroBus timetable row.
-  const waiting = (hasEmt && hasAttemptedFetch && !emtSettled) || mbReturning;
-  const firstLoad = (!hasEmt || (liveArrivals === null && handedIn === null && !hasAttemptedFetch)) && (!hasMetrobus || (!mbReady && !hasBundle)); // a bundled timetable ends the wait
-  const isLoading = (waiting && arrivals.length === 0 && mbFill.length === 0) || firstLoad;
+  // Waiting for a first answer, for the round after the page was hidden, or for the timetable of a down network.
+  const seeded = emtFeed.series.rows === undefined && (cached ?? handedIn) !== null; // rows handed in stand for the first answer
+  const isLoading = arrivals.length === 0 && mbFill.length === 0
+    && feeds.some((f) => f.loading || (!f.down && !f.series.settled && !(f.network === EMT && seeded)));
   const headerLines = [
     ...(hasEmt ? stopLines.map((l) => [l, 'emt']) : []),
     ...mbLines.map((l) => [l, METROBUS]),
@@ -287,8 +230,6 @@ export const BusStopBoard = ({
   const byLine = noticesBySeriousness([...emtToday.map((n) => ({ ...n, network: 'emt' })), ...mbToday.map((n) => ({ ...n, network: METROBUS }))]);
   const notices = withStopNotices(byLine, ownNotices.map((n) => ({ ...n, network: 'emt' })));
   const markOf = (r) => (isMetrobus(r.network) ? mbMarks : emtMarks)[r.line];
-  // Nothing loads while live rows show: no lines are handed in.
-  const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
   const view = viewState.id === cleanCode ? viewState.view : 'now';
   if (!stop) return null;
 
@@ -308,17 +249,10 @@ export const BusStopBoard = ({
   const statusNetworks = hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines };
   // The Timetable has its own button, for its day.
   const viewPill = <SwitchRow pill={pill} block={<BoardStatusButton key={cleanCode} name={displayName} {...statusNetworks} notices={notices} />} />;
-  // Nothing while the first fetch for this stop is still loading.
-  const emtFailed = emtSettled && liveResult.failed;
-  const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
-  const settled = (!hasEmt || emtSettled) && (!hasMetrobus || (mbDone && !mbReturning));
-  const emtOver = !hasEmt || timetableEnded;
-  const mbOver = !hasMetrobus || (mbDone && (!mb.timesFailed || hasBundle) && metrobusServiceEnded(mbTimes, new Date(now)));
-  const serviceOver = settled && emtOver && mbOver && arrivals.length === 0; // a slow live answer is not declared ended early
-  // A Shared Stop is down only when both networks are; one failing leaves the other's rows useful.
-  const netFailed = hasEmt && hasMetrobus ? emtFailed && mbFailed : emtFailed || mbFailed;
-  const liveFailure = serviceOver ? null : netFailed ? 'fetch' : (settled && arrivals.length === 0 ? 'empty' : null);
+  const serviceOver = arrivals.length === 0 && feeds.every((f) => f.series.settled && f.over); // a slow live answer is not declared ended early
+  const emptyKey = feeds.find((f) => f.emptyKey)?.emptyKey;
   const fillArrivals = emtArrivals.map((a) => ({ line: a.line, destination: a.destination, seconds: dueOf(a) }));
+  const fill = { kind: 'bus', stopId: cleanCode, lineIds: emtFeed.down ? [] : emtLineIds, arrivals: fillArrivals, now, extraRows: mbFill, markOf };
 
   return (
     <>
@@ -505,13 +439,7 @@ export const BusStopBoard = ({
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
-        {liveFailure && (
-          <LiveFailureBanner
-            kind={liveFailure}
-            onOpen={() => changeView('timetable')}
-            t={t}
-          />
-        )}
+        <BusFeedLines feeds={feeds} theme={theme} />
         {isLoading ? (
           <p
             data-testid="arrivals-loading"
@@ -526,7 +454,7 @@ export const BusStopBoard = ({
             <WaveDots size={6} />
           </p>
         ) : arrivals.length === 0 ? (
-          !liveFailure && !waiting && <p
+          <p
             data-testid="no-live-arrivals"
             style={{
               padding: '24px 16px',
@@ -536,7 +464,7 @@ export const BusStopBoard = ({
               margin: 0,
             }}
           >
-            {t(serviceOver ? 'stationPanel.serviceEnded' : 'stationPanel.noInfoShort')}
+            {t(serviceOver ? 'stationPanel.serviceEnded' : emptyKey ?? 'stationPanel.noInfoShort')}
           </p>
         ) : (
           <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
@@ -602,12 +530,12 @@ export const BusStopBoard = ({
                   </tr>
                 );
               })}
-              <TimetableFill asRows kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} markOf={markOf} />
+              <TimetableFill asRows {...fill} />
             </tbody>
           </table>
         )}
-        {(!hasMetrobus || !firstLoad) && arrivals.length === 0 && ( // a return round never hides the fill; EMT-only stops show it while loading
-          <TimetableFill kind="bus" stopId={cleanCode} lineIds={emtLineIds} arrivals={fillArrivals} now={now} extraRows={mbFill} markOf={markOf} />
+        {arrivals.length === 0 && ( // a return round never hides the fill; EMT stops show it while loading
+          <TimetableFill {...fill} />
         )}
           </>
         )}

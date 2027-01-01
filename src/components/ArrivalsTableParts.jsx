@@ -2,6 +2,7 @@
 import React from 'react';
 import { countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import RowLive from './RowLive';
+import { FeedSign } from './FeedDown';
 
 export const ARRIVAL_ROW_HEIGHT_PX = 41; // ~15% tighter than 48; keep equal to StationTimetable's ROW_HEIGHT_PX
 
@@ -35,9 +36,10 @@ export const BoardHead = ({ labels, top = 0 }) => {
   );
 };
 
-// The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt).
+// The due cell: heat colour, live dot under 30 s, live mark, number and unit. clock is the expected 'HH:MM', shown past 60 minutes (#278). row carries isLive (and seenAt), or scheduled for a timetable time of a down feed.
 export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
   const heat = countdownHeat(dueSec, theme);
+  const sign = (gap) => (row.scheduled ? <FeedSign down gap={gap} /> : <RowLive row={row} now={now} gap={gap} />);
   return (
     <td
       className="station-arrival-due"
@@ -49,7 +51,7 @@ export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
     >
       {dueSec <= 30 ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-          <RowLive row={row} now={now} />
+          {sign()}
           <span
             className={`station-arriving-dot ${row.isLive ? 'pulse' : ''}`}
             data-testid="station-arriving-dot"
@@ -59,7 +61,7 @@ export const ArrivalDueCell = ({ row, dueSec, clock, theme, now, t }) => {
         </span>
       ) : (
         <>
-          <RowLive row={row} now={now} gap={5} />
+          {sign(5)}
           <span className="station-arrival-num">
             {countdownLabel(dueSec, t('common.due'), clock)}
           </span>

@@ -1,11 +1,11 @@
-// What a metro list shows while the official feed is down (ADR-0038): the line above "Due" and the sign on each timetable time.
+// What a metro or bus list shows while its feed is down (ADR-0038, ADR-0039): the line above "Due" and the sign on each timetable time.
 import React from 'react';
 import { Calendar } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { countdownHeat } from '../utils/countdownHeat';
 import { Live } from './journey/journeyParts';
 
-// The signal of Live, in red with a cross: shape, not only colour, tells it apart.
+// The signal of Live, in red with a cross, in every state: shape, not only colour, tells it apart.
 const DownSign = ({ color, size }) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" strokeWidth="2.5" strokeLinecap="round" style={{ stroke: color, flexShrink: 0 }}>
     <circle cx="5" cy="19" r="2.6" style={{ fill: color }} stroke="none" />
@@ -14,15 +14,18 @@ const DownSign = ({ color, size }) => (
 );
 
 /** Render it always and hand in `down`: a live region that already stands there is what a screen reader announces. */
-export const FeedDownLine = ({ down, offline, empty, theme, compact }) => {
-  const noTrains = empty && !offline; // FGV answered, without trains: grey, as the calendar sign
+export const FeedDownLine = ({ down, offline, empty, theme, compact, bus, name }) => {
+  const noTrains = empty && !offline; // the feed answered, without vehicles
   const { t } = useTranslation();
+  const words = t(offline ? 'stationPanel.feedOffline' : noTrains ? (bus ? 'stationPanel.feedEmptyBus' : 'stationPanel.feedEmpty') : 'stationPanel.feedDown');
+  // "MB: sense autobusos en directe" is the longest line: smaller, and a little into the card's padding, to keep one line at 360 px.
+  const long = compact && name && noTrains;
   return (
     <div aria-live="polite">
       {down && (
-        <p data-testid="feed-down" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: compact ? 3 : 7, margin: compact ? '0 -6px 3px' : '4px 6px 1px', fontSize: compact ? '.64rem' : '.84rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>
-          <DownSign color={noTrains ? 'var(--text-secondary)' : countdownHeat(0, theme)} size={compact ? 12 : 16} />
-          {t(offline ? 'stationPanel.feedOffline' : noTrains ? 'stationPanel.feedEmpty' : 'stationPanel.feedDown')}
+        <p data-testid="feed-down" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: compact ? 3 : 7, margin: compact ? (long ? '0 -8px 3px' : '0 -6px 3px') : '4px 6px 1px', fontSize: long ? '.6rem' : compact ? '.64rem' : '.84rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>
+          <DownSign color={countdownHeat(0, theme)} size={compact ? 12 : 16} />
+          {name ? `${name}: ${words[0].toLowerCase()}${words.slice(1)}` : words}
         </p>
       )}
     </div>
@@ -34,7 +37,17 @@ const TimetableSign = ({ gap = 0, size }) => {
   return <Calendar data-testid="timetable-sign" role="img" aria-label={t('stationPanel.tabTimetable')} size={size} strokeWidth={2.2} style={{ color: 'var(--text-secondary)', flexShrink: 0, verticalAlign: 'middle', marginRight: gap }} />;
 };
 
-/** The sign before a metro time. Never the old-time signal (ADR-0038): an old row has no sign until an answer. */
+/** One line for each network of a bus stop (ADR-0039). At a Shared Stop it names the network that fails; in the same state, one line has no name. */
+export const BusFeedLines = ({ feeds, theme, compact }) => {
+  const shared = feeds.length > 1;
+  const [a, b] = feeds;
+  const same = shared && a.down && b.down && a.offline === b.offline && a.empty === b.empty;
+  return feeds.map((f, i) => (
+    <FeedDownLine key={f.network} bus down={f.down && !(same && i)} offline={f.offline} empty={f.empty} name={shared && !same && !f.offline ? (compact && f.empty && f.network === 'metrobus' ? 'MB' : f.name) : undefined} theme={theme} compact={compact} />
+  ));
+};
+
+/** The sign before a metro time, or a bus timetable time. Never the old-time signal (ADR-0038): an old row has no sign until an answer. */
 export const FeedSign = ({ down, live, gap = 0, compact }) => {
   // A narrow card takes the signal's 13 px, or the destination is cut.
   if (down) return <TimetableSign gap={gap} size={compact ? 13 : 15} />;

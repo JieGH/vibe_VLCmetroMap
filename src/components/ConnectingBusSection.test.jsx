@@ -131,18 +131,17 @@ describe('ConnectingBusSection component', () => {
     expect(html).toContain('wave-dots');
   });
 
-  it('shows a short single-line label for an empty stop in compact mode only', () => {
+  it('shows a short label for a stop with no rows, on one line in compact mode', () => {
     const compactHtml = renderToStaticMarkup(
       <ConnectingBusSection feeders={[sampleFeeders[1]]} compact={true} theme="dark" />
     );
     expect(compactHtml).toContain('No info');
     expect(compactHtml).toContain('white-space:nowrap');
-    expect(compactHtml).not.toContain('Nothing further due yet.');
 
     const fullHtml = renderToStaticMarkup(
       <ConnectingBusSection feeders={[sampleFeeders[1]]} theme="dark" />
     );
-    expect(fullHtml).toContain('Nothing further due yet.');
+    expect(fullHtml).toContain('No info');
   });
 });
 

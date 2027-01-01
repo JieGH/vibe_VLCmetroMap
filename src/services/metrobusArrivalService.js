@@ -19,6 +19,9 @@ const timetableCache = new Map(); // `${code}|${dayKey}` -> departures
 const inFlight = new Map(); // request key -> Promise
 const lastFailure = new Map(); // `est|code` or `times|code` -> failure kind of that call's last fetch
 
+// The MetroBus side of emtOutages.
+export const metrobusOutages = new Map();
+
 // Its own tracker and diagnostics channel, so a MetroBus failure never reads as EMT's.
 export const metrobusRefusal = createRefusalTracker();
 
@@ -32,6 +35,7 @@ export function clearMetrobusCache() {
   timetableCache.clear();
   inFlight.clear();
   lastFailure.clear();
+  metrobusOutages.clear();
   metrobusRefusal.recordSuccess();
 }
 

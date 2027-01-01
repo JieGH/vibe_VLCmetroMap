@@ -99,20 +99,20 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     }
   });
 
-  it('both calls failing shows the failure banner', async () => {
+  it('both calls failing says the feed is down', async () => {
     h.mbFail.mockReturnValue('network');
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
     await flush();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain('Live times aren');
+    expect(container.querySelector('[data-testid="feed-down"]')?.textContent).toBe('Feed is down');
   });
 
-  it('only the estimations failing falls back to the timetable with no banner', async () => {
+  it('only the estimations failing falls back to the timetable and says so', async () => {
     h.mbFail.mockImplementation((code, call) => (call === 'est' ? 'network' : null));
     h.mbTimes.mockResolvedValue([dep('170', 'Lliria', '12:40')]);
     const { container } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
     await flush();
     expect(container.textContent).toContain('Lliria');
-    expect(container.textContent).not.toContain('Live times aren');
+    expect(container.querySelector('[data-testid="feed-down"]')?.textContent).toBe('Feed is down');
   });
 
   it('the Timetable tab lists the stop timetable', async () => {
@@ -150,21 +150,22 @@ describe('BusStopBoard for MetroBus (#197)', () => {
     expect(b.container.textContent).toContain('Torrefiel');
   });
 
-  it('at a Shared Stop an EMT-only failure shows no banner and keeps the MetroBus rows', async () => {
+  it('at a Shared Stop an EMT-only failure names EMT and keeps the MetroBus rows', async () => {
     h.emt.mockRejectedValue(new Error('down'));
     h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
     const { container } = render(<BusStopBoard stop={shared} theme="dark" onClose={() => {}} />);
     await flush();
     expect(container.textContent).toContain('Valencia');
-    expect(container.textContent).not.toContain('Live times aren');
+    expect(container.querySelector('[data-testid="feed-down"]')?.textContent).toBe('EMT: feed is down');
   });
 
-  it('at a Shared Stop both networks failing shows the banner', async () => {
+  it('at a Shared Stop both networks failing shows one line without a name', async () => {
     h.emt.mockRejectedValue(new Error('down'));
-    h.mbFail.mockReturnValue('network');
+    h.emtFail.mockReturnValue('unreachable');
+    h.mbFail.mockReturnValue('unreachable');
     const { container } = render(<BusStopBoard stop={shared} theme="dark" onClose={() => {}} />);
     await flush();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain('Live times aren');
+    expect([...container.querySelectorAll('[data-testid="feed-down"]')].map((p) => p.textContent)).toEqual(['Feed is down']);
   });
 
   it('a lettered timetable line (161A) counts as live when 161 has estimations', async () => {
@@ -177,6 +178,7 @@ describe('BusStopBoard for MetroBus (#197)', () => {
   });
 
   it('refreshes every 20 s while open and stops on close', async () => {
+    h.mb.mockResolvedValue([row('161', 'Valencia', 4)]);
     const { unmount } = render(<BusStopBoard stop={mbOnly} theme="dark" onClose={() => {}} />);
     await flush();
     expect(h.mb).toHaveBeenCalledTimes(1);

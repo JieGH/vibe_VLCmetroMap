@@ -80,6 +80,8 @@ export const createFetchPolicy = ({ budget = createBudget(), now = () => Date.no
       const take = new Set([...join, ...network]);
       return { fetch: codes.filter((c) => take.has(c)), skipped, anchorReset: !valid };
     },
+    /** One request outside a plan (a card's retry, ADR-0039), inside the same budget. */
+    take: () => budget.take(1) > 0,
     reset() { anchor = null; },
   };
 };

@@ -59,10 +59,10 @@ it('the Dashboard asks nothing while hidden and one round on return', async () =
 
 const never = () => new Promise(() => {});
 const MB_STOP = { stopCode: '9001', stopName: 'P', lines: ['161'], network: 'metrobus', coordinates: [-0.44, 39.5] };
-const mbFetch = (times = {}) => vi.fn(async (url) => {
+const mbFetch = (times = {}, estimations = []) => vi.fn(async (url) => {
   const u = String(url);
   if (u.includes('/times')) return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(times) };
-  return { ok: true, status: 200, headers: new Headers(), text: async () => '[]' };
+  return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(estimations) };
 });
 
 it('an open MetroBus board asks nothing while hidden and one round on return', async () => {
@@ -88,7 +88,7 @@ it('back from hiding, a Station panel shows loading and not End of service while
 });
 
 it('back from hiding, an EMT board shows loading and not No info while the round is out', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion><bus><linea>6</linea><destino>Torrefiel</destino><minutos>2 min.</minutos></bus></estimacion>' }))); // gone after 10 min
   const { container } = render(<BusStopBoard stop={{ stopCode: '2261', stopName: 'X', lines: ['6'], coordinates: [-0.37, 39.47] }} theme="dark" onClose={() => {}} />);
   await tick(100);
   setHidden(true); await tick(10 * 60000);
@@ -99,7 +99,7 @@ it('back from hiding, an EMT board shows loading and not No info while the round
 });
 
 it('back from hiding, a MetroBus board shows loading and not End of service while the round is out', async () => {
-  vi.stubGlobal('fetch', mbFetch({ 22: [{ minute: 30, route_short_name: '161', stop_headsign: 'Paterna' }] }));
+  vi.stubGlobal('fetch', mbFetch({ 22: [{ minute: 30, route_short_name: '161', stop_headsign: 'Paterna' }] }, [{ line: '161', route: 'Paterna', estimations: [{ minutesToArrival: 0 }] }])); // a live bus that has left on return
   vi.setSystemTime(new Date(2026, 11, 28, 22, 40));
   const { container } = render(<BusStopBoard stop={MB_STOP} theme="dark" onClose={() => {}} />);
   await tick(100);
@@ -183,7 +183,7 @@ it('an open bus board asks EMT nothing while hidden and one round on return', as
 });
 
 it('a quick hide and show with fresh data sends no extra EMT request', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion><bus><linea>6</linea><destino>Torrefiel</destino><minutos>9 min.</minutos></bus></estimacion>' })));
   render(<BusStopBoard stop={{ stopCode: '2261', stopName: 'X', lines: ['6'], coordinates: [-0.37, 39.47] }} theme="dark" onClose={() => {}} />);
   await tick(100);
   const before = emtCalls();

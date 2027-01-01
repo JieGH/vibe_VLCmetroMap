@@ -11,6 +11,7 @@ import { clearMetrobusCache } from '../services/metrobusArrivalService';
 const xml = (m) => `<estimacion><bus><linea>6</linea><destino>Torrefiel</destino><minutos>${m} min.</minutos></bus></estimacion>`;
 const okFetch = (m) => vi.fn(async () => ({ ok: true, status: 200, text: async () => xml(m) }));
 const downFetch = () => vi.fn(async () => { throw new Error('offline'); });
+const line = (c) => [...c.querySelectorAll('[data-testid="feed-down"]')].map((p) => p.textContent);
 const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
 beforeEach(() => { clearEmtCache(); vi.useFakeTimers({ now: new Date(2026, 5, 15, 12, 0, 0) }); });
@@ -46,29 +47,30 @@ describe('ConnectingBusSection (#188 L3, M6)', () => {
     expect(container.querySelector('[data-testid="feeder-no-arrivals"]')).not.toBeNull();
   });
 
-  it('a failed fetch does not say that nothing more is due; an empty successful one does', async () => {
+  it('a failed fetch lists the timetable under "Feed is down"; an empty one under "No live buses" (ADR-0039)', async () => {
     vi.stubGlobal('fetch', downFetch());
     const failed = render(<ConnectingBusSection feeders={feeders} />);
     await flush();
-    expect(failed.container.textContent).not.toContain('Nothing further due');
-    expect(failed.container.textContent).toContain('No info');
+    expect(line(failed.container)).toEqual(['Feed is down']);
+    expect(failed.container.querySelectorAll('[data-testid="timetable-sign"]')).toHaveLength(3);
     cleanup();
     clearEmtCache();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<estimacion></estimacion>' })));
     const empty = render(<ConnectingBusSection feeders={feeders} />);
     await flush();
-    expect(empty.container.textContent).toContain('Nothing further due');
+    expect(line(empty.container)).toEqual(['No live buses']);
   });
 
-  it('a stop that failed before shows the waiting dots again while its retry runs (ADR-0013)', async () => {
+  it('a stop that failed before opens on the timetable, not on waiting dots', async () => {
     await fetchStopArrivals('2261', { fetchFn: downFetch() });
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const { container } = render(<ConnectingBusSection feeders={feeders} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    expect(container.querySelectorAll('[data-testid="feeder-card"] .wave-dots').length).toBeGreaterThan(0);
+    await flush();
+    expect(line(container)).toEqual(['Feed is down']);
+    expect(container.textContent).not.toContain('...');
   });
 
-  it('a Shared Stop with one network failed and the other empty says no info; one failed and one with buses shows the buses', async () => {
+  it('a Shared Stop judges each network: the line names the one that fails, and the live rows of the other stay (ADR-0039)', async () => {
     const shared = [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'], metrobusLines: ['161'] }];
     const answer = (mb) => vi.fn(async (url) => {
       if (String(url).includes('softour')) return { ok: true, status: 200, text: async () => mb };
@@ -77,14 +79,16 @@ describe('ConnectingBusSection (#188 L3, M6)', () => {
     vi.stubGlobal('fetch', answer('[]'));
     const none = render(<ConnectingBusSection feeders={shared} />);
     await flush();
-    expect(none.container.textContent).not.toContain('Nothing further due');
-    expect(none.container.textContent).toContain('No info');
+    expect(line(none.container)).toEqual(['EMT: feed is down', 'MetroBus: no live buses']);
     cleanup();
     clearEmtCache(); clearMetrobusCache();
-    vi.stubGlobal('fetch', answer(JSON.stringify([{ line: '161', route: 'Paterna', estimations: [{ minutesToArrival: 40, vehicleId: 1 }] }])));
+    vi.stubGlobal('fetch', answer(JSON.stringify([{ line: '161', route: 'Paterna', estimations: [{ minutesToArrival: 2, vehicleId: 1 }] }])));
     const rows = render(<ConnectingBusSection feeders={shared} />);
     await flush();
-    expect(rows.container.textContent).toContain('Paterna');
+    expect(line(rows.container)).toEqual(['EMT: feed is down']);
+    const card = rows.container.querySelector('[data-testid="feeder-card"]').textContent;
+    expect(card.indexOf('Paterna')).toBeGreaterThan(-1);
+    expect(card.indexOf('Paterna')).toBeLessThan(card.indexOf('Torrefiel')); // 2 min live before the later timetable times
     rows.rerender(<ConnectingBusSection feeders={[]} />);
     rows.rerender(<ConnectingBusSection feeders={shared} active={false} />); // re-seeded from the caches, no fetch
     expect(rows.container.textContent).toContain('Paterna');
@@ -127,24 +131,16 @@ describe('BusStopBoard (#188 L3, L4)', () => {
     expect(container.querySelector('[data-testid="live"], [data-testid="not-live"]')).toBeNull();
   });
 
-  it('turns rows yellow when polls keep failing but the rows have not expired', async () => {
+  it('drops the old live minutes at the first failed poll: timetable times under one line (ADR-0039)', async () => {
     vi.stubGlobal('fetch', okFetch(5));
     const { container } = render(board());
     await flush();
     vi.stubGlobal('fetch', downFetch());
-    await act(async () => { await vi.advanceTimersByTimeAsync(100_000); });
-    expect(container.textContent).toContain('Torrefiel');
-    expect(container.querySelector('.station-arrival-due [data-testid="not-live"]')).not.toBeNull();
-    expect(container.querySelector('.station-arrival-due [data-testid="live"]')).toBeNull();
-  });
-
-  it('expires rows that no poll renews', async () => {
-    vi.stubGlobal('fetch', okFetch(1));
-    const { container } = render(board());
-    await flush();
-    expect(container.textContent).toContain('Torrefiel');
-    vi.stubGlobal('fetch', downFetch());
-    await act(async () => { await vi.advanceTimersByTimeAsync(90_000); });
-    expect(container.querySelector('.station-arrivals-table:not(.station-timetable-fill)')).toBeNull(); // the timetable fill may stay: stop timetables have a weekdays fallback (#245)
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(container.querySelector('[data-testid="feed-down"]').textContent).toBe('Feed is down');
+    expect(container.querySelector('[data-testid="not-live"], [data-testid="live"]')).toBeNull();
+    const times = container.querySelectorAll('.station-arrival-due'); // bundled line 6 departures, each with the calendar sign
+    expect(times.length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('[data-testid="timetable-sign"]')).toHaveLength(times.length);
   });
 });

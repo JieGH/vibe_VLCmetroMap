@@ -106,29 +106,6 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
   );
 };
 
-// One banner for both live failures of a bus board. A Metro board has FeedDownLine instead (ADR-0038).
-export const LiveFailureBanner = ({ kind, onOpen, t }) => (
-  <div role="status" style={{
-    margin: '8px 0', padding: '8px 10px', borderRadius: 12,
-    background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
-  }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t('stationPanel.liveFailEmptyBus')}</span>
-      <button
-        type="button"
-        onClick={onOpen}
-        style={{
-          flexShrink: 0, padding: '4px 12px', borderRadius: 'var(--radius-control)', cursor: 'pointer', fontFamily: 'inherit',
-          fontSize: '.76rem', fontWeight: 700, color: 'inherit', background: 'transparent',
-          border: '1px solid rgba(255,152,0,.4)', whiteSpace: 'nowrap',
-        }}
-      >
-        {t('stationPanel.ttOpen')}
-      </button>
-    </div>
-  </div>
-);
-
 const StationPanel = ({
   station,
   theme,

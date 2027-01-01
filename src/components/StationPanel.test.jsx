@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import StationPanel, { LiveFailureBanner, EXPANDED_SHEET_HEIGHT, COLLAPSED_SHEET_HEIGHT, SPLIT_LAYOUT } from './StationPanel';
+import StationPanel, { EXPANDED_SHEET_HEIGHT, COLLAPSED_SHEET_HEIGHT, SPLIT_LAYOUT } from './StationPanel';
 import { sheetPx, JOURNEY_SHEET_MIN } from '../utils/journeySheet';
 import arrivalStore from '../services/arrivalStore';
 import CompactMetroSection from './CompactMetroSection';
@@ -468,29 +468,6 @@ describe('StationPanel component', () => {
       expect(html).toMatch(/aria-selected="true"[^>]*>Now</);
       expect(html).toMatch(/aria-selected="false"[^>]*>Timetable</);
       expect(html).not.toContain('station-timetable-row');
-    });
-
-    it('words the banner differently for "no trains" and "fetch failed"', () => {
-      const t = (key) => translate('en', key);
-      const text = (el) => JSON.stringify(el);
-      const fail = LiveFailureBanner({ kind: 'fetch', onOpen() {}, t });
-      const empty = LiveFailureBanner({ kind: 'empty', onOpen() {}, t });
-      expect(text(fail)).toContain("Live times aren't loading. Check the timetable.");
-      expect(text(empty)).toContain('No live buses right now. Check the timetable.');
-    });
-
-    it('the banner button opens the Timetable tab', () => {
-      let opened = 0;
-      const el = LiveFailureBanner({ kind: 'empty', onOpen: () => { opened += 1; }, t: (k) => k });
-      const findButton = (node) => {
-        if (!node || typeof node !== 'object') return null;
-        if (node.type === 'button') return node;
-        const kids = [].concat(node.props?.children ?? []);
-        for (const k of kids) { const hit = findButton(k); if (hit) return hit; }
-        return null;
-      };
-      findButton(el).props.onClick();
-      expect(opened).toBe(1);
     });
   });
 

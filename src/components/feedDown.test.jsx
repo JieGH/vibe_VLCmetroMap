@@ -94,7 +94,7 @@ it.each([429, 403])('starts no quick retries after a %i', async (status) => {
   const { container } = render(board());
   await tick(30000);
   expect(asked()).toBe(1);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   await tick(31000);
   expect(asked()).toBe(2);
 });
@@ -105,7 +105,7 @@ it('starts no quick retries while the refusal backoff holds', async () => {
   const { container } = render(board());
   await tick(20000);
   expect(asked()).toBe(0);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
 });
 
 it('cancels the retries when the board closes or another Station opens', async () => {
@@ -139,7 +139,7 @@ it('replaces older live rows with Scheduled Departures at the first failure', as
   const { container } = render(board());
   await tick(100);
   expect(asked()).toBe(1);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).not.toContain('Aeroport');
   expect(container.textContent).not.toContain('next 2 h'); // the "From timetable" heading
   expect(signs(container, 'live') + signs(container, 'not-live')).toBe(0);
@@ -151,7 +151,7 @@ it('shows the timetable after the first failure when there are no live rows', as
   const { container } = render(board());
   await tick(100);
   expect(asked()).toBe(1);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(signs(container, 'timetable-sign')).toBe(4);
   expect(container.textContent).not.toContain("Live times aren't loading");
   expect(container.querySelector('[data-testid="arrivals-loading"]')).toBeNull();
@@ -202,19 +202,19 @@ it('says "You\'re offline" while the device has no connection and asks at once w
 it('follows a change of connection in the text', async () => {
   const { container } = render(board());
   await tick(100);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   await setOnline(false);
   expect(line(container)).toBe("You're offline");
   await setOnline(true);
   await tick(10);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
 });
 
 it('shows the line, and no loading dots, when the timetable cannot load either', async () => {
   loadStationTimetable.mockImplementation(async () => { throw new Error('offline'); });
   const { container } = render(board());
   await tick(100);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.querySelector('[data-testid="arrivals-loading"]')).toBeNull();
   expect(container.textContent).toContain('The timetable could not be loaded.');
 });
@@ -259,7 +259,7 @@ it('shows the line and "End of service", and no late live row, when the feed fai
   remember(85, 600);
   const { container } = render(board());
   await tick(10000);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).toContain('End of service');
   expect(container.textContent).not.toContain('Aeroport');
   expect(allSigns(container)).toBe(0);
@@ -272,7 +272,7 @@ it('remembers the outage of a Station: a reopened board shows the timetable at o
   first.unmount();
   const before = asked();
   const { container } = render(board());
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).not.toContain('Aeroport');
   await tick(9100);
   expect(asked() - before).toBe(4);
@@ -299,7 +299,7 @@ it('puts no sign on rows already old when the series starts, and changes to the 
   expect(container.textContent).toContain('Aeroport');
   expect(allSigns(container)).toBe(0);
   await tick(3100);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).not.toContain('Aeroport');
 });
 
@@ -359,7 +359,7 @@ it('says there are no more trains rather than show an empty board', async () => 
   vi.setSystemTime(new Date('2027-01-04T13:25:00+01:00')); // after 13:19, before "End of service"
   const { container } = render(board());
   await tick(100);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).toContain('No more trains this day');
 });
 
@@ -380,7 +380,7 @@ it('keeps "You\'re offline" after the connection returns, until the first try ha
   await tick(3900);
   expect(line(container)).toBe("You're offline");
   await tick(200);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
 });
 
 it.each([
@@ -391,7 +391,7 @@ it.each([
   vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
   const { container } = render(board());
   await tick(100);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
   expect(container.textContent).toContain(text);
   expect(container.textContent).not.toContain('No more trains');
   expect(container.textContent).not.toContain('End of service');
@@ -418,7 +418,7 @@ it('lets one card be down while its neighbour is live, with 3 retries and live r
   const { container } = await openPin();
   const xat = () => card(container, 'Xàtiva');
   const col = () => card(container, 'Colón');
-  expect(line(xat())).toBe('Official feed is down');
+  expect(line(xat())).toBe('Feed is down');
   expect(signs(xat(), 'timetable-sign')).toBe(3);
   expect(signs(xat(), 'live') + signs(xat(), 'not-live')).toBe(0);
   expect(line(col())).toBeNull();
@@ -448,14 +448,14 @@ it('replaces live rows on a card at the first failure, and never shows the dotte
   const { container } = await openPin();
   feedBy({ 15: 502, 16: 502 });
   await tick(60000); // this mock answers at once, so the card asks again at 60 s
-  expect(line(card(container, 'Xàtiva'))).toBe('Official feed is down');
+  expect(line(card(container, 'Xàtiva'))).toBe('Feed is down');
   expect(signs(container, 'not-live') + signs(container, 'live')).toBe(0);
 });
 
 it('says "You\'re offline" on each card without a connection', async () => {
   online = false;
   const { container } = await openPin();
-  expect([...container.querySelectorAll('[data-testid="feed-down"]')].map((p) => p.textContent)).toEqual(["You're offline", "You're offline"]);
+  expect([...container.querySelectorAll('[data-testid="metro-card"] [data-testid="feed-down"]')].map((p) => p.textContent)).toEqual(["You're offline", "You're offline"]);
   expect(asked(15) + asked(16)).toBe(0);
 });
 
@@ -468,7 +468,7 @@ it('words an empty down card by the timetable, and "End of service" stays', asyn
   vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
   const later = await openPin();
   expect(card(later.container, 'Xàtiva').textContent).toContain('End of service');
-  expect(line(card(later.container, 'Xàtiva'))).toBe('Official feed is down');
+  expect(line(card(later.container, 'Xàtiva'))).toBe('Feed is down');
 });
 
 // #563: an answer without trains is a failed try, unless the timetable says service is over.
@@ -636,18 +636,19 @@ it('drops the line as soon as "End of service" shows, when the last answer was e
 
 const signColour = (c) => c.querySelector('[data-testid="feed-down"] svg').style.stroke;
 
-it('says "No live trains" with a grey sign for an answer without trains, and follows the latest answer', async () => {
+it('says "No live trains" with the same red sign for an answer without trains, and follows the latest answer', async () => {
   const status = { 14: 'empty' };
   emptyFeed(status);
   const { container } = render(board());
   await tick(100);
   expect(line(container)).toBe('No live trains');
-  expect(signColour(container)).toBe('var(--text-secondary)');
+  const red = signColour(container);
+  expect(red).not.toBe('var(--text-secondary)');
   expect(signs(container, 'timetable-sign')).toBe(4);
   status[14] = 502;
   await tick(3100);
-  expect(line(container)).toBe('Official feed is down');
-  expect(signColour(container)).not.toBe('var(--text-secondary)');
+  expect(line(container)).toBe('Feed is down');
+  expect(signColour(container)).toBe(red);
   status[14] = 'empty';
   await tick(3100);
   expect(line(container)).toBe('No live trains');
@@ -657,7 +658,7 @@ it('says "No live trains" with a grey sign for an answer without trains, and fol
   expect(signs(container, 'live')).toBe(1);
 });
 
-it.each([['empty', 'No live trains'], [502, 'Official feed is down']])('a reopened board remembers the line after %s', async (status, text) => {
+it.each([['empty', 'No live trains'], [502, 'Feed is down']])('a reopened board remembers the line after %s', async (status, text) => {
   emptyFeed({ 14: status });
   const first = render(board());
   await tick(10000);
@@ -684,12 +685,12 @@ it('takes the line from an answer the sweep hears between two tries', async () =
   expect(line(container)).toBe('No live trains');
   await tick(31000); // past the refresh cooldown, before the next try of the board
   await sweep(502);
-  expect(line(container)).toBe('Official feed is down');
+  expect(line(container)).toBe('Feed is down');
 });
 
 it('shows each card its own line: one empty beside one with an error', async () => {
   emptyFeed({ 16: 'empty', 15: 502 });
   const { container } = await openPin();
   expect(line(card(container, 'Xàtiva'))).toBe('No live trains');
-  expect(line(card(container, 'Colón'))).toBe('Official feed is down');
+  expect(line(card(container, 'Colón'))).toBe('Feed is down');
 });
