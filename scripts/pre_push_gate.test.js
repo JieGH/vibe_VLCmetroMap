@@ -43,6 +43,17 @@ describe('private values', () => {
     expect(push(onSide('token', { 'x.js': '123456:abcdef' })).status).toBe(1);
     expect(push(onSide('msg', { 'x.js': 'x' }, 'seen from 203.0.113.9')).status).toBe(1);
   });
+  it('refuses a value in the name of an empty file', () => {
+    expect(push(onSide('name', { '203.0.113.5.txt': '' })).status).toBe(1);
+  });
+  it('lets an edit beside a value that is already published through', () => {
+    const from = git('rev-parse', 'HEAD');
+    fs.writeFileSync(path.join(repo, 'old.js'), 'a\n203.0.113.\nb\n'); git('add', 'old.js'); git('commit', '-qm', 'old');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const local = onSide('edit', { 'old.js': 'a2\n203.0.113.\nb\n' });
+    expect(push(local).status).toBe(0);
+    git('update-ref', '-d', 'refs/remotes/origin/main'); git('reset', '-q', '--hard', from);
+  });
   it('refuses an address of this computer', () => {
     const own = Object.values(os.networkInterfaces()).flat().find((i) => !i.internal);
     if (own) expect(push(onSide('lan', { 'x.js': own.address })).status).toBe(1);

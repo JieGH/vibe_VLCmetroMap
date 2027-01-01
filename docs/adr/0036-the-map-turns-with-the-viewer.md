@@ -36,7 +36,7 @@ Someone who walks out of a Station wants to know which way to go. That needs the
 12. **The map turns smoothly but not at every reading:** small changes are ignored and the updates are limited. The starting values are 3 degrees and 10 a second; the phone test decides.
 13. **Names, badges and markers stay upright.**
 14. **The Device Heading never leaves the phone** and is not stored.
-15. **`?headingUp=0` switches it off** on a device; it is on by default. No setting in the menu.
+15. **`?headingUp=0` switches it off** on a device; it is on by default. No setting in the menu. It switches off only the turning with the compass: the flat map, the north button, and north up after a locate or when a Journey opens stay.
 
 ## Considered and not taken
 

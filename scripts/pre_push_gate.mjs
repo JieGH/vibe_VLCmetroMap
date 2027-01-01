@@ -26,9 +26,9 @@ const secrets = [
 for (const line of input.split('\n').filter(Boolean)) {
   const local = line.split(' ')[1];
   if (/^0+$/.test(local)) continue; // deletes a branch
-  // Every commit that GitHub does not have yet: its message and its added lines. A value removed again later would still be public.
-  const news = execFileSync('git', ['log', '-p', '-m', '--no-color', '--no-ext-diff', '--text', '--format=+%H %an %ae%n%w(0,1,1)%B', local, '--not', '--remotes'], { encoding: 'utf8', maxBuffer: 2 ** 30 })
-    .split('\n').filter((l) => /^[+ ]/.test(l)).join('\n');
+  // Every commit that GitHub does not have yet: its message, its file names and its added lines. A value removed again later would still be public.
+  const news = execFileSync('git', ['log', '-p', '-U0', '-m', '--no-renames', '--no-color', '--no-ext-diff', '--text', '--format=+%H %an %ae%n%w(0,1,1)%B', local, '--not', '--remotes'], { encoding: 'utf8', maxBuffer: 2 ** 30 })
+    .split('\n').filter((l) => /^([+ ]|diff --git )/.test(l)).concat(line).join('\n'); // file and branch names too
   const found = secrets.filter(([, value]) => news.includes(value)).map(([name]) => name);
   if (found.length) {
     console.error(`Push refused: it would publish private data (${[...new Set(found)].join(', ')}). Remove it from the commits, not only in a later one.`);
