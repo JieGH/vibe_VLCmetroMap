@@ -4,7 +4,7 @@ Date: 2027-01-01
 
 ## Status
 
-Accepted and built: #552 (Metro and bus stop boards), #553 (Renfe Station and airport boards), #554 (the colours), checked in #555. Not released yet.
+Accepted and built: #552 (Metro and bus stop boards), #553 (Renfe Station and airport boards), #554 (the colours), checked in #555. Released in 1.48.0.
 
 Differences from the decisions below, accepted in the reviews:
 
