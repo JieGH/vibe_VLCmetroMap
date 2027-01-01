@@ -195,9 +195,9 @@ describe('a Renfe board', () => {
     expect(line().querySelector('.notice-line-text').textContent).toBe('Special');
   });
 
-  it('has one block in the row of the tabs and the search, before the row of buttons, in all three tabs', async () => {
+  it('has one button in the row of the tabs and the search, before the row of buttons, in all three tabs', async () => {
     networks = { renfe: [notice('r', 'Desvío por obras', ['C1'])] };
-    await show(board());
+    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{board()}</>); // the bar draws the sheet
     for (const name of ['Departures', 'Arrivals', 'Timetable']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await loaded();
@@ -206,9 +206,6 @@ describe('a Renfe board', () => {
       expect(line().parentElement.contains(screen.getByRole('tablist'))).toBe(true);
       expect(line().parentElement.contains(screen.getByRole('searchbox'))).toBe(true);
       expect(line().textContent).toContain('Diversion');
-      fireEvent.click(line());
-      expect(screen.getByRole('article').closest('.fb-row')).toBeNull(); // the cards open under the row
-      fireEvent.click(line());
     }
     expect(line().compareDocumentPosition(document.querySelector('.tt-row')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -218,7 +215,7 @@ describe('a Renfe board', () => {
     await show(board());
     fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
     await loaded();
-    expect(line()).toBeNull();
+    expect(word()).toBe('Status');
     fireEvent.click(within(days()).getByRole('button', { name: /31/ }));
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button').at(-1));
     expect(line().matches('.fb-row > .notice-block')).toBe(true);
@@ -228,54 +225,7 @@ describe('a Renfe board', () => {
   it('shows nothing for another network\'s C1', async () => {
     networks = { renfe: [], emt: [notice('e', 'Desvío por obras', ['C1'])] };
     await show(board());
-    expect(line()).toBeNull();
-  });
-});
-
-describe('the cards in the Timetable of a train board', () => {
-  const works = notice('works', 'Desvío por obras', ['C1']);
-  const timetable = async () => {
-    await show(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1', 'C2'] }} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
-    await loaded();
-  };
-
-  it('opened in the Timetable, the cards scroll with the board; a picked time closes them', async () => {
-    networks = { renfe: [works] };
-    await timetable();
-    const bar = () => line().closest('[style*="sticky"], [style*="contents"]');
-    expect(bar().style.position).toBe('sticky');
-    fireEvent.click(line());
-    expect(line().getAttribute('aria-expanded')).toBe('true');
-    expect(document.querySelector('.notice-line').parentElement.style.display).toBe('contents');
-    fireEvent.click(screen.getByRole('button', { name: 'First trains' }));
-    expect(line().getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('when the notices go while the cards are open, the bar sticks again and a later notice starts closed', async () => {
-    networks = { renfe: [works] };
-    await timetable();
-    const poll = async (list) => {
-      networks = { renfe: list };
-      await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
-    };
-    fireEvent.click(line());
-    const bar = document.querySelector('.notice-line').parentElement;
-    expect(bar.style.display).toBe('contents');
-    await poll([]);
-    expect(line()).toBeNull();
-    expect(bar.style.position).toBe('sticky');
-    await poll([works]);
-    expect(line().getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('a line filter tapped while the cards are open goes to the rows', async () => {
-    networks = { renfe: [works] };
-    await timetable();
-    fireEvent.click(line());
-    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button')[0]);
-    expect(line().getAttribute('aria-expanded')).toBe('false');
-    expect(line().closest('[style*="sticky"]')).not.toBeNull();
+    expect(word()).toBe('Status');
   });
 });
 
@@ -298,9 +248,9 @@ describe('the airport board', () => {
   const advice = { ...notice('i', 'Consejos para viajar en Navidad', []), kind: 'info' };
   afterEach(() => act(() => setFlightBoardOff(false)));
 
-  it('has the block in the row of its tabs, in all three, with its full name and no folded information', async () => {
+  it('has the button in the row of its tabs, in all three, with its full name and no folded information', async () => {
     networks = { airport: [disruption, advice] };
-    await show(<FlightBoard theme="dark" />);
+    await show(<><ServiceStatusBar open={null} setOpen={() => {}} /><FlightBoard theme="dark" /></>);
     for (const name of ['Departures', 'Arrivals', 'Timetable']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await loaded();
@@ -309,14 +259,16 @@ describe('the airport board', () => {
     }
     expect(screen.getByRole('button', { name: /^Disruption/ })).toBe(line());
     fireEvent.click(line());
-    expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('article').textContent).not.toContain('Consejos');
+    await loaded();
+    const own = document.querySelectorAll('.ss-board article');
+    expect(own).toHaveLength(1);
+    expect(own[0].textContent).not.toContain('Consejos');
   });
 
-  it('has none for folded information only, and none when switched off', async () => {
+  it('says "Status" for folded information only, and has no button when switched off', async () => {
     networks = { airport: [advice] };
     await show(<FlightBoard theme="dark" />);
-    expect(line()).toBeNull();
+    expect(word()).toBe('Status');
     cleanup();
     resetServiceStatusSwitch();
     networks = { airport: [disruption] };

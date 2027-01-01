@@ -7,6 +7,9 @@ import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import ServiceStatusBar from './ServiceStatusBar';
 import StationPanel from './StationPanel';
 import BusStopBoard from './BusStopBoard';
+import RenfeStationBoard from './RenfeStationBoard';
+import FlightBoard from './FlightBoard';
+import BoardSheet from './BoardSheet';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 vi.mock('../services/emtArrivalService', async (orig) => ({ ...(await orig()), fetchStopArrivals: vi.fn(async () => [{ line: '60', destination: 'X', seconds: 300 }]) }));
@@ -16,6 +19,10 @@ const notice = (id, title, lines) => ({ id, kind: null, lines, start: null, end:
 const strike = notice('strike', 'Huelga: servicio interrumpido', ['5']);
 const elsewhere = notice('far', 'Desvío por obras en otra línea', ['1']);
 let networks; // network -> notices; a network left out cannot be read
+const board = (list) => ({ checkedAt: '2026-12-30T10:59:50Z', stale: false, flights: list });
+const flight = { no: 'VY1000', also: [], scheduled: Date.parse('2026-12-30T12:30:00Z'), expected: null, delay: null, status: 'scheduled', iata: 'BCN', city: 'Barcelona', type: 'A320', terminal: null, gate: 'B12', desks: null, belt: null, hall: null };
+const flights = { departures: board([flight]), arrivals: board([]) };
+globalThis.ResizeObserver = class { observe() {} disconnect() {} }; // jsdom has none
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -25,6 +32,8 @@ beforeEach(() => {
   localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
   resetServiceStatusSwitch();
   globalThis.fetch = vi.fn(async (url) => {
+    if (String(url).includes('flight-timetable')) return { ok: true, text: async () => '[]' };
+    if (String(url).includes('api/flights')) return { ok: true, json: async () => flights };
     if (!String(url).includes('service-status')) throw new Error('offline');
     const answer = Object.entries(networks).map(([k, list]) => [k, { checkedAt: new Date().toISOString(), notices: list }]);
     return { ok: true, json: async () => ({ networks: Object.fromEntries(answer) }) };
@@ -213,4 +222,112 @@ describe('at a stop of EMT and MetroBus', () => {
     await press();
     expect(sheet().querySelector('[role=tab][aria-selected=true]').getAttribute('aria-label')).toMatch(/^MetroBus/);
   });
+});
+
+const TABS = ['Departures', 'Arrivals', 'Timetable'];
+const renfe = () => show(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1', 'C2'] }} onClose={closeBoard} />);
+const airport = () => show(<BoardSheet onClose={closeBoard} className="flight-board" label="Flights" title="Valencia Airport" closeLabel="Close the flight board"><FlightBoard theme="dark" /></BoardSheet>);
+const closeSheet = async (dismiss) => { await act(async () => { dismiss(); }); await wait(); };
+const escape = () => fireEvent.keyDown(window, { key: 'Escape' });
+const closeButton = () => fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+describe.each([
+  ['a Renfe board', renfe, 'renfe', 'Renfe', 'Valencia Nord', notice('r', 'Desvío por obras', ['C1'])],
+  ['the airport', airport, 'airport', 'Airport', 'Valencia Airport', { ...notice('a', 'Huelga: servicio interrumpido', []), kind: 'disruption' }],
+])('the button on %s (#553)', (_, open, network, netName, boardName, counts) => {
+  it('is in the row of the three tabs with and without notices', async () => {
+    networks = { [network]: [] };
+    await open();
+    for (const t of TABS) {
+      await tab(t);
+      expect(button().closest('.fb-row').querySelector('[role=tablist]')).not.toBeNull();
+      expect(word()).toBe('Status');
+      expect(name()).toContain(`${netName}`);
+    }
+    cleanup();
+    resetServiceStatusSwitch();
+    networks = { [network]: [counts] };
+    await open();
+    for (const t of TABS) {
+      await tab(t);
+      expect(document.querySelectorAll('.notice-block')).toHaveLength(1);
+      expect(word()).not.toBe('Status');
+    }
+  });
+
+  it('opens its network above the board, the board notices first, and closing gives the board back', async () => {
+    networks = { [network]: [counts], metrovalencia: [] };
+    await open();
+    await tab('Timetable');
+    await press();
+    expect(sheet().querySelector('[role=tab][aria-selected=true]').getAttribute('aria-label')).toMatch(new RegExp(`^${netName}`));
+    expect(section().querySelector('h3').textContent).toBe(boardName);
+    expect(section().querySelectorAll('article')).toHaveLength(1);
+    expect(document.querySelector('.notice-line-open').closest('.status-sheet')).not.toBeNull(); // nothing opens in the board
+    await closeSheet(closeButton);
+    expect(sheet()).toBeNull();
+    expect(closeBoard).not.toHaveBeenCalled();
+    expect(screen.getByRole('tab', { name: 'Timetable' }).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(button());
+  });
+
+  it('is not there with ?serviceStatus=0', async () => {
+    localStorage.setItem('xarxa_service_status', '0');
+    resetServiceStatusSwitch();
+    networks = { [network]: [counts] };
+    await open();
+    expect(button()).toBeNull();
+    expect(screen.getByRole('tablist')).toBeTruthy();
+  });
+});
+
+describe('Escape above a board (#553)', () => {
+  beforeEach(() => closeBoard.mockClear());
+  const search = () => screen.getByRole('searchbox');
+  const openFlight = () => document.querySelector('.fb-open[aria-expanded="true"]');
+
+  it('closes only the sheet over the Flight Board: the open flight and the search text stay', async () => {
+    networks = { airport: [] };
+    await airport();
+    fireEvent.change(search(), { target: { value: 'barc' } });
+    fireEvent.click(document.querySelector('.fb-open'));
+    await press();
+    await closeSheet(escape);
+    expect(sheet()).toBeNull();
+    expect(openFlight()).not.toBeNull();
+    expect(search().value).toBe('barc');
+    expect(closeBoard).not.toHaveBeenCalled();
+    await closeSheet(escape); // and the board's own layers answer again
+    expect(openFlight()).toBeNull();
+    expect(search().value).toBe('barc');
+  });
+
+  it('closes the sheet before the day sheet left open in the airport Timetable', async () => {
+    networks = { airport: [] };
+    await airport();
+    await tab('Timetable');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose day and time' }));
+    await press();
+    await closeSheet(escape);
+    expect(sheet()).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
+  it('keeps the text of a Renfe search', async () => {
+    networks = { renfe: [] };
+    await renfe();
+    fireEvent.change(search(), { target: { value: 'gan' } });
+    await press();
+    await closeSheet(escape);
+    expect(sheet()).toBeNull();
+    expect(search().value).toBe('gan');
+    expect(closeBoard).not.toHaveBeenCalled();
+  });
+});
+
+it('the airport has no button when the server leaves its network out', async () => {
+  networks = { renfe: [] };
+  await airport();
+  expect(screen.getByRole('tablist')).toBeTruthy();
+  expect(button()).toBeNull();
 });

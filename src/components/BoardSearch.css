@@ -1,5 +1,5 @@
 /* The board search (#305, #473): what inline styles cannot say. */
-/* The row of the tabs (#468, #542): tabs, search, notice block, with the spacing of .notice-row. The tabs are narrow so that all three stay on
+/* The row of the tabs (#468, #542): tabs, search, Board Status Button, with the spacing of .notice-row. The tabs are narrow so that all three stay on
    one line on a 360 px phone. */
 .fb-row { container: fb-row / inline-size; justify-content: flex-start; }
 /* The tabs take all the free width, so the buttons fill the row (owner, 2026-12-31). */
@@ -30,7 +30,7 @@
 .fb-find:is(:focus-within, [data-has-text]) > svg { left: 12px; top: 12px; }
 .fb-find:is(:focus-within, [data-has-text]) input { padding-left: 40px; }
 
-/* The notice block at the far right (#542): only its sign, a 34 px round button, unless the row is wide enough for its word too. The words stay
+/* The Board Status Button at the far right (#542): only its sign, a 34 px round button, unless the row is wide enough for its word too. The words stay
    in the accessible name. Its 48 px touch area grows to the right, into the 10 px beside the row. */
 .fb-row > .notice-block { order: 2; margin-left: auto; }
 @container fb-row (max-width: 29.99rem) {
@@ -38,11 +38,6 @@
   .notice-block > .notice-line-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .notice-block > .notice-line-chev { display: none; }
 }
-/* The opened cards of the airport stand above its list, not in it: they scroll, and give way on a small sheet so that
-   the list keeps a row. */
-/* Basis 0, against the inline auto: a long list would otherwise press the cards together. */
-.fb-cards ~ .fb-scroll { flex-basis: 0 !important; min-height: 4rem; }
-.fb-cards { flex: 0 1 auto; min-height: 3rem; max-height: 40%; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px; }
 .fb-find input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 0; }
 /* Two classes: it must beat .hit-area's position: relative. */
 .fb-find .fb-clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }

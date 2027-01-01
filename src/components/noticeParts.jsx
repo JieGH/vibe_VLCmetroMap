@@ -1,8 +1,7 @@
 // The parts of a Notice Line (ADR-0033, decisions 3 and 4) and of the block in the row of a board's tabs (#523, #542): there it is one word or only its sign,
 // and the rest stays in the accessible name and at the top of the opened cards.
-import React, { useState } from 'react';
+import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { useTranslation } from '../i18n';
 import { noticeWord } from '../utils/operatorNotices';
 import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
@@ -75,23 +74,3 @@ export const statusAria = (t, network, st) => {
   const count = st.count === 1 ? t('serviceStatus.count1') : t('serviceStatus.countN', { n: st.count });
   return t('serviceStatus.ariaLevelCount', { ...args, count });
 };
-
-const toTop = (ref) => { if (ref.current) ref.current.scrollTop = 0; };
-
-/** The block of a board (#523, #542): its `button` for the tabs' row and, while open, its `cards`. Open for one
- *  `place` (station or stop and tab; in a Timetable the picked time and line), so another starts closed. `body`: the scrolling body. */
-export const useNoticeBlock = (place, body, props) => {
-  const { t, language } = useTranslation();
-  const [openAt, setOpenAt] = useState(null);
-  const has = props.notices.length > 0;
-  if (openAt !== null && (openAt !== place || !has)) setOpenAt(null); // left, or the notices went: it starts closed
-  if (!has) return {};
-  const onToggle = (open) => {
-    // The cards open at the top of the list, under the row that stays: go there, or a scrolled reader sees nothing.
-    if (open) toTop(body);
-    setOpenAt(open ? place : null);
-  };
-  const { button, cards } = noticeParts({ ...props, block: true, open: openAt === place, onToggle, t, language });
-  return { button, cards: cards ? <div className="notice-line">{cards}</div> : null };
-};
-

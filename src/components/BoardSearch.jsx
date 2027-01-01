@@ -4,7 +4,7 @@ import { X, Search } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import './BoardSearch.css';
 
-/** `pill`: the tabs. `block`: the button of the notice block, if the board has one (#542). `label`: what the field searches, its placeholder and accessible name. */
+/** `pill`: the tabs. `block`: the Board Status Button (ADR-0037). `label`: what the field searches, its placeholder and accessible name. */
 export default function BoardSearch({ pill, block, label, query, onQuery, style }) {
   const { t } = useTranslation();
   const field = useRef(null);

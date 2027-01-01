@@ -20,15 +20,19 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
   });
 
   useEffect(() => {
+    // The status sheet can stand over the Flight Board (ADR-0037): it answers first, and the board's layers and day sheet wait under it.
+    const isStatus = className === 'status-sheet';
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (!isStatus && document.querySelector('.status-sheet')) return;
+      const dialogs = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')];
+      if (dialogs.some((d) => !(isStatus && d.closest('.flight-board')))) return;
       e.preventDefault(); // a station sheet under this one also listens to Escape and must stay
-      if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) triggerDismiss(); // the board peels its own layers first
+      if (isStatus || window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) triggerDismiss(); // the board peels its own layers first
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [triggerDismiss]);
+  }, [className, triggerDismiss]);
 
   return (
     <aside

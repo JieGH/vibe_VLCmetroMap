@@ -109,5 +109,5 @@ it('a Renfe Station says the notice that names only it, on both tabs, also witho
   cleanup();
   resetServiceStatusSwitch();
   await show(<RenfeStationBoard station={{ id: 'renfe:65208', name: 'Vila-Real', lines: ['C6'] }} onClose={() => {}} />);
-  expect(lines()).toEqual([]);
+  expect(words()).toBe('Status');
 });

@@ -20,7 +20,7 @@ import { useStopNotices, useTodayNotices } from '../services/useServiceStatus';
 import { RenfeMark } from './ModeMarks';
 import { adifBadge } from '../utils/adifOperator';
 import StationTimetable, { TimetableSwitch, useLiveNotices } from './StationTimetable';
-import { useNoticeBlock } from './noticeParts';
+import BoardStatusButton from './BoardStatusButton';
 import { formatMinutes, isExpired, listDays, serviceDayOf } from '../services/stationTimetable';
 import { loadRenfeTimetable, loadRenfeLongDistance } from '../services/stationTimetableData';
 import { renfeRawId } from '../utils/renfeTrainNumber';
@@ -176,7 +176,7 @@ const RenfeTimetable = ({ stationId, lines, allTrains, cancelKey, startArrivals,
   const heading = <TimetableSwitch arrivals={arrivals} onChange={setArrivals} />;
 
   return (
-    <StationTimetable now={now} pill={pill} plan={{ network: 'renfe', place: stationId, lines, days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
+    <StationTimetable now={now} name={name} pill={pill} plan={{ network: 'renfe', place: stationId, lines, days, message, rows, allRows, filters: [...lines, ...products], badge, list, listKey: `${arrivals}|${query}`, heading, back: JOURNEY_BACK }} />
   );
 };
 
@@ -236,7 +236,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const others = search && view !== 'timetable' ? found(otherList())?.length ?? 0 : 0;
   // Service-day minutes past 1440 are the next calendar day, and after midnight so is the clock: the Tomorrow line compares calendar days, as the Adif table does.
   const tomorrowAt = allTrains && shownRows ? shownRows.findIndex((r) => Math.floor(r.scheduledMin / 1440) > Math.floor(nowSec / 86400)) : -1;
-  // `block`: the notice block's button, the live one or the Timetable's for its day (#542).
+  // `block`: the Board Status Button, the live one or the Timetable's for its day (ADR-0037).
   const tabs = (block) => <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} label="flights.showAria" />} block={block} label={t('renfe.search')} query={query} onQuery={setQuery} />;
   const noMatch = <NoMatch t={t} query={query} />;
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
@@ -249,7 +249,6 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const liveNotices = useLiveNotices(undefined, 'renfe', boardLines, Date.now());
   const marks = lineMarks(liveNotices);
   const notices = withStopNotices(useTodayNotices('renfe', boardLines, Date.now(), liveNotices), useStopNotices('renfe', stationId, Date.now()));
-  const noticeBlock = useNoticeBlock(`${stationId}|${view}`, bodyRef, { network: 'renfe', notices, boardLines, now: Date.now() });
   const stationCoords = station.coordinates;
   const routeOn = renfeRouteOn();
   const journeyDestination = useMemo(
@@ -375,9 +374,8 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         ) : (
           <>
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
-          {tabs(noticeBlock.button)}
+          {tabs(<BoardStatusButton key={stationId} name={station.name} network="renfe" boardLines={boardLines} notices={notices} />)}
         </div>
-        {noticeBlock.cards}
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>

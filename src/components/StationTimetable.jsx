@@ -13,7 +13,6 @@ import { trapFocus } from '../utils/trapFocus';
 import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine, { SwitchRow } from './NoticeLine';
-import { useNoticeBlock } from './noticeParts';
 import BoardStatusButton from './BoardStatusButton';
 import { noticesAt, noticesBySeriousness, noticeWord, withStopNotices } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
@@ -219,7 +218,7 @@ const ctrl = (sel = false) => ({ ...buttonStyle(sel), padding: '7px 12px', fontS
 const pad = (n) => String(n).padStart(2, '0');
 
 // plan: the caller's own rows per day, used by the Renfe boards instead of the Metro and bus data (#466). It brings the compact bar.
-// `pill`: the tabs. For a plan it is a function that takes the notice block's button and puts it in its row (#542).
+// `pill`: the tabs. For a plan it is a function that takes the Board Status Button and puts it in its row (#542).
 //   { days: [{ key, date }], message: string | null, rows(dayKey) => every row of the day in time order, the same array for the same day
 //     ({ min, line: what the filter and Last trains group by }), filters: [keys], badge(key), list(dayKey, rows, lastSet) => node whose
 //     row elements carry data-tt-row={index}, listKey: changes when the list does, heading: node below the filter,
@@ -261,7 +260,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const close = (e) => {
-      if (e.type === 'keydown' && e.key !== 'Escape') return;
+      if (e.type === 'keydown' && (e.key !== 'Escape' || document.querySelector('.status-sheet'))) return; // the sheet over the board answers first
       e.preventDefault();
       e.stopImmediatePropagation();
       setDraft(null);
@@ -312,12 +311,10 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const both = noticesBySeriousness([...tag(own, network), ...tag(noticesAt(mbList, mbLines, nowMs, { day: noticeDay }), METROBUS)]);
     return [line, withStopNotices(both, tag(here, network))];
   }, [notices, mbList, noticeDay, nowMinute, lineKeys, place]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The notice block of the shown day on a train board (#553 replaces it). Its cards are open for one picked time and line filter.
-  const reader = useMemo(() => ({}), [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const networksShown = boardLines.length || !mbLines.length
     ? { network, boardLines, also: mbLines.length ? { network: METROBUS, lines: mbLines } : undefined }
     : { network: METROBUS, boardLines: mbLines };
-  const block = useNoticeBlock(reader, { current: host }, { ...networksShown, notices: plan ? blockNotices : [], now: nowMs });
+  const statusButton = () => <BoardStatusButton key={place} name={name} {...networksShown} notices={blockNotices} />; // of the day shown
   // The day sheet's dots: not read again on each one-second tick.
   const dayKeys = days.map((d) => d.key).join();
   const sheetNotices = useMemo(() => (sheetOpen ? days.map((d) => noticesOn(d.key)) : []), [sheetOpen, notices, dayKeys, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -334,11 +331,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   // (the airport's hour stepper: `data-tt-keep`) with them where a row still shows under both, and the rest scrolls away with the list.
   const [keep, setKeep] = useState('all'); // 'all' | 'stepper' | 'tabs'
   const [tabsHeight, setTabsHeight] = useState(0);
-  // Opened notices cannot be read in a bar that stays: they go under the tabs and the bar scrolls, until they close.
-  const reading = Boolean(block.cards);
-  const stays = reading ? 'tabs' : keep;
   useEffect(() => {
-    if (!plan || reading || !host || typeof ResizeObserver === 'undefined') return undefined;
+    if (!plan || !host || typeof ResizeObserver === 'undefined') return undefined;
     const parts = [...topRef.current.children];
     const [tabs] = parts;
     const stepper = topRef.current.querySelector('[data-tt-keep]');
@@ -356,18 +350,11 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(decide, 100); });
     [host, ...parts].forEach((el) => ro.observe(el));
     return () => { ro.disconnect(); clearTimeout(timer); };
-  }, [reading, host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [host, ready, rows.length > 0, plan?.listKey, dayNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Scroll the target row just under the sticky bar (also re-runs on a line toggle). When only the bar changed (a rotation, a resize),
   // a user who has scrolled since stays where they are (#466 review).
   const placed = useRef(null); // { why: what a scroll was for, top: where it went }
   useEffect(() => {
-    if (reading) {
-      placed.current = null; // closed again, the list goes back to the picked time
-      const [tabs] = topRef.current.children;
-      const line = topRef.current.querySelector('.notice-line');
-      if (host && line) host.scrollTop += line.getBoundingClientRect().top - host.getBoundingClientRect().top - tabs.offsetHeight;
-      return;
-    }
     if (!rows.length) { placed.current = null; return; } // an emptied list is at the top: go to Now again when rows return
     if (!host || !topRef.current) return;
     const why = [pick, picked, host, ready, plan?.listKey];
@@ -383,7 +370,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
       : host.getBoundingClientRect().top + tabsHeight + (keep === 'stepper' ? bar.querySelector('[data-tt-keep]').offsetHeight : 0);
     host.scrollTop += row.getBoundingClientRect().top - under;
     done();
-  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, blockNotices.length > 0, reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, picked, host, ready, rows.length > 0, plan?.listKey, keep, tabsHeight, dayNotices.length > 0, blockNotices.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stepper = Boolean(plan?.chips); // the airport
   const nextVis = stepper ? visibleOn(pick.dayIndex + 1) : null;
@@ -508,7 +495,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   const dayText = shownDay && `${shownDay.toLocaleDateString(language, { weekday: 'short' })} ${shownDay.getDate()}`;
   // Stays with the tabs as the airport's stepper does; its own padding holds the 48px touch areas.
   const buttonRow = !stepper && (
-    <div data-tt-keep className="tt-row" role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')} style={stays === 'stepper' ? { ...stuck(tabsHeight, 2), padding: undefined, paddingInline: 10 } : undefined}>
+    <div data-tt-keep className="tt-row" role="group" aria-label={t(plan ? 'flights.time' : 'stationPanel.ttStepAria')} style={keep === 'stepper' ? { ...stuck(tabsHeight, 2), padding: undefined, paddingInline: 10 } : undefined}>
       {CHIPS.map(([id, key, Icon]) => (
         <button
           key={id} type="button" className="pressable hit-area" aria-pressed={pick.chip === id} aria-label={chipWords(key)}
@@ -527,16 +514,15 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   return (
     <>
       {/* display contents: the tabs and the row of buttons (or the stepper) then stick on their own, and the rest scrolls away. */}
-      <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill?.(block.button) : <SwitchRow pill={pill} block={<BoardStatusButton key={place} name={name} {...networksShown} notices={blockNotices} />} />}</div>
-        {block.cards}
+      <div ref={topRef} style={keep !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
+        <div style={{ display: 'flow-root', ...(keep !== 'all' && stuck(0, 3)) }}>{plan ? pill?.(statusButton()) : <SwitchRow pill={pill} block={statusButton()} />}</div>
         {!message && (
           <>
             {buttonRow}
             {stepper && (
               <>
                 <div className="tt-chips" style={{ marginTop: -3 }}><div>{chips}</div></div>
-                <div data-tt-keep style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(stays === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t('flights.time')}>{/* a plan may list arrivals */}
+                <div data-tt-keep style={{ display: 'flex', gap: GAP_PX, alignItems: 'center', ...(keep === 'stepper' && stuck(tabsHeight, 2)) }} role="group" aria-label={t('flights.time')}>{/* a plan may list arrivals */}
                   <button type="button" className="pressable hit-area" aria-label={t('stationPanel.ttBack1h')} style={{ ...barCtrl(), flex: 1, ...hit('-2px', '-1.5px') }} onClick={() => setPick(back)}>−1h</button>
                   <button
                     type="button" className="hit-area" aria-label={t('stationPanel.ttPickAria')} onClick={() => setDraft(pick)}

@@ -5,9 +5,9 @@ import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useFlightTimetable, useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
-import { useNotices } from '../services/useServiceStatus';
+import { useNotices, useServiceStatus } from '../services/useServiceStatus';
 import { networkStatus, noticesBySeriousness } from '../utils/operatorNotices';
-import { useNoticeBlock } from './noticeParts';
+import BoardStatusButton from './BoardStatusButton';
 import { clock, flightKey, onBoard, FLIGHT_BACK } from '../utils/flightBoard';
 import { flightMatches, searchActive } from '../utils/flightSearch';
 import { countdownHeat } from '../utils/countdownHeat';
@@ -34,11 +34,13 @@ export default function FlightBoard({ theme }) {
   const [open, setOpen] = useState(null); // the key of the one flight that is open
   const root = useRef(null);
   const toggle = useCallback((key) => setOpen((o) => (o === key ? null : key)), []);
-  // The notice block (#542): what the Status sheet lists for the airport, without the folded information. The same in all three tabs.
+  // The Board Status Button (ADR-0037): what the Status sheet lists for the airport, without the folded information. The same in all three tabs.
   const listed = useNotices('airport', [], now, !off);
+  const { networks } = useServiceStatus();
   const minute = Math.floor(now / 60_000);
   const notices = useMemo(() => noticesBySeriousness(networkStatus(listed, now).notices), [listed, minute]); // eslint-disable-line react-hooks/exhaustive-deps
-  const noticeBlock = useNoticeBlock(view, { current: null }, { network: 'airport', notices, boardLines: [], now });
+  // A server that leaves the airport out hides its tab of the sheet too: no button, or it would open another network.
+  const statusButton = !(networks && !networks.airport) && <BoardStatusButton name={t('flights.title')} network="airport" boardLines={[]} notices={notices} />;
   // Escape and Android Back come here from the sheet: the open flight, then the search text, then the board. A press used here is cancelled.
   useEffect(() => {
     const onBack = (e) => {
@@ -89,9 +91,8 @@ export default function FlightBoard({ theme }) {
     }
     body = (
       <>
-        <BoardSearch pill={<ViewPill view={view} onChange={showList} t={t} tabs={TABS} label="flights.showAria" />} block={noticeBlock.button} label={t('flights.search')} query={query} onQuery={setQuery}
+        <BoardSearch pill={<ViewPill view={view} onChange={showList} t={t} tabs={TABS} label="flights.showAria" />} block={statusButton} label={t('flights.search')} query={query} onQuery={setQuery}
           style={{ padding: '0 10px', background: 'var(--bg-panel-solid)' }} />
-        {noticeBlock.cards && <div className="fb-cards">{noticeBlock.cards}</div>}
         {content}
       </>
     );
