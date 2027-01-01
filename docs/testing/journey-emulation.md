@@ -18,7 +18,7 @@ Start `npm run dev -- --host`, then open:
 
 ```
 http://localhost:5173/?sim=list
-http://100.67.112.34:5173/?sim=metro-happy&speed=10
+http://<your-mac>:5173/?sim=metro-happy&speed=10
 ```
 
 - `?sim=<name>` picks the scenario. `?sim=list` logs all names in the console.

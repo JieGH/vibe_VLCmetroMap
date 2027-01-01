@@ -9,7 +9,7 @@ describe('newAddressFor', () => {
     expect(newAddressFor(at('vibe-vlcmetromap.jie-lei-contact.workers.dev'))).toBe('https://xarxa.net/');
   });
   it('says nothing on the new address, localhost or a LAN address', () => {
-    for (const host of ['xarxa.net', 'www.xarxa.net', 'localhost', '127.0.0.1', '192.168.8.152']) {
+    for (const host of ['xarxa.net', 'www.xarxa.net', 'localhost', '127.0.0.1', '192.168.1.10']) {
       expect(newAddressFor(at(host))).toBeNull();
     }
   });
