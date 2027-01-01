@@ -8,7 +8,7 @@ export default {
   itemHeadingUpTitle: "El mapa gira amb tu",
   itemHeadingUpDesc: "Prem una altra vegada el botó d’ubicació quan el mapa està centrat en tu: el mapa gira cap a on mires i un con blau mostra la direcció. Prem-lo de nou i el nord torna a dalt. Si gires el mapa amb dos dits, un botó menut de brúixola recupera el nord. Cal un mòbil amb brúixola; prop de metall, com en un tramvia, la direcció pot fallar.",
   itemLayersTitle: "Els botons i panells destaquen sobre el mapa",
-  itemLayersDesc: "En el tema clar el mapa és ara d’un gris suau, així que la barra de dalt, els botons i els panells blancs es troben abans. En el tema fosc la barra i els panells són més clars que el mapa.",
+  itemLayersDesc: "En el tema clar el mapa és ara d’un gris suau, així que la barra de dalt, els botons i els panells blancs es troben abans. En el tema fosc la barra i els panells són més clars que el mapa. El botó d’ubicació i el text d’OpenStreetMap es mouen ara alhora que el panell.",
   itemSmallTabsTitle: "Més trens i vols en pantalla",
   itemSmallTabsDesc: "En les estacions de tren i l’aeroport, Eixides, Arribades i Horaris són ara tan menuts com els botons del metro i l’autobús. L’avís està en la mateixa línia: en el mòbil veus el seu símbol. El panell de l’aeroport també mostra ara les incidències.",
   itemLowBarTitle: "Una barra superior més baixa",
