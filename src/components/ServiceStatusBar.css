@@ -1,9 +1,11 @@
 /* The status sheet (#293); its button is a .quick-btn. Level colours are lighter on the dark theme and darker on the light one. */
 :root {
   --ss-normal: #4cc46a; --ss-new: #f0a73a; --ss-active: #6db3ee; --ss-disrupted: #ff6369; --ss-nodata: #9ba3b1;
+  --ss-tint-base: var(--bg-canvas); /* under the tint of a board's Status button */
 }
 [data-theme='light'] {
   --ss-normal: #12801f; --ss-new: #8a5200; --ss-active: #185b87; --ss-disrupted: #b3261e; --ss-nodata: #626d7b;
+  --ss-tint-base: var(--bg-panel-solid);
 }
 
 .ss-level { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; color: var(--bg-panel-solid); }

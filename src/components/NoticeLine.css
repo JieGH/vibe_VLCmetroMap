@@ -20,6 +20,19 @@
 /* The row of a train board or the airport, with three tabs and a search, is in BoardSearch.css (#542). */
 /* Its ring stands outside: inside, a 34px pill has no room for it. */
 .notice-line-btn.notice-block:focus-visible { outline-offset: 1px; }
+/* The Board Status Button in the level colour of what counts on the board (ADR-0037 decision 7); the all night has none. The tint is solid, and in the
+   dark theme darker than the panel, or the red word is under 4.5:1. */
+.tone-disruption { --tone: var(--ss-disrupted); }
+.tone-change { --tone: var(--ss-new); }
+.tone-special { --tone: var(--ss-active); }
+.tone-access { --tone: var(--ss-active); }
+.tone-nodata { --tone: var(--ss-nodata); }
+.notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata) { color: var(--tone); border-color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, var(--ss-tint-base)); }
+.notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata):hover { background: color-mix(in srgb, var(--tone) 11%, var(--ss-tint-base)); }
+/* Two classes, or the border shorthand of .notice-line-btn wins. */
+.notice-line-btn.tone-nodata { border-style: dashed; }
+/* Pressed it fills with the accent (.pressable), where a level colour cannot be seen. */
+.notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata):active { border-color: var(--accent-ui); }
 .notice-block > .notice-line-more { position: absolute; bottom: calc(100% - 8px); right: -4px; padding: 0 5px; background: var(--bg-panel-solid); color: var(--text-primary); font-size: .68rem; line-height: 1.35; }
 .notice-line-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 4px 6px; }
 .notice-line-said { margin: 0 4px 6px; font-size: .84rem; font-weight: 700; }

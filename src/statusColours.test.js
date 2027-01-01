@@ -77,3 +77,39 @@ describe('the cards (ADR-0035)', () => {
     expect(block(index, '.refusal-notice')).toContain('color: var(--status-change-text)');
   });
 });
+
+// The Board Status Button (#554, ADR-0037 decision 7): the level colour of the Status sheet on a solid tint of it.
+describe('the Board Status Button', () => {
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const line = read('./components/NoticeLine.css');
+  const status = read('./components/ServiceStatusBar.css');
+  const levels = Object.fromEntries([...line.matchAll(/\.tone-(\w+) \{ --tone: var\(--ss-(\w+)\);/g)].map(([, kind, level]) => [kind, level]));
+  const mixes = [...line.matchAll(/color-mix\(in srgb, var\(--tone\) (\d+)%, var\(--ss-tint-base\)\)/g)].map(([, p]) => Number(p) / 100);
+  const ss = { dark: vars(status, ':root'), light: vars(status, "[data-theme='light']") };
+
+  it('takes the colour of the sheet level, none for the all night', () => {
+    expect(levels).toEqual({ disruption: 'disrupted', change: 'new', special: 'active', access: 'active', nodata: 'nodata' });
+    expect(line).toContain('.notice-line-btn.tone-nodata { border-style: dashed; }');
+    expect(line).toMatch(/:active \{ border-color: var\(--accent-ui\); \}/);
+    expect(mixes).toHaveLength(2); // rest and hover
+  });
+
+  it.each(Object.keys(themes))('has word, sign and border that can be read in the %s theme', (theme) => {
+    const v = themes[theme];
+    const panel = v['--bg-panel-solid'];
+    const base = v[ss[theme]['--ss-tint-base'].match(/var\((.*)\)/)[1]];
+    Object.values(levels).forEach((level) => {
+      const c = ss[theme][`--ss-${level}`];
+      expect(contrastRatio(c, panel), `${level} border on panel`).toBeGreaterThanOrEqual(3);
+      mixes.forEach((p) => {
+        const fill = over(`rgba(${parts(c).slice(0, 3)}, ${p})`, base);
+        expect(contrastRatio(c, fill), `${level} on ${fill}`).toBeGreaterThanOrEqual(4.5); // covers the border too
+      });
+      // The dark red is 4.0:1 on the panel itself, which is why the word stands only on the darker tint.
+      if (!(theme === 'dark' && level === 'disrupted')) expect(contrastRatio(c, panel), `${level} on panel`).toBeGreaterThanOrEqual(4.5);
+    });
+    // Pressed, it is the app's press look (index.css .pressable:active).
+    expect(contrastRatio(panel, v['--accent-ui']), 'pressed word').toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(v['--accent-ui'], panel), 'pressed border').toBeGreaterThanOrEqual(3);
+  });
+});

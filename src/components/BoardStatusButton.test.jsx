@@ -52,6 +52,7 @@ const metro = () => show(<StationPanel station={station} theme="dark" onClose={c
 const bus = (stop) => show(<BusStopBoard stop={{ name: 'Stop', ...stop }} onClose={closeBoard} />);
 const closeBoard = vi.fn();
 const button = () => document.querySelector('.notice-row .notice-block');
+const tone = () => [...button().classList].filter((c) => c.startsWith('tone-')).join(' ');
 const word = () => button().querySelector('.notice-line-text').textContent;
 const name = () => button().textContent;
 const sheet = () => document.querySelector('.status-sheet');
@@ -96,6 +97,42 @@ describe('the button in the switch row', () => {
     expect(document.querySelector('.notice-row [role=tablist]')).not.toBeNull();
     await tab('Timetable');
     expect(document.querySelector('.notice-row [role=tablist]')).not.toBeNull();
+  });
+});
+
+describe('the colour of the button (#554)', () => {
+  const kind = (k, title = 'Aviso') => ({ ...notice(k, title, ['3', '5', '9']), kind: k });
+
+  it.each([
+    ['a disruption', [strike], 'tone-disruption'],
+    ['a change', [kind('change', 'Obras')], 'tone-change'],
+    ['a diversion', [notice('d', 'Desvío por obras', ['3'])], 'tone-change'],
+    ['a special timetable', [notice('s', 'Horarios especiales del 30 al 31 de diciembre', ['3'])], 'tone-special'],
+    ['the most serious of two', [notice('d', 'Desvío por obras', ['3']), strike], 'tone-disruption'],
+    ['no notice', [], ''],
+    ['only a notice about another line', [elsewhere], ''],
+  ])('is that of %s', async (_, list, expected) => {
+    networks = { metrovalencia: list };
+    await metro();
+    expect(tone()).toBe(expected);
+  });
+
+  it('is grey with a dashed border when the network cannot be read', async () => {
+    networks = {};
+    await metro();
+    expect(tone()).toBe('tone-nodata');
+  });
+
+  it('is that of the day shown on the Timetable', async () => {
+    networks = { metrovalencia: [{ ...strike, start: '2026-12-30T06:00:00Z', end: '2026-12-30T21:00:00Z' }] };
+    await metro();
+    await tab('Timetable');
+    expect(tone()).toBe('tone-disruption');
+    fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
+    const days = screen.getByRole('dialog');
+    fireEvent.click(days.querySelectorAll('[aria-pressed]')[1]);
+    fireEvent.click([...days.querySelectorAll('button')].at(-1));
+    expect(tone()).toBe('');
   });
 });
 

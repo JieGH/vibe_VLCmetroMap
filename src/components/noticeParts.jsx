@@ -42,7 +42,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
     .map((n) => wordsOf(n, t, netOf(n))))] : [];
   return {
     button: (
-      <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open, e.currentTarget); }}>
+      <button type="button" className={`notice-line-btn pressable${block ? ` notice-block hit-area tone-${top.kind}` : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open, e.currentTarget); }}>
         <Icon size={block ? 15 : 16} aria-hidden="true" />
         <span className="notice-line-text">{block ? short : long}</span>
         {/* nothing left to add: no span, or its space lands before the comma */}
