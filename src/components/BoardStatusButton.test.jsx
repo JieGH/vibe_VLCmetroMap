@@ -377,6 +377,19 @@ it('closes the sheet, without a crash, when the answer then leaves the airport o
   expect(screen.getByRole('tablist')).toBeTruthy();
 });
 
+it('shows another tab when the answer leaves out the airport tab of a sheet that a Metro board opened', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  networks = { metrovalencia: [], airport: [] };
+  await metro();
+  await press();
+  fireEvent.click(document.getElementById('ss-tab-airport'));
+  networks = { metrovalencia: [] };
+  await act(async () => { vi.advanceTimersByTime(6 * 60_000); });
+  await loaded();
+  expect(document.getElementById('ss-tab-airport')).toBeNull();
+  expect(document.getElementById('ss-tab-metrovalencia').getAttribute('aria-selected')).toBe('true');
+});
+
 it('hides the Flight Board under the status sheet, and never the sheet', async () => {
   const rules = [...readFileSync('src/index.css', 'utf8').matchAll(/\n([^{}\n]+)\{ visibility: hidden; \}/g)].map(([, s]) => s.trim()).filter((s) => s.includes('.status-sheet'));
   const hidden = (el) => rules.some((s) => el.matches(s));

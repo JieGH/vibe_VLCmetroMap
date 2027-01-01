@@ -22,6 +22,11 @@ describe.each(['metro', 'bus'])('the day sheet of the %s timetable', (kind) => {
     render(<div style={{ overflowY: 'auto' }}><StationTimetable kind={kind} stopId="1" now={Date.now()} pill={null} extra={{ lines: ['170'], departures }} /></div>);
     fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
     expect(screen.queryByRole('dialog')).not.toBeNull();
+    const modal = document.body.appendChild(document.createElement('div')); // the search or About, over the board
+    modal.setAttribute('aria-modal', 'true');
+    act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
+    expect(screen.queryByRole('dialog')).not.toBeNull(); // the modal answers first
+    modal.remove();
     act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));

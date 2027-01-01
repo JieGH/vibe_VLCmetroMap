@@ -260,8 +260,8 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const close = (e) => {
-      // The status sheet over the board and the End trip dialog answer first.
-      if (e.type === 'keydown' && (e.key !== 'Escape' || document.querySelector('.status-sheet, [role="alertdialog"]'))) return;
+      // The status sheet over the board, the End trip dialog, the search and the other modals answer first.
+      if (e.type === 'keydown' && (e.key !== 'Escape' || document.querySelector('.status-sheet, [role="alertdialog"], [aria-modal="true"]'))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       setDraft(null);

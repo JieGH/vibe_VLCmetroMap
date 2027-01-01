@@ -132,10 +132,10 @@ export default function ServiceStatusBar({ open, setOpen }) {
         onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
         <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
       </button>
-      {/* The answer may leave out the airport after its button opened the sheet: no tab to show, and that button goes too, which drops the sheet. */}
+      {/* The answer may leave out the airport while its tab is open: the first tab then. Opened by the airport's own button, that goes too, which drops the sheet. */}
       {open
         ? <Panel {...shared} network={networks.includes(open) ? open : networks[0]} setNetwork={setOpen} onClose={close} />
-        : asked && networks.includes(asked.network) && <Panel {...shared} network={asked.network} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />}
+        : asked && <Panel {...shared} network={networks.includes(asked.network) ? asked.network : networks[0]} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />}
     </>
   );
 }
