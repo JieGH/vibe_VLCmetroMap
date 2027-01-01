@@ -49,9 +49,9 @@ One signal shape for each state, so shape tells them apart, not colour alone.
 | Sign | Meaning | Where |
 |---|---|---|
 | Green signal | Live | Every live time |
-| Dotted yellow signal | Old live time | Buses, Renfe boards (trains without tracking) and route planning, never a Metro list |
-| Red signal with a cross, with "Official feed is down" or "You're offline" | Metro has no live times because the feed cannot be read (ADR-0038) | One line at the right, above the times of a Station board or of one metro card |
-| The same signal in the grey of the calendar sign, with "No live trains" | FGV answers without trains before the end of service (ADR-0038) | The same line |
+| Dotted yellow signal | Old live time | One bus without tracking, Renfe boards (trains without tracking) and route planning, never a Metro list |
+| Red signal with a cross, with "Feed is down" or "You're offline" | Metro, EMT or MetroBus has no live times because the feed cannot be read (ADR-0038, ADR-0039) | One line at the right, above the times of a board or of one card |
+| The same red signal, with "No live trains" or "No live buses" | The feed answers without trains or buses before the end of service | The same line |
 | Grey calendar (15 px on the board, 13 px in the narrow cards at a pin, so the name keeps its room) | Timetable time | Each time under that line |
 
 The signs are in `FeedDown.jsx` and `journeyParts.jsx`.
