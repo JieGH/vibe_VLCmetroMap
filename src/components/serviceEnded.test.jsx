@@ -36,6 +36,7 @@ const emptyXml = () => vi.fn(async () => ({ ok: true, status: 200, text: async (
 beforeEach(() => {
   clearEmtCache();
   arrivalStore.memory.clear();
+  arrivalStore.outages.clear();
   loadStationTimetable.mockClear();
   loadStopTimetable.mockClear();
   vi.spyOn(arrivalStore, 'getStationArrivals').mockResolvedValue([]);
@@ -57,12 +58,13 @@ describe('StationPanel', () => {
     expect(container.textContent).not.toContain('No live trains');
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
-  it('keeps the old text and banner when the timetable has departures left', async () => {
+  it('says the feed is down, with no orange box, when the timetable has departures left', async () => {
     setClock(9);
     const { container } = render(panel());
     await flush();
     expect(container.textContent).not.toContain(ENDED);
-    expect(container.querySelector('[role="status"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="feed-down"]')).not.toBeNull();
+    expect(container.querySelector('[role="status"]')).toBeNull();
   });
   it('waits for the live answer before declaring the end', async () => {
     setClock(23);

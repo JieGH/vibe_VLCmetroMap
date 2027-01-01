@@ -131,6 +131,17 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
   return { ended, allNight: allNight ? live : null, longer: !bus && live.some((n) => n.longer) };
 };
 
+/** For an open metro list that got an answer without trains: resolves true once the timetable says service is over, by the rule of
+ *  `useServiceEnded`. Asked when the answer comes, so nothing loads while trains show. */
+export const useServiceOverCheck = ({ stationProps, lineIds, now }) => {
+  const live = useLiveNotices(stationProps, 'metrovalencia', lineIds, now);
+  return async () => {
+    if (live.some((n) => n.kind === 'allNight' || n.longer)) return false;
+    const data = await loadStationTimetable(lineIds);
+    return serviceEnded(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), new Date());
+  };
+};
+
 /** Scheduled Departures shaped like live rows, counting down, for a metro list whose feed is down (ADR-0038): the next 2 h,
  *  else the next 5 of the Service Day. null while the timetable loads; `emptyKey` words an empty list. Loads nothing unless `wanted`.
  *  A departure leaves as a live train does. */

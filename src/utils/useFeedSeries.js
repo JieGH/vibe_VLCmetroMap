@@ -1,6 +1,6 @@
 // The retry series of one open place (ADR-0038): one try, 3 retries 3 s apart, then one try a minute.
 // The store's other callers (sweep, map, planner) keep their own two attempts and never come here.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import arrivalStore, { ARRIVAL_CHECK_MS } from '../services/arrivalStore';
 
 export const FEED_RETRIES = 3;
@@ -18,8 +18,8 @@ const startState = (key) => {
 /** The one answer to "is the feed down?", read by the line and the rows alike: no live times, from the first try. */
 export const feedIsDown = (series) => series.offline || series.failed;
 
-/** Watches one Station until the returned function is called. */
-export const watchFeed = (station, onChange) => {
+/** Watches one Station until the returned function is called. An answer without trains is a failed try, unless `isOver()` resolves true. */
+export const watchFeed = (station, onChange, isOver = async () => false) => {
   const key = arrivalStore.getStationKey(station);
   let state = startState(key);
   let failures = 0;
@@ -47,9 +47,15 @@ export const watchFeed = (station, onChange) => {
     lastTry = Date.now();
     const asked = deviceOffline()
       ? Promise.resolve({ fetchError: true, noRetry: true }) // nothing to send, nothing to retry
-      : arrivalStore.getStationArrivals(station, { attempts: 1 });
+      : arrivalStore.getStationArrivals(station, { attempts: 1, skipEmptyMemory: state.failed || failures > 0 });
     asked.then(
-      (res) => { if (mine === run) { if (res.fetchError) bad(res.noRetry); else good(); } },
+      async (res) => {
+        if (mine !== run) return;
+        if (res.fetchError) { bad(res.noRetry); return; }
+        const down = res.length === 0 && !(await isOver().catch(() => false)); // a timetable that cannot load says nothing is over
+        if (mine !== run) return;
+        if (down) bad(); else good();
+      },
       () => { if (mine === run) bad(); },
     );
   }
@@ -83,13 +89,15 @@ export const watchFeed = (station, onChange) => {
   };
 };
 
-export const useFeedSeries = (station) => {
+export const useFeedSeries = (station, isOver) => {
+  const overRef = useRef(isOver); // read when an answer comes, so the latest notices count
+  overRef.current = isOver;
   const id = station ? arrivalStore.getStationKey(station) : null;
   const [series, setSeries] = useState({ id: null });
   // Keyed by id, not object: a location hub refreshed in place keeps its series.
   useEffect(() => {
     if (!id) return undefined;
-    return watchFeed(station, (next) => setSeries({ id, ...next }));
+    return watchFeed(station, (next) => setSeries({ id, ...next }), () => overRef.current());
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return series.id === id ? series : startState(id);
 };

@@ -444,7 +444,7 @@ class ArrivalStore {
     return entry ? now - entry.fetchedAt : null;
   }
 
-  async getStationArrivals(stationProps, { forceRefresh = false, attempts } = {}) {
+  async getStationArrivals(stationProps, { forceRefresh = false, attempts, skipEmptyMemory = false } = {}) {
     if (!stationProps) return [];
     const key = this.getStationKey(stationProps);
     const stationId = this.getStationApiId(stationProps);
@@ -455,7 +455,8 @@ class ArrivalStore {
 
     // 1. Strict 60-Second Memory Pause:
     // If fetched less than 60s ago, NEVER make a network call (return memory data).
-    if (entry && !forceRefresh && timeSinceFetch < CACHE_TTL_MS) {
+    // `skipEmptyMemory`: a retry of an open Station must ask again when memory holds no train (ADR-0038).
+    if (entry && !forceRefresh && timeSinceFetch < CACHE_TTL_MS && !(skipEmptyMemory && this.projectArrivals(entry, now).length === 0)) {
       const projected = this.projectArrivals(entry, now);
       return Object.assign(projected, {
         isFromCache: true,
@@ -614,11 +615,11 @@ class ArrivalStore {
           this.refusal.recordSuccess();
           recordApiSuccess('train');
           this.memory.set(key, updatedEntry);
-          this.outages.delete(key);
+          const projected = this.projectArrivals(updatedEntry, Date.now());
+          if (projected.length > 0) this.outages.delete(key); // an answer without trains ends no outage
           this.persistToSessionStorage();
           this.notify();
 
-          const projected = this.projectArrivals(updatedEntry, Date.now());
           return Object.assign(projected, {
             isFromCache: false,
             fetchedAt: fetchTime,

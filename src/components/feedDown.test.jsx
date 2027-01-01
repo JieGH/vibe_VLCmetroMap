@@ -470,3 +470,119 @@ it('words an empty down card by the timetable, and "End of service" stays', asyn
   expect(card(later.container, 'Xàtiva').textContent).toContain('End of service');
   expect(line(card(later.container, 'Xàtiva'))).toBe('Official feed is down');
 });
+
+// #563: an answer without trains is a failed try, unless the timetable says service is over.
+const NONE = { previsiones: [] };
+const emptyFeed = (status) => vi.stubGlobal('fetch', vi.fn(async (u) => answer(200, status[String(u).split('/').at(-1)] === 'empty' ? NONE : good)));
+
+it('treats an answer without trains as a failed try: down at once, 3 retries that really ask, then one a minute', async () => {
+  const status = { 14: 'empty' };
+  emptyFeed(status);
+  const { container } = render(board());
+  await tick(100);
+  expect(asked()).toBe(1);
+  expect(line(container)).toBe('Official feed is down');
+  expect(signs(container, 'timetable-sign')).toBe(4);
+  expect(container.textContent).not.toContain('Check the timetable');
+  for (const n of [2, 3, 4]) { await tick(3000); expect(asked()).toBe(n); }
+  await tick(50000);
+  expect(asked()).toBe(4);
+  await tick(12000);
+  expect(asked()).toBe(5);
+  status[14] = 'trains';
+  await tick(61000);
+  expect(asked()).toBe(6);
+  expect(line(container)).toBeNull();
+  expect(signs(container, 'live')).toBe(1);
+});
+
+it('asks again when Arrival Memory already holds an empty answer', async () => {
+  emptyFeed({ 14: 'empty' });
+  await arrivalStore.getStationArrivals(xativa.properties); // the sweep, just before
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBe('Official feed is down');
+  expect(asked()).toBe(1);
+  await tick(3000);
+  expect(asked()).toBe(2);
+});
+
+it('does not end an outage on an empty answer heard by the sweep, but does on one with trains', async () => {
+  const status = { 14: 'empty' };
+  emptyFeed(status);
+  const { container } = render(board());
+  await tick(70000);
+  arrivalStore.memory.clear();
+  await act(async () => { await arrivalStore.getStationArrivals(xativa.properties); await vi.advanceTimersByTimeAsync(100); });
+  expect(line(container)).toBe('Official feed is down');
+  status[14] = 'trains';
+  arrivalStore.memory.clear();
+  await act(async () => { await arrivalStore.getStationArrivals(xativa.properties); await vi.advanceTimersByTimeAsync(100); });
+  expect(line(container)).toBeNull();
+});
+
+it('treats an answer whose trains have all left as one without trains', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => answer(200, { previsiones: [{ line: 3, trains: [{ destino: 'Aeroport', seconds: -600 }] }] })));
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBe('Official feed is down');
+});
+
+it('says "End of service", without the line and without quick retries, when the timetable says service is over', async () => {
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  emptyFeed({ 14: 'empty' });
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBeNull();
+  expect(container.textContent).toContain('End of service');
+  await tick(59000);
+  expect(asked()).toBe(1); // no quick retry, and the memory pause holds
+  await tick(241000);
+  expect(asked()).toBe(6); // one a minute, as a good board when FGV answers at once
+  expect(line(container)).toBeNull();
+});
+
+it('waits for the timetable before it says either thing about an empty answer', async () => {
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  let load;
+  const loading = new Promise((r) => { load = r; });
+  loadStationTimetable.mockImplementation(() => loading);
+  emptyFeed({ 14: 'empty' });
+  const { container } = render(board());
+  await tick(2000);
+  expect(line(container)).toBeNull();
+  expect(container.textContent).not.toContain('End of service');
+  expect(container.querySelector('[data-testid="arrivals-loading"]')).not.toBeNull();
+  await act(async () => { load(timetable); });
+  await tick(100);
+  expect(line(container)).toBeNull();
+  expect(container.textContent).toContain('End of service');
+});
+
+it('goes from "End of service" to live rows when trains come back', async () => {
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  const status = { 14: 'empty' };
+  emptyFeed(status);
+  const { container } = render(board());
+  await tick(100);
+  status[14] = 'trains';
+  await tick(76000);
+  expect(line(container)).toBeNull();
+  expect(signs(container, 'live')).toBe(1);
+});
+
+it('keeps an empty card down beside a live one, then brings it back', async () => {
+  const status = { 16: 'empty' };
+  emptyFeed(status);
+  const { container } = await openPin();
+  expect(line(card(container, 'Xàtiva'))).toBe('Official feed is down');
+  expect(signs(card(container, 'Xàtiva'), 'timetable-sign')).toBe(3);
+  expect(line(card(container, 'Colón'))).toBeNull();
+  await tick(9100);
+  expect(asked(16)).toBe(4);
+  expect(asked(15)).toBe(1);
+  status[16] = 'trains';
+  await tick(61000);
+  expect(line(card(container, 'Xàtiva'))).toBeNull();
+  expect(signs(card(container, 'Xàtiva'), 'live')).toBe(1);
+});
