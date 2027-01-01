@@ -138,6 +138,14 @@ _Avoid_: Closest stop, local station, nearest stop, my station
 Taking a User Location at launch, and on a native resume after 5 minutes hidden, without being asked. It runs only where permission is already granted, with one system prompt for life on native and none on the web, and it yields to anything the viewer does first. Silent when it fails. See ADR-0008.
 _Avoid_: Autolocate, background location, geofencing
 
+**Device Heading**:
+The compass direction the top of the screen points to, as the phone reports it. It says where the viewer faces, not where they are going, and is known while standing still.
+_Avoid_: Bearing, course, direction of travel, direction (that is a Line's)
+
+**Heading-up**:
+The state in which the map follows the User Location and turns so that the Device Heading is at the top of the screen. The opposite is north up. The map stays flat in both (ADR-0036).
+_Avoid_: Compass mode, navigation mode, 3D view
+
 ### Data Sources
 
 **GTFS Feed**:
