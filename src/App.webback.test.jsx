@@ -312,6 +312,15 @@ describe('the pop-ups', () => {
     expect(live()).toHaveLength(1);
   });
 
+  // The real App: BetaInvite.test.jsx only has a copy of its wiring. The old pop-up came 3 s after the map was ready.
+  it('the tester pop-up does not open by itself', async () => {
+    await renderApp();
+    await act0(() => h.map.onReady?.());
+    await act0(() => new Promise((done) => { setTimeout(done, 4000); }));
+    expect(invite()).toBeNull();
+    expect(live()).toHaveLength(0);
+  }, 15000);
+
   it('Back closes the notice that the site has moved, and watches again when it returns', async () => {
     h.movedTo = 'https://xarxa.net/';
     await renderApp();
