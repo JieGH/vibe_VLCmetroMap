@@ -131,7 +131,7 @@ describe('a press while the camera moves', () => {
     render(<NorthButton map={m} />);
     m.moving = true;
     fireEvent.click(button());
-    m.fire('moveend'); // the first movement ended, but a hand already holds the map
+    m.fire('moveend'); // the map is still moving, as the fake says
     expect(m.eases).toEqual([]);
     m.end();
     expect(m.eases).toHaveLength(1);
