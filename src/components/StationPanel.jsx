@@ -736,7 +736,7 @@ const StationPanel = ({
               />
               </div>
               {(activeTab === 'split' || activeTab === 'train') && (
-                <RenfeConnectingTrains coords={station.geometry?.coordinates} compact={activeTab === 'split'} onSelectRenfeStation={onSelectRenfeStation} />
+                <RenfeConnectingTrains theme={theme} coords={station.geometry?.coordinates} compact={activeTab === 'split'} onSelectRenfeStation={onSelectRenfeStation} />
               )}
             </div>
 

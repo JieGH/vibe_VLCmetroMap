@@ -8,6 +8,8 @@ import { useTranslation } from '../i18n';
 import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './StationPanel';
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
+import { FeedDownLine } from './FeedDown';
+import { useDeviceOffline } from './useBusFeed';
 import BoardRow from './BoardRow';
 import BoardSearch, { OtherMatches } from './BoardSearch';
 import { searchActive, trainMatches } from '../utils/boardSearch';
@@ -217,14 +219,17 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // All-trains Board (#269): the Adif rows replace the Cercanías rows; without a board the Cercanías rows stay (ADR-0024 decision 10),
   // with the bundled long-distance trains beside them (#465, ADR-0032).
   const allTrains = Boolean(station.allTrains) && allTrainsOn();
-  const adif = useAdifRows(stationId, allTrains, arrivals);
+  const heard = useAdifRows(stationId, allTrains, arrivals);
+  // Without a connection an old Adif board gives way to the bundled rows and the note at once (ADR-0039).
+  const noNetwork = useDeviceOffline();
+  const adif = allTrains && noNetwork ? { ...heard, rows: null, other: () => null, failed: true, waiting: false, stalled: true } : heard;
   const silent = !adif.rows && (adif.stalled || adif.failed);
-  const { rows: byNewTime, other: otherRows, nowSec, cancelled, longDistanceEnded } = useRenfeBoard(stationId, station.lines, arrivals, silent);
+  const { rows: byNewTime, other: otherRows, nowSec, cancelled, longDistanceEnded, down, offline } = useRenfeBoard(stationId, station.lines, arrivals, silent, true);
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   // What the sheet knows as cancelled today, for the Timetable tab: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.
   const cancelKey = view === 'timetable' && cancelled?.size ? [...new Set([...cancelled, ...adif.both().filter((r) => isCancelledAdifRow(r, cancelled, adif.now)).flatMap((r) => [r.number, r.technicalNumber])])].sort().join() : '';
-  const liveNumbers = useMemo(() => new Set((rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows]);
+  const liveNumbers = useMemo(() => new Set(down ? [] : (rows ?? []).filter((r) => r.live).flatMap((r) => r.numbers ?? [])), [rows, down]);
   // The search (#473) filters the list on screen and keeps its text over the tabs. A query of only spaces or punctuation is no search.
   const [query, setQuery] = useState('');
   const search = searchActive(query) ? query : '';
@@ -239,6 +244,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   // `block`: the Board Status Button, the live one or the Timetable's for its day (ADR-0037).
   const tabs = (block) => <BoardSearch pill={<ViewPill view={view} onChange={changeView} t={t} tabs={TABS} label="flights.showAria" />} block={block} label={t('renfe.search')} query={query} onQuery={setQuery} />;
   const noMatch = <NoMatch t={t} query={query} />;
+  const waiting = (rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length));
   // Switching tabs shows a new list: start at the top so the pill stays in view (like StationPanel).
   const bodyRef = useRef(null);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [view]);
@@ -376,6 +382,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {tabs(<BoardStatusButton key={stationId} name={station.name} network="renfe" boardLines={boardLines} notices={notices} />)}
         </div>
+        <FeedDownLine down={down && !adif.rows && !waiting} offline={offline} theme={theme} />
         {others > 0 && <OtherMatches kind={view} n={others} onClick={showOther} />}
         {adif.rows ? (
           <>
@@ -384,7 +391,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
           </>
         ) : (
           <>
-        {(rows === null && !adif.failed) || (adif.waiting && !(adif.stalled && rows?.length)) ? (
+        {waiting ? (
           <p data-testid="arrivals-loading" style={MESSAGE_STYLE}><WaveDots size={6} /></p>
         ) : !rows?.length ? (
           adif.failed ? null : <p data-testid="no-live-arrivals" style={MESSAGE_STYLE}>{t(arrivals ? 'renfe.noArrivals' : liveNotices.some((n) => n.kind === 'allNight') ? 'stationPanel.noLiveTrains' : 'stationPanel.serviceEnded')}</p>
@@ -396,7 +403,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
               {i === tomorrowAt && <TomorrowRow t={t} />}
               <TrainRow rowKey={r.key} nodeKey={`${r.line}|${r.product}|${theme}|${marks[r.line]}`} node={r.line ? <RenfeLineBadge line={r.line} size={24} style={{ fontSize: '.78rem' }} mark={marks[r.line]} /> : <AdifBadge row={r} theme={theme} />}
                 destination={r.destination} shortName={r.shortName} number={r.line ? undefined : r.number} platform={r.platform}
-                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={r.line ? { isLive: r.live } : undefined} now={serviceMs(nowSec / 60)} arrival={arrivals} />
+                scheduledMs={serviceMs(r.scheduledMin)} delayMin={r.delayMin} cancelled={r.cancelled} live={r.line ? { isLive: r.live } : undefined} now={serviceMs(nowSec / 60)} arrival={arrivals} down={down} />
               </React.Fragment>
             ))}
           </BoardTable>
