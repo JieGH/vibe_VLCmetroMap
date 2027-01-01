@@ -33,7 +33,7 @@ A time a Line is timetabled to leave a Station, taken from the GTFS Feed. Never 
 _Avoid_: Timetabled arrival, planned time, static arrival
 
 **Feed Down**:
-The state of an open Metro list (a Station board, or one metro card at a pin) whose live feed has failed: every time in it is a Scheduled Departure of the next 2 hours, counted down like an Arrival, with a calendar sign, under the line "Official feed is down" ("You're offline" without a connection). A list with live rows enters it after one try and 3 retries 3 s apart, and a list without any after the first failure. A refusal (429, block, backoff) and being offline switch at once, without retries. It ends with the first good answer. Live and timetable times are never mixed in it (ADR-0038). It is not the same as an answer with no trains, nor as End of service.
+The state of an open Metro list (a Station board, or one metro card at a pin) that has no live times, whatever the reason: no answer, an error, or an answer without trains. Every time in it is a Scheduled Departure of the next 2 hours, counted down like an Arrival, with a calendar sign, under the line "Official feed is down" ("You're offline" without a connection). A list enters it after one try, then retries 3 times 3 s apart, then once a minute; a refusal (429, block, backoff) and being offline get no quick retries. It ends with the first answer with trains. Live and timetable times are never mixed in it (ADR-0038). An answer without trains once the timetable says service is over is End of service, not Feed Down.
 _Avoid_: Fallback mode, offline mode, stale mode
 
 **Station Timetable**:
