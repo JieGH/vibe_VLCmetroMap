@@ -256,7 +256,7 @@ A surface in front of the map that holds content to read: a Side Panel, a bottom
 _Avoid_: Panel (as a name for the layer), tile
 
 **Floating Control**:
-A button or group of buttons that lies directly on the map: the top bar, search, locate, zoom. The front layer, with an outline (ADR-0035).
+A button or group of buttons that lies directly on the map: the top bar, search, locate, zoom, north. The front layer, with an outline (ADR-0035).
 _Avoid_: Widget, overlay, FAB
 
 **Side Panel**:

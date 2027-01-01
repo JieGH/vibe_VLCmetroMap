@@ -49,6 +49,9 @@ export default {
     in: 'Acosta el mapa',
     out: 'Allunya el mapa',
   },
+  north: {
+    up: 'Posa el nord dalt',
+  },
   locate: {
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',
     locating: 'Buscant la teua ubicació…',

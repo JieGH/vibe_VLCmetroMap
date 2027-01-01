@@ -53,6 +53,9 @@ export default {
     in: 'Zoom in',
     out: 'Zoom out',
   },
+  north: {
+    up: 'Turn the map north up',
+  },
   locate: {
     idle: 'Centre on me and show my nearest station',
     locating: 'Finding your location…',

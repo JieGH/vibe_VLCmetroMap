@@ -48,3 +48,11 @@ describe('selection centring is wired to measured values', () => {
     expect(mapView).toMatch(/observer\.disconnect\(\)/);
   });
 });
+
+describe('the map is always flat (#544, ADR-0036)', () => {
+  it('takes no tilt by touch, mouse or keyboard, and still turns', () => {
+    expect(mapView).toMatch(/maxPitch: 0,/);
+    expect(mapView).toMatch(/touchPitch: false,/);
+    expect(mapView).not.toMatch(/dragRotate|touchZoomRotate|disableRotation/);
+  });
+});

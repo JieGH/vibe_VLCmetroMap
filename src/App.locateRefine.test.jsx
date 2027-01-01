@@ -18,7 +18,7 @@ vi.mock('maplibre-gl', () => {
     once(n, f) { const g = (e) => { this.off(n, g); f(e); }; g.f = f; return this.on(n, g); }
     off(n, f) { this.l[n] = (this.l[n] || []).filter((x) => x !== f && x.f !== f); return this; }
     emit(n, e = {}) { [...(this.l[n] || [])].forEach((f) => f(e)); }
-    getContainer() { return this.o.container; } getZoom() { return this.z; } getCenter() { return { lng: this.c[0], lat: this.c[1] }; } getPadding() { return this.pad; }
+    getContainer() { return this.o.container; } getZoom() { return this.z; } getBearing() { return 0; } getCenter() { return { lng: this.c[0], lat: this.c[1] }; } getPadding() { return this.pad; }
     s() { return 256 * 2 ** this.z / 360; }
     project(p) { const [x, y] = Array.isArray(p) ? p : [p.lng, p.lat]; const u = this.u(); return { x: u.x + (x - this.c[0]) * this.s(), y: u.y - (y - this.c[1]) * this.s() }; }
     u() { return { x: (this.pad.left + 400 - this.pad.right) / 2, y: (this.pad.top + 800 - this.pad.bottom) / 2 }; }

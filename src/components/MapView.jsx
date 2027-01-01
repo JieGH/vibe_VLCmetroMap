@@ -1174,6 +1174,9 @@ const MapView = ({
         minZoom: regionMinZoom({ width: containerRef.current.clientWidth, height: containerRef.current.clientHeight }, regionBbox),
         // No (i) button on the map: OpenStreetMap, Protomaps and MapLibre are credited in About & Legal.
         attributionControl: false,
+        // Always flat (ADR-0036): no tilt by touch, mouse or keyboard. Turning with two fingers stays.
+        maxPitch: 0,
+        touchPitch: false,
         maxTileCacheZoomLevels: 5,
         fadeDuration: 0,
       });

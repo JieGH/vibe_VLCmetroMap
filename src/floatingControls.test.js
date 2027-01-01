@@ -21,7 +21,7 @@ const themes = {
 
 describe('the Floating Controls (ADR-0035)', () => {
   const targets = (first) => index.match(new RegExp(`:is\\((.*)\\) \\{\\n  ${first}`))?.[1].split(', ');
-  const controls = ['.sidebar-toggle-btn', '.search-field', '.search-overlay .search-bar-container', '.quick-access', '.locate-button', '.map-credit', '.zoom-button'];
+  const controls = ['.sidebar-toggle-btn', '.search-field', '.search-overlay .search-bar-container', '.quick-access', '.locate-button', '.map-credit', '.zoom-button', '.north-button'];
 
   it('are all on the surface, and the menu with them', () => {
     expect(targets('--bg-panel-solid: var\\(--float-bg\\);')).toEqual([...controls, '.sidebar']);

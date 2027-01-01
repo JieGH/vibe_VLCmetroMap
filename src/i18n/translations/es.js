@@ -49,6 +49,9 @@ export default {
     in: 'Acercar el mapa',
     out: 'Alejar el mapa',
   },
+  north: {
+    up: 'Poner el norte arriba',
+  },
   locate: {
     idle: 'Céntrame y muéstrame mi estación más cercana',
     locating: 'Buscando tu ubicación…',

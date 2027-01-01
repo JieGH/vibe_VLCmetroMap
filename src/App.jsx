@@ -22,6 +22,7 @@ import DashboardBoard from './components/DashboardBoard';
 import AboutModal from './components/AboutModal';
 import LocateButton from './components/LocateButton';
 import ZoomButtons from './components/ZoomButtons';
+import NorthButton from './components/NorthButton';
 import HubChips from './components/HubChips';
 import WelcomeScreen from './components/WelcomeScreen';
 import FeedbackModal from './components/FeedbackModal';
@@ -1351,6 +1352,7 @@ function App() {
         className="bottom-stack"
         data-sheet={sheetSide}
       >
+        <NorthButton map={map} />
         <ZoomButtons map={map} />
         <LocateButton
           state={locateState}
