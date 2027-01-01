@@ -9,9 +9,16 @@ vi.mock('../utils/reducedMotion', () => ({ reducedMotion: () => h.reduced }));
 
 const fakeMap = (bearing = 0) => {
   const on = {};
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  canvas.tabIndex = 0;
   const m = {
-    bearing, eases: [],
-    on: (n, f) => { (on[n] ??= new Set()).add(f); }, off: (n, f) => on[n]?.delete(f),
+    bearing, eases: [], moving: false,
+    on: (n, f) => { (on[n] ??= new Set()).add(f); }, off: (n, f) => on[n]?.forEach((g) => { if (g === f || g.f === f) on[n].delete(g); }),
+    once: (n, f) => { const g = (e) => { m.off(n, g); f(e); }; g.f = f; m.on(n, g); },
+    isMoving: () => m.moving, getCanvas: () => canvas,
+    listeners: (n) => on[n]?.size ?? 0,
+    fire: (n) => act(() => { [...(on[n] ?? [])].forEach((f) => f({})); }),
+    end: () => { m.moving = false; m.fire('moveend'); },
     getBearing: () => m.bearing,
     turn: (b) => act(() => { m.bearing = b; [...(on.rotate ?? [])].forEach((f) => f({})); }),
     easeTo: (o, data) => { m.eases.push([o, data]); },
@@ -39,6 +46,12 @@ describe('NorthButton', () => {
 });
 
 describe('the needle', () => {
+  it('tells its north half apart with the blue of the locate icon', () => {
+    render(<NorthButton map={fakeMap(40)} />);
+    const [north, south] = button().querySelectorAll('path');
+    expect([north.getAttribute('fill'), south.getAttribute('fill')]).toEqual(['var(--accent-ui)', 'var(--float-outline)']);
+  });
+
   it('points north, from the first moment the button shows', () => {
     const m = fakeMap(40);
     render(<NorthButton map={m} />);
@@ -59,6 +72,15 @@ describe('the needle', () => {
   });
 });
 
+describe('when it goes away', () => {
+  it('stops listening to the map', () => {
+    const m = fakeMap(40);
+    const { unmount } = render(<NorthButton map={m} />);
+    unmount();
+    expect(m.listeners('rotate')).toBe(0);
+  });
+});
+
 describe('a press', () => {
   it('turns the map north up and moves nothing else, not as a hand would', () => {
     const m = fakeMap(40);
@@ -74,5 +96,55 @@ describe('a press', () => {
     render(<NorthButton map={m} />);
     fireEvent.click(button());
     expect(m.eases[0][0].duration).toBe(0);
+  });
+});
+
+describe('the focus', () => {
+  it('goes to the map after a keyboard press, as the button is about to disappear', () => {
+    const m = fakeMap(40);
+    render(<NorthButton map={m} />);
+    fireEvent.click(button(), { detail: 0 });
+    expect(document.activeElement).toBe(m.getCanvas());
+  });
+
+  it('is left alone by a mouse or touch press', () => {
+    const m = fakeMap(40);
+    render(<NorthButton map={m} />);
+    fireEvent.click(button(), { detail: 1 });
+    expect(document.activeElement).not.toBe(m.getCanvas());
+  });
+});
+
+describe('a press while the camera moves', () => {
+  it('waits for the movement to end, then turns once, however often it was pressed', () => {
+    const m = fakeMap(40);
+    render(<NorthButton map={m} />);
+    m.moving = true; // a flight to a Station
+    fireEvent.click(button()); fireEvent.click(button());
+    expect(m.eases).toEqual([]);
+    m.end();
+    expect(m.eases.map(([o]) => o.bearing)).toEqual([0]);
+  });
+
+  it('waits again if another movement has started by then', () => {
+    const m = fakeMap(40);
+    render(<NorthButton map={m} />);
+    m.moving = true;
+    fireEvent.click(button());
+    m.fire('moveend'); // the first movement ended, but a hand already holds the map
+    expect(m.eases).toEqual([]);
+    m.end();
+    expect(m.eases).toHaveLength(1);
+  });
+
+  it('leaves nothing waiting when it goes away', () => {
+    const m = fakeMap(40);
+    const { unmount } = render(<NorthButton map={m} />);
+    m.moving = true;
+    fireEvent.click(button());
+    unmount();
+    expect(m.listeners('moveend')).toBe(0);
+    m.end();
+    expect(m.eases).toEqual([]);
   });
 });

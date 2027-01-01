@@ -50,7 +50,7 @@ export default {
     out: 'Allunya el mapa',
   },
   north: {
-    up: 'Posa el nord dalt',
+    up: 'Posa el nord a dalt',
   },
   locate: {
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',

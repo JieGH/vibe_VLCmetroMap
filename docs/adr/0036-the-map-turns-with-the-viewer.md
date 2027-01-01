@@ -4,7 +4,9 @@ Date: 2027-01-01
 
 ## Status
 
-Accepted as a design, not built. The owner asked for a toggle like the one in Google Maps, without the 3D effect, and for the recommended answers of the grilling to be taken as given. Builds on [ADR-0012](0012-battery-aware-live-location-tracking.md) (following) and [ADR-0013](0013-centre-pin-buffered-updates.md) (centre pin).
+Partly built: decisions 1, 13 and 6 without the Heading-up part (#544), and the compass service of decisions 2, 8, 10, 12 and 14 (#545), which nothing on the screen uses yet.
+
+Accepted as a design. The owner asked for a toggle like the one in Google Maps, without the 3D effect, and for the recommended answers of the grilling to be taken as given. Builds on [ADR-0012](0012-battery-aware-live-location-tracking.md) (following) and [ADR-0013](0013-centre-pin-buffered-updates.md) (centre pin).
 
 ## Context
 
