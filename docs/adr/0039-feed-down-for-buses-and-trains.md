@@ -18,6 +18,7 @@ After ADR-0038 a bus board still showed the orange box and went on counting down
 4. **Renfe keeps its layout.** The scheduled clock time, platform and countdown stay. While no source that the list uses answers, rows carry the calendar sign instead of the yellow signal, no delay is shown, and the line says "Feed is down" or "You're offline". There is no "No live trains": Renfe reports only trains that run or are about to leave, so it would show on a normal day.
 5. **Nord and Sorolla.** While Adif's rows show there is no line. When only Adif fails, the note about Iryo and Ouigo stays and the Cercanías rows may be live. Without a connection the bundled rows, the note and "You're offline" show at once.
 6. The dotted yellow signal stays for a single train without tracking while the feed works, and for route planning.
+7. **A diverted EMT line** (owner, 2027-01-02, #569). EMT answers such a line with the error "LÍNIA DESVIADA" and no time. Its Scheduled Departures of the next 2 hours stand among the other rows with a red question mark in a circle in place of the calendar sign, in the quiet text colour, and not in the timetable list below too. No word on the row: "Diversion" stands once above "Due", with the same sign. It shares that line with "No live buses", and takes the line above where both do not fit. This holds beside live rows, and after an answer with only diverted lines. It comes from the last good answer alone, not from the service notices: a failed try or no connection shows the calendar sign. A line that has a live bus in the same answer is not marked. MetroBus reports no diversions.
 
 ## Alternatives
 
@@ -27,4 +28,3 @@ After ADR-0038 a bus board still showed the orange box and went on counting down
 ## Consequences
 
 - During an outage an open board sends at most 4 requests in the first 10 s for each network, then one a minute, which is fewer than the 20 s refresh before.
-- EMT may say that a line is diverted away from a stop. The app does not read that yet, so the timetable times of such a line are listed too.
