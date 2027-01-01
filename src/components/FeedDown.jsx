@@ -19,7 +19,7 @@ export const FeedDownLine = ({ down, offline, theme, compact }) => {
   return (
     <div aria-live="polite">
       {down && (
-        <p data-testid="feed-down" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: compact ? 3 : 7, margin: compact ? '0 0 3px' : '4px 6px 1px', fontSize: compact ? '.66rem' : '.84rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>
+        <p data-testid="feed-down" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: compact ? 3 : 7, margin: compact ? '0 -4px 3px' : '4px 6px 1px', fontSize: compact ? '.66rem' : '.84rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>
           <DownSign color={countdownHeat(0, theme)} size={compact ? 12 : 16} />
           {t(offline ? 'stationPanel.feedOffline' : 'stationPanel.feedDown')}
         </p>
