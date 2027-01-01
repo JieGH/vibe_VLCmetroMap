@@ -476,7 +476,7 @@ describe('StationPanel component', () => {
       const fail = LiveFailureBanner({ kind: 'fetch', onOpen() {}, t });
       const empty = LiveFailureBanner({ kind: 'empty', onOpen() {}, t });
       expect(text(fail)).toContain("Live times aren't loading. Check the timetable.");
-      expect(text(empty)).toContain('No live trains right now. Check the timetable.');
+      expect(text(empty)).toContain('No live buses right now. Check the timetable.');
     });
 
     it('the banner button opens the Timetable tab', () => {

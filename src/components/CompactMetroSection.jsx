@@ -29,8 +29,6 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
   const { series, lineIds: stLines, isFresh, feedDown, scheduled, rows: stArrivals } = useMetroFeed(stationProps, now, { ownLines: m.lines || stationProps.lines });
   const marks = useLineMarks('metrovalencia', withRowLines([], stArrivals), now);
   const walkMin = m.walkMin || (m.distance ? Math.max(1, Math.round(m.distance / 80)) : 3);
-  // Without rows: waiting for the first answer or the timetable, else what there is to say.
-  const waiting = feedDown ? !scheduled : !series.settled;
 
   return (
     <div
@@ -143,7 +141,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
 
       {/* Departures for this station. One block, so the empty live region of a good feed takes no gap. */}
       <div style={{ marginTop: 2 }}>
-        <FeedDownLine down={feedDown} offline={series.offline} theme={theme} compact={compact} />
+        <FeedDownLine down={feedDown} offline={series.offline} empty={series.empty} theme={theme} compact={compact} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {stArrivals.length > 0 ? (
             stArrivals.slice(0, 3).map((arr, aIdx) => {
@@ -259,7 +257,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
           ) : (
             <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '2px 4px' }}>
               <ServiceEndedText compact={compact} stationProps={stationProps} lineIds={stLines} now={now}>
-                {waiting ? <WaveDots size={4} /> : t(feedDown ? scheduled.emptyKey : 'stationPanel.tapForMore')}
+                {feedDown && scheduled ? t(scheduled.emptyKey) : <WaveDots size={4} />}
               </ServiceEndedText>
             </div>
           )}

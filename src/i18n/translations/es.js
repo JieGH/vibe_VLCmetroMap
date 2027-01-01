@@ -265,9 +265,9 @@ export default {
     ttLoadError: 'No se pudieron cargar los horarios.',
     ttNoStation: 'No hay horarios para esta estación.',
     liveFailFetch: 'Los tiempos en directo no cargan. Consulta los horarios.',
-    liveFailEmpty: 'No hay trenes en directo ahora. Consulta los horarios.',
     feedDown: 'Sin datos oficiales',
     feedOffline: 'Sin conexión',
+    feedEmpty: 'Sin trenes en directo',
     ttFirstBus: 'Primeros autobuses',
     ttLastBus: 'Últimos autobuses',
     ttNoMoreBus: 'No hay más autobuses este día',
@@ -306,7 +306,6 @@ export default {
     alsoWithinWalk: 'También a menos de {{min}} min a pie:',
     openStation: 'Abrir {{station}}',
     switchToStation: 'Cambiar a {{station}} ({{min}} min a pie)',
-    tapForMore: 'Toca para ver más',
   },
   aboutModal: {
     privacy: {

@@ -179,7 +179,7 @@ class ArrivalStore {
     this.memory = new Map();
     this.inFlightRequests = new Map();
     this.listeners = new Set();
-    this.outages = new Map(); // Station key -> retries spent; held until the next good answer (ADR-0038)
+    this.outages = new Map(); // Station key without live times -> whether FGV's latest answer was empty, held until one with trains (ADR-0038)
     this.activeRequests = 0;
     this.requestQueue = [];
     this.lastRequestTimestamp = 0;
@@ -444,7 +444,7 @@ class ArrivalStore {
     return entry ? now - entry.fetchedAt : null;
   }
 
-  async getStationArrivals(stationProps, { forceRefresh = false, attempts } = {}) {
+  async getStationArrivals(stationProps, { forceRefresh = false, attempts, skipEmptyMemory = false } = {}) {
     if (!stationProps) return [];
     const key = this.getStationKey(stationProps);
     const stationId = this.getStationApiId(stationProps);
@@ -455,10 +455,12 @@ class ArrivalStore {
 
     // 1. Strict 60-Second Memory Pause:
     // If fetched less than 60s ago, NEVER make a network call (return memory data).
-    if (entry && !forceRefresh && timeSinceFetch < CACHE_TTL_MS) {
+    // `skipEmptyMemory`: a retry of an open Station must ask again when memory holds no train (ADR-0038).
+    if (entry && !forceRefresh && timeSinceFetch < CACHE_TTL_MS && !(skipEmptyMemory && this.projectArrivals(entry, now).length === 0)) {
       const projected = this.projectArrivals(entry, now);
       return Object.assign(projected, {
         isFromCache: true,
+        ranOut: projected.length === 0 && entry.arrivals.length > 0, // not the same as an empty answer
         fetchedAt: entry.fetchedAt,
         fetchError: entry.fetchError || null,
       });
@@ -614,11 +616,12 @@ class ArrivalStore {
           this.refusal.recordSuccess();
           recordApiSuccess('train');
           this.memory.set(key, updatedEntry);
-          this.outages.delete(key);
+          const projected = this.projectArrivals(updatedEntry, Date.now());
+          if (projected.length > 0) this.outages.delete(key);
+          else if (this.outages.has(key)) this.outages.set(key, true); // an answer without trains ends no outage
           this.persistToSessionStorage();
           this.notify();
 
-          const projected = this.projectArrivals(updatedEntry, Date.now());
           return Object.assign(projected, {
             isFromCache: false,
             fetchedAt: fetchTime,
@@ -636,6 +639,7 @@ class ArrivalStore {
         const verdict = err?.verdict ?? classifyFetchFailure({ error: err });
         recordApiFailure('train', verdict);
         this.refusal.recordFailure(verdict.kind, key);
+        if (this.outages.has(key)) { this.outages.set(key, false); this.notify(); }
         const noRetry = verdict.kind === 'blocked' || verdict.kind === 'rate-limited';
 
         // Resilient Fallback: If network/rate limit failed, check if we have prior memory!

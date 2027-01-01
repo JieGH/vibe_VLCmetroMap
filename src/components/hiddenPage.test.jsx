@@ -77,7 +77,7 @@ it('an open MetroBus board asks nothing while hidden and one round on return', a
 });
 
 it('back from hiding, a Station panel shows loading and not End of service while the round is out', async () => {
-  vi.stubGlobal('fetch', vi.fn(okJson({ previsiones: [] })));
+  vi.stubGlobal('fetch', vi.fn(okJson({ previsiones: [{ line: 3, trains: [{ destino: 'Aeroport', seconds: 60 }] }] }))); // gone after 10 min
   const { container } = render(<StationPanel station={{ properties: { name: 'Xàtiva', lines: ['3'], apiId: 14 }, geometry: { coordinates: [-0.377, 39.467] } }} theme="dark" onClose={() => {}} />);
   await tick(1000);
   setHidden(true); await tick(10 * 60000);
