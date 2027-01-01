@@ -159,6 +159,12 @@ describe('the button and sheet at a bus stop', () => {
     expect(block().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('reads without a stray space when it has a longer form but names no lines', async () => {
+    notices = [{ ...special, lines: ['3', '5', '9'] }];
+    await show();
+    expect(block().textContent).toContain('may differ, Metrovalencia');
+  });
+
   it('reads without a stray space when the word has no longer form', async () => {
     networks = { emt: [detour('w', ['60'])] };
     render(stop('20'));

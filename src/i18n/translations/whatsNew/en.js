@@ -10,7 +10,7 @@ export default {
   itemLayersTitle: "Buttons and boards stand out from the map",
   itemLayersDesc: "In the light theme the map is now a soft grey, so the white top bar, buttons and boards are easier to find. In the dark theme the bar and the boards are lighter than the map.",
   itemSmallTabsTitle: "More trains and flights on screen",
-  itemSmallTabsDesc: "At train stations and the airport, Departures, Arrivals and Timetable are now as small as the buttons of the Metro and the bus. A notice stands in the same line: on a phone you see its sign, and a tap opens the text. The airport board now shows disruptions too.",
+  itemSmallTabsDesc: "At train stations and the airport, Departures, Arrivals and Timetable are now as small as the buttons of the Metro and the bus. A notice stands in the same line: on a phone you see its sign. The airport board now shows disruptions too.",
   itemLowBarTitle: "A lower top bar",
   itemLowBarDesc: "The bar at the top of the map is a fifth lower, so you see more of the map. Nord and Sorolla now have a small drawing of their station, and of these buttons only Status has colour, so a disruption stands out.",
   itemNoticeBlockTitle: "Notices take less room",

@@ -46,7 +46,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
         <Icon size={block ? 15 : 16} aria-hidden="true" />
         <span className="notice-line-text">{block ? short : long}</span>
         {/* nothing left to add: no span, or its space lands before the comma */}
-        {block ? (long !== short || chips) && <span className="visually-hidden">{long !== short && `: ${long}`} {chips}</span> : chips}
+        {block ? (long !== short || chips) && <span className="visually-hidden">{long !== short && `: ${long}`}{chips && ' '}{chips}</span> : chips}
         {more > 0 && (
           <>
             <span className="notice-line-more" aria-hidden="true">+{more}</span>
