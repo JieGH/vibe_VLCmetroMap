@@ -125,16 +125,23 @@ describe('when Telegram does not take the message (#342)', () => {
     live();
     vi.stubGlobal('fetch', async () => new Response('{"ok":false}', { status: 429 }));
     const db = memoryD1();
-    const res = await feedback(post({ message: 'Call me', email: 'p@example.org', metadata: { userAgent: UA } }, '198.51.100.1'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: db });
+    const res = await feedback(post({ message: 'Call me', email: 'p@example.org', metadata: { userAgent: UA } }, '198.51.100.1'), { TELEGRAM_BOT_TOKEN: 'fake', OWNER_CHAT_ID: '1', USAGE_DB: db });
     expect(res.status).toBe(502);
     expect(db.rows()).toEqual([]);
+  });
+
+  it('answers 502 with a token but no chat id, so the message is not lost silently', async () => {
+    live();
+    vi.stubEnv('OWNER_CHAT_ID', '');
+    const res = await feedback(post({ message: 'no chat', metadata: { userAgent: UA } }, '198.51.100.4'), { TELEGRAM_BOT_TOKEN: 'fake' });
+    expect(res.status).toBe(502);
   });
 
   it('answers 502 when Telegram cannot be reached', async () => {
     live();
     vi.stubGlobal('fetch', async () => { throw new Error('down'); });
     const broken = { prepare: () => { throw new Error('d1 down'); } };
-    const res = await feedback(post({ message: 'Lost', metadata: { userAgent: UA } }, '198.51.100.2'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: broken });
+    const res = await feedback(post({ message: 'Lost', metadata: { userAgent: UA } }, '198.51.100.2'), { TELEGRAM_BOT_TOKEN: 'fake', OWNER_CHAT_ID: '1', USAGE_DB: broken });
     expect(res.ok).toBe(false);
   });
 
@@ -144,7 +151,7 @@ describe('when Telegram does not take the message (#342)', () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
     let signal;
     vi.stubGlobal('fetch', (u, init) => { signal = init.signal; return init.signal.aborted ? Promise.reject(new Error('timeout')) : new Promise(() => {}); });
-    const res = await feedback(post({ message: 'hang', metadata: { userAgent: UA } }, '198.51.100.3'), { TELEGRAM_BOT_TOKEN: 'fake' });
+    const res = await feedback(post({ message: 'hang', metadata: { userAgent: UA } }, '198.51.100.3'), { TELEGRAM_BOT_TOKEN: 'fake', OWNER_CHAT_ID: '1' });
     expect(timeout).toHaveBeenCalledWith(10_000);
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(res.status).toBe(502);
@@ -154,7 +161,7 @@ describe('when Telegram does not take the message (#342)', () => {
     live();
     vi.stubGlobal('fetch', async () => new Response('{"ok":true}'));
     const db = memoryD1();
-    const res = await feedback(post({ message: 'Thanks', metadata: { userAgent: UA } }, '198.51.100.4'), { TELEGRAM_BOT_TOKEN: 'fake', USAGE_DB: db });
+    const res = await feedback(post({ message: 'Thanks', metadata: { userAgent: UA } }, '198.51.100.4'), { TELEGRAM_BOT_TOKEN: 'fake', OWNER_CHAT_ID: '1', USAGE_DB: db });
     expect(res.status).toBe(200);
     expect(db.rows()).toHaveLength(1);
   });

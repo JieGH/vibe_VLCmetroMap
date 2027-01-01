@@ -44,7 +44,7 @@ export function isNormalUserEnvironment() {
 
 /**
  * Checks if the current client is the app author / developer based on
- * explicit flags or author hardware/browser fingerprint.
+ * explicit flags or localhost; the server also filters by IP and device.
  */
 export function isDeveloperClient() {
   if (typeof window === 'undefined') return false;
@@ -64,18 +64,6 @@ export function isDeveloperClient() {
 
     // 3. Localhost development. Capacitor serves the installed apps from localhost too, and those are real users.
     if (!Capacitor.isNativePlatform() && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      return true;
-    }
-
-    // 4. Author's device fingerprint match:
-    // iPhone 440x956 (dpr: 3), Timezone: Europe/Madrid, Language: en-GB
-    const isScreenMatch = window.screen?.width === 440 && window.screen?.height === 956;
-    const isTzMatch = Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone === 'Europe/Madrid';
-    const isLangMatch = (navigator.language === 'en-GB') ||
-      (Array.isArray(navigator.languages) && navigator.languages.includes('en-GB'));
-
-    if (isScreenMatch && isTzMatch && isLangMatch) {
-      window.localStorage?.setItem('xarxa_dev_mode', '1');
       return true;
     }
   } catch {
