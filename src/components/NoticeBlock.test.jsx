@@ -159,13 +159,22 @@ describe('the button and sheet at a bus stop', () => {
     expect(block().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('reads without a stray space when the word has no longer form', async () => {
+    networks = { emt: [detour('w', ['60'])] };
+    render(stop('20'));
+    await loaded();
+    expect(block().textContent).toContain('Diversion, EMT:');
+  });
+
   it('names the lines of each network of a two-network stop under its tab', async () => {
     networks = { emt: [detour('w', ['60'])], metrobus: [detour('m', ['161'])] };
-    render(app(<BusStopBoard stop={{ stopCode: '2164', name: 'Stop', lines: ['60', '62'], metrobusLines: ['161'] }} onClose={() => {}} />));
+    render(app(<BusStopBoard stop={{ stopCode: '2164', name: 'Stop', lines: ['60', '62'], metrobusLines: ['161', '170'] }} onClose={() => {}} />));
     await loaded();
     expect(block().querySelector('.visually-hidden .ss-chips').textContent).toBe('60');
     fireEvent.click(block());
     expect(section().querySelector('.notice-line-lines').textContent).toBe('60');
+    await sheetTab('metrobus');
+    expect(section().querySelector('.notice-line-lines').textContent).toBe('161');
   });
 });
 

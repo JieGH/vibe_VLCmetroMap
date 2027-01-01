@@ -46,7 +46,8 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
       <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open, e.currentTarget); }}>
         <Icon size={block ? 15 : 16} aria-hidden="true" />
         <span className="notice-line-text">{block ? short : long}</span>
-        {block ? <span className="visually-hidden">{long !== short && `: ${long}`} {chips}</span> : chips}
+        {/* nothing left to add: no span, or its space lands before the comma */}
+        {block ? (long !== short || chips) && <span className="visually-hidden">{long !== short && `: ${long}`} {chips}</span> : chips}
         {more > 0 && (
           <>
             <span className="notice-line-more" aria-hidden="true">+{more}</span>

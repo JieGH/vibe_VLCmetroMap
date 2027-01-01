@@ -283,10 +283,11 @@ function App() {
     setUserLocation(null);
     userLocationRef.current = null;
   };
+  // The status sheet has two askers, the top bar and a board (ADR-0037).
+  const closeStatusSheets = () => { setStatusNetwork(null); dropBoardStatus(); };
   const registerPick = () => {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
-    setStatusNetwork(null); // and under the status sheet
-    dropBoardStatus();
+    closeStatusSheets(); // and under the status sheet
     autoLocatorRef.current?.interrupt();
     heading.end(); // before the camera goes to the pick, so that the next heading cannot pull it back
     setFollowing(false);
@@ -548,7 +549,7 @@ function App() {
     setIsSidebarOpen(true);
   };
   const handleToggleSidebar = () => {
-    if (window.innerWidth <= MOBILE_BREAKPOINT_PX) setStatusNetwork(null); // there the menu covers the bar and the panel
+    if (window.innerWidth <= MOBILE_BREAKPOINT_PX) closeStatusSheets(); // there the menu covers the bar and the panel
     if (isSidebarOpen) setIsSidebarOpen(false);
     else guarded('ui', openSidebar)();
   };
@@ -680,7 +681,7 @@ function App() {
     // Turning the map, or putting it back, takes no fix and leaves every sheet alone. Nothing may be awaited before this (iPhone).
     if (!retry && heading.press(isCentred())) return;
     if (backStateRef.current.flightBoardOpen) closeFlights(); // only this press: the launch-time locate and its refinements leave the board open
-    setStatusNetwork(null); // the same for the status sheet
+    closeStatusSheets(); // the same for the status sheet
 
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
@@ -1020,7 +1021,7 @@ function App() {
   // Where the menu would cover the panel (ADR-0031 keeps it open beside the panel on wide windows), an action that opens a board closes it (#409). Called by the action, so it also works when the board is already open.
   const closeMenuOverPanel = () => { if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); };
   const openFlights = (e) => {
-    setStatusNetwork(null); // the board and the status sheet are never open together
+    closeStatusSheets(); // opening the board: a status sheet would lie over it
     closeMenuOverPanel();
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
@@ -1288,7 +1289,7 @@ function App() {
         <button
           type="button"
           ref={searchBtnRef}
-          onClick={() => { setStatusNetwork(null); dropBoardStatus(); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
+          onClick={() => { closeStatusSheets(); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
           className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
           aria-label={t('searchBar.placeholder')}

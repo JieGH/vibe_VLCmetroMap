@@ -40,7 +40,7 @@ describe('top navigation bar (#93)', () => {
   });
 
   it('the magnifier toggles the search overlay and exposes aria state', () => {
-    expect(topBar).toMatch(/setStatusNetwork\(null\);.*setIsSearchOpen\(\(prev\) => !prev\)/);
+    expect(topBar).toMatch(/closeStatusSheets\(\);.*setIsSearchOpen\(\(prev\) => !prev\)/);
     expect(topBar).toContain('aria-expanded={isSearchOpen}');
     expect(topBar).toContain("aria-label={t('searchBar.placeholder')}"); // the name the old wide button had
     expect(app).toMatch(/\{isSearchOpen && \(/);

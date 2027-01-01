@@ -79,6 +79,7 @@ vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnc
 import App from './App';
 import { resetFlightBoardSwitch } from './utils/flightBoardSwitch';
 import { setFlightBoardOff } from './services/flightBoardOff';
+import { openBoardStatus, useBoardStatusOpen } from './services/boardStatus';
 
 const AEROPORT = { properties: { name: 'Aeroport', lines: [] }, geometry: { type: 'Point', coordinates: [-0.47, 39.49] } };
 const act0 = (fn) => act(async () => { await fn(); });
@@ -442,5 +443,28 @@ describe('the switches', () => {
     expect(button()).not.toBeNull();
     await act0(() => setFlightBoardOff(true));
     expect(button()).toBeNull();
+  });
+});
+
+// A sheet opened from a board (ADR-0037) goes wherever the top bar's one does.
+describe('a board status sheet makes way', () => {
+  let asked;
+  const Probe = () => { asked = useBoardStatusOpen(); return null; };
+  const ask = () => act0(() => openBoardStatus({ id: 'b', opener: document.body, network: 'airport', board: {} }));
+  const width = window.innerWidth;
+  afterEach(() => { window.innerWidth = width; });
+
+  it.each([
+    ['the airport marker of the map', () => h.map.onOpenFlights()],
+    ['the menu of a phone', () => fireEvent.click(screen.getByText('toggle-sidebar'))],
+    ['locate', () => fireEvent.click(screen.getByText('locate'))],
+  ])('for %s', async (_, press) => {
+    window.innerWidth = 500;
+    render(<Probe />);
+    await renderApp();
+    await ask();
+    expect(asked).toBe(true);
+    await act0(press);
+    expect(asked).toBe(false);
   });
 });
