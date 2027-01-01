@@ -508,7 +508,6 @@ export const BusStopBoard = ({
         {liveFailure && (
           <LiveFailureBanner
             kind={liveFailure}
-            emptyKey="stationPanel.liveFailEmptyBus"
             onOpen={() => changeView('timetable')}
             t={t}
           />

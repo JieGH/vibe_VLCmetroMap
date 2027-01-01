@@ -107,13 +107,13 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
 };
 
 // One banner for both live failures of a bus board. A Metro board has FeedDownLine instead (ADR-0038).
-export const LiveFailureBanner = ({ kind, onOpen, t, emptyKey = 'stationPanel.liveFailEmptyBus' }) => (
+export const LiveFailureBanner = ({ kind, onOpen, t }) => (
   <div role="status" style={{
     margin: '8px 0', padding: '8px 10px', borderRadius: 12,
     background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
   }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t(emptyKey)}</span>
+      <span>{kind === 'fetch' ? t('stationPanel.liveFailFetch') : t('stationPanel.liveFailEmptyBus')}</span>
       <button
         type="button"
         onClick={onOpen}
@@ -182,7 +182,7 @@ const StationPanel = ({
         station?.properties?.name === "Where you're at"
       );
 
-  // The arrival store drops an empty or failed result from its cache view, so the series says "failed" or "no trains".
+  // The arrival store drops an empty or failed result from its cache view, so the series says whether the feed is down.
   // A pin is no Station: its cards each follow their own.
   const { series, focus, isFresh, feedDown, scheduled, rows: listRows } = useMetroFeed(station?.properties, now, { watch: !isPinPlace });
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });

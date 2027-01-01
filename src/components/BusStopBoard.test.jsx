@@ -323,8 +323,8 @@ describe('#144 loading mark', () => {
 
   it('the bus banner words "no buses" with the bus key and "failed" with the shared one (#166)', () => {
     const t = (key) => translate('en', key);
-    const empty = JSON.stringify(LiveFailureBanner({ kind: 'empty', emptyKey: 'stationPanel.liveFailEmptyBus', onOpen() {}, t }));
+    const empty = JSON.stringify(LiveFailureBanner({ kind: 'empty', onOpen() {}, t }));
     expect(empty).toContain('No live buses right now. Check the timetable.');
-    expect(JSON.stringify(LiveFailureBanner({ kind: 'fetch', emptyKey: 'stationPanel.liveFailEmptyBus', onOpen() {}, t }))).toContain("Live times aren't loading");
+    expect(JSON.stringify(LiveFailureBanner({ kind: 'fetch', onOpen() {}, t }))).toContain("Live times aren't loading");
   });
 });

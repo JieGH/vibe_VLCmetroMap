@@ -116,19 +116,22 @@ export const useLiveNotices = (stationProps, network, lines, nowMs) => {
   return useCurrentNotices(network, lines, nowMs, { firstTrain: first });
 };
 
+// Trains run beyond the timetable on an All-night Service or a night with longer service, so service is never over then.
+const extraService = (notices) => ({ allNight: notices.some((n) => n.kind === 'allNight') ? notices : null, longer: notices.some((n) => n.longer) });
+const overRule = ({ ended, allNight, longer }) => ended && !allNight && !longer;
+
 const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, now: nowMs }) => {
   const bus = kind === 'bus';
   const data = useStationTimetableData(lineIds.join(','), lineIds.length === 0 ? null : bus ? loadStopTimetable : loadStationTimetable);
   const minute = Math.floor(nowMs / 60000);
   const live = useLiveNotices(stationProps, bus ? 'emt' : 'metrovalencia', lineIds, nowMs);
-  const allNight = !bus && live.some((n) => n.kind === 'allNight'); // bus boards keep their own words
   const ended = useMemo(() => {
     if (!data || data === 'error' || lineIds.length === 0) return false;
     const stopId = bus ? busStopId : resolveStopId(data.calendar, stationProps);
     return serviceEnded(data.lines, data.calendar, stopId, new Date(minute * 60000));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
   }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
-  return { ended, allNight: allNight ? live : null, longer: !bus && live.some((n) => n.longer) };
+  return { ended, ...(bus ? {} : extraService(live)) }; // bus boards keep their own words
 };
 
 /** For an open metro list that got an answer without trains: resolves true once the timetable says service is over, by the rule of
@@ -136,7 +139,8 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
 export const useServiceOverCheck = ({ stationProps, lineIds, now }) => {
   const live = useLiveNotices(stationProps, 'metrovalencia', lineIds, now);
   return async () => {
-    if (live.some((n) => n.kind === 'allNight' || n.longer)) return false;
+    const extra = extraService(live);
+    if (!overRule({ ended: true, ...extra })) return false; // nothing to load
     const data = await loadStationTimetable(lineIds);
     return serviceEnded(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), new Date());
   };
@@ -168,8 +172,7 @@ export const useScheduledRows = ({ stationProps, lineIds, now, wanted }) => {
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */
 export const useServiceEnded = (args) => {
-  const { ended, allNight, longer } = useEnded(args);
-  return ended && !allNight && !longer;
+  return overRule(useEnded(args));
 };
 
 /** The text for a card with no live rows: "End of service" once the timetable says so, else `children`.
