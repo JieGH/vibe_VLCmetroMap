@@ -215,7 +215,7 @@ describe('StationPanel component', () => {
     expect(liveHtml).not.toContain('not-live');
     expect(liveHtml).not.toContain('>confirmed just now<');
 
-    // Stale memory state
+    // An old answer: a Metro board keeps the live signal until the feed fails (ADR-0038).
     arrivalStore.memory.set('10', {
       stationId: 10,
       stationName: 'Xàtiva',
@@ -238,8 +238,8 @@ describe('StationPanel component', () => {
     );
     expect(memoryHtml).not.toContain('station-status-badge');
     expect(memoryHtml).not.toContain('station-confirmed-badge');
-    expect(memoryHtml.match(/data-testid="not-live"/g)).toHaveLength(1);
-    expect(memoryHtml).not.toContain('data-testid="live"');
+    expect(memoryHtml.match(/data-testid="live"/g)).toHaveLength(1);
+    expect(memoryHtml).not.toContain('not-live');
     expect(memoryHtml).not.toContain('>confirmed 2 min ago<');
   });
 
@@ -467,20 +467,6 @@ describe('StationPanel component', () => {
       expect(html).toMatch(/aria-selected="true"[^>]*>Now</);
       expect(html).toMatch(/aria-selected="false"[^>]*>Timetable</);
       expect(html).not.toContain('station-timetable-row');
-    });
-
-    it('shows one banner with the failed-fetch wording and a Timetable button when the live list is stale with an error', () => {
-      const now = Date.now();
-      arrivalStore.memory.set('10', {
-        stationId: 10, stationName: 'Xàtiva', fetchedAt: now, fetchError: 'arrivals.errors.updateFailed',
-        arrivals: [{ line: '3', destination: 'Rafelbunyol', lineColor: '#E2001A', lineName: 'Line 3', targetTimestamp: now + 120000, isLive: true }],
-      });
-      // The memory entry's own error is only carried by the cached view while it is fresh.
-      const html = render();
-      arrivalStore.memory.clear();
-      expect(html).toContain(en('stationPanel.liveFailFetch'));
-      expect(html).toContain('Timetable →');
-      expect(html.match(/role="status"/g)).toHaveLength(1);
     });
 
     it('words the banner differently for "no trains" and "fetch failed"', () => {

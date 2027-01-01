@@ -270,6 +270,8 @@ export default {
     ttNoStation: 'No timetable for this station.',
     liveFailFetch: 'Live times aren\'t loading. Check the timetable.',
     liveFailEmpty: 'No live trains right now. Check the timetable.',
+    feedDown: 'Official feed is down',
+    feedOffline: 'You\'re offline',
     ttFirstBus: 'First buses',
     ttLastBus: 'Last buses',
     ttNoMoreBus: 'No more buses this day',

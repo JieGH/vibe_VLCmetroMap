@@ -36,6 +36,8 @@ import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '.
 import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
 import RowLive from './RowLive';
+import { FeedDownLine, TimetableSign } from './FeedDown';
+import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
@@ -44,7 +46,7 @@ import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
-import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import StationTimetable, { TimetableFill, useScheduledRows, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import BoardStatusButton from './BoardStatusButton';
 import { SwitchRow } from './NoticeLine';
 import LineMark, { marked } from './LineMark';
@@ -106,8 +108,8 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
   );
 };
 
-// One banner for both live failures, replacing the plain fetch-error line on the Now tab.
-export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
+// One banner for both live failures of a bus board; the Metro board uses it for "no trains" only (a failed fetch is FeedDownLine).
+export const LiveFailureBanner = ({ kind, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
   <div role="status" style={{
     margin: '8px 0', padding: '8px 10px', borderRadius: 12,
     background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
@@ -126,7 +128,6 @@ export const LiveFailureBanner = ({ kind, detail, onOpen, t, emptyKey = 'station
         {t('stationPanel.ttOpen')}
       </button>
     </div>
-    {detail && <div style={{ marginTop: 2 }}>{detail}</div>}
   </div>
 );
 
@@ -174,9 +175,8 @@ const StationPanel = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, [viewState]);
-  // Outcome of the last live fetch for this station. The arrival store drops an empty or failed
-  // result from its cache view, so the panel keeps what its own fetch returned to tell "failed" from "no trains".
-  const [liveResult, setLiveResult] = useState({ id: null, error: null });
+  // The arrival store drops an empty or failed result from its cache view, so the series says "failed" or "no trains".
+  const series = useFeedSeries(station?.properties);
   const [noTrains, setNoTrains] = useState({}); // nearby stations (by name) whose last answer had no train, or failed; the others still wait for one
 
   const isPinPlace = isPin !== undefined
@@ -290,10 +290,9 @@ const StationPanel = ({
 
   // getStationFocus only ever reads arrivalStore's cache — it has to, since it
   // also runs inside MapView's floating node every second and must not fire a
-  // network request from there. Something has to be the one place that
-  // actually asks the API for the Station just clicked, or any Station
-  // outside the Strategic Hubs and Major Stations stays "confirmed never
-  // fetched" forever, however live its real trains are. That's this effect.
+  // network request from there. Something has to actually ask the API, or any
+  // Station outside the Strategic Hubs and Major Stations stays "confirmed never
+  // fetched" forever: useFeedSeries for the Station itself, this effect for the nearby ones.
   useEffect(() => {
     if (!station) return undefined;
     let active = true;
@@ -311,13 +310,6 @@ const StationPanel = ({
     };
     const fetchArrivals = () => {
       round += 1;
-      if (station.properties) {
-        const id = station.properties.name;
-        ask(station.properties)?.then(
-          (res) => { if (active) setLiveResult({ id, error: res?.fetchError || null }); },
-          () => { if (active) setLiveResult({ id, error: 'arrivals.errors.unavailable' }); },
-        );
-      }
       nearbyMetro?.forEach((m) => {
         const name = m.feature?.properties?.name;
         if (name) ask(m.feature.properties)?.then((res) => {
@@ -327,10 +319,8 @@ const StationPanel = ({
       });
     };
     fetchArrivals();
-    // Back from hiding the old answer is stale: show loading, not an end or empty state, until this round answers.
     const stop = visibleInterval(fetchArrivals, ARRIVAL_CHECK_MS, () => {
       round = 3; // the next round asks every station, also a failed one
-      if (station.properties) setLiveResult({ id: null, error: null });
       fetchArrivals();
     });
     return () => { active = false; stop(); };
@@ -367,7 +357,9 @@ const StationPanel = ({
     return stop;
   }, [arrivalsShown, warmLng, warmLat]);
   // Nothing loads while live trains show: no lines are handed in.
-  const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length ? [] : (focus.servedLines || []), now });
+  const down = feedIsDown(series, focus.arrivals.length);
+  const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length && !down ? [] : (focus.servedLines || []), now });
+  const scheduled = useScheduledRows({ stationProps: station?.properties, lineIds: focus.servedLines || [], now, wanted: down });
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
@@ -382,6 +374,8 @@ const StationPanel = ({
 
   const stationLines = focus.servedLines || [];
   const marks = lineMarks(liveNotices);
+  // The sign before a time. A metro board never shows the old-time signal (ADR-0038), so a live row's age is not asked.
+  const sign = (a, gap) => (feedDown ? <TimetableSign gap={gap} /> : <RowLive row={a} now={a.fetchedAt ?? now} gap={gap} />);
   // Timetable opens the panel; Now restores the previous size.
   const changeView = (v) => {
     if (v !== view) {
@@ -392,11 +386,14 @@ const StationPanel = ({
   const pill = <ViewPill view={view} onChange={changeView} t={t} />;
   // The Timetable has its own button, for its day.
   const viewPill = <SwitchRow pill={pill} block={<BoardStatusButton key={stationId} name={shownName} network="metrovalencia" boardLines={boardLines} notices={notices} />} />;
-  // Fetch failed, or fetch OK but nothing is due. Until the first fetch settles the station is loading, not failing.
-  const settled = liveResult.id === stationId;
-  const liveError = focus.fetchError || (settled ? liveResult.error : null);
+  // Until the first fetch settles the station is loading, not failing.
+  const settled = series.settled;
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
-  const liveFailure = serviceOver ? null : liveError ? 'fetch' : (settled && focus.arrivals.length === 0 ? 'empty' : null);
+  const feedDown = down && !serviceOver;
+  // Fetch OK but nothing is due.
+  const liveFailure = !serviceOver && !series.failed && settled && focus.arrivals.length === 0 ? 'empty' : null;
+  // Live times and timetable times are never mixed (ADR-0038).
+  const listRows = feedDown ? (scheduled || []) : focus.arrivals;
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const isMultimodal = Boolean(isPinPlace);
@@ -868,17 +865,17 @@ const StationPanel = ({
               <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
+              <FeedDownLine down={feedDown} offline={series.offline} theme={theme} />
               {liveFailure && (
                 <LiveFailureBanner
                   kind={liveFailure}
-                  detail={liveError ? (liveError.startsWith('arrivals.errors.') ? t(liveError) : liveError) : null}
                   onOpen={() => changeView('timetable')}
                   t={t}
                 />
               )}
-              {focus.arrivals.length === 0 ? (
-                !liveFailure && (
-                  settled ? (
+              {listRows.length === 0 ? (
+                !liveFailure && (!feedDown || scheduled === null) && (
+                  settled && !feedDown ? (
                     <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
                       {t(serviceOver ? 'stationPanel.serviceEnded' : 'stationPanel.noLiveTrains')}
                     </p>
@@ -902,7 +899,7 @@ const StationPanel = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {focus.arrivals.map((a, i) => (
+                    {listRows.map((a, i) => (
                       <tr key={i} className="station-arrival-row" style={{ borderTop: '1px solid var(--border-color)', height: ROW_HEIGHT_PX }}>
                         <td style={{ padding: '4px 2px 4px 6px', width: 1 }}>
                           <span
@@ -937,7 +934,7 @@ const StationPanel = ({
                         >
                           {a.seconds <= 30 ? (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                              <RowLive row={a} now={now} />
+                              {sign(a)}
                               <span
                                 className="station-arriving-dot pulse"
                                 data-testid="station-arriving-dot"
@@ -950,7 +947,7 @@ const StationPanel = ({
                             </span>
                           ) : (
                             <>
-                              <RowLive row={a} now={now} gap={5} />
+                              {sign(a, 5)}
                               <span className="station-arrival-num">{countdownLabel(a.seconds, t('common.due'), clockAt(a.targetTimestamp ?? now + a.seconds * 1000))}</span>
                               {countdownUnit(a.seconds) && (
                                 <span style={{ fontSize: '.74rem', fontWeight: 600, marginLeft: 2, color: 'var(--text-secondary)' }}>
@@ -962,11 +959,11 @@ const StationPanel = ({
                         </td>
                       </tr>
                     ))}
-                    <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />
+                    {!feedDown && <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />}
                   </tbody>
                 </table>
               )}
-              {focus.arrivals.length === 0 && (
+              {!feedDown && focus.arrivals.length === 0 && (
                 <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />
               )}
             </>

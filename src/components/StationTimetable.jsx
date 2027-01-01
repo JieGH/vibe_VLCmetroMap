@@ -1,5 +1,6 @@
 // The Timetable tab of the single-station panel (#165): a sticky bar with one row of buttons (first, now, last, calendar with the day shown;
 // the airport keeps a chip and a ±1h stepper), a day+time pick sheet and a line filter above the Station Timetable list.
+import { DWELL_GRACE_PERIOD_MS } from '../services/arrivalStore';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-react';
@@ -87,7 +88,7 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
       () => { if (live) setData('error'); },
     );
     return () => { live = false; };
-  }, [lineKey]);
+  }, [lineKey, load]);
   return data;
 };
 
@@ -128,6 +129,21 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
   // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
   }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
   return { ended, allNight: allNight ? live : null, longer: !bus && live.some((n) => n.longer) };
+};
+
+/** The next 2 h of Scheduled Departures shaped like live rows, counting down, for a metro list whose feed is down (ADR-0038).
+ *  null while the timetable loads, [] when it cannot. Loads nothing unless `wanted`. A departure leaves as a live train does. */
+export const useScheduledRows = ({ stationProps, lineIds, now, wanted }) => {
+  const data = useStationTimetableData(lineIds.join(','), wanted ? loadStationTimetable : null);
+  if (data === 'error') return [];
+  if (!data) return null;
+  const { minutes } = serviceDayOf(new Date(now));
+  return timetableFill(data.lines, data.calendar, resolveStopId(data.calendar, stationProps), [], new Date(now))
+    .map((d) => {
+      const seconds = Math.round((d.min - minutes) * 60 - (now % 60000) / 1000);
+      return { line: d.line, destination: d.headsign, seconds: Math.max(0, seconds), targetTimestamp: now + seconds * 1000 };
+    })
+    .filter((r) => r.targetTimestamp + DWELL_GRACE_PERIOD_MS > now);
 };
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */

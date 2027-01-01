@@ -266,6 +266,8 @@ export default {
     ttNoStation: 'No hi ha horaris per a esta estació.',
     liveFailFetch: 'Els temps en directe no carreguen. Consulta els horaris.',
     liveFailEmpty: 'No hi ha trens en directe ara. Consulta els horaris.',
+    feedDown: 'Sense dades oficials',
+    feedOffline: 'Sense connexió',
     ttFirstBus: 'Primers autobusos',
     ttLastBus: 'Últims autobusos',
     ttNoMoreBus: 'No hi ha més autobusos este dia',
