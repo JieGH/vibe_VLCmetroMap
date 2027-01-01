@@ -24,6 +24,34 @@ beforeAll(() => {
   commit('readme', { 'README.md': 'x' });
   commit('app', { 'src/b.js': 'b' });
 });
+describe('private values', () => {
+  const push = (local) => spawnSync(process.execPath, [script], { cwd: repo, input: `refs/heads/x ${local} refs/heads/x ${'0'.repeat(40)}\n`, encoding: 'utf8' });
+  const onSide = (name, files, message) => {
+    const from = git('rev-parse', 'HEAD');
+    for (const [f, c] of Object.entries(files)) fs.writeFileSync(path.join(repo, f), c);
+    git('add', ...Object.keys(files)); git('commit', '-qm', message ?? name);
+    const local = git('rev-parse', 'HEAD'); git('reset', '-q', '--hard', from);
+    return local;
+  };
+  beforeAll(() => fs.writeFileSync(path.join(repo, '.env'), 'OWNER_IP_PREFIX=203.0.113.\nTELEGRAM_BOT_TOKEN="123456:abcdef"\nOWNER_DEVICE=\n'));
+  afterAll(() => fs.rmSync(path.join(repo, '.env')));
+  it('refuses a file with the home address on any branch, and names the setting, not the value', () => {
+    const r = push(onSide('ip', { 'x.js': 'const ip = "203.0.113.7";' }));
+    expect(r.status).toBe(1); expect(r.stderr).toContain('OWNER_IP_PREFIX'); expect(r.stderr).not.toContain('203.0.113');
+  });
+  it('refuses a token in quotes and a value in the commit message', () => {
+    expect(push(onSide('token', { 'x.js': '123456:abcdef' })).status).toBe(1);
+    expect(push(onSide('msg', { 'x.js': 'x' }, 'seen from 203.0.113.9')).status).toBe(1);
+  });
+  it('refuses an address of this computer', () => {
+    const own = Object.values(os.networkInterfaces()).flat().find((i) => !i.internal);
+    if (own) expect(push(onSide('lan', { 'x.js': own.address })).status).toBe(1);
+  });
+  it('lets a clean branch and a branch deletion through', () => {
+    expect(push(onSide('clean', { 'x.js': 'ok' })).status).toBe(0);
+    expect(push('0'.repeat(40)).status).toBe(0);
+  });
+});
 // The installed hook in a tree without the gate script, as on older branches and in the prototype worktree.
 describe('pre-push.sh without the gate script', () => {
   const hook = (to) => spawnSync('sh', [path.resolve(import.meta.dirname, 'pre-push.sh')], { cwd: repo, input: `refs/heads/main ${sha.app} ${to} ${sha.readme}\n`, encoding: 'utf8' });
