@@ -5,31 +5,35 @@ export const SMOOTHING = 0.5; // share of the remaining turn taken by each updat
 
 const RAD = Math.PI / 180;
 
-// Direction of "top of the screen + back of the phone" on the ground: the first term rules when flat, the second
-// when upright, and both agree in between. Matrix R = Rz(alpha) Rx(beta) Ry(gamma) maps device to east/north/up:
+// Direction on the ground of the top of the screen and the back of the phone, weighted by how flat the screen lies:
+// the top alone when flat, the back alone when upright or past it (so rolling an upright phone changes nothing).
+// Matrix R = Rz(alpha) Rx(beta) Ry(gamma) maps device to east/north/up:
 // https://www.w3.org/TR/orientation-event/ (Appendix A)
 const fromAngles = (alpha, beta, gamma, screenAngle) => {
   const [a, b, g, s] = [alpha, beta, gamma, screenAngle].map((deg) => deg * RAD);
   const [x, y] = [Math.sin(s), Math.cos(s)]; // screen top in device coordinates
-  const east = x * (Math.cos(a) * Math.cos(g) - Math.sin(a) * Math.sin(b) * Math.sin(g))
-    - y * Math.sin(a) * Math.cos(b)
-    - (Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
-  const north = x * (Math.sin(a) * Math.cos(g) + Math.cos(a) * Math.sin(b) * Math.sin(g))
-    + y * Math.cos(a) * Math.cos(b)
-    - (Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
+  const w = Math.max(0, Math.cos(b) * Math.cos(g));
+  const east = w * (x * (Math.cos(a) * Math.cos(g) - Math.sin(a) * Math.sin(b) * Math.sin(g))
+    - y * Math.sin(a) * Math.cos(b))
+    - (1 - w) * (Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
+  const north = w * (x * (Math.sin(a) * Math.cos(g) + Math.cos(a) * Math.sin(b) * Math.sin(g))
+    + y * Math.cos(a) * Math.cos(b))
+    - (1 - w) * (Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
   return (Math.atan2(east, north) / RAD + 360) % 360;
 };
 
 // A compass direction from either kind of event, or null when it is not one.
-const readHeading = (event, screenAngle) => {
+const readHeading = (event, win) => {
+  const angle = win.screen?.orientation?.angle;
   // iPhone browsers. Measured from the top of the phone in portrait, so the screen angle is added.
   if (Number.isFinite(event.webkitCompassHeading)) {
     if (event.webkitCompassAccuracy < 0) return null;
-    return (event.webkitCompassHeading + screenAngle + 360) % 360;
+    // window.orientation first: iOS 16.4 swapped screen.orientation.angle in landscape (bugs.webkit.org 254863).
+    return (event.webkitCompassHeading + (win.orientation ?? angle ?? 0) + 360) % 360;
   }
   const { absolute, alpha, beta, gamma } = event;
   if (absolute !== true || ![alpha, beta, gamma].every(Number.isFinite)) return null;
-  return fromAngles(alpha, beta, gamma, screenAngle);
+  return fromAngles(alpha, beta, gamma, angle ?? win.orientation ?? 0);
 };
 
 const EVENTS = ['deviceorientationabsolute', 'deviceorientation'];
@@ -67,7 +71,7 @@ export const createDeviceHeading = ({
   };
 
   const onReading = (event) => {
-    const heading = readHeading(event, win.screen?.orientation?.angle ?? win.orientation ?? 0);
+    const heading = readHeading(event, win);
     if (heading === null) return;
     clearTimer(waitTimer);
     target = heading;
@@ -115,6 +119,7 @@ export const createDeviceHeading = ({
       if (started) return started;
       if (!win) return Promise.resolve('noCompass');
       // Safari only asks inside a press, so nothing may be awaited before this line.
+      // `true` asks for the absolute reading (magnetometer) too.
       const asked = win.DeviceOrientationEvent?.requestPermission?.(true);
       started = new Promise((resolve) => {
         settle = resolve;

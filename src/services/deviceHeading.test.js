@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import { createDeviceHeading, MIN_CHANGE_DEG, NO_COMPASS_AFTER_MS } from './deviceHeading';
+import { createDeviceHeading, MIN_CHANGE_DEG, NO_COMPASS_AFTER_MS, UPDATE_INTERVAL_MS } from './deviceHeading';
 
 // Event shapes, not recordings from a phone.
 // Chrome and Android web view, W3C Device Orientation §6.2: https://www.w3.org/TR/orientation-event/
@@ -13,14 +13,15 @@ const safari = (webkitCompassHeading, { webkitCompassAccuracy = 10, alpha = 12, 
   { type: 'deviceorientation', absolute: false, alpha, beta, gamma, webkitCompassHeading, webkitCompassAccuracy }
 );
 
-const harness = ({ angle = 0, DeviceOrientationEvent = function DeviceOrientationEvent() {} } = {}) => {
+const harness = ({ angle = 0, orientation, DeviceOrientationEvent = function DeviceOrientationEvent() {} } = {}) => {
   let clock = 1_000_000;
   const timers = [];
   const listeners = new Map(); // event name -> Set
   const docListeners = new Set();
   const win = {
     DeviceOrientationEvent,
-    screen: { orientation: { angle } },
+    orientation, // Safari's older window.orientation
+    screen: angle === null ? {} : { orientation: { angle } },
     addEventListener: (type, fn) => listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)),
     removeEventListener: (type, fn) => listeners.get(type)?.delete(fn),
   };
@@ -83,6 +84,14 @@ describe('Device Heading with the phone tilted and the screen turned', () => {
     ['flat, screen turned to landscape (angle 90)', chrome(0, 0, 0), 90],
     ['upright in landscape (angle 90)', chrome(0, 0, -90), 90],
     ['flat, screen turned the other way (angle 270)', chrome(180, 0, 0), 270],
+    ['tilted 45', chrome(270, 45, 0), 0],
+    ['top tipped down 30 (negative beta)', chrome(270, -30, 0), 0],
+    ['tipped 50 past upright', chrome(270, 140, 0), 0],
+    // Rolled by r while upright, back to the east: the screen top is (0 east, -sin r north, cos r up) and the
+    // right edge has -sin r up; in the W3C matrix that is beta 90 - r, gamma +-90, alpha 180 (r > 0) or 0.
+    ['upright, rolled 30 to the right', chrome(180, 60, 90), 0],
+    ['upright, rolled 30 to the left', chrome(0, 60, -90), 0],
+    ['upright, rolled 90', chrome(180, 0, 90), 0],
   ])('faces east: %s', async (_, event, angle) => {
     expect(await headingFor(event, { angle })).toBe(90);
   });
@@ -95,6 +104,19 @@ describe('Device Heading, iPhone browsers', () => {
 
   it.each([[90, 0], [-90, 180], [270, 180]])('adds the screen angle %i to the portrait-top heading', async (angle, compass) => {
     expect(await headingFor(safari(compass), { angle })).toBe(90);
+  });
+
+  // iOS 16.4 swapped screen.orientation.angle in landscape: https://bugs.webkit.org/show_bug.cgi?id=254863
+  it('prefers window.orientation where the two disagree', async () => {
+    expect(await headingFor(safari(0), { angle: 270, orientation: 90 })).toBe(90);
+  });
+
+  it('works with window.orientation alone, without screen.orientation', async () => {
+    expect(await headingFor(safari(180), { angle: null, orientation: -90 })).toBe(90);
+  });
+
+  it('keeps screen.orientation.angle first for the absolute reading', async () => {
+    expect(await headingFor(chrome(0), { angle: 90, orientation: -90 })).toBe(90);
   });
 });
 
@@ -280,6 +302,17 @@ describe('Device Heading, how often and how far it moves', () => {
     h.advance(2000);
     expect(Math.abs(h.headings.at(-1) - 180)).toBeLessThan(MIN_CHANGE_DEG);
     expect(h.timers).toEqual([]);
+  });
+
+  it('sends a lone reading that arrives inside the window, once the window is over', async () => {
+    const h = harness();
+    const result = h.compass.start();
+    h.emit(at(0));
+    await result;
+    h.emit(at(90));
+    expect(h.headings).toEqual([0]);
+    h.advance(UPDATE_INTERVAL_MS);
+    expect(h.headings).toEqual([0, 45]);
   });
 
   it('shows the new direction at once on return, without turning there', async () => {
