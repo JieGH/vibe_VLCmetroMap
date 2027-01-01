@@ -270,6 +270,8 @@ export default {
     ttNoStation: 'No timetable for this station.',
     liveFailFetch: 'Live times aren\'t loading. Check the timetable.',
     liveFailEmpty: 'No live trains right now. Check the timetable.',
+    feedDown: 'Official feed is down',
+    feedOffline: 'You\'re offline',
     ttFirstBus: 'First buses',
     ttLastBus: 'Last buses',
     ttNoMoreBus: 'No more buses this day',
@@ -541,16 +543,6 @@ export default {
     ttRenfeOnly: 'This timetable has Renfe\'s trains only, without Iryo and Ouigo.',
     ttNotKnown: 'Long-distance trains for this day are not known yet.',
     train: { aria: 'Renfe train {{line}}', towards: 'Towards {{destination}}', next: 'Next station', due: 'due', onTime: 'On time', old: 'Last known data' },
-  },
-  arrivals: {
-    errors: {
-      refreshedRecently: 'Refreshed recently. Showing countdown from memory.',
-      noEndpoint: 'N/A — this station has no live prediction endpoint.',
-      rateLimited: 'Live rate limit active. Counting down from previous sync.',
-      networkRefused: 'Train service refused this network. Counting down from previous sync.',
-      updateFailed: 'Live update failed. Showing countdown from earlier sync.',
-      unavailable: 'Live predictions are currently unavailable.',
-    },
   },
   errorBoundary: {
     title: 'Something unexpected happened',

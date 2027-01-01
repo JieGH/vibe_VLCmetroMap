@@ -42,6 +42,19 @@ How colour works in this app, and what to check before adding or changing a scre
 - The tint of every second row is `--bg-stripe` in the same file. `src/statusColours.test.js` checks the contrast of every plain text on the panel, the tint and an opened row. A new role, value or tint must pass it in both themes.
 - Before adding a role, check whether an existing one already has that meaning. A new role, or a new meaning for a colour, is a design decision: ask the owner and record it in an ADR.
 
+## The signs before a time
+
+One signal shape for each state, so shape tells them apart, not colour alone.
+
+| Sign | Meaning | Where |
+|---|---|---|
+| Green signal | Live | Every live time |
+| Dotted yellow signal | Old live time | Buses, Renfe boards (trains without tracking) and route planning, never a Metro list |
+| Red signal with a cross, with "Official feed is down" or "You're offline" | The Metro feed cannot be read (ADR-0038) | One line at the right, above the times of a Station board or of one metro card |
+| Grey calendar | Timetable time | Each time under that line |
+
+The signs are in `FeedDown.jsx` and `journeyParts.jsx`.
+
 ## The Line Mark
 
 A disruption or a change of a line, while it is in force, is a sign on the top right corner of that line's badge in the rows of a Now tab (live, or filled from the timetable) and on the legs of a Journey, where it counts for the time of the leg: a triangle with "!" for a disruption, a square with a turning arrow for a change (ADR-0033 decision 10). It is neutral ink (`--text-primary`), so it takes no heat, delay or live colour, and absolute, so no row, column or text moves. 11 px, 9 px on the 18 px badges, in px because badges do not grow with the Font size. The Notice Line, the Board Status Button and the notice cards show the same two signs, and a screen reader hears the word with the line. Not on badges in headers, filters, the map or the Timetable tab. The code is `LineMark.jsx`.

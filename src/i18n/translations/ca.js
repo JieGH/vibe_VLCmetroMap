@@ -266,6 +266,8 @@ export default {
     ttNoStation: 'No hi ha horaris per a esta estació.',
     liveFailFetch: 'Els temps en directe no carreguen. Consulta els horaris.',
     liveFailEmpty: 'No hi ha trens en directe ara. Consulta els horaris.',
+    feedDown: 'Sense dades oficials',
+    feedOffline: 'Sense connexió',
     ttFirstBus: 'Primers autobusos',
     ttLastBus: 'Últims autobusos',
     ttNoMoreBus: 'No hi ha més autobusos este dia',
@@ -537,16 +539,6 @@ export default {
     ttRenfeOnly: 'Este horari només té trens de Renfe, sense Iryo ni Ouigo.',
     ttNotKnown: 'Els trens de llarga distància d’este dia encara no es coneixen.',
     train: { aria: 'Tren Renfe {{line}}', towards: 'Direcció {{destination}}', next: 'Propera estació', due: 'arribant', onTime: 'Puntual', old: 'Últimes dades conegudes' },
-  },
-  arrivals: {
-    errors: {
-      refreshedRecently: 'Actualitzat fa poc. Mostrant el compte enrere de la memòria.',
-      noEndpoint: 'N/D — esta estació no té previsió en directe.',
-      rateLimited: 'Límit de consultes en directe actiu. Compte enrere des de la sincronització anterior.',
-      networkRefused: 'El servei de trens ha rebutjat esta xarxa. Compte enrere des de la sincronització anterior.',
-      updateFailed: 'Ha fallat l\'actualització en directe. Mostrant el compte enrere de la sincronització anterior.',
-      unavailable: 'Les previsions en directe no estan disponibles ara mateix.',
-    },
   },
   errorBoundary: {
     title: 'Ha ocorregut un error imprevist',

@@ -1,0 +1,97 @@
+// The retry series of one open place (ADR-0038): one try, 3 retries 3 s apart, then one try a minute.
+// The store's other callers (sweep, map, planner) keep their own two attempts and never come here.
+import { useEffect, useState } from 'react';
+import arrivalStore, { ARRIVAL_CHECK_MS } from '../services/arrivalStore';
+
+export const FEED_RETRIES = 3;
+export const FEED_RETRY_MS = 3000;
+export const FEED_OUTAGE_MS = 60000;
+
+const deviceOffline = () => globalThis.navigator?.onLine === false;
+
+/** What a board knows before its first answer. A Station still in an outage opens in it. */
+const startState = (key) => {
+  const failed = arrivalStore.outages.has(key);
+  return { settled: failed, failed, spent: arrivalStore.outages.get(key) ?? false, offline: deviceOffline(), startedAt: Date.now() };
+};
+
+/** The one answer to "is the feed down?", read by the line and the rows alike. Offline is down at once; else a place with fresh live rows keeps them until the retries are spent. */
+export const feedIsDown = (series, liveRows) => series.offline || (series.failed && (series.spent || liveRows === 0));
+
+/** Watches one Station until the returned function is called. */
+export const watchFeed = (station, onChange) => {
+  const key = arrivalStore.getStationKey(station);
+  let state = startState(key);
+  let failures = 0;
+  let lastTry = 0;
+  let run = 0; // an answer to anything but the latest try is ignored
+  let timer;
+
+  const publish = (next) => { state = { ...state, ...next }; onChange(state); };
+  const later = (ms) => { clearTimeout(timer); if (!document.hidden) timer = setTimeout(attempt, ms); };
+  const good = () => {
+    failures = 0;
+    arrivalStore.outages.delete(key);
+    publish({ settled: true, failed: false, spent: false, offline: deviceOffline() });
+    later(Math.max(0, lastTry + ARRIVAL_CHECK_MS - Date.now())); // from the start of the try, or a check just inside the memory pause would ask early
+  };
+  const bad = (noRetry) => {
+    failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
+    // `spent` lasts until a good answer: a new series, or a reopened board, must not bring older live times back.
+    const spent = state.spent || failures > FEED_RETRIES;
+    arrivalStore.outages.set(key, spent);
+    publish({ settled: true, failed: true, spent, offline: deviceOffline() });
+    later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
+  };
+  function attempt() {
+    clearTimeout(timer);
+    const mine = ++run;
+    lastTry = Date.now();
+    const asked = deviceOffline()
+      ? Promise.resolve({ fetchError: true, noRetry: true }) // nothing to send, nothing to retry
+      : arrivalStore.getStationArrivals(station, { attempts: 1 });
+    asked.then(
+      (res) => { if (mine === run) { if (res.fetchError) bad(res.noRetry); else good(); } },
+      () => { if (mine === run) bad(); },
+    );
+  }
+
+  const onVisibility = () => {
+    if (document.hidden) { clearTimeout(timer); return; }
+    run += 1;
+    failures = 0;
+    publish({ settled: state.failed, startedAt: Date.now() });
+    later(Math.max(0, lastTry + FEED_RETRY_MS - Date.now())); // quick hide and show cannot flood a failing server
+  };
+  const onOnline = () => { failures = 0; publish({ startedAt: Date.now() }); later(0); }; // "offline" stays until that try answers; later() sends nothing while hidden
+  const onOffline = () => { publish({ offline: true }); attempt(); };
+  // The sweep may hear the Station between two of our tries.
+  const unsubscribe = arrivalStore.subscribe(() => {
+    if (state.failed && !arrivalStore.outages.has(key)) { run += 1; good(); }
+  });
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  publish({});
+  attempt();
+
+  return () => {
+    run += 1;
+    clearTimeout(timer);
+    unsubscribe();
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
+  };
+};
+
+export const useFeedSeries = (station) => {
+  const id = station ? arrivalStore.getStationKey(station) : null;
+  const [series, setSeries] = useState({ id: null });
+  // Keyed by id, not object: a location hub refreshed in place keeps its series.
+  useEffect(() => {
+    if (!id) return undefined;
+    return watchFeed(station, (next) => setSeries({ id, ...next }));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return series.id === id ? series : startState(id);
+};

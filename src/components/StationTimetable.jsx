@@ -1,6 +1,7 @@
 // The Timetable tab of the single-station panel (#165): a sticky bar with one row of buttons (first, now, last, calendar with the day shown;
 // the airport keeps a chip and a ±1h stepper), a day+time pick sheet and a line filter above the Station Timetable list.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DWELL_GRACE_PERIOD_MS } from '../services/arrivalStore';
 import { createPortal } from 'react-dom';
 import { CalendarDays, Check, Clock, ListFilter, Sunrise, Sunset } from 'lucide-react';
 import { useTranslation } from '../i18n';
@@ -87,7 +88,7 @@ const useStationTimetableData = (lineKey, load = loadStationTimetable) => {
       () => { if (live) setData('error'); },
     );
     return () => { live = false; };
-  }, [lineKey]);
+  }, [lineKey, load]);
   return data;
 };
 
@@ -128,6 +129,30 @@ const useEnded = ({ kind = 'metro', stationProps, stopId: busStopId, lineIds, no
   // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute per minute, not per second tick
   }, [data, minute, busStopId, stationProps?.name, bus, lineIds.join(',')]);
   return { ended, allNight: allNight ? live : null, longer: !bus && live.some((n) => n.longer) };
+};
+
+/** Scheduled Departures shaped like live rows, counting down, for a metro list whose feed is down (ADR-0038): the next 2 h,
+ *  else the next 5 of the Service Day. null while the timetable loads; `emptyKey` words an empty list. Loads nothing unless `wanted`.
+ *  A departure leaves as a live train does. */
+export const useScheduledRows = ({ stationProps, lineIds, now, wanted }) => {
+  const data = useStationTimetableData(lineIds.join(','), wanted ? loadStationTimetable : null);
+  const live = useLiveNotices(stationProps, 'metrovalencia', lineIds, now);
+  if (data === 'error') return { rows: [], emptyKey: 'stationPanel.ttLoadError' };
+  if (!data) return null;
+  const { key, minutes } = serviceDayOf(new Date(now));
+  const stopId = resolveStopId(data.calendar, stationProps);
+  const expired = isExpired(data.calendar, new Date(now));
+  let departures = timetableFill(data.lines, data.calendar, stopId, [], new Date(now));
+  if (!departures.length && stopId && !expired) departures = departuresFor(data.lines, data.calendar, stopId, key).filter((d) => d.min >= minutes).slice(0, 5);
+  const rows = departures
+    .map((d) => {
+      const seconds = Math.round((d.min - minutes) * 60 - (now % 60000) / 1000);
+      return { line: d.line, destination: d.headsign, seconds: Math.max(0, seconds), targetTimestamp: now + seconds * 1000 };
+    })
+    .filter((r) => r.targetTimestamp + DWELL_GRACE_PERIOD_MS > now);
+  // On these nights trains run that the timetable does not have (ADR-0033).
+  const noMore = live.some((n) => n.kind === 'allNight') ? 'stationPanel.allNight' : live.some((n) => n.longer) ? 'stationPanel.special' : 'stationPanel.ttNoMore';
+  return { rows, emptyKey: !stopId ? 'stationPanel.ttNoStation' : expired ? 'stationPanel.ttExpired' : noMore };
 };
 
 /** True once the timetable says nothing more leaves this stop today. Loads nothing for an empty `lineIds`: callers pass [] while live arrivals exist. */

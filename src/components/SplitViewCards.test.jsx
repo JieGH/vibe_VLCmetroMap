@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
+import arrivalStore from '../services/arrivalStore';
 
 // No DOM environment here, so hooks are stubbed and the returned element tree is walked directly.
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k) => k }) }));
@@ -24,7 +25,8 @@ function findAll(node, pred, out = []) {
     node.forEach((n) => findAll(n, pred, out));
   } else if (node && typeof node === 'object' && node.props) {
     if (pred(node)) out.push(node);
-    findAll(node.props.children, pred, out);
+    // A metro card is its own component: walk what it draws.
+    findAll(node.type?.name === 'MetroCard' ? node.type(node.props) : node.props.children, pred, out);
   }
   return out;
 }
@@ -33,6 +35,13 @@ const bus = (n) =>
   Array.from({ length: n }, (_, i) => ({ line: String(i + 1), destination: `D${i}`, dueSeconds: 60 * (i + 1) }));
 const train = (n) =>
   Array.from({ length: n }, (_, i) => ({ line: '3', destination: `T${i}`, seconds: 60 * (i + 1) }));
+
+// A metro card reads the store: hand it the rows there.
+const station = (name, apiId, rows) => {
+  const now = Date.now();
+  arrivalStore.memory.set(String(apiId), { fetchedAt: now, arrivals: rows.map((r) => ({ ...r, targetTimestamp: now + r.seconds * 1000 })) });
+  return { feature: { properties: { name, apiId, lines: ['3'] } } };
+};
 
 describe('split-view cards', () => {
   it('bus card shows at most 3 arrivals and opens the stop on tap anywhere', () => {
@@ -53,11 +62,7 @@ describe('split-view cards', () => {
 
   it('metro card shows at most 3 arrivals and opens the station on tap anywhere', () => {
     const onSelect = vi.fn();
-    const feature = { properties: { name: 'Àngel Guimerà' } };
-    const nearbyMetro = [
-      { feature, name: 'Àngel Guimerà', lines: ['3'], arrivals: train(6) },
-      { feature: { properties: { name: 'Xàtiva' } }, name: 'Xàtiva', lines: ['3'], arrivals: train(2) },
-    ];
+    const nearbyMetro = [station('Àngel Guimerà', 901, train(6)), station('Xàtiva', 902, train(2))];
     const tree = CompactMetroSection({ isPinMode: true, nearbyMetro, onSelectStation: onSelect });
     const cards = findAll(tree, (e) => e.props['data-testid'] === 'metro-card');
     expect(cards).toHaveLength(2);
@@ -65,7 +70,7 @@ describe('split-view cards', () => {
     expect(rows(cards[0])).toBe(3);
     expect(rows(cards[1])).toBe(2);
     cards[0].props.onClick();
-    expect(onSelect).toHaveBeenCalledWith(feature);
+    expect(onSelect).toHaveBeenCalledWith(nearbyMetro[0].feature);
   });
 
   const texts = (node) =>
@@ -74,12 +79,10 @@ describe('split-view cards', () => {
       .filter((c) => typeof c === 'string');
 
   it('compact metro card: prime mark, no dots, short due label, row badges the size of the bus ones (18px)', () => {
-    const nearbyMetro = [
-      { feature: { properties: { name: 'A' } }, name: 'A', lines: ['3'], arrivals: [
-        { line: '3', destination: 'X', seconds: 120 },
-        { line: '3', destination: 'Y', seconds: 10, isLive: true },
-      ] },
-    ];
+    const nearbyMetro = [station('A', 903, [
+      { line: '3', destination: 'X', seconds: 120 },
+      { line: '3', destination: 'Y', seconds: 10, isLive: true },
+    ])];
     const tree = CompactMetroSection({ isPinMode: true, nearbyMetro, compact: true });
     const t = texts(tree);
     expect(t).toContain('′');
@@ -93,12 +96,10 @@ describe('split-view cards', () => {
   });
 
   it('non-compact metro card keeps min and full due label', () => {
-    const nearbyMetro = [
-      { feature: { properties: { name: 'A' } }, name: 'A', lines: ['3'], arrivals: [
-        { line: '3', destination: 'X', seconds: 120 },
-        { line: '3', destination: 'Y', seconds: 10 },
-      ] },
-    ];
+    const nearbyMetro = [station('A', 904, [
+      { line: '3', destination: 'X', seconds: 120 },
+      { line: '3', destination: 'Y', seconds: 10 },
+    ])];
     const t = texts(CompactMetroSection({ isPinMode: true, nearbyMetro }));
     expect(t).toContain('common.min');
     expect(t).toContain('common.due');

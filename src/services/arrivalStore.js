@@ -8,15 +8,14 @@ import liveStations from '../data/live_stations.json';
 import { classifyFetchFailure, createRefusalTracker } from '../utils/apiRefusal';
 import { recordApiFailure, recordApiSuccess } from '../utils/diagnostics';
 
-// Why an arrival list is stale or empty. The store has no access to the UI language, so `fetchError` carries
-// one of these dictionary keys and the UI shows t(fetchError).
+// Why an arrival list is stale or empty, as `fetchError`. No screen words it: a metro list says "feed down" (ADR-0038).
 export const ARRIVAL_ERRORS = {
-  refreshedRecently: 'arrivals.errors.refreshedRecently',
-  noEndpoint: 'arrivals.errors.noEndpoint',
-  rateLimited: 'arrivals.errors.rateLimited',
-  networkRefused: 'arrivals.errors.networkRefused',
-  updateFailed: 'arrivals.errors.updateFailed',
-  unavailable: 'arrivals.errors.unavailable',
+  refreshedRecently: 'refreshedRecently',
+  noEndpoint: 'noEndpoint',
+  rateLimited: 'rateLimited',
+  networkRefused: 'networkRefused',
+  updateFailed: 'updateFailed',
+  unavailable: 'unavailable',
 };
 
 // Build complete 141-station API ID map
@@ -130,8 +129,9 @@ const RETRY_PAUSE_MS = 2000;
  * for a slow FGV). Any other HTTP status is an answer and is returned as-is,
  * so a rate limit or a block is never knocked on twice. The body is read
  * inside the same timeout as the request.
+ * An open Station board asks with attempts: 1 and paces its own retries (ADR-0038).
  */
-async function fetchPrevision(url) {
+async function fetchPrevision(url, attempts = FGV_ATTEMPTS) {
   for (let attempt = 1; ; attempt++) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FGV_ATTEMPT_TIMEOUT_MS);
@@ -140,7 +140,7 @@ async function fetchPrevision(url) {
         signal: controller.signal,
         headers: { 'Accept': 'application/json' },
       });
-      if (response.status >= 500 && attempt < FGV_ATTEMPTS) {
+      if (response.status >= 500 && attempt < attempts) {
         await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE_MS));
         continue;
       }
@@ -158,7 +158,7 @@ async function fetchPrevision(url) {
       }
       return { response, data, bodyText };
     } catch (err) {
-      if (attempt >= FGV_ATTEMPTS) throw err;
+      if (attempt >= attempts) throw err;
       // No network fails within milliseconds (a phone waking up, #534): a second try without a pause would be lost too. A hang has waited already.
       if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE_MS));
     } finally {
@@ -179,6 +179,7 @@ class ArrivalStore {
     this.memory = new Map();
     this.inFlightRequests = new Map();
     this.listeners = new Set();
+    this.outages = new Map(); // Station key -> retries spent; held until the next good answer (ADR-0038)
     this.activeRequests = 0;
     this.requestQueue = [];
     this.lastRequestTimestamp = 0;
@@ -443,7 +444,7 @@ class ArrivalStore {
     return entry ? now - entry.fetchedAt : null;
   }
 
-  async getStationArrivals(stationProps, { forceRefresh = false } = {}) {
+  async getStationArrivals(stationProps, { forceRefresh = false, attempts } = {}) {
     if (!stationProps) return [];
     const key = this.getStationKey(stationProps);
     const stationId = this.getStationApiId(stationProps);
@@ -478,6 +479,7 @@ class ArrivalStore {
     if (!stationId) {
       return Object.assign([], {
         fetchError: ARRIVAL_ERRORS.noEndpoint,
+        noRetry: true,
         isFromCache: false,
         fetchedAt: now,
       });
@@ -496,9 +498,10 @@ class ArrivalStore {
           isFromCache: true,
           fetchedAt: entry.fetchedAt,
           fetchError: ARRIVAL_ERRORS.rateLimited,
+          noRetry: true,
         });
       }
-      return Object.assign([], { fetchError: ARRIVAL_ERRORS.rateLimited, isFromCache: false, fetchedAt: now });
+      return Object.assign([], { fetchError: ARRIVAL_ERRORS.rateLimited, noRetry: true, isFromCache: false, fetchedAt: now });
     }
 
     // 6. Refused-network backoff: while FGV refuses this network, one probe per
@@ -507,9 +510,9 @@ class ArrivalStore {
       const message = ARRIVAL_ERRORS.networkRefused;
       if (entry) {
         const projected = this.projectArrivals(entry, now);
-        return Object.assign(projected, { isFromCache: true, fetchedAt: entry.fetchedAt, fetchError: message });
+        return Object.assign(projected, { isFromCache: true, fetchedAt: entry.fetchedAt, fetchError: message, noRetry: true });
       }
-      return Object.assign([], { fetchError: message, isFromCache: false, fetchedAt: now });
+      return Object.assign([], { fetchError: message, noRetry: true, isFromCache: false, fetchedAt: now });
     }
 
     // Create execution promise
@@ -537,7 +540,7 @@ class ArrivalStore {
         const url = Capacitor.isNativePlatform()
           ? `${FGV_PREVISION_URL}/${stationId}`
           : `/api/metro/horarios-prevision-3/${stationId}`;
-        const { response, data, bodyText } = await fetchPrevision(url);
+        const { response, data, bodyText } = await fetchPrevision(url, attempts);
 
         if (!response.ok) {
           if (response.status === 429) {
@@ -611,6 +614,7 @@ class ArrivalStore {
           this.refusal.recordSuccess();
           recordApiSuccess('train');
           this.memory.set(key, updatedEntry);
+          this.outages.delete(key);
           this.persistToSessionStorage();
           this.notify();
 
@@ -632,6 +636,7 @@ class ArrivalStore {
         const verdict = err?.verdict ?? classifyFetchFailure({ error: err });
         recordApiFailure('train', verdict);
         this.refusal.recordFailure(verdict.kind, key);
+        const noRetry = verdict.kind === 'blocked' || verdict.kind === 'rate-limited';
 
         // Resilient Fallback: If network/rate limit failed, check if we have prior memory!
         const existingEntry = this.memory.get(key);
@@ -642,6 +647,7 @@ class ArrivalStore {
               isFromCache: true,
               fetchedAt: existingEntry.fetchedAt,
               fetchError: ARRIVAL_ERRORS.updateFailed,
+              noRetry,
             });
           }
         }
@@ -649,6 +655,7 @@ class ArrivalStore {
         // No prior memory
         return Object.assign([], {
           fetchError: ARRIVAL_ERRORS.unavailable,
+          noRetry,
           isFromCache: false,
           fetchedAt: Date.now(),
         });

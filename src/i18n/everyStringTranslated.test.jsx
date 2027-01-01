@@ -14,7 +14,6 @@ import WhatsNewModal from '../components/WhatsNewModal';
 import esWhatsNew from './translations/whatsNew/es';
 import { VersionPill } from '../components/AppBadge';
 import { feederFromStop } from '../data/emtData';
-import { arrivalStore, ARRIVAL_ERRORS } from '../services/arrivalStore';
 
 // Keys added when every user-visible string was moved into the dictionaries.
 const NEW_KEYS = [
@@ -32,8 +31,6 @@ const NEW_KEYS = [
   'bus.heading', 'bus.noStops', 'bus.openStop', 'bus.stopAria', 'bus.stopFallback',
   'bus.stopTooltip', 'bus.nextStop', 'bus.headway', 'bus.activeBuses', 'bus.nextStopEta', 'bus.liveTracking',
   'bus.stopsOnRoute', 'bus.dismissRibbon', 'bus.valenciaLines', 'bus.searchQuery',
-  'arrivals.errors.refreshedRecently', 'arrivals.errors.noEndpoint', 'arrivals.errors.rateLimited',
-  'arrivals.errors.networkRefused', 'arrivals.errors.updateFailed', 'arrivals.errors.unavailable',
   'errorBoundary.title', 'errorBoundary.body', 'errorBoundary.reload', 'errorBoundary.retry',
 ];
 
@@ -163,18 +160,4 @@ describe('services return translatable keys, not English sentences', () => {
     expect(feederFromStop({ stopCode: '1', coordinates: [0, 0] }, 50).stopName).toBe('');
   });
 
-  it('arrivalStore speaks in dictionary keys', async () => {
-    const store = arrivalStore;
-    const noEndpoint = await store.getStationArrivals({ name: 'Nowhere', lines: [] });
-    expect(noEndpoint.fetchError).toBe('arrivals.errors.noEndpoint');
-    SUPPORTED_LANGUAGES.forEach((lang) => {
-      expect(translate(lang, noEndpoint.fetchError)).not.toBe(noEndpoint.fetchError);
-    });
-  });
-
-  it('every arrival error code is a dictionary key in all three languages', () => {
-    Object.values(ARRIVAL_ERRORS).forEach((key) => {
-      SUPPORTED_LANGUAGES.forEach((lang) => expect(translate(lang, key)).not.toBe(key));
-    });
-  });
 });

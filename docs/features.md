@@ -6,6 +6,7 @@ The full list, moved out of the [README](../README.md) on 2026-12-26.
 **See what is coming**
 
 - **Trains move live** on the real track, with a live countdown for every station. On every network, a departure more than 60 minutes away shows its clock time instead of minutes.
+- **When Metro's live times fail:** the station board and the metro cards at a pin count down the timetable, with a grey calendar beside each time and "Official feed is down" (or "You're offline") above them. The app tries 3 more times, 3 seconds apart, then once a minute, and brings the live times back by itself. Timetable times do not show delays or cancellations.
 - **City buses too:** live EMT València arrivals at any stop, loaded when you tap it.
 - **Street names:** zoom in and the map names the small streets too, in the light and dark theme.
 - **A map with clear contrast:** parks, water, streets and names stand out from the ground in the light and dark theme, and both themes name parks and places.

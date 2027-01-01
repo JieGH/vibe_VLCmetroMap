@@ -4,9 +4,12 @@ import { describe, it, expect } from 'vitest';
 import { SPLIT_HEADER, SPLIT_TICK, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import ConnectingBusSection from './ConnectingBusSection';
 import CompactMetroSection from './CompactMetroSection';
+import arrivalStore from '../services/arrivalStore';
 
 const feeders = [{ stopCode: 'P-2261', stopName: 'X', walkMin: 2, lines: ['6'], arrivals: [{ line: '6', network: 'emt', destination: 'T', dueSeconds: 300, minutes: 5 }] }];
-const nearbyMetro = [{ name: 'Xàtiva', walkMin: 3, lines: ['3'], arrivals: [{ line: '3', destination: 'A', seconds: 420 }] }];
+// A metro card reads the store: hand it the row there.
+const heard = (apiId, line, destination, seconds) => arrivalStore.memory.set(String(apiId), { fetchedAt: Date.now(), arrivals: [{ line, destination, targetTimestamp: Date.now() + seconds * 1000 }] });
+const nearbyMetro = [{ feature: { properties: { name: 'Xàtiva', apiId: 901, lines: ['3'] } }, walkMin: 3 }];
 
 describe('#112 split-view headers', () => {
   it('are smaller than the old 0.74rem / 15px / 0.60rem / 0.58rem values', () => {
@@ -54,6 +57,7 @@ describe('#113 split-view minute tick', () => {
   it('renders ′ with the tick style in compact mode and "min" in detail mode, both columns', () => {
     const tick = 'font-size:1.2em;line-height:0;margin-left:0;color:inherit';
     const bus = renderToStaticMarkup(<ConnectingBusSection feeders={feeders} compact theme="dark" />);
+    heard(901, '3', 'A', 420);
     const metro = renderToStaticMarkup(<CompactMetroSection nearbyMetro={nearbyMetro} compact isPinMode theme="dark" />);
     for (const html of [bus, metro]) {
       expect(html).toContain(tick);
@@ -74,7 +78,10 @@ describe('metro walk radius wording', () => {
 });
 
 describe('split-view station line badges', () => {
-  const station = (lines) => [{ name: 'Marítim', walkMin: 3, lines, arrivals: [{ line: '7', destination: 'T', seconds: 120 }] }];
+  const station = (lines) => {
+    heard(902, '7', 'T', 120);
+    return [{ feature: { properties: { name: 'Marítim', apiId: 902, lines } }, walkMin: 3 }];
+  };
   const render = (lines, compact = true) =>
     renderToStaticMarkup(<CompactMetroSection nearbyMetro={station(lines)} compact={compact} isPinMode theme="dark" />);
 

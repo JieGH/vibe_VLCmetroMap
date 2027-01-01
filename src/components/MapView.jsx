@@ -1496,7 +1496,8 @@ const MapView = ({
         });
       }
     } else if (selectedStation.properties) {
-      arrivalStore.getStationArrivals(selectedStation.properties);
+      // One try, like the Station board that opens with it and paces the retries (ADR-0038): whichever asks first, the other joins.
+      arrivalStore.getStationArrivals(selectedStation.properties, { attempts: 1 });
       const nearby = (drawnStationsRef.current || stationFeatures).filter((st) => {
         if (st.properties?.name === selectedStation.properties?.name) return false;
         const coords = snappedCoordinates(st);

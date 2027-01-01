@@ -39,6 +39,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: texts.itemFeedDownTitle, desc: texts.itemFeedDownDesc },
     { title: texts.itemStatusButtonTitle, desc: texts.itemStatusButtonDesc },
     { title: texts.itemHeadingUpTitle, desc: texts.itemHeadingUpDesc },
     { title: texts.itemLayersTitle, desc: texts.itemLayersDesc },
@@ -47,7 +48,6 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
     { title: texts.itemNoticeBlockTitle, desc: texts.itemNoticeBlockDesc },
     { title: texts.itemNarrowHeaderTitle, desc: texts.itemNarrowHeaderDesc },
     { title: texts.itemZoomOutTitle, desc: texts.itemZoomOutDesc },
-    { title: texts.itemMetroRetryTitle, desc: texts.itemMetroRetryDesc },
     { title: texts.itemMbBadgeTitle, desc: texts.itemMbBadgeDesc },
     { title: texts.itemNoticeSignsTitle, desc: texts.itemNoticeSignsDesc },
     { title: texts.itemNoticeStopTitle, desc: texts.itemNoticeStopDesc },

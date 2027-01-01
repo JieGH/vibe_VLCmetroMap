@@ -39,19 +39,20 @@ describe('metro cards of the two-column view (#534)', () => {
     open();
     await tick(5000);
     expect(cards().length).toBeGreaterThan(0);
-    for (const c of cards()) expect(c.textContent).toContain('Tap to see more');
+    for (const c of cards()) expect(c.textContent).toContain('Official feed is down'); // with timetable rows (#560)
     metro = ok;
     await tick(15000);
     for (const c of cards()) expect(c.textContent).toContain('Rafelbunyol');
   });
 
-  it('ask less often in a long outage: four rounds in the first minute, then one a minute', async () => {
+  it('ask less often in a long outage: four tries in the first minute, then one a minute', async () => {
     metro = async () => { throw new TypeError('Failed to fetch'); };
     open();
     await tick(300_000);
     const { id, at } = calls[0];
     const mine = calls.filter((c) => c.id === id).map((c) => c.at - at);
-    expect(mine.filter((t) => t > 60_000 && t <= 300_000).length).toBeLessThanOrEqual(8); // two tries a minute
+    expect(mine.filter((t) => t <= 60_000)).toHaveLength(4); // the first try and 3 retries
+    expect(mine.filter((t) => t > 60_000)).toHaveLength(4); // one a minute; one every 30 s would be 8
     metro = ok;
     await tick(62_000);
     for (const c of cards()) expect(c.textContent).toContain('Rafelbunyol');
