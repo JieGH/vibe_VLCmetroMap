@@ -7,19 +7,20 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-let token = process.env.TELEGRAM_BOT_TOKEN;
-if (!token) {
+const fromEnvFile = (name) => {
   try {
     const envContent = fs.readFileSync(path.resolve(__dirname, '../.env'), 'utf-8');
-    const match = envContent.match(/^TELEGRAM_BOT_TOKEN=(.+)$/m);
-    if (match) token = match[1].trim();
-  } catch {}
-}
+    return envContent.match(new RegExp(`^${name}=(.+)$`, 'm'))?.[1].trim();
+  } catch {
+    return undefined;
+  }
+};
 
-const chatId = process.env.TELEGRAM_CHAT_ID || '5007040501';
+const token = process.env.TELEGRAM_BOT_TOKEN || fromEnvFile('TELEGRAM_BOT_TOKEN');
+const chatId = process.env.OWNER_CHAT_ID || fromEnvFile('OWNER_CHAT_ID');
 
-if (!token) {
-  console.error('[notify_telegram] Error: TELEGRAM_BOT_TOKEN not found.');
+if (!token || !chatId) {
+  console.error('[notify_telegram] Error: TELEGRAM_BOT_TOKEN or OWNER_CHAT_ID not found.');
   process.exit(1);
 }
 
@@ -91,7 +92,7 @@ async function main() {
   }
 
   try {
-    console.log(`Sending Telegram notification to chat ${chatId}...`);
+    console.log(`Sending Telegram notification to Telegram...`);
     await sendTelegramMessage(message);
     console.log('✅ Telegram notification sent successfully.');
   } catch (err) {

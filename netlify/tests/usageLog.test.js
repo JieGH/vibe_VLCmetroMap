@@ -212,7 +212,7 @@ describe('through the handlers', () => {
     vi.stubEnv('NODE_ENV', 'live');
     const fetchMock = vi.fn(async () => new Response('{}'));
     vi.stubGlobal('fetch', fetchMock);
-    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't' };
+    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't', OWNER_CHAT_ID: '1' };
     const common = { session: SESSION, platform: 'Web Desktop', userAgent: UA };
     const open = await tele({ type: 'feature_open', feature: 'renfe_station', name: 'Cabanyal', query: 'calle secreta 5', coordinates: [-0.37, 39.47], ...common }, env);
     const need = await tele({ type: 'unmet_need', need: 'no_results', reason: null, query: 'calle secreta 5', ...common }, env);
@@ -233,7 +233,8 @@ describe('through the handlers', () => {
     const env = { USAGE_DB };
     const bot = new Request('https://xarxa.net/api/telemetry', { method: 'POST', headers: { 'user-agent': 'Googlebot/2.1' }, body: JSON.stringify({ type: 'user_visit' }) });
     await telemetry(bot, env);
-    await tele({ type: 'user_visit' }, env, undefined, '79.117.186.1');
+    vi.stubEnv('OWNER_IP_PREFIX', '203.0.113.');
+    await tele({ type: 'user_visit' }, env, undefined, '203.0.113.1');
     await tele({ type: 'user_visit', isDev: true }, env);
     await tele({ type: 'api_trouble', api: 'bus', kind: 'blocked', isDev: true }, env);
     await tele({ type: 'api_trouble', api: 'nope', kind: 'blocked' }, env);
@@ -252,7 +253,7 @@ describe('through the handlers', () => {
 
   it('store nothing for an event the client marks noLog, whatever its type, yet an incident still reaches Telegram', async () => {
     const USAGE_DB = memoryD1();
-    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't', NODE_ENV: 'live' };
+    const env = { USAGE_DB, TELEGRAM_BOT_TOKEN: 't', OWNER_CHAT_ID: '1', NODE_ENV: 'live' };
     vi.stubEnv('VITEST', '');
     vi.stubEnv('NODE_ENV', 'live');
     const fetchMock = vi.fn(async () => new Response('{}'));
@@ -301,7 +302,7 @@ describe('a failing log changes nothing', () => {
     vi.stubGlobal('fetch', async (url, init) => { sent.push([url, init.body]); return new Response('{}'); });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    const env = { TELEGRAM_BOT_TOKEN: 'test-token', ...(USAGE_DB && { USAGE_DB }) };
+    const env = { TELEGRAM_BOT_TOKEN: 'test-token', OWNER_CHAT_ID: '1', ...(USAGE_DB && { USAGE_DB }) };
     const ctx = withCtx ? { waitUntil: (p) => p } : undefined;
     const out = [];
     for (const body of [{ type: 'user_visit' }, { type: 'station_access', station: 'Empalme' }, { type: 'map_pin', coordinates: [-0.34, 39.48] }, route,

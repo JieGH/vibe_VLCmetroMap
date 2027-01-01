@@ -93,7 +93,7 @@ describe('telemetry utility', () => {
     expect(isNormalUserEnvironment()).toBe(false);
   });
 
-  it('identifies developer client via query param, localStorage, localhost, or fingerprint', () => {
+  it('identifies developer client via query param, localStorage or localhost', () => {
     // Normal user
     setupWindow({ screenWidth: 390, screenHeight: 844, languages: ['es-ES'] });
     expect(isDeveloperClient()).toBe(false);
@@ -118,26 +118,10 @@ describe('telemetry utility', () => {
     setupWindow({ hostname: 'localhost', screenWidth: 390, screenHeight: 844, languages: ['es-ES'] });
     expect(isDeveloperClient()).toBe(false);
     native.mockRestore();
-
-    // Author hardware fingerprint (440x956, Europe/Madrid, en-GB)
-    setupWindow({
-      screenWidth: 440,
-      screenHeight: 956,
-      timezone: 'Europe/Madrid',
-      languages: ['en-GB'],
-    });
-    expect(isDeveloperClient()).toBe(true);
-    expect(mockLocalStorage.setItem).toHaveBeenCalledWith('xarxa_dev_mode', '1');
   });
 
   it('suppresses user visits and station access telemetry for developer client', async () => {
-    // Setup author device fingerprint
-    setupWindow({
-      screenWidth: 440,
-      screenHeight: 956,
-      timezone: 'Europe/Madrid',
-      languages: ['en-GB'],
-    });
+    setupWindow({ search: '?dev=1' });
 
     const mockFetch = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', mockFetch);

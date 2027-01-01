@@ -187,7 +187,7 @@ describe('runDailyReport', () => {
 
 describe('callTelegram result', () => {
   const live = () => { vi.stubEnv('VITEST', ''); vi.stubEnv('NODE_ENV', 'production'); };
-  const env = { TELEGRAM_BOT_TOKEN: 'dummy', TELEGRAM_CHAT_ID: '1' };
+  const env = { TELEGRAM_BOT_TOKEN: 'dummy', OWNER_CHAT_ID: '1' };
   it('is true when Telegram accepts, false when it refuses, fails or has no token', async () => {
     live();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })));
@@ -198,5 +198,13 @@ describe('callTelegram result', () => {
     expect(await callTelegram(env, 'sendMessage', {})).toBe(false);
     vi.stubEnv('TELEGRAM_BOT_TOKEN', '');
     expect(await callTelegram({}, 'sendMessage', {})).toBe(false);
+  });
+  it('sends nothing without a chat id', async () => {
+    live();
+    vi.stubEnv('OWNER_CHAT_ID', '');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    expect(await callTelegram({ TELEGRAM_BOT_TOKEN: 'dummy' }, 'sendMessage', {})).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

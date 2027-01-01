@@ -199,7 +199,7 @@ export function createApp({ root, fetch, now = () => Date.now() } = {}) {
         }
 
         const token = process.env.TELEGRAM_BOT_TOKEN;
-        const chatId = process.env.TELEGRAM_CHAT_ID || '5007040501';
+        const chatId = process.env.OWNER_CHAT_ID;
         if (token && chatId && typeof globalThis.fetch === 'function') {
           const esc = (s) => (s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '');
           const safeMsg = esc(cleanMsg);

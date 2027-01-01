@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import telemetryHandler, {
   formatVisitTelegramMessage,
   formatIncidentTelegramMessage,
@@ -9,6 +9,13 @@ import telemetryHandler, {
   formatRouteTelegramMessage,
 } from '../functions/telemetry.js';
 import { isBot, isDevRequest } from '../../server/usage/clientFilters.js';
+
+// Invented examples of the owner's details; the real ones live only in the environment.
+beforeEach(() => {
+  vi.stubEnv('OWNER_IP_PREFIX', '203.0.113.');
+  vi.stubEnv('OWNER_DEVICE', '111x222|Europe/Paris|fr-FR');
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe('telemetry serverless function', () => {
   it('correctly classifies bots vs normal human user agents', () => {
@@ -110,27 +117,21 @@ describe('telemetry serverless function', () => {
 
   it('filters developer traffic by IP, isDev flag, and device fingerprint', async () => {
     // Exclude by author IP
-    expect(isDevRequest({ ip: '79.117.186.128' }, {})).toBe(true);
-    expect(isDevRequest({ ip: '79.117.186.200' }, {})).toBe(true);
+    expect(isDevRequest({ ip: '203.0.113.128' }, {})).toBe(true);
+    expect(isDevRequest({ ip: '203.0.113.200' }, {})).toBe(true);
+    expect(isDevRequest({ ip: '127.0.0.1' }, {})).toBe(true);
 
     // Exclude by isDev flag
     expect(isDevRequest({ ip: '192.0.2.1' }, { isDev: true })).toBe(true);
 
-    // Exclude by hardware/browser fingerprint (iPhone 440x956 + Europe/Madrid + en-GB)
-    expect(
-      isDevRequest(
-        { ip: '192.0.2.100' },
-        { screen: '440x956 (dpr: 3)', timezone: 'Europe/Madrid', language: 'en-GB' }
-      )
-    ).toBe(true);
+    // Exclude by the owner's device (screen | timezone | language)
+    const device = { screen: '111x222 (dpr: 3)', timezone: 'Europe/Paris', language: 'fr-FR' };
+    expect(isDevRequest({ ip: '192.0.2.100' }, device)).toBe(true);
 
-    // Normal user does not match
-    expect(
-      isDevRequest(
-        { ip: '85.50.12.34' },
-        { screen: '390x844 (dpr: 3)', timezone: 'Europe/Madrid', language: 'es-ES' }
-      )
-    ).toBe(false);
+    // Normal user does not match, and neither does a device with one part different
+    expect(isDevRequest({ ip: '85.50.12.34' }, { ...device, screen: '390x844 (dpr: 3)' })).toBe(false);
+    expect(isDevRequest({ ip: '85.50.12.34' }, { ...device, timezone: 'Europe/Madrid' })).toBe(false);
+    expect(isDevRequest({ ip: '85.50.12.34' }, { ...device, language: 'es-ES' })).toBe(false);
 
     // Telemetry handler drops dev requests with { ok: true, filtered: 'dev' }
     const devReq = new Request('https://xarxa.net/api/telemetry', {
@@ -138,13 +139,13 @@ describe('telemetry serverless function', () => {
       headers: {
         'Content-Type': 'application/json',
         'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)',
-        'x-forwarded-for': '79.117.186.128',
+        'x-forwarded-for': '203.0.113.128',
       },
       body: JSON.stringify({
         type: 'user_visit',
-        screen: '440x956 (dpr: 3)',
-        timezone: 'Europe/Madrid',
-        language: 'en-GB',
+        screen: '111x222 (dpr: 3)',
+        timezone: 'Europe/Paris',
+        language: 'fr-FR',
       }),
     });
 
@@ -152,6 +153,17 @@ describe('telemetry serverless function', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.filtered).toBe('dev');
+  });
+
+  it('matches nobody when the owner\'s details are unset, empty or incomplete', () => {
+    const device = { screen: '111x222', timezone: 'Europe/Paris', language: 'fr-FR' };
+    for (const [prefix, owner] of [[undefined, undefined], ['', ''], ['', '||'], ['', '111x222||'], ['', '|Europe/Paris|fr-FR']]) {
+      vi.stubEnv('OWNER_IP_PREFIX', prefix);
+      vi.stubEnv('OWNER_DEVICE', owner);
+      expect(isDevRequest({ ip: '203.0.113.5' }, device)).toBe(false);
+      expect(isDevRequest({ ip: '203.0.113.5' }, { screen: '', timezone: '', language: '' })).toBe(false);
+      expect(isDevRequest({}, {})).toBe(false);
+    }
   });
 
   it('formats major incident report with error stack trace', () => {
@@ -177,7 +189,7 @@ describe('#144 api_trouble alerts', () => {
   const post = (body, ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Version/18.2 Mobile/15E148 Safari/604.1') =>
     telemetryHandler(new Request('https://xarxa.net/api/telemetry', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'user-agent': ua, 'x-nf-client-connection-ip': '79.117.186.128' },
+      headers: { 'Content-Type': 'application/json', 'user-agent': ua, 'x-nf-client-connection-ip': '203.0.113.128' },
       body: JSON.stringify(body),
     }), { NODE_ENV: 'test' });
 
@@ -304,9 +316,9 @@ describe('map_pin and route events', () => {
   it('limits each type to 20 per IP per 10 minutes, and never calls Telegram under test', async () => {
     const spy = vi.spyOn(globalThis, 'fetch');
     const pin = { type: 'map_pin', coordinates: [-0.34, 39.48] };
-    for (let i = 0; i < 20; i += 1) expect((await (await post(pin, '203.0.113.9')).json()).type).toBe('map_pin');
-    expect((await (await post(pin, '203.0.113.9')).json()).throttled).toBe(true);
-    expect((await (await post(route, '203.0.113.9')).json()).type).toBe('route');
+    for (let i = 0; i < 20; i += 1) expect((await (await post(pin, '198.51.100.9')).json()).type).toBe('map_pin');
+    expect((await (await post(pin, '198.51.100.9')).json()).throttled).toBe(true);
+    expect((await (await post(route, '198.51.100.9')).json()).type).toBe('route');
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
@@ -344,14 +356,14 @@ describe('no IP address, exact position or query string in Telegram (ADR-0029 de
 
   it('rounds an old app\'s exact coordinates, and sendLocation too', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true });
-    const env = { TELEGRAM_BOT_TOKEN: 't', NODE_ENV: 'production' };
+    const env = { TELEGRAM_BOT_TOKEN: 't', OWNER_CHAT_ID: '1', NODE_ENV: 'production' };
     const saved = { VITEST: process.env.VITEST, NODE_ENV: process.env.NODE_ENV };
     delete process.env.VITEST;
     process.env.NODE_ENV = 'production'; // callTelegram does nothing under test
     try {
       await telemetryHandler(new Request('https://xarxa.net/api/telemetry', {
         method: 'POST',
-        headers: { 'user-agent': 'Mozilla/5.0 (iPhone)', 'x-nf-client-connection-ip': '203.0.113.77' },
+        headers: { 'user-agent': 'Mozilla/5.0 (iPhone)', 'x-nf-client-connection-ip': '198.51.100.77' },
         body: JSON.stringify({ type: 'map_pin', coordinates: [-0.341652345, 39.480861234], platform: 'x' }),
       }), env);
     } finally {
@@ -360,7 +372,7 @@ describe('no IP address, exact position or query string in Telegram (ADR-0029 de
     }
     const bodies = fetchSpy.mock.calls.map((c) => c[1].body);
     expect(bodies).toHaveLength(2);
-    expect(bodies.join('')).not.toMatch(/341652|480861|203\.0\.113\.77/);
+    expect(bodies.join('')).not.toMatch(/341652|480861|198\.51\.100\.77/);
     expect(JSON.parse(bodies[1])).toMatchObject({ latitude: 39.481, longitude: -0.342 });
     fetchSpy.mockRestore();
   });

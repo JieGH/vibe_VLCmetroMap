@@ -156,7 +156,7 @@ export default defineConfig({
 
               const loadedEnv = loadEnv('development', process.cwd(), '');
               const token = loadedEnv.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
-              const chatId = loadedEnv.TELEGRAM_CHAT_ID || process.env.TELEGRAM_CHAT_ID || '5007040501';
+              const chatId = loadedEnv.OWNER_CHAT_ID || process.env.OWNER_CHAT_ID;
               if (token && chatId && typeof globalThis.fetch === 'function') {
                 const esc = (s) => (s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '');
                 const safeMsg = esc(cleanMsg);

@@ -9,7 +9,7 @@ export async function callTelegram(env, method, params) {
   }
 
   const token = env?.TELEGRAM_BOT_TOKEN || (typeof process !== 'undefined' && process.env?.TELEGRAM_BOT_TOKEN);
-  const chatId = env?.TELEGRAM_CHAT_ID || (typeof process !== 'undefined' && process.env?.TELEGRAM_CHAT_ID) || '5007040501';
+  const chatId = env?.OWNER_CHAT_ID || (typeof process !== 'undefined' && process.env?.OWNER_CHAT_ID);
 
   if (!token || !chatId) return false;
 

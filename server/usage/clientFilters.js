@@ -7,27 +7,27 @@ export function isBot(userAgent) {
 }
 
 export const DEV_IPS = new Set([
-  '79.117.186.128',
   '127.0.0.1',
   '::1',
 ]);
 
+// The owner's IP prefix and device (`screen|timezone|language`) come from the environment, read at call time.
+// Unset, empty or incomplete matches nobody.
 export function isDevRequest(clientInfo, data) {
   const ip = clientInfo?.ip || '';
-  if (DEV_IPS.has(ip) || ip.startsWith('79.117.186.')) {
+  const env = (typeof process !== 'undefined' && process.env) || {};
+  if (DEV_IPS.has(ip) || (env.OWNER_IP_PREFIX && ip.startsWith(env.OWNER_IP_PREFIX))) {
     return true;
   }
   if (data?.isDev) {
     return true;
   }
-  // Author dev fingerprint: iPhone 440x956 (dpr: 3) + Europe/Madrid + en-GB
+  const [size, zone, locale] = String(env.OWNER_DEVICE || '').split('|');
+  if (!size || !zone || !locale) return false;
   const screen = String(data?.screen || '');
   const tz = String(data?.timezone || '');
   const lang = String(data?.language || data?.languages || '');
-  if (screen.includes('440x956') && tz === 'Europe/Madrid' && lang.includes('en-GB')) {
-    return true;
-  }
-  return false;
+  return screen.includes(size) && tz === zone && lang.includes(locale);
 }
 
 // shortcut: per-isolate limit, use a Durable Object/KV or Cloudflare rate-limit rule if flooding is seen
