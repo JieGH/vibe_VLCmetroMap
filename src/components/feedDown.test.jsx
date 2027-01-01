@@ -598,3 +598,35 @@ it('says the feed is down within 15 s of the last live row leaving', async () =>
   expect(line(container)).toBe('Official feed is down');
   expect(signs(container, 'timetable-sign')).toBe(4);
 });
+
+it('asks FGV when the remembered trains have all left, and lets only that answer decide', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => answer(200, { previsiones: [{ line: 3, trains: [{ destino: 'Aeroport', seconds: 45 }] }] })));
+  const { container } = render(board()); // leaves at 40 s, inside the memory pause
+  await tick(100);
+  for (let i = 0; i < 60; i++) { await tick(1000); expect(line(container)).toBeNull(); }
+  expect(asked()).toBe(2);
+  expect(signs(container, 'live')).toBe(1);
+});
+
+it('asks about once a minute after "End of service", not at every check', async () => {
+  vi.setSystemTime(new Date('2027-01-04T23:30:00+01:00'));
+  vi.stubGlobal('fetch', vi.fn(async () => answer(200, { previsiones: [] })));
+  render(board());
+  await tick(300100);
+  expect(asked()).toBe(6);
+});
+
+it('drops the line as soon as "End of service" shows, when the last answer was empty: board and cards', async () => {
+  vi.setSystemTime(new Date('2027-01-04T13:28:30+01:00')); // service is over from 13:29 or 13:30
+  vi.stubGlobal('fetch', vi.fn(async () => answer(200, { previsiones: [] })));
+  const { container } = render(board());
+  const cards = await openPin();
+  expect(line(container)).toBe('Official feed is down');
+  for (let i = 0; i < 100; i++) {
+    await tick(1000);
+    for (const c of [container, card(cards.container, 'Xàtiva')]) if (c.textContent.includes('End of service')) expect(line(c)).toBeNull();
+  }
+  expect(container.textContent).toContain('End of service');
+  expect(line(container)).toBeNull();
+  expect(card(cards.container, 'Xàtiva').textContent).toContain('End of service');
+});

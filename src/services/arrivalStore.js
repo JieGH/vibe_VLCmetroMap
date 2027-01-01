@@ -460,6 +460,7 @@ class ArrivalStore {
       const projected = this.projectArrivals(entry, now);
       return Object.assign(projected, {
         isFromCache: true,
+        ranOut: projected.length === 0 && entry.arrivals.length > 0, // not the same as an empty answer
         fetchedAt: entry.fetchedAt,
         fetchError: entry.fetchError || null,
       });

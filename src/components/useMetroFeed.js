@@ -1,5 +1,5 @@
 // What one Station's metro list shows (ADR-0038): live rows, or Scheduled Departures while its feed is down.
-import { useScheduledRows, useServiceOverCheck } from './StationTimetable';
+import { useScheduledRows, useServiceEnded, useServiceOverCheck } from './StationTimetable';
 import { getStationFocus } from '../services/stationFocus';
 import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
 import { isRowLive } from '../utils/liveRow';
@@ -13,7 +13,9 @@ export const useMetroFeed = (stationProps, now, { ownLines, watch = true } = {})
   const series = useFeedSeries(watch ? stationProps : null, isOver);
   // A row may carry the green signal if it was fresh when the series of tries started, or was heard since.
   const isFresh = (a) => isRowLive(a, series.startedAt);
-  const feedDown = feedIsDown(series);
+  // After an empty answer the line goes once "End of service" shows, without waiting for the next try.
+  const over = useServiceEnded({ stationProps, lineIds: series.empty ? lineIds : [], now });
+  const feedDown = feedIsDown(series) && !(over && series.empty && !series.offline);
   const scheduled = useScheduledRows({ stationProps, lineIds, now, wanted: feedDown });
   // Live times and timetable times are never mixed.
   const rows = feedDown ? (scheduled?.rows || []) : focus.arrivals;

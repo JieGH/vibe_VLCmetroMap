@@ -32,29 +32,30 @@ export const watchFeed = (station, onChange, isOver = async () => false) => {
   const good = () => {
     failures = 0;
     arrivalStore.outages.delete(key);
-    publish({ settled: true, failed: false, offline: deviceOffline() });
+    publish({ settled: true, failed: false, empty: false, offline: deviceOffline() });
     later(Math.max(0, lastTry + ARRIVAL_CHECK_MS - Date.now())); // from the start of the try, or a check just inside the memory pause would ask early
   };
-  const bad = (noRetry) => {
+  const bad = (noRetry, empty = false) => {
     failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
     arrivalStore.outages.add(key);
-    publish({ settled: true, failed: true, offline: deviceOffline() });
+    publish({ settled: true, failed: true, empty, offline: deviceOffline() });
     later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
   };
-  function attempt() {
+  function attempt(askAgain = state.failed || failures > 0) {
     clearTimeout(timer);
     const mine = ++run;
     lastTry = Date.now();
     const asked = deviceOffline()
       ? Promise.resolve({ fetchError: true, noRetry: true }) // nothing to send, nothing to retry
-      : arrivalStore.getStationArrivals(station, { attempts: 1, skipEmptyMemory: state.failed || failures > 0 });
+      : arrivalStore.getStationArrivals(station, { attempts: 1, skipEmptyMemory: askAgain });
     asked.then(
       async (res) => {
         if (mine !== run) return;
         if (res.fetchError) { bad(res.noRetry); return; }
         const down = res.length === 0 && !(await isOver().catch(() => false)); // a timetable that cannot load says nothing is over
         if (mine !== run) return;
-        if (down) bad(); else good();
+        if (down && res.ranOut) attempt(true); // the remembered trains have all left: only an answer from FGV decides
+        else if (down) bad(false, true); else good();
       },
       () => { if (mine === run) bad(); },
     );
