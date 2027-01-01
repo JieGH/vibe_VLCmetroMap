@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemFeedDownAllTitle: "Autobuses y trenes avisan si fallan los tiempos en directo",
+  itemFeedDownAllDesc: "Cuando no hay tiempos en directo, las paradas de autobús hacen la cuenta atrás con el horario, con un calendario gris. Los paneles y tarjetas de tren mantienen sus horas y muestran el mismo calendario en vez del retraso. Encima pone «Sin datos» o «Sin conexión». Un signo de interrogación rojo indica que una línea de EMT está desviada y puede que el autobús no pase a esa hora.",
   itemFeedDownTitle: "Si fallan los tiempos en directo del metro",
   itemFeedDownDesc: "En cuanto no hay tiempos en directo, los paneles y las tarjetas del metro hacen la cuenta atrás con el horario, con un calendario gris junto a cada hora y «Sin datos» encima. Las horas del horario no muestran retrasos. La app sigue preguntando y los tiempos en directo vuelven solos. Si FGV responde sin trenes, dice «Sin trenes en directo». Sin conexión dice «Sin conexión».",
   itemStatusButtonTitle: "Un botón de estado en cada panel",

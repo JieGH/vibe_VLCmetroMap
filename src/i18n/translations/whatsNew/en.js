@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemFeedDownAllTitle: "Buses and trains say when live times fail",
+  itemFeedDownAllDesc: "Bus stops now count down the timetable, with a grey calendar, when there are no live times. Train boards and cards keep their clock times and show the same calendar instead of a delay. A line above says “Feed is down” or “You're offline”. A red question mark means an EMT line is diverted, so the bus may not pass at that time.",
   itemFeedDownTitle: "When Metro's live times fail",
   itemFeedDownDesc: "As soon as there are no live times, metro boards and cards count down the timetable, with a grey calendar beside each time and “Feed is down” above them. Timetable times do not show delays. The app keeps asking, and the live times come back by themselves. If FGV answers without trains, the line says “No live trains”. Without a connection it says “You're offline”.",
   itemStatusButtonTitle: "A Status button on every board",

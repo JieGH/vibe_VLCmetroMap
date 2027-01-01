@@ -48,11 +48,11 @@ One signal shape for each state, so shape tells them apart, not colour alone.
 
 | Sign | Meaning | Where |
 |---|---|---|
-| Green signal | Live | Every live time |
-| Dotted yellow signal | Old live time | One bus without tracking, Renfe boards (trains without tracking) and route planning, never a Metro list |
-| Red signal with a cross, with "Feed is down" or "You're offline" | Metro, EMT or MetroBus has no live times because the feed cannot be read (ADR-0038, ADR-0039) | One line at the right, above the times of a board or of one card |
+| Green signal | Live | Every live time on a board or a bus card. The Connecting Trains cards show no live sign |
+| Dotted yellow signal | Old live time | One bus or one train without tracking while its feed works, and route planning. Never a Metro list, never a list whose feed is down |
+| Red signal with a cross, with "Feed is down" or "You're offline" | Metro, EMT, MetroBus or Renfe has no live times because the feed cannot be read (ADR-0038, ADR-0039). On Renfe: no source the list uses answers, and no Adif rows show | One line at the right, above the times of a board or of one card |
 | The same red signal, with "No live trains" or "No live buses" | The feed answers without trains or buses before the end of service | The same line |
-| Grey calendar (15 px on the board, 13 px in the narrow cards at a pin, so the name keeps its room) | Timetable time | Each time under that line |
+| Grey calendar (15 px on the board, 13 px in the narrow cards at a pin, so the name keeps its room) | Timetable time | Each time under that line. A Renfe board keeps its clock time and shows no delay; a Cancelled Train stays cancelled, without a sign |
 | Red question mark in a circle (16 px, 13 px in the narrow cards), the time in the quiet text colour | EMT reports the line as diverted at this stop: a timetable time the bus may not keep here (ADR-0039) | Each time of that line, on a bus stop board and on the bus cards |
 | The same question mark, with "Diversion" | A row below carries that sign | Above "Due", beside or above "No live buses" |
 
