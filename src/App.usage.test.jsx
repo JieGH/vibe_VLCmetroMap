@@ -34,6 +34,7 @@ vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }; } }));
 vi.mock('./services/liveTracking', () => ({
+  IDLE_STOP_AFTER_MS: 600000,
   createLiveTracker: () => ({ start() {}, stop() {}, setForeground() {} }),
   createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }),
 }));
