@@ -16,14 +16,15 @@ afterEach(cleanup);
 const back = () => { const e = new Event(JOURNEY_BACK, { cancelable: true }); act(() => { window.dispatchEvent(e); }); return e.defaultPrevented; };
 
 describe.each(['metro', 'bus'])('the day sheet of the %s timetable', (kind) => {
-  it('takes one Back, and no more; Escape on a computer leaves it alone', () => {
+  it('takes one Back, and no more; Escape on a computer closes it too (#555)', () => {
     // extra: departures that show without the bundled timetable, so the bar with the day button is there.
     const departures = [{ line: '170', headsign: 'Lliria', min: 660, start: 660, lineLast: 1700, network: 'metrobus' }];
     render(<div style={{ overflowY: 'auto' }}><StationTimetable kind={kind} stopId="1" now={Date.now()} pill={null} extra={{ lines: ['170'], departures }} /></div>);
     fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
     expect(screen.queryByRole('dialog')).not.toBeNull();
     act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
-    expect(screen.queryByRole('dialog')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ }));
     expect(back()).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(back()).toBe(false); // the next one is the sheet's

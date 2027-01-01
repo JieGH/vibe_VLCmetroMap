@@ -90,6 +90,7 @@ describe('the Board Status Button', () => {
   it('takes the colour of the sheet level, none for the all night', () => {
     expect(levels).toEqual({ disruption: 'disrupted', change: 'new', special: 'active', access: 'active', nodata: 'nodata' });
     expect(line).toContain('.notice-line-btn.tone-nodata { border-style: dashed; }');
+    expect(line).toMatch(/:is\([^)]*\) \{ color: var\(--tone\); border-color: var\(--tone\); background:/);
     expect(line).toMatch(/:active \{ border-color: var\(--accent-ui\); \}/);
     expect(mixes).toHaveLength(2); // rest and hover
   });

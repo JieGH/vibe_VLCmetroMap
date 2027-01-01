@@ -11,7 +11,7 @@
 .notice-line-more { flex-shrink: 0; padding: 1px 7px; border: 1px solid var(--border-color); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
 [aria-expanded='true'] > .notice-line-chev { transform: rotate(90deg); }
 .notice-line-open { margin-top: 4px; }
-/* The block beside Now | Timetable (#523): 34px high like the switch, one word, never cut. Where it does not fit it wraps under the
+/* The Board Status Button beside Now | Timetable (ADR-0037): 34px high like the switch, one word, never cut. Where it does not fit it wraps under the
    switch; the 14px between the two rows keep their 48px touch areas apart. */
 .notice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 8px; margin: max(10px, .625rem) 0 6px; }
 .notice-row > [role='tablist'] { margin: 0 !important; }

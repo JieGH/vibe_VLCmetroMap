@@ -260,13 +260,13 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const close = (e) => {
-      if (e.type === 'keydown' && (e.key !== 'Escape' || document.querySelector('.status-sheet'))) return; // the sheet over the board answers first
+      // The status sheet over the board and the End trip dialog answer first.
+      if (e.type === 'keydown' && (e.key !== 'Escape' || document.querySelector('.status-sheet, [role="alertdialog"]'))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       setDraft(null);
     };
-    // Metro and bus stop boards are station sheets; Escape on a computer stays as it was on these two (#484, #488).
-    const types = plan?.back ? [plan.back, 'keydown'] : [JOURNEY_BACK];
+    const types = [plan?.back ?? JOURNEY_BACK, 'keydown'];
     types.forEach((type) => window.addEventListener(type, close, true));
     return () => types.forEach((type) => window.removeEventListener(type, close, true));
   }, [sheetOpen, plan?.back]);

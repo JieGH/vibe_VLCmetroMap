@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Board Status Button and the sheet it opens above the board (#552, ADR-0037). Real boards, real sheet.
+import { readFileSync } from 'node:fs';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
@@ -360,6 +361,66 @@ describe('Escape above a board (#553)', () => {
     expect(search().value).toBe('gan');
     expect(closeBoard).not.toHaveBeenCalled();
   });
+});
+
+// The review of #553.
+it('closes the sheet, without a crash, when the answer then leaves the airport out', async () => {
+  const real = globalThis.fetch;
+  let answer;
+  globalThis.fetch = vi.fn((url) => (String(url).includes('service-status') ? new Promise((r) => { answer = r; }) : real(url)));
+  await airport();
+  await press();
+  expect(sheet()).not.toBeNull();
+  await act(async () => answer({ ok: true, json: async () => ({ networks: { renfe: { checkedAt: new Date().toISOString(), notices: [] } } }) }));
+  expect(sheet()).toBeNull();
+  expect(button()).toBeNull();
+  expect(screen.getByRole('tablist')).toBeTruthy();
+});
+
+it('hides the Flight Board under the status sheet, and never the sheet', async () => {
+  const rules = [...readFileSync('src/index.css', 'utf8').matchAll(/\n([^{}\n]+)\{ visibility: hidden; \}/g)].map(([, s]) => s.trim()).filter((s) => s.includes('.status-sheet'));
+  const hidden = (el) => rules.some((s) => el.matches(s));
+  networks = { airport: [] };
+  render(<I18nProvider><div className="app-container"><ServiceStatusBar open={null} setOpen={() => {}} /><BoardSheet onClose={closeBoard} className="flight-board" label="Flights" title="Valencia Airport" closeLabel="Close the flight board"><FlightBoard theme="dark" /></BoardSheet></div></I18nProvider>);
+  await loaded();
+  const flightBoard = () => document.querySelector('.flight-board');
+  expect(hidden(flightBoard())).toBe(false);
+  await press();
+  expect(hidden(flightBoard())).toBe(true);
+  expect(hidden(sheet())).toBe(false);
+  await closeSheet(closeButton);
+  expect(hidden(flightBoard())).toBe(false);
+  expect(document.activeElement).toBe(button());
+});
+
+it.each([
+  ['a Metro board', metro, 'Choose day and time'],
+  ['a bus board', () => bus({ stopCode: '2164', lines: ['60'] }), 'Choose day and time'],
+  ['a Renfe board', renfe, 'Choose day and time'],
+])('Escape closes the status sheet, then the day sheet of %s', async (_, open, pick) => {
+  closeBoard.mockClear();
+  await open();
+  await tab('Timetable');
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(pick) }));
+  expect(screen.queryByRole('dialog')).not.toBeNull();
+  await press();
+  await closeSheet(escape);
+  expect(sheet()).toBeNull();
+  expect(screen.queryByRole('dialog')).not.toBeNull();
+  await closeSheet(escape);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(closeBoard).not.toHaveBeenCalled();
+});
+
+it('leaves Escape to the End trip dialog over a day sheet', async () => {
+  await metro();
+  await tab('Timetable');
+  fireEvent.click(screen.getByRole('button', { name: /Choose day and time/ }));
+  const endTrip = document.body.appendChild(document.createElement('div'));
+  endTrip.setAttribute('role', 'alertdialog');
+  escape();
+  expect(screen.queryByRole('dialog')).not.toBeNull();
+  endTrip.remove();
 });
 
 it('the airport has no button when the server leaves its network out', async () => {

@@ -1,5 +1,5 @@
-// The parts of a Notice Line (ADR-0033, decisions 3 and 4) and of the block in the row of a board's tabs (#523, #542): there it is one word or only its sign,
-// and the rest stays in the accessible name and at the top of the opened cards.
+// The parts of a Notice Line (ADR-0033, decisions 3 and 4) and of the Board Status Button (ADR-0037): there it is one word or only its sign,
+// and the rest stays in the accessible name and at the top of the board's notices in the Status sheet.
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { noticeWord } from '../utils/operatorNotices';
@@ -16,7 +16,7 @@ const wordsOf = (n, t, network, mixed) => {
   return [t(mixed ? 'serviceStatus.kind.change' : noticeWord(n)), hoursOf(n)].filter(Boolean).join(' · ');
 };
 
-/** The button and the opened cards, apart, for a board that stands them in two places. `notices`: what noticesAt says counts on this
+/** The button and the opened cards, apart: the Board Status Button takes the one, the Status sheet the other. `notices`: what noticesAt says counts on this
  *  board, at least one, most serious first.
  *  `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. */
 export const noticeParts = ({ network, notices, boardLines, also, now, open, onToggle, words, block, label, t, language }) => {

@@ -26,7 +26,7 @@ export default function BoardSheet({ onClose, className, label, title, meta, mar
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (!isStatus && document.querySelector('.status-sheet')) return;
       const dialogs = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')];
-      if (dialogs.some((d) => !(isStatus && d.closest('.flight-board')))) return;
+      if (dialogs.some((d) => !(isStatus && d.closest('.station-panel')))) return;
       e.preventDefault(); // a station sheet under this one also listens to Escape and must stay
       if (isStatus || window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) triggerDismiss(); // the board peels its own layers first
     };

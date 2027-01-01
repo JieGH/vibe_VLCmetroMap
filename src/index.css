@@ -227,6 +227,7 @@ textarea {
 
 /* The Flight Board and the status sheet take the place of the other sheets, which stay mounted so a running Journey or the Aeroport panel is there again on close. */
 .app-container:has(:is(.flight-board, .status-sheet)) :is(.station-panel, .bus-line-inspector):not(.flight-board, .status-sheet) { visibility: hidden; }
+.app-container:has(.status-sheet) .flight-board { visibility: hidden; }
 
 .map-container {
   position: absolute;
