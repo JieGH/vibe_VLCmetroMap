@@ -269,7 +269,6 @@ export default {
     ttLoadError: 'The timetable could not be loaded.',
     ttNoStation: 'No timetable for this station.',
     liveFailFetch: 'Live times aren\'t loading. Check the timetable.',
-    liveFailEmpty: 'No live trains right now. Check the timetable.',
     feedDown: 'Official feed is down',
     feedOffline: 'You\'re offline',
     ttFirstBus: 'First buses',
@@ -310,7 +309,6 @@ export default {
     alsoWithinWalk: 'Also within {{min}} min walk:',
     openStation: 'Open {{station}}',
     switchToStation: 'Switch to {{station}} ({{min}} min walk)',
-    tapForMore: 'Tap to see more',
   },
   aboutModal: {
     privacy: {

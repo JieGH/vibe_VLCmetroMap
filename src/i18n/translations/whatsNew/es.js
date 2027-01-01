@@ -4,7 +4,7 @@ export default {
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
   itemFeedDownTitle: "Si fallan los tiempos en directo del metro",
-  itemFeedDownDesc: "Los paneles y las tarjetas del metro hacen la cuenta atrás con el horario, con un calendario gris junto a cada hora y «Sin datos oficiales» encima. Las horas del horario no muestran retrasos. La app lo intenta 3 veces más, después una vez por minuto, y los tiempos en directo vuelven solos. Sin conexión dice «Sin conexión».",
+  itemFeedDownDesc: "En cuanto no hay tiempos en directo, los paneles y las tarjetas del metro hacen la cuenta atrás con el horario, con un calendario gris junto a cada hora y «Sin datos oficiales» encima. Las horas del horario no muestran retrasos. La app sigue preguntando y los tiempos en directo vuelven solos. Sin conexión dice «Sin conexión».",
   itemStatusButtonTitle: "Un botón de estado en cada panel",
   itemStatusButtonDesc: "Las estaciones de metro, las paradas de autobús, las estaciones de tren y el aeropuerto tienen ahora siempre un botón de estado a la derecha de sus pestañas, y Ahora | Horarios queda a la izquierda. Un aviso le da color: rojo si hay una interrupción, naranja si hay un cambio o un desvío, azul si es un horario especial o de accesibilidad. Al tocarlo se abre la página de estado de ese transporte encima del panel, con los avisos de ese panel primero, y al cerrarla vuelves a donde estabas. Sustituye al botón de estado de la barra superior.",
   itemHeadingUpTitle: "El mapa gira contigo",

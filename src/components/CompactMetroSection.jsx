@@ -29,8 +29,6 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
   const { series, lineIds: stLines, isFresh, feedDown, scheduled, rows: stArrivals } = useMetroFeed(stationProps, now, { ownLines: m.lines || stationProps.lines });
   const marks = useLineMarks('metrovalencia', withRowLines([], stArrivals), now);
   const walkMin = m.walkMin || (m.distance ? Math.max(1, Math.round(m.distance / 80)) : 3);
-  // Without rows: waiting for the first answer or the timetable, else what there is to say.
-  const waiting = feedDown ? !scheduled : !series.settled;
 
   return (
     <div
@@ -259,7 +257,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
           ) : (
             <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '2px 4px' }}>
               <ServiceEndedText compact={compact} stationProps={stationProps} lineIds={stLines} now={now}>
-                {waiting ? <WaveDots size={4} /> : t(feedDown ? scheduled.emptyKey : 'stationPanel.tapForMore')}
+                {feedDown && scheduled ? t(scheduled.emptyKey) : <WaveDots size={4} />}
               </ServiceEndedText>
             </div>
           )}

@@ -265,7 +265,6 @@ export default {
     ttLoadError: 'No s\'han pogut carregar els horaris.',
     ttNoStation: 'No hi ha horaris per a esta estació.',
     liveFailFetch: 'Els temps en directe no carreguen. Consulta els horaris.',
-    liveFailEmpty: 'No hi ha trens en directe ara. Consulta els horaris.',
     feedDown: 'Sense dades oficials',
     feedOffline: 'Sense connexió',
     ttFirstBus: 'Primers autobusos',
@@ -306,7 +305,6 @@ export default {
     alsoWithinWalk: 'També a menys de {{min}} min a peu:',
     openStation: 'Obri {{station}}',
     switchToStation: 'Canvia a {{station}} ({{min}} min a peu)',
-    tapForMore: 'Toca per a veure més',
   },
   aboutModal: {
     privacy: {

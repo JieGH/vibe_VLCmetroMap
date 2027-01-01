@@ -27,7 +27,6 @@ const NEW_KEYS = [
   'stationPanel.collapseView', 'stationPanel.expandView', 'stationPanel.collapsePanelAria',
   'stationPanel.expandPanelAria', 'stationPanel.minimizeTitle', 'stationPanel.maximizeTitle',
   'stationPanel.alsoWithinWalk', 'stationPanel.openStation', 'stationPanel.switchToStation',
-  'stationPanel.tapForMore',
   'bus.heading', 'bus.noStops', 'bus.openStop', 'bus.stopAria', 'bus.stopFallback',
   'bus.stopTooltip', 'bus.nextStop', 'bus.headway', 'bus.activeBuses', 'bus.nextStopEta', 'bus.liveTracking',
   'bus.stopsOnRoute', 'bus.dismissRibbon', 'bus.valenciaLines', 'bus.searchQuery',

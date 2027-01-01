@@ -106,8 +106,8 @@ export const ViewPill = ({ view, onChange, t, tabs = NOW_TIMETABLE, label = 'sta
   );
 };
 
-// One banner for both live failures of a bus board; the Metro board uses it for "no trains" only (a failed fetch is FeedDownLine).
-export const LiveFailureBanner = ({ kind, onOpen, t, emptyKey = 'stationPanel.liveFailEmpty' }) => (
+// One banner for both live failures of a bus board. A Metro board has FeedDownLine instead (ADR-0038).
+export const LiveFailureBanner = ({ kind, onOpen, t, emptyKey = 'stationPanel.liveFailEmptyBus' }) => (
   <div role="status" style={{
     margin: '8px 0', padding: '8px 10px', borderRadius: 12,
     background: 'rgba(255,152,0,.14)', color: 'var(--status-change-text)', fontSize: '.72rem', lineHeight: 1.35,
@@ -356,9 +356,6 @@ const StationPanel = ({
   // Until the first fetch settles the station is loading, not failing.
   const settled = series.settled;
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
-  // Fetch OK but nothing is due.
-  const liveFailure = !serviceOver && !feedDown && settled && focus.arrivals.length === 0 ? 'empty' : null;
-
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const isMultimodal = Boolean(isPinPlace);
 
@@ -821,24 +818,16 @@ const StationPanel = ({
                 {viewPill}
               </div>
               <FeedDownLine down={feedDown} offline={series.offline} theme={theme} />
-              {liveFailure && (
-                <LiveFailureBanner
-                  kind={liveFailure}
-                  onOpen={() => changeView('timetable')}
-                  t={t}
-                />
-              )}
               {listRows.length === 0 ? (
-                !liveFailure && (
-                  serviceOver || (feedDown ? scheduled : settled) ? (
-                    <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-                      {t(serviceOver ? 'stationPanel.serviceEnded' : feedDown ? scheduled.emptyKey : 'stationPanel.noLiveTrains')}
-                    </p>
-                  ) : (
-                    <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', margin: 0 }}>
-                      <WaveDots size={6} />
-                    </p>
-                  )
+                serviceOver || (feedDown && scheduled) ? (
+                  <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
+                    {t(serviceOver ? 'stationPanel.serviceEnded' : scheduled.emptyKey)}
+                  </p>
+                ) : (
+                  // Also a good board whose rows have all left: the next check, within 15 s, says what is wrong.
+                  <p data-testid="arrivals-loading" style={{ padding: '24px 16px', textAlign: 'center', margin: 0 }}>
+                    <WaveDots size={6} />
+                  </p>
                 )
               ) : (
                 <table className="station-arrivals-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.98rem' }}>
@@ -917,9 +906,6 @@ const StationPanel = ({
                     {!feedDown && <TimetableFill asRows stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />}
                   </tbody>
                 </table>
-              )}
-              {!feedDown && focus.arrivals.length === 0 && (
-                <TimetableFill stationProps={station.properties} lineIds={stationLines} arrivals={focus.arrivals} now={now} markOf={(r) => marks[r.line]} />
               )}
             </>
           )}

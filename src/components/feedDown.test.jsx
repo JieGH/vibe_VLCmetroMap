@@ -484,6 +484,7 @@ it('treats an answer without trains as a failed try: down at once, 3 retries tha
   expect(line(container)).toBe('Official feed is down');
   expect(signs(container, 'timetable-sign')).toBe(4);
   expect(container.textContent).not.toContain('Check the timetable');
+  expect(container.textContent).not.toContain('next 2 h');
   for (const n of [2, 3, 4]) { await tick(3000); expect(asked()).toBe(n); }
   await tick(50000);
   expect(asked()).toBe(4);
@@ -585,4 +586,15 @@ it('keeps an empty card down beside a live one, then brings it back', async () =
   await tick(61000);
   expect(line(card(container, 'Xàtiva'))).toBeNull();
   expect(signs(card(container, 'Xàtiva'), 'live')).toBe(1);
+});
+
+it('says the feed is down within 15 s of the last live row leaving', async () => {
+  let trains = [{ destino: 'Aeroport', seconds: 20 }];
+  vi.stubGlobal('fetch', vi.fn(async (u) => { const body = { previsiones: [{ line: 3, trains }] }; if (String(u).endsWith('/14')) trains = []; return answer(200, body); }));
+  const { container } = render(board());
+  await tick(100);
+  expect(line(container)).toBeNull();
+  await tick(40000);
+  expect(line(container)).toBe('Official feed is down');
+  expect(signs(container, 'timetable-sign')).toBe(4);
 });
