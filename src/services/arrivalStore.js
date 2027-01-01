@@ -179,7 +179,7 @@ class ArrivalStore {
     this.memory = new Map();
     this.inFlightRequests = new Map();
     this.listeners = new Set();
-    this.outages = new Map(); // Station key -> retries spent; held until the next good answer (ADR-0038)
+    this.outages = new Set(); // Station keys without live times, held until an answer with trains (ADR-0038)
     this.activeRequests = 0;
     this.requestQueue = [];
     this.lastRequestTimestamp = 0;

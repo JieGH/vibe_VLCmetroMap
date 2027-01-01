@@ -12,7 +12,7 @@ export const useMetroFeed = (stationProps, now, { ownLines, watch = true } = {})
   const lineIds = (ownLines || focus.servedLines || []).map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l));
   // A row may carry the green signal if it was fresh when the series of tries started, or was heard since.
   const isFresh = (a) => isRowLive(a, series.startedAt);
-  const feedDown = feedIsDown(series, focus.arrivals.filter(isFresh).length);
+  const feedDown = feedIsDown(series);
   const scheduled = useScheduledRows({ stationProps, lineIds, now, wanted: feedDown });
   // Live times and timetable times are never mixed.
   const rows = feedDown ? (scheduled?.rows || []) : focus.arrivals;

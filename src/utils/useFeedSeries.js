@@ -12,11 +12,11 @@ const deviceOffline = () => globalThis.navigator?.onLine === false;
 /** What a board knows before its first answer. A Station still in an outage opens in it. */
 const startState = (key) => {
   const failed = arrivalStore.outages.has(key);
-  return { settled: failed, failed, spent: arrivalStore.outages.get(key) ?? false, offline: deviceOffline(), startedAt: Date.now() };
+  return { settled: failed, failed, offline: deviceOffline(), startedAt: Date.now() };
 };
 
-/** The one answer to "is the feed down?", read by the line and the rows alike. Offline is down at once; else a place with fresh live rows keeps them until the retries are spent. */
-export const feedIsDown = (series, liveRows) => series.offline || (series.failed && (series.spent || liveRows === 0));
+/** The one answer to "is the feed down?", read by the line and the rows alike: no live times, from the first try. */
+export const feedIsDown = (series) => series.offline || series.failed;
 
 /** Watches one Station until the returned function is called. */
 export const watchFeed = (station, onChange) => {
@@ -32,15 +32,13 @@ export const watchFeed = (station, onChange) => {
   const good = () => {
     failures = 0;
     arrivalStore.outages.delete(key);
-    publish({ settled: true, failed: false, spent: false, offline: deviceOffline() });
+    publish({ settled: true, failed: false, offline: deviceOffline() });
     later(Math.max(0, lastTry + ARRIVAL_CHECK_MS - Date.now())); // from the start of the try, or a check just inside the memory pause would ask early
   };
   const bad = (noRetry) => {
     failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
-    // `spent` lasts until a good answer: a new series, or a reopened board, must not bring older live times back.
-    const spent = state.spent || failures > FEED_RETRIES;
-    arrivalStore.outages.set(key, spent);
-    publish({ settled: true, failed: true, spent, offline: deviceOffline() });
+    arrivalStore.outages.add(key);
+    publish({ settled: true, failed: true, offline: deviceOffline() });
     later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
   };
   function attempt() {

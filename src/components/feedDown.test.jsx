@@ -134,15 +134,11 @@ it('asks nothing while hidden and starts a new series on return', async () => {
   expect(asked()).toBe(6);
 });
 
-it('keeps live rows green during the retries, even past 90 s, then shows only Scheduled Departures', async () => {
+it('replaces older live rows with Scheduled Departures at the first failure', async () => {
   remember(85);
   const { container } = render(board());
-  await tick(8000);
-  expect(line(container)).toBeNull();
-  expect(signs(container, 'live')).toBe(1);
-  expect(signs(container, 'not-live')).toBe(0);
-  expect(container.textContent).toContain('Aeroport');
-  await tick(1100);
+  await tick(100);
+  expect(asked()).toBe(1);
   expect(line(container)).toBe('Official feed is down');
   expect(container.textContent).not.toContain('Aeroport');
   expect(container.textContent).not.toContain('next 2 h'); // the "From timetable" heading
@@ -447,16 +443,12 @@ it('asks each Station of a healthy pin sheet every 75 s, as before', async () =>
   expect(fetch.mock.calls.filter(([u]) => String(u).includes('prevision'))).toHaveLength(6);
 });
 
-it('keeps live rows on a card during the retries and never the dotted signal', async () => {
+it('replaces live rows on a card at the first failure, and never shows the dotted signal', async () => {
   feed.status = 200;
   const { container } = await openPin();
   feedBy({ 15: 502, 16: 502 });
   await tick(60000); // this mock answers at once, so the card asks again at 60 s
-  const xat = card(container, 'Xàtiva');
-  expect(line(xat)).toBeNull();
-  expect(signs(xat, 'live')).toBe(1);
-  await tick(10000);
-  expect(line(xat)).toBe('Official feed is down');
+  expect(line(card(container, 'Xàtiva'))).toBe('Official feed is down');
   expect(signs(container, 'not-live') + signs(container, 'live')).toBe(0);
 });
 
