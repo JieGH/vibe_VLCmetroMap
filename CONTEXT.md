@@ -282,7 +282,7 @@ A message an operator publishes about its own service: an incident, a change (wo
 _Avoid_: Alert, avís, Service Note (that is a text about one train)
 
 **Network Status**:
-The state of one network, shown in the sheet of the Status quick button in the top bar (the button itself shows the worst of the five) or of a board's Board Status Button, worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are five networks: Metrovalencia (metro and tram together), EMT, MetroBus, Renfe and the Airport (Aena's notices and the cancelled or diverted flights of today). The Airport tab is hidden while the Flight Board is switched off. No data means the operator could not be read; it never means Normal.
+The state of one network, shown in the Service Status sheet that a Board Status Button opens, worked out from its Operator Notices in force: Disrupted, New changes, Active notices, Normal or No data. There are five networks: Metrovalencia (metro and tram together), EMT, MetroBus, Renfe and the Airport (Aena's notices and the cancelled or diverted flights of today). The Airport tab is hidden while the Flight Board is switched off. No data means the operator could not be read; it never means Normal.
 _Avoid_: Service level, traffic light, Network Sync
 
 **Notice Line**:

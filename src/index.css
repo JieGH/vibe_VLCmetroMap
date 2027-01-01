@@ -617,7 +617,7 @@ button.sheet-drag-handle-wrap:focus-visible .sheet-drag-handle { opacity: 1; bac
 .search-field.ss-search { width: var(--bar-h); min-width: var(--bar-h); max-width: var(--bar-h); flex: 0 0 var(--bar-h); height: var(--bar-h); align-self: auto; justify-content: center; }
 .search-field.ss-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-/* Quick buttons: the airport, the two big Renfe stations and the service status, an icon over a short name. */
+/* Quick buttons: the airport and the two big Renfe stations, an icon over a short name. */
 .quick-access {
   display: flex; align-items: stretch; height: var(--bar-h); box-sizing: border-box; padding: 0 6px; gap: 0; min-width: 0;
   border-radius: var(--radius-control); background: var(--bg-panel-solid);
@@ -1868,7 +1868,7 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); opacit
     gap: 8px;
     transition: none;
   }
-  /* Big system text: the four names no longer fit beside the menu and search buttons, so the bar goes under them rather than cut a name. */
+  /* Big system text: the three names no longer fit beside the menu and search buttons, so the bar goes under them rather than cut a name. */
   :root[data-text-zoom='big'] .top-bar-container { flex-wrap: wrap; }
   :root[data-text-zoom='big'] .quick-access { flex: 1 0 auto; }
   :root[data-text-zoom='big'] :is(.hub-chips-container, .region-notice) { margin-top: calc(var(--bar-h) + 8px); } /* under the bar's second row */

@@ -50,7 +50,7 @@ export const RenfeMark = ({ size = 14, style, ...rest }) => (
   </span>
 );
 
-// The two big stations as line drawings in the text colour, like the plane beside them in the top bar: there only the Status button has colour.
+// The two big stations as line drawings in the text colour, like the plane beside them in the top bar, which has no colour beside the app's own logo.
 const landmark = (paths) => ({ size = 20, ...rest }) => (
   <svg {...rest} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
     <path d={paths} />

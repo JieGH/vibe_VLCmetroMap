@@ -58,7 +58,7 @@ const red = () => { fireEvent.click(screen.getByRole('button', { name: /Last (tr
 describe('the notice block of a day', () => {
   it('shows the most serious one with its badges and "+2", and all of them when opened', async () => {
     networks = { metrovalencia: [works, special, strike] };
-    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{metro()}</>); // the bar draws the sheet
+    await show(<><ServiceStatusBar />{metro()}</>); // ServiceStatusBar draws the sheet
     expect(line().querySelector('.notice-line-text').textContent).toBe('Disruption');
     expect(line().querySelector('.ss-chips').textContent).toBe('5');
     expect(line().textContent).toContain('+2');
@@ -197,7 +197,7 @@ describe('a Renfe board', () => {
 
   it('has one button in the row of the tabs and the search, before the row of buttons, in all three tabs', async () => {
     networks = { renfe: [notice('r', 'Desvío por obras', ['C1'])] };
-    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{board()}</>); // the bar draws the sheet
+    await show(<><ServiceStatusBar />{board()}</>); // ServiceStatusBar draws the sheet
     for (const name of ['Departures', 'Arrivals', 'Timetable']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await loaded();
@@ -250,7 +250,7 @@ describe('the airport board', () => {
 
   it('has the button in the row of its tabs, in all three, with its full name and no folded information', async () => {
     networks = { airport: [disruption, advice] };
-    await show(<><ServiceStatusBar open={null} setOpen={() => {}} /><FlightBoard theme="dark" /></>);
+    await show(<><ServiceStatusBar /><FlightBoard theme="dark" /></>);
     for (const name of ['Departures', 'Arrivals', 'Timetable']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await loaded();

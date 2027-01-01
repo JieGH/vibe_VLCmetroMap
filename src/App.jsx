@@ -135,8 +135,7 @@ function App() {
   const [flightsOpen, setFlightsOpen] = useState(readFlights);
   const flightsOff = useFlightBoardOff();
   const [activeBusLine, setActiveBusLine] = useState(null);
-  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open, asked from the top bar
-  const boardStatusOpen = useBoardStatusOpen(); // or one opened above a board (ADR-0037)
+  const boardStatusOpen = useBoardStatusOpen(); // the Service Status sheet, opened above a board (ADR-0037)
   // A bus stop and a line card can be open together; Back closes the one opened last (#486).
   const [lineOnTop, setLineOnTop] = useState(false);
   const activeBusLineRef = useRef(null);
@@ -283,11 +282,9 @@ function App() {
     setUserLocation(null);
     userLocationRef.current = null;
   };
-  // The status sheet has two askers, the top bar and a board (ADR-0037).
-  const closeStatusSheets = () => { setStatusNetwork(null); dropBoardStatus(); };
   const registerPick = () => {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
-    closeStatusSheets(); // and under the status sheet
+    dropBoardStatus(); // and under the status sheet
     autoLocatorRef.current?.interrupt();
     heading.end(); // before the camera goes to the pick, so that the next heading cannot pull it back
     setFollowing(false);
@@ -549,7 +546,7 @@ function App() {
     setIsSidebarOpen(true);
   };
   const handleToggleSidebar = () => {
-    if (window.innerWidth <= MOBILE_BREAKPOINT_PX) closeStatusSheets(); // there the menu covers the bar and the panel
+    if (window.innerWidth <= MOBILE_BREAKPOINT_PX) dropBoardStatus(); // there the menu covers the bar and the panel
     if (isSidebarOpen) setIsSidebarOpen(false);
     else guarded('ui', openSidebar)();
   };
@@ -681,7 +678,7 @@ function App() {
     // Turning the map, or putting it back, takes no fix and leaves every sheet alone. Nothing may be awaited before this (iPhone).
     if (!retry && heading.press(isCentred())) return;
     if (backStateRef.current.flightBoardOpen) closeFlights(); // only this press: the launch-time locate and its refinements leave the board open
-    closeStatusSheets(); // the same for the status sheet
+    dropBoardStatus(); // the same for the status sheet
 
     // An explicit press outranks a launch-time locate still in flight.
     autoLocatorRef.current?.interrupt();
@@ -956,7 +953,7 @@ function App() {
   // Update check (GitHub APK only, not the Google Play build). The prompt waits until nothing else is on screen: no welcome, rationale,
   // modal, dashboard, search, sidebar, journey or trip, station or stop sheet, and the map is ready. The "Where you're at" sheet
   // does not count: the app opens with it.
-  const idle = mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk && !statusNetwork
+  const idle = mapReady && !showWelcome && !rationale && !journeyOpen && !onTrip && !pickAsk && !backCloseAsk
     && !isFeedbackOpen && !isWhatsNewOpen && !isAppDownloadOpen && !isAboutOpen && mode !== 'dashboard'
     && !flightsOpen && !isSearchOpen && !isSidebarOpen && (!selectedStation || isGpsHub(selectedStation)) && !selectedBusStop && !selectedRenfeStation && !activeBusLine;
   const update = useAppUpdate({ enabled: updatesFromGitHub(), idle });
@@ -980,7 +977,7 @@ function App() {
     welcomeVisible: showWelcome,
     flightBoardOpen: flightsOpen,
     dashboardMode: mode === 'dashboard',
-    statusPanelOpen: Boolean(statusNetwork) || boardStatusOpen,
+    statusPanelOpen: boardStatusOpen,
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
     renfeOpen: Boolean(selectedRenfeStation),
@@ -1021,7 +1018,7 @@ function App() {
   // Where the menu would cover the panel (ADR-0031 keeps it open beside the panel on wide windows), an action that opens a board closes it (#409). Called by the action, so it also works when the board is already open.
   const closeMenuOverPanel = () => { if (menuCoversPanel(...currentWindow())) setIsSidebarOpen(false); };
   const openFlights = (e) => {
-    closeStatusSheets(); // opening the board: a status sheet would lie over it
+    dropBoardStatus(); // opening the board: a status sheet would lie over it
     closeMenuOverPanel();
     flightOpenerRef.current = e?.currentTarget ?? document.activeElement;
     retryFlightBoard();
@@ -1050,15 +1047,6 @@ function App() {
     if (!backStateRef.current.flightBoardOpen) replaceSheets();
     onOpenFlights(e);
   });
-  const openStatus = (n) => {
-    if (n && !statusNetwork) {
-      replaceSheets();
-      if (backStateRef.current.flightBoardOpen) closeFlights();
-      flightOpenerRef.current = null; // the board's focus effect must not take the focus from the status sheet
-    }
-    if (n) closeMenuOverPanel();
-    setStatusNetwork(n);
-  };
   // A link or bookmark with ?mode=flights on a device where the board is turned off: the parameter has no meaning, so it leaves the address (the others stay).
   useEffect(() => {
     if (flightBoardOn()) return;
@@ -1114,7 +1102,7 @@ function App() {
       case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
       case 'exit-dashboard': selectModeRef.current('map'); break;
       case 'close-search': setIsSearchOpen(false); break;
-      case 'close-status-panel': closeBoardStatus(); setStatusNetwork(null); break;
+      case 'close-status-panel': closeBoardStatus(); break;
       case 'close-sidebar': setIsSidebarOpen(false); break;
       case 'close-bus-stop': case 'close-station': case 'close-renfe':
         if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
@@ -1289,7 +1277,7 @@ function App() {
         <button
           type="button"
           ref={searchBtnRef}
-          onClick={() => { closeStatusSheets(); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
+          onClick={() => { dropBoardStatus(); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
           className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
           aria-label={t('searchBar.placeholder')}
@@ -1297,9 +1285,7 @@ function App() {
         >
           <Search size={20} aria-hidden="true" />
         </button>
-        <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { setStatusNetwork(null); closeMenuOverPanel(); handleSelectRenfeStation({ ...st, expanded: true }); })}>
-          {serviceStatusOn() && <ServiceStatusBar open={statusNetwork} setOpen={openStatus} />}
-        </QuickAccess>
+        <QuickAccess onOpenFlights={openQuickFlights} onSelectRenfe={guarded('ui', (st) => { closeMenuOverPanel(); handleSelectRenfeStation({ ...st, expanded: true }); })} />
       </div>
 
       {/* Search Overlay Modal */}
@@ -1317,7 +1303,7 @@ function App() {
               selectedStation={selectedStation}
               onSelectBusLine={guarded('ui', handleSearchBusLine)}
               onSelectBusStop={guarded('ui', handleSelectBusStop)}
-              onSelectRenfeStation={guarded('ui', (st) => { setStatusNetwork(null); handleSelectRenfeStation(st); })}
+              onSelectRenfeStation={guarded('ui', handleSelectRenfeStation)}
               onClose={() => setIsSearchOpen(false)}
             />
             <button
@@ -1333,6 +1319,9 @@ function App() {
         </div>
       )}
 
+
+      {/* Draws nothing until a board's Status button asks; the sheet is a portal */}
+      {serviceStatusOn() && <ServiceStatusBar />}
 
       {/* On a retired address (Netlify, workers.dev): ask the visitor to move to xarxa.net */}
       {!showWelcome && <MovedNotice onBackChange={setMovedBack} />}

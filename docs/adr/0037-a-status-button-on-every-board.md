@@ -16,6 +16,8 @@ Differences from the decisions below, accepted in the reviews:
 - In the dark theme the tint is mixed with the Map Ground colour, darker than the panel, because the red word reaches only 4.0:1 on the panel.
 - Escape on a computer now closes the day sheet of a Metro or bus stop timetable too, after the status sheet.
 
+Changed on 2027-01-01 at the owner's request: the Status button left the top bar, so a board's button is the only way to the sheet, and the part of decision 4 about the top bar no longer applies.
+
 Grilled 2027-01-01; the owner asked for the recommended answers to be taken as given. It replaces decisions 2 (for boards), 3 (for the notice block) and 4 (for the notice block) of [ADR-0033](0033-notices-where-they-matter.md). The Notice Line of the Line Card and of Journeys, the Line Mark and the rules for which notices count do not change.
 
 ## Context

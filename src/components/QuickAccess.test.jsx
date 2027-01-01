@@ -20,7 +20,7 @@ describe('QuickAccess', () => {
     expect(screen.getByRole('button', { name: 'València-Joaquín Sorolla' }).textContent).toBe('Sorolla');
   });
 
-  it('draws each station in the text colour, silent for a screen reader: only Status has colour (#528)', () => {
+  it('draws each station in the text colour, silent for a screen reader: no colour (#528)', () => {
     mount({ onOpenFlights: () => {} });
     const marks = screen.getAllByRole('button').map((b) => b.querySelector('svg'));
     for (const m of marks) expect([m.getAttribute('stroke'), m.getAttribute('fill'), m.getAttribute('aria-hidden')]).toEqual(['currentColor', 'none', 'true']);
@@ -47,16 +47,6 @@ describe('QuickAccess', () => {
     expect(onSelectRenfe).toHaveBeenCalledWith({
       id: 'renfe:65000', name: 'València-Estació del Nord', lines: ['C1', 'C2', 'C3', 'C5', 'C6'], allTrains: true, coordinates: [-0.3772239, 39.4669305],
     });
-  });
-
-  it('shows its children last, after Airport, Nord and Sorolla, and renders for them alone', () => {
-    mount({ onOpenFlights: () => {}, children: <button type="button">Status</button> });
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Airport', 'Nord', 'Sorolla', 'Status']);
-    cleanup();
-    window.history.replaceState({}, '', '/?allTrains=0');
-    resetAllTrainsSwitch();
-    mount({ children: <button type="button">Status</button> });
-    expect(screen.getByRole('button', { name: 'Status' })).toBeTruthy();
   });
 
   it('leaves Sorolla out with ?allTrains=0, as the map does', () => {

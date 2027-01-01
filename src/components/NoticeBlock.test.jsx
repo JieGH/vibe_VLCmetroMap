@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const loaded = async () => { for (let i = 0; i < 2; i += 1) await act(() => vi.dynamicImportSettled()); };
-const app = (node) => <I18nProvider><ServiceStatusBar open={null} setOpen={() => {}} />{node}</I18nProvider>; // the bar draws the sheet
+const app = (node) => <I18nProvider><ServiceStatusBar />{node}</I18nProvider>; // ServiceStatusBar draws the sheet
 const show = async () => {
   render(app(<StationPanel station={station} theme="dark" onClose={() => {}} />));
   await loaded();

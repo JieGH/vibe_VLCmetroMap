@@ -16,11 +16,12 @@ const topBar = app.slice(
 );
 
 describe('top navigation bar (#93)', () => {
-  it('holds the hamburger toggle, one round search button and the quick buttons, no Feedbacks button; the status button is the last of the quick buttons', () => {
+  it('holds the hamburger toggle, one round search button and the quick buttons, no Feedbacks button and no Status button', () => {
     expect(topBar).toContain('sidebar-toggle-btn');
     expect(topBar).toContain('ss-search');
     expect(topBar).toContain('<QuickAccess');
-    expect(topBar).toMatch(/<QuickAccess[\s\S]*\{serviceStatusOn\(\) && <ServiceStatusBar[^>]*\/>\}\s*<\/QuickAccess>/); // the child of QuickAccess, after the other quick buttons
+    expect(topBar).not.toContain('ServiceStatusBar'); // boards have the Status button (ADR-0037)
+    expect(app).toContain('{serviceStatusOn() && <ServiceStatusBar />}'); // the sheet a board asks for
     expect(css).not.toContain('ss-strip'); // nothing hangs under the bar any more
     expect(app).not.toMatch(/FeedbackChip/);
     expect((topBar.match(/<button/g) || []).length).toBe(2); // the quick buttons are in QuickAccess
@@ -40,7 +41,7 @@ describe('top navigation bar (#93)', () => {
   });
 
   it('the magnifier toggles the search overlay and exposes aria state', () => {
-    expect(topBar).toMatch(/closeStatusSheets\(\);.*setIsSearchOpen\(\(prev\) => !prev\)/);
+    expect(topBar).toMatch(/dropBoardStatus\(\);.*setIsSearchOpen\(\(prev\) => !prev\)/);
     expect(topBar).toContain('aria-expanded={isSearchOpen}');
     expect(topBar).toContain("aria-label={t('searchBar.placeholder')}"); // the name the old wide button had
     expect(app).toMatch(/\{isSearchOpen && \(/);

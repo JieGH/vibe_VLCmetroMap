@@ -1,4 +1,4 @@
-/* The status sheet (#293); its button is a .quick-btn. Level colours are lighter on the dark theme and darker on the light one. */
+/* The status sheet (#293). Level colours are lighter on the dark theme and darker on the light one. */
 :root {
   --ss-normal: #4cc46a; --ss-new: #f0a73a; --ss-active: #6db3ee; --ss-disrupted: #ff6369; --ss-nodata: #9ba3b1;
   --ss-tint-base: var(--bg-canvas); /* under the tint of a board's Status button */

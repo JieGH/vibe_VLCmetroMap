@@ -57,9 +57,7 @@ vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
-vi.mock('./components/ServiceStatusBar', () => ({ // the bar's button and its sheet, as the app drives them
-  default: ({ open, setOpen }) => <><button onClick={() => setOpen(open ? null : 'renfe')}>status</button>{open && <div data-testid="status-sheet" />}</>,
-}));
+vi.mock('./components/ServiceStatusBar', () => ({ default: () => <div data-testid="status-host" /> })); // the sheet a board asks for
 vi.mock('./components/RenfeStationBoard', () => ({ default: ({ station }) => <div data-testid="renfe-board" data-expanded={String(Boolean(station.expanded))} /> }));
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: () => ({ start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }) }));
@@ -105,6 +103,12 @@ describe('the top bar and the menu on a wide window', () => {
     expect(app().classList.contains('menu-open')).toBe(false);
   });
 
+  it('has no Status button, and the host of the status sheet is outside the bar', async () => {
+    await act0(async () => { render(<App />); });
+    expect([...bar().querySelectorAll('button')].filter((b) => /status/i.test(`${b.textContent} ${b.getAttribute('aria-label')}`))).toEqual([]);
+    expect(bar().contains(screen.queryByTestId('status-host'))).toBe(false);
+  });
+
   it('--top-bar-width is the bar measured with the menu closed, and an open menu does not change it', async () => {
     await act0(async () => { render(<App />); });
     expect(bar().classList.contains('sidebar-collapsed')).toBe(true);
@@ -126,14 +130,14 @@ describe('the top bar and the menu on a wide window', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
   };
   const menuIsOpen = () => screen.getByTestId('sidebar').dataset.open === 'true';
-  const pick = { Nord: () => screen.getByLabelText(/Nord/), Airport: () => screen.getAllByLabelText(/Airport/i)[0], status: () => screen.getByText('status'), search: () => document.querySelector('.ss-search') };
+  const pick = { Nord: () => screen.getByLabelText(/Nord/), Airport: () => screen.getAllByLabelText(/Airport/i)[0], search: () => document.querySelector('.ss-search') };
 
   describe('on a narrow window', () => {
     const width = window.innerWidth;
     beforeEach(() => { window.innerWidth = 500; });
     afterEach(() => { window.innerWidth = width; });
 
-    it.each(['Nord', 'Airport', 'status', 'search'])('opening %s closes the open menu', async (name) => {
+    it.each(['Nord', 'Airport', 'search'])('opening %s closes the open menu', async (name) => {
       await openMenu();
       await act0(() => fireEvent.click(pick[name]()));
       expect(menuIsOpen()).toBe(false);
@@ -155,7 +159,6 @@ describe('the top bar and the menu on a wide window', () => {
     await openMenu();
     await act0(() => fireEvent.click(pick.Airport()));
     await act0(() => fireEvent.click(pick.Nord()));
-    await act0(() => fireEvent.click(pick.status()));
     expect(menuIsOpen()).toBe(true);
   });
 });

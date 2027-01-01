@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const loaded = async () => { for (let i = 0; i < 2; i += 1) await act(() => vi.dynamicImportSettled()); };
 const wait = (ms = 320) => act(() => new Promise((r) => setTimeout(r, ms))); // past the sheet's 280 ms dismiss
 const show = async (board) => {
-  const view = render(<I18nProvider><ServiceStatusBar open={null} setOpen={() => {}} />{board}</I18nProvider>);
+  const view = render(<I18nProvider><ServiceStatusBar />{board}</I18nProvider>);
   await loaded();
   return view;
 };
@@ -217,7 +217,7 @@ describe('the sheet above the board', () => {
   it('goes when the board goes', async () => {
     const view = await metro();
     await press();
-    view.rerender(<I18nProvider><ServiceStatusBar open={null} setOpen={() => {}} /></I18nProvider>);
+    view.rerender(<I18nProvider><ServiceStatusBar /></I18nProvider>);
     expect(sheet()).toBeNull();
   });
 });
@@ -394,7 +394,7 @@ it('hides the Flight Board under the status sheet, and never the sheet', async (
   const rules = [...readFileSync('src/index.css', 'utf8').matchAll(/\n([^{}\n]+)\{ visibility: hidden; \}/g)].map(([, s]) => s.trim()).filter((s) => s.includes('.status-sheet'));
   const hidden = (el) => rules.some((s) => el.matches(s));
   networks = { airport: [] };
-  render(<I18nProvider><div className="app-container"><ServiceStatusBar open={null} setOpen={() => {}} /><BoardSheet onClose={closeBoard} className="flight-board" label="Flights" title="Valencia Airport" closeLabel="Close the flight board"><FlightBoard theme="dark" /></BoardSheet></div></I18nProvider>);
+  render(<I18nProvider><div className="app-container"><ServiceStatusBar /><BoardSheet onClose={closeBoard} className="flight-board" label="Flights" title="Valencia Airport" closeLabel="Close the flight board"><FlightBoard theme="dark" /></BoardSheet></div></I18nProvider>);
   await loaded();
   const flightBoard = () => document.querySelector('.flight-board');
   expect(hidden(flightBoard())).toBe(false);

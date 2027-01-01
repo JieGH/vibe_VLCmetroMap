@@ -16,7 +16,7 @@ vi.mock('@capacitor/app', () => ({
     getInfo: vi.fn(async () => ({ version: '1.14.0' })),
   },
 }));
-vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // off: the strip is not drawn
+vi.mock('./utils/serviceStatusSwitch', () => ({ serviceStatusOn: () => h.statusOn })); // off: no status sheet
 vi.mock('./data/emtData', async (orig) => ({ ...(await orig()), getRealBusLines: () => [{ id: '1', name: 'Line 1' }] }));
 vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <div data-testid="map" data-pin={p.userLocation ? 'yes' : 'no'} />; } }));
 vi.mock('./components/StationPanel', async (orig) => ({
@@ -67,15 +67,18 @@ vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnc
 import App from './App';
 import { App as CapApp } from '@capacitor/app';
 import { resetSession } from './services/appUpdate';
+import { dropBoardStatus, openBoardStatus } from './services/boardStatus';
 
 const RELEASE = { tag_name: 'v1.15.0', draft: false, prerelease: false, assets: [{ name: 'Xarxa-capacitor.apk', state: 'uploaded' }] };
 const STOP = { id: '1', name: 'Stop', coordinates: [-0.37, 39.47] };
 const act0 = (fn) => act(async () => { await fn(); });
 const back = () => act0(() => h.back());
+const openStatus = () => act0(() => openBoardStatus({ id: 'b', opener: document.body, network: 'renfe', board: { name: 'X', network: 'renfe', notices: [], lines: {} } }));
 const card = () => screen.queryByRole('dialog', { name: 'Update available' });
 let fetchMock;
 
 beforeEach(() => {
+  act(() => dropBoardStatus());
   Object.keys(h).forEach((k) => { if (k !== 'platform') h[k] = null; });
   h.platform = 'android';
   window.localStorage.clear();
@@ -141,7 +144,7 @@ describe('on Android', () => {
     await renderApp();
     if (screen.getByTestId('sidebar').dataset.open !== 'true') fireEvent.click(screen.getByText('toggle-sidebar'));
     expect(screen.getByTestId('sidebar').dataset.open).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
+    await openStatus();
     expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
     await back();
     expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
@@ -150,22 +153,12 @@ describe('on Android', () => {
     expect(screen.getByTestId('sidebar').dataset.open).toBe('false');
     expect(CapApp.minimizeApp).not.toHaveBeenCalled();
   });
-  it('waits while the service status sheet is open and shows once it is closed', async () => {
-    h.statusOn = true;
-    await renderApp({ ready: false });
-    await closeSidebar();
-    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
-    await act0(() => h.map.onReady());
-    expect(card()).toBeNull();
-    await back();
-    expect(card()).toBeTruthy();
-  });
   it('the search button gives way in one tap: it closes the service status sheet and opens the search', async () => {
     h.statusOn = true;
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
     await closeSidebar();
-    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
+    await openStatus();
     expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();
     fireEvent.click(document.querySelector('.ss-search'));
     expect(screen.queryByRole('complementary', { name: 'Service status' })).toBeNull();
@@ -176,7 +169,7 @@ describe('on Android', () => {
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     await renderApp();
     await closeSidebar();
-    fireEvent.click(screen.getByRole('button', { name: /^Service status:/ }));
+    await openStatus();
     await act0(() => h.auto.onFix({ status: 'located', coordinates: [-0.37, 39.47], accuracy: 10, nearestStation: null, distanceMetres: null, fetchedAt: 1, updatedAt: 1 }, 1));
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Service status' })).toBeTruthy();

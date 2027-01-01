@@ -42,7 +42,7 @@ const show = async (node) => {
 };
 const lines = () => [...document.querySelectorAll('.notice-line-btn')];
 const words = () => lines()[0]?.querySelector('.notice-line-text').textContent;
-const withSheet = (node) => <><ServiceStatusBar open={null} setOpen={() => {}} />{node}</>; // the bar draws the sheet a button asks for
+const withSheet = (node) => <><ServiceStatusBar />{node}</>; // ServiceStatusBar draws the sheet a button asks for
 const timetable = async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
   await loaded();

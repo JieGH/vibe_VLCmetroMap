@@ -8,6 +8,8 @@ Accepted and built (#491): the All-night Service (#492, release 1.40.0); the rea
 
 Changed by [ADR-0037](0037-a-status-button-on-every-board.md) (2027-01-01): boards have a Status button that is always there and opens the sheet, in place of the notice block and its cards (decisions 2, 3 and 4).
 
+Changed on 2027-01-01 at the owner's request: the Status button left the top bar, so where this record says "the Status button" it means the boards' one (ADR-0037).
+
 Changed while building, and written into the decisions below: a change comes before a special timetable in the Notice Line (decision 3); the Line Mark is a corner sign and bus stops have the Notice Line too (10); a special timetable changes only what the operator's data lacks (16a).
 
 Not built: a day dot for a notice about a stop, "Special timetable" on Journeys, a warning about a closed stop on Journeys, and the matching of MetroBus stops.

@@ -1,5 +1,5 @@
-// The service status button in the top bar's quick buttons (it shows the worst of the five networks), and the sheet it opens (#293, ADR-0026).
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+// The Service Status sheet (#293, ADR-0026), drawn when a board's Status button asks for it (ADR-0037).
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink } from 'lucide-react';
 import { useTranslation } from '../i18n';
@@ -9,7 +9,6 @@ import { useServiceStatus } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
 import { noticeParts, statusAria } from './noticeParts';
 import { closeBoardStatus, showBoardStatusTab, useBoardStatus } from '../services/boardStatus';
-import { reportUsage } from '../utils/telemetry';
 import { NETWORKS, networkStatus, usableEntry, officialLink } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
 
@@ -107,35 +106,17 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
   );
 };
 
-const WORST_FIRST = ['disrupted', 'new', 'active', 'nodata', 'normal']; // No data must never look like normal
-
-// `open` is the network whose sheet is open, kept by the app so that Android Back can close it.
-export default function ServiceStatusBar({ open, setOpen }) {
+export default function ServiceStatusBar() {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
-  const opener = useRef(null);
   const asked = useBoardStatus();
   // The server leaves out `airport` when its owner switched Aena's data off: that tab is then hidden. Before the first answer all tabs show, as No data.
   const networks = answer && !answer.airport ? NETWORKS.filter((n) => n !== 'airport') : NETWORKS;
   const entries = Object.fromEntries(networks.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(networks.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
-  const close = useCallback(() => {
-    setOpen(null);
-    opener.current?.focus();
-  }, [setOpen]);
-  const worst = networks.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
-  const shared = { networks, statuses, entries, now, language, t };
-  return (
-    <>
-      <button type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-expanded={Boolean(open)}
-        aria-label={`${t('serviceStatus.title')}: ${networks.map((n) => statusAria(t, n, statuses[n])).join('; ')}`}
-        onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
-        <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
-      </button>
-      {/* The answer may leave out the airport while its tab is open: the first tab then. Opened by the airport's own button, that goes too, which drops the sheet. */}
-      {open
-        ? <Panel {...shared} network={networks.includes(open) ? open : networks[0]} setNetwork={setOpen} onClose={close} />
-        : asked && <Panel {...shared} network={networks.includes(asked.network) ? asked.network : networks[0]} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />}
-    </>
+  // The answer may leave out the airport while its tab is open: the first tab then. Opened by the airport's own button, that goes too, which drops the sheet.
+  return asked && (
+    <Panel networks={networks} statuses={statuses} entries={entries} now={now} language={language} t={t}
+      network={networks.includes(asked.network) ? asked.network : networks[0]} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />
   );
 }

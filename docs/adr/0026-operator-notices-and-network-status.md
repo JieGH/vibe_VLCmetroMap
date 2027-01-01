@@ -6,6 +6,8 @@ Date: 2026-12-23
 
 Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put the tram with Metrovalencia, and asked for the recommended answers to be taken as given). Built: the route, the strip, the panel and Renfe (#293), EMT, Metrovalencia and MetroBus (#294 to #296), and the finish in #298: the Feedbacks button removed, Android Back, landscape and safe areas, contrast, privacy texts and the check script. Built for 1.23.0.
 
+Changed on 2027-01-01 at the owner's request: the Status button left the top bar (decisions 1 and 15). The sheet opens from a board's Status button ([ADR-0037](0037-a-status-button-on-every-board.md)).
+
 ## Context
 
 The app shows arrivals but not that a line is cut or diverted. Every operator publishes this, each in its own form; the facts are in [service-status-sources.md](../research/service-status-sources.md). Browsers cannot read most of these sources (no CORS), EMT's page weighs 3.2 MB, and most notices are harmless.
@@ -14,6 +16,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 
 ### Top bar
 1. **Menu, small search button, status button.** The Feedbacks button goes; "Contact Author" in the menu opens the same form. On 2026-12-23 the owner moved the strip under the menu button, as a low row of four marks, and quick buttons (airport, Nord, Sorolla) took its place beside the search button. The same day the owner folded the four marks into one button at the end of the quick buttons. It shows the worst state (disrupted, new changes, active notices, no data, normal); a tap opens the status sheet on that network.
+   - 2027-01-01, at the owner's request: this button left the top bar, and with it the worst state of all networks at a glance. The boards' Status button opens the sheet (ADR-0037).
 2. **Five networks** (the airport was added 2026-12-26, see 22 to 29): Metrovalencia (metro and tram together), EMT, MetroBus, Renfe, Airport, as the tabs of the sheet. The button shows the worst of the five and opens the sheet on that network (ties go in this order).
 
 ### Network Status
@@ -42,6 +45,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 13. **The app** asks when it opens, on return to it, and every 5 minutes while visible. Never in the background, and the map never waits for it.
 14. Texts are plain text, never HTML.
 15. **Switch:** on by default, `?serviceStatus=0` turns it off on the device. Off hides only the status button; the search button and the quick buttons stay (changed 2026-12-23, there is no wide search button any more).
+   - 2027-01-01: the top bar has no status button, so off hides the boards' Status buttons and the sheet (ADR-0037).
 
 ### Finish (#298)
 16. **The Feedbacks button is gone** with its component, styles and texts. "Contact Author" in the menu opens the form.

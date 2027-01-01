@@ -70,7 +70,7 @@ describe('a bus stop board', () => {
 
   it('marks each line within its own network and says why above the departures', async () => {
     networks = { emt: [works('19'), works('130B')], metrobus: [strike('130B')], renfe: [strike('C1')] };
-    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{board()}</>); // the bar draws the sheet
+    await show(<><ServiceStatusBar />{board()}</>); // ServiceStatusBar draws the sheet
     expect(badges('.station-arrival-row .station-line-badge')).toEqual(['19:change', 'C1', '130B:disruption']);
     expect(line().querySelector('.notice-line-text').textContent).toBe('Disruption');
     expect(line().querySelector('.ss-chips').textContent).toBe('130B');

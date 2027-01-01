@@ -8,6 +8,7 @@ import StationPanel from './StationPanel';
 import BusStopBoard from './BusStopBoard';
 import RenfeStationBoard from './RenfeStationBoard';
 import ServiceStatusBar from './ServiceStatusBar';
+import BoardStatusButton from './BoardStatusButton';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 vi.mock('../utils/telemetry', async (orig) => ({ ...(await orig()), reportUsage: vi.fn() }));
@@ -64,14 +65,13 @@ describe('feature_open timetable', () => {
 });
 
 describe('feature_open network_status', () => {
-  it('opening the panel sends it; closing and a tap on a network tab inside do not', async () => {
-    render(<ServiceStatusBar open={null} setOpen={() => {}} />);
-    const button = screen.getByRole('button', { name: /service status|estado del servicio|estat del servei/i });
-    fireEvent.click(button);
+  it('a board’s Status button sends it; a tap on a network tab inside and closing do not', async () => {
+    render(<><ServiceStatusBar /><BoardStatusButton name="Colón" network="metrovalencia" boardLines={['3']} notices={[]} /></>);
+    fireEvent.click(screen.getByRole('button', { name: /^(status|estado|estat)/i }));
     expect(calls()).toEqual([['feature_open', { feature: 'network_status' }]]);
-    cleanup();
-    render(<ServiceStatusBar open="renfe" setOpen={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: /service status|estado del servicio|estat del servei/i })); // closes
+    fireEvent.click(screen.getByRole('tab', { name: /^EMT/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^(close|cerrar|tanca)/i }));
+    await act(async () => {});
     expect(calls()).toHaveLength(1);
   });
 });

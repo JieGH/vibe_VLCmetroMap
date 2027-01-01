@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import React, { useState } from 'react';
+import React from 'react';
 import { render, screen, fireEvent, act, within, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import ServiceStatusBar from './ServiceStatusBar';
+import { dropBoardStatus, openBoardStatus } from '../services/boardStatus';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 
@@ -20,25 +21,19 @@ const answer = (notices, extra = {}) => ({
   },
 });
 
-// The app keeps the open network (Android Back closes it), so the bar is mounted under a host that does the same.
-const Bar = (props) => {
-  const [open, setOpen] = useState(null);
-  return <ServiceStatusBar open={open} setOpen={setOpen} {...props} />;
-};
-
 let respond;
-const mount = async (props = {}) => {
-  render(<I18nProvider><Bar {...props} /></I18nProvider>);
+let opener; // stands for a board's Status button
+const mount = async () => {
+  render(<I18nProvider><ServiceStatusBar /></I18nProvider>);
   await act(async () => {});
 };
-const MAIN = /^(Service status|Estado del servicio|Estat del servei):/;
 const sheet = () => screen.getByRole('complementary', { name: /^(Service status|Estado del servicio|Estat del servei)$/ });
 const isOpen = () => screen.queryByRole('complementary') !== null;
-const main = () => screen.getByRole('button', { name: MAIN });
+const open = (network = 'renfe') => act(() => openBoardStatus({ id: 'b', opener, network, board: { name: 'Xàtiva', network, notices: [], lines: {} } }));
 const tab = (name) => screen.getByRole('tab', { name: new RegExp(`^${name}:`) });
 // The level of a network is read from its tab in the panel, so the panel is opened first.
-const strip = (name) => { if (!isOpen()) fireEvent.click(main()); return tab(name); };
-const openOn = (name) => { fireEvent.click(main()); fireEvent.click(tab(name)); };
+const strip = (name) => { if (!isOpen()) open(); return tab(name); };
+const openOn = (name) => { open(); fireEvent.click(tab(name)); };
 const at = () => new Date(NOW - 60_000).toISOString();
 const allNormal = () => answer([], { metrovalencia: { checkedAt: at(), notices: [] }, emt: { checkedAt: at(), notices: [] }, metrobus: { checkedAt: at(), notices: [] } });
 
@@ -48,64 +43,33 @@ beforeEach(() => {
   localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
   respond = () => answer([renfe()]);
   globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => respond() }));
+  opener = document.body.appendChild(document.createElement('button'));
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); act(() => dropBoardStatus()); opener.remove(); vi.useRealTimers(); });
 
-describe('the status button', () => {
-  it('is one button showing the worst level, named with the networks the server has, with their level and number of notices', async () => {
+describe('the tabs', () => {
+  it('draws nothing until a board asks', async () => {
     await mount();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(main().getAttribute('aria-label')).toBe('Service status: Metrovalencia: No data; EMT: No data; MetroBus: No data; Renfe: New changes, 1 notice');
-    expect(main().getAttribute('title')).toBe('Service status');
-    expect(main().hasAttribute('aria-haspopup')).toBe(false);
-    expect(main().getAttribute('aria-expanded')).toBe('false');
-    expect(main().textContent).toBe('Status');
-    expect(main().querySelector('.ss-level-new')).toBeTruthy();
+    expect(screen.getAllByRole('button')).toEqual([opener]);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('are named with the networks the server has, with their level and number of notices', async () => {
+    await mount();
     expect(strip('Renfe').getAttribute('aria-label')).toBe('Renfe: New changes, 1 notice');
     expect(strip('Metrovalencia').getAttribute('aria-label')).toBe('Metrovalencia: No data');
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
-  it('a tap opens the panel on the worst network (disrupted before new), a second tap closes it', async () => {
-    for (const [r, name] of [
-      [() => answer([renfe()], { emt: { checkedAt: at(), notices: [renfe({ kind: 'disruption', id: 'e', lines: ['4'] })] } }), 'EMT'],
-      [() => answer([renfe()]), 'Renfe'],
-    ]) {
-      respond = r;
-      await mount();
-      fireEvent.click(main());
-      expect(main().getAttribute('aria-expanded')).toBe('true');
-      expect(tab(name).getAttribute('aria-selected')).toBe('true');
-      fireEvent.click(main());
-      expect(isOpen()).toBe(false);
-      cleanup();
-    }
-  });
-
-  it('No data comes before normal; with all normal the first network in order opens', async () => {
-    respond = () => answer([]); // Renfe normal, the others no data
-    await mount();
-    expect(main().querySelector('.ss-level-nodata')).toBeTruthy();
-    fireEvent.click(main());
-    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
-    cleanup();
-    respond = () => answer([], allNormal().networks);
-    await mount();
-    expect(main().querySelector('.ss-level-normal')).toBeTruthy();
-    fireEvent.click(main());
-    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
-  });
-
   it('a network that is not read yet is No data, never Normal', async () => {
     globalThis.fetch = vi.fn(async () => { throw new Error('down'); });
     await mount();
-    expect(main().querySelector('.ss-level-nodata')).toBeTruthy();
     for (const n of ['Metrovalencia', 'EMT', 'MetroBus', 'Renfe']) expect(strip(n).getAttribute('aria-label')).toBe(`${n}: No data`);
   });
 });
 
 describe('the panel', () => {
-  it('opens on the tapped network with its notice: kind, lines, date, then the operator’s text and its official links', async () => {
+  it('shows on the tapped network its notice: kind, lines, date, then the operator’s text and its official links', async () => {
     await mount();
     openOn('Renfe');
     const panel = sheet();
@@ -139,7 +103,7 @@ describe('the panel', () => {
   it('uses Valencian text without a tag when the app is in Valencian', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: MAIN }));
+    open();
     expect(screen.getByText(/Obres entre València/).closest('[lang]').getAttribute('lang')).toBe('ca');
     expect(document.querySelector('.ss-langtag')).toBeNull();
     expect(sheet().getAttribute('aria-label')).toBe('Estat del servei');
@@ -160,26 +124,25 @@ describe('the panel', () => {
     expect(within(sheet()).getAllByRole('link')).toHaveLength(1); // the official page only
   });
 
-  it('closes with Escape and the close button after its animation, and gives the focus back to the button', async () => {
+  it('closes with Escape and the close button after its animation, and gives the focus back to the board’s button', async () => {
     await mount();
     for (const close of [
       () => fireEvent.keyDown(window, { key: 'Escape' }),
       () => fireEvent.click(screen.getByRole('button', { name: 'Close' })),
     ]) {
-      const mark = main();
-      mark.focus();
-      fireEvent.click(mark);
+      opener.focus();
+      open();
       expect(document.activeElement).toBe(tab('Renfe')); // keyboard and screen reader users land in the sheet
       close();
       await act(async () => { vi.advanceTimersByTime(300); });
       expect(isOpen()).toBe(false);
-      expect(document.activeElement).toBe(main());
+      expect(document.activeElement).toBe(opener);
     }
   });
 
   it('a swipe down on the sheet closes it, also when it is expanded (it opens expanded)', async () => {
     await mount();
-    fireEvent.click(main());
+    open();
     const handle = sheet(); // the handle in portrait, the whole card in landscape
     fireEvent.pointerDown(handle, { clientY: 200, pointerId: 1, isPrimary: true, button: 0 });
     fireEvent.pointerMove(handle, { clientY: 300, pointerId: 1, isPrimary: true });
@@ -221,34 +184,33 @@ describe('the airport tab', () => {
   it('is the fifth tab when the answer has the network, with its mark, name and official page', async () => {
     respond = five(airport([]));
     await mount();
-    fireEvent.click(main());
+    open();
     expect(screen.getAllByRole('tab').map((x) => x.id)).toEqual(['metrovalencia', 'emt', 'metrobus', 'renfe', 'airport'].map((n) => `ss-tab-${n}`));
-    expect(main().getAttribute('aria-label')).toMatch(/; Airport: Normal service$/);
+    expect(tab('Airport').getAttribute('aria-label')).toBe('Airport: Normal service');
     fireEvent.click(tab('Airport'));
     expect(within(sheet()).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['https://www.aena.es/en/valencia.html']);
   });
 
-  it('opens on the airport when it is the worst, and shows its disruption', async () => {
+  it('shows the airport’s disruption on its tab', async () => {
     respond = five(airport([note({ kind: 'disruption' })]));
     await mount();
-    fireEvent.click(main());
-    expect(tab('Airport').getAttribute('aria-selected')).toBe('true');
+    openOn('Airport');
     expect(within(sheet()).getByText(/Cancelled or diverted: 3 of the 31/)).toBeTruthy();
   });
 
-  it('is hidden, and left out of the button name and the worst level, when the server answered without it', async () => {
+  it('is hidden when the server answered without it, and a sheet asked for the airport shows the first tab', async () => {
     respond = () => answer([], { ...allNormal().networks, renfe: { checkedAt: at(), notices: [] } });
     await mount();
-    expect(main().getAttribute('aria-label')).not.toMatch(/Airport/);
-    fireEvent.click(main());
+    open('airport');
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.queryByRole('tab', { name: /^Airport/ })).toBeNull();
+    expect(tab('Metrovalencia').getAttribute('aria-selected')).toBe('true');
   });
 
   it('shows all five tabs as No data before the first answer', async () => {
     globalThis.fetch = vi.fn(() => new Promise(() => {}));
     await mount();
-    fireEvent.click(main());
+    open();
     expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(tab('Airport').getAttribute('aria-label')).toBe('Airport: No data');
   });
@@ -272,7 +234,7 @@ describe('the airport tab', () => {
 describe('the panel as a sheet', () => {
   it('is a named sheet like the other boards, not a modal dialog, with no backdrop', async () => {
     await mount();
-    fireEvent.click(main());
+    open();
     expect(sheet().hasAttribute('aria-modal')).toBe(false);
     expect(sheet().classList.contains('status-sheet')).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();

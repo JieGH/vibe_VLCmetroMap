@@ -57,9 +57,7 @@ vi.mock('./components/SearchBar', () => ({ default: () => null }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/LocateButton', () => ({ default: (p) => <button onClick={p.onLocate}>locate</button> }));
-vi.mock('./components/ServiceStatusBar', () => ({ // the bar's button and its sheet, as the app drives them
-  default: ({ open, setOpen }) => <><button onClick={() => setOpen(open ? null : 'renfe')}>status</button>{open && <div data-testid="status-sheet" />}</>,
-}));
+vi.mock('./components/ServiceStatusBar', () => ({ default: () => <div data-testid="status-host" /> })); // the sheet a board asks for
 vi.mock('./components/RenfeStationBoard', () => ({ default: ({ station }) => <div data-testid="renfe-board" data-expanded={String(Boolean(station.expanded))} /> }));
 vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: () => vi.fn() }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: () => ({ start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }) }));
@@ -359,7 +357,7 @@ describe('the quick buttons replace the sheet on screen', () => {
     expect(screen.queryByTestId('station-sheet')).toBeNull();
   });
 
-  it('with a Journey open, the sheet stays mounted under the Airport button, as it does under the Status button', async () => {
+  it('with a Journey open, the sheet stays mounted under the Airport button', async () => {
     await renderApp();
     await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
     await act0(() => { h.sheet.onJourneyOpenChange(true); h.sheet.onJourneyOverlayChange(trip); });
@@ -367,42 +365,6 @@ describe('the quick buttons replace the sheet on screen', () => {
     expect(board()).not.toBeNull();
     expect(screen.getByTestId('station-sheet')).toBeTruthy();
     expect(h.sheetMounts).toBe(1);
-    await act0(() => fireEvent.click(screen.getByText('status')));
-    expect(board()).toBeNull();
-    expect(screen.getByTestId('status-sheet')).toBeTruthy();
-    expect(screen.getByTestId('station-sheet')).toBeTruthy();
-    expect(h.sheetMounts).toBe(1);
-  });
-
-  it('the Status button closes an open station sheet', async () => {
-    await renderApp();
-    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
-    expect(screen.getByTestId('station-sheet')).toBeTruthy();
-    await act0(() => fireEvent.click(screen.getByText('status')));
-    expect(screen.getByTestId('status-sheet')).toBeTruthy();
-    expect(screen.queryByTestId('station-sheet')).toBeNull();
-  });
-
-  it('the Status sheet and the Flight Board are never open together, in either order', async () => {
-    await renderApp();
-    await act0(() => fireEvent.click(airportBtn()));
-    await act0(() => fireEvent.click(screen.getByText('status')));
-    await act0(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    expect(board()).toBeNull();
-    expect(screen.getByTestId('status-sheet')).toBeTruthy();
-    await act0(() => fireEvent.click(airportBtn()));
-    expect(board()).not.toBeNull();
-    expect(screen.queryByTestId('status-sheet')).toBeNull();
-  });
-
-  it('picking a station or pressing locate closes the Status sheet', async () => {
-    await renderApp();
-    await act0(() => fireEvent.click(screen.getByText('status')));
-    await act0(() => h.map.onSelectStation(AEROPORT, {}, undefined));
-    expect(screen.queryByTestId('status-sheet')).toBeNull();
-    await act0(() => fireEvent.click(screen.getByText('status')));
-    await act0(() => fireEvent.click(screen.getByText('locate')));
-    expect(screen.queryByTestId('status-sheet')).toBeNull();
   });
 });
 
@@ -446,7 +408,7 @@ describe('the switches', () => {
   });
 });
 
-// A sheet opened from a board (ADR-0037) goes wherever the top bar's one does.
+// The sheet opened from a board (ADR-0037) goes when something else takes its place.
 describe('a board status sheet makes way', () => {
   let asked;
   const Probe = () => { asked = useBoardStatusOpen(); return null; };
@@ -458,6 +420,10 @@ describe('a board status sheet makes way', () => {
     ['the airport marker of the map', () => h.map.onOpenFlights()],
     ['the menu of a phone', () => fireEvent.click(screen.getByText('toggle-sidebar'))],
     ['locate', () => fireEvent.click(screen.getByText('locate'))],
+    ['the Airport quick button', () => fireEvent.click(document.querySelector('.quick-access button[aria-label="Airport flights"]'))],
+    ['the Nord quick button', () => fireEvent.click(document.querySelector('.quick-access button[aria-label="València-Estació del Nord"]'))],
+    ['the search button', () => fireEvent.click(document.querySelector('.ss-search'))],
+    ['a station picked on the map', () => h.map.onSelectStation(AEROPORT, {}, undefined)],
   ])('for %s', async (_, press) => {
     window.innerWidth = 500;
     render(<Probe />);
