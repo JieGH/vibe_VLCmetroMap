@@ -26,7 +26,7 @@ Someone who walks out of a Station wants to know which way to go. That needs the
 2. **Heading-up follows the Device Heading,** not the direction of travel.
 3. **The locate button gets a third state.** Not centred: locate and centre, north up. Centred and north up: Heading-up. Heading-up: back to north up. Holding it still hides the dot.
 4. **"Centred" means** the camera follows the dot, live tracking is running (not rested or stopped) and no Journey screen is open. In every other case a press does what it does today. After the launch-time Auto-locate the map is already centred, so the first press can turn it.
-5. **A hand gesture on the map ends Heading-up and keeps the angle.** This is the same rule that ends following, pinch and zoom buttons included. Choosing a Station or stop, opening a Journey, or any fit by the app ends it too.
+5. **A hand gesture on the map ends Heading-up and keeps the angle.** This is the same rule that ends following, pinch and zoom buttons included. Choosing a Station or stop, opening a Journey, or any fit by the app ends it too. Closing the sheet of the dot or its pin removes the dot, so it ends Heading-up too and keeps the angle.
 6. **A north button shows only while the map is turned,** above the locate button. A press turns the map north up, moves nothing else and ends Heading-up.
 7. **Journeys stay north up.** On trip the locate button keeps its job: frame the current step.
 8. **The compass comes from the web page's orientation events,** on the website and in the Android app, without a new plugin. Only an absolute reading counts, never one relative to where the phone started. iPhone browsers ask for permission, so it is asked in the press itself.

@@ -1936,10 +1936,10 @@ const MapView = ({
     const map = mapRef.current;
     if (!map) return undefined;
 
-    let turned = null; // watches for a turn under Heading-up
+    const turned = syncOnTurn(map, () => syncBus(true)); // a turn under Heading-up sends no moveend
     // `turning` is a sync in the middle of a turn: only the stop markers, no map data and no retry.
     const syncBus = (turning) => {
-      turned?.mark();
+      turned.mark();
       // #115: markers are DOM and never wait for the style; only the layer work does (see markerSyncPlan).
       const plan = markerSyncPlan(map.isStyleLoaded());
       const styled = (fn, ...args) => (plan.layers ? fn(...args) : undefined);
@@ -2011,7 +2011,6 @@ const MapView = ({
     };
 
     syncBus();
-    turned = syncOnTurn(map, () => syncBus(true));
 
     map.on('moveend', syncBus);
     map.on('style.load', syncBus); // a theme swap drops the bus layers and the walk circle
