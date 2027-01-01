@@ -4,7 +4,7 @@ Date: 2027-01-01
 
 ## Status
 
-Accepted. The Station board: #559. The metro cards at a pin: #560. An empty answer got its own line, "No live trains" (decision 7), by #563. Decisions 1, 4, 5 and 6 and the last paragraph changed by #563: no live times means the feed is down, from the first try.
+Accepted. The Station board: #559. The metro cards at a pin: #560. An empty answer got its own line, "No live trains" (decision 7), by #563. Decisions 1, 4, 5 and 6 and the last paragraph changed by #563: no live times means the feed is down, from the first try. Buses and Renfe boards follow since ADR-0039, which replaces the last paragraph of the decisions for them.
 
 ## Context
 
