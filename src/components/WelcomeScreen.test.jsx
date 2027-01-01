@@ -2,7 +2,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import WelcomeScreen, {
-  WELCOME_MIN_HOLD_MS,
   WELCOME_MAX_HOLD_MS,
   WELCOME_FADE_DURATION_MS,
 } from './WelcomeScreen';
@@ -15,8 +14,7 @@ import {
 
 describe('WelcomeScreen component', () => {
 
-  it('exports a 250ms minimum hold, 1000ms maximum hold and 200ms fade for the splash screen', () => {
-    expect(WELCOME_MIN_HOLD_MS).toBe(250);
+  it('exports a 1000ms maximum hold and 200ms fade for the splash screen', () => {
     expect(WELCOME_MAX_HOLD_MS).toBe(1000);
     expect(WELCOME_FADE_DURATION_MS).toBe(200);
   });
@@ -58,63 +56,37 @@ describe('WelcomeScreen dismissal schedule', () => {
     return { schedule, onFade, onComplete };
   };
 
-  it('starts a delayed fade at once when ready from the start, completing at 250 + 200 ms', () => {
+  it('fades at once when ready from the start, completing at 200 ms', () => {
     const { onFade, onComplete } = start(true);
     expect(onFade).toHaveBeenCalledTimes(1);
-    expect(onFade).toHaveBeenCalledWith(250);
-    vi.advanceTimersByTime(449);
+    vi.advanceTimersByTime(199);
     expect(onComplete).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  it('fades with no delay at 1000 ms when ready never arrives', () => {
+  it('fades at 1000 ms when ready never arrives', () => {
     const { onFade, onComplete } = start(false);
     vi.advanceTimersByTime(999);
     expect(onFade).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onFade).toHaveBeenCalledTimes(1);
-    expect(onFade).toHaveBeenCalledWith(0);
     vi.advanceTimersByTime(199);
     expect(onComplete).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  it('fades at once with no delay when ready turns true at 700 ms', () => {
-    const { schedule, onFade, onComplete } = start(false);
-    vi.advanceTimersByTime(700);
-    expect(onFade).not.toHaveBeenCalled();
-    schedule.setReady(true);
-    expect(onFade).toHaveBeenCalledTimes(1);
-    expect(onFade).toHaveBeenCalledWith(0);
-    vi.advanceTimersByTime(199);
-    expect(onComplete).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(onComplete).toHaveBeenCalledTimes(1);
-  });
-
-  it('ready at 100 ms: onFade(150) at 100 ms, onComplete at 450 ms', () => {
+  it('fades at once when ready turns true at 100 ms', () => {
     const { schedule, onFade, onComplete } = start(false);
     vi.advanceTimersByTime(100);
     expect(onFade).not.toHaveBeenCalled();
     schedule.setReady(true);
     expect(onFade).toHaveBeenCalledTimes(1);
-    expect(onFade).toHaveBeenCalledWith(150);
-    vi.advanceTimersByTime(349);
+    vi.advanceTimersByTime(199);
     expect(onComplete).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
-  });
-
-  it('measures elapsed time with an injectable clock', () => {
-    vi.useFakeTimers();
-    let t = 0;
-    const onFade = vi.fn();
-    const schedule = createWelcomeSchedule({ ready: false, onFade, onComplete: () => {}, now: () => t });
-    t = 120;
-    schedule.setReady(true);
-    expect(onFade).toHaveBeenCalledWith(130);
   });
 
   it('calls onComplete exactly once however long it runs', () => {

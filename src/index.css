@@ -1992,9 +1992,7 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); opacit
   justify-content: center;
   opacity: 1;
   visibility: visible;
-  /* The inline transition-delay (set while fading) applies to both properties:
-     opacity fades after the remaining min hold, and visibility flips at the
-     end of that same delayed 0.2s, never before the fade has finished. */
+  /* visibility flips at the end of the 0.2s, never before the fade has finished. */
   transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
               visibility 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: opacity;

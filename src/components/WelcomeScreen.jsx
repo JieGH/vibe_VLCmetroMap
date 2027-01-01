@@ -2,26 +2,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../i18n';
 import AppBadge from './AppBadge';
 import {
-  WELCOME_MIN_HOLD_MS,
   WELCOME_MAX_HOLD_MS,
   WELCOME_FADE_DURATION_MS,
   createWelcomeSchedule,
   markWelcomeSeen,
 } from '../utils/welcomeSchedule';
 
-export { WELCOME_MIN_HOLD_MS, WELCOME_MAX_HOLD_MS, WELCOME_FADE_DURATION_MS };
+export { WELCOME_MAX_HOLD_MS, WELCOME_FADE_DURATION_MS };
 
 /**
  * Brief Welcome / Splash Screen with static Xarxa brand mark
  *
  * Displays the clean, native-feeling Xarxa app icon and name upon initial app launch.
- * It holds at least 0.5 s, then fades into the live map as soon as the map reports `ready`
+ * It fades into the live map as soon as the map reports `ready`
  * (or at 1.0 s at the latest).
  */
 const WelcomeScreen = ({ ready = false, onComplete }) => {
   const { t } = useTranslation();
   const [fading, setFading] = useState(false);
-  const [fadeDelay, setFadeDelay] = useState(0);
   const [hidden, setHidden] = useState(false);
   const scheduleRef = useRef(null);
   const initialReadyRef = useRef(ready);
@@ -31,7 +29,7 @@ const WelcomeScreen = ({ ready = false, onComplete }) => {
   useEffect(() => {
     const schedule = createWelcomeSchedule({
       ready: initialReadyRef.current,
-      onFade: (delayMs) => { setFadeDelay(delayMs); setFading(true); },
+      onFade: () => setFading(true),
       onComplete: () => {
         setHidden(true);
         markWelcomeSeen();
@@ -72,7 +70,6 @@ const WelcomeScreen = ({ ready = false, onComplete }) => {
       aria-label="Xarxa"
       data-testid="welcome-screen"
       onClick={skip}
-      style={fading ? { transitionDelay: `${fadeDelay}ms` } : undefined}
     >
       <div className="welcome-screen-content">
         <div className="welcome-screen-logo-wrap">
