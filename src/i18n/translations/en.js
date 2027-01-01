@@ -58,7 +58,6 @@ export default {
   },
   locate: {
     turnWithMe: 'Turn the map the way I face',
-    northUp: 'Back to north up',
     compassRefused: 'Compass access was refused, so the map stays north up.',
     idle: 'Centre on me and show my nearest station',
     locating: 'Finding your location…',

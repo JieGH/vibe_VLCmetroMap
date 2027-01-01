@@ -29,7 +29,7 @@ const LABEL_KEYS = {
   unavailable: 'locate.unavailableLabel',
 };
 // A press turns the map with the viewer, or puts it back north up.
-const MODE_LABEL_KEYS = { centred: 'locate.turnWithMe', headingUp: 'locate.northUp' };
+const MODE_LABEL_KEYS = { centred: 'locate.turnWithMe', headingUp: 'north.up' };
 
 const LocateButton = ({ state = 'idle', showingLocation = false, mode, onLocate, onHide }) => {
   const { t } = useTranslation();
@@ -88,7 +88,6 @@ const LocateButton = ({ state = 'idle', showingLocation = false, mode, onLocate,
       type="button"
       className="locate-button glass-panel"
       data-state={state}
-      aria-pressed={shownMode === 'headingUp' || undefined}
       // A press while a fix is already in flight is ignored rather than queued:
       // the spinner already says what is happening, and a second fix would
       // land on top of the first for no gain.

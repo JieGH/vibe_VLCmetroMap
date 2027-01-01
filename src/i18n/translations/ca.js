@@ -53,8 +53,7 @@ export default {
     up: 'Posa el nord a dalt',
   },
   locate: {
-    turnWithMe: 'Girar el mapa cap on mire',
-    northUp: 'Tornar al nord amunt',
+    turnWithMe: 'Gira el mapa cap on mire',
     compassRefused: 'No s’ha permés usar la brúixola, així que el mapa continua amb el nord amunt.',
     idle: 'Centra\'m i mostra\'m l\'estació més pròxima',
     locating: 'Buscant la teua ubicació…',

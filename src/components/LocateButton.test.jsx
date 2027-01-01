@@ -59,7 +59,7 @@ describe('LocateButton component', () => {
 describe('LocateButton, the three states of Heading-up (#546)', () => {
   const html = (mode) => renderToStaticMarkup(<LocateButton showingLocation={mode !== undefined} mode={mode} onLocate={() => {}} onHide={() => {}} />);
 
-  it('not centred: the crosshair, and no pressed state', () => {
+  it('not centred: the crosshair', () => {
     expect(html(undefined)).toContain('lucide-locate-fixed');
     expect(html(undefined)).not.toContain('aria-pressed');
   });
@@ -72,11 +72,11 @@ describe('LocateButton, the three states of Heading-up (#546)', () => {
     expect(out).not.toContain('aria-pressed');
   });
 
-  it('heading-up: the arrow filled, pressed, and offers north up', () => {
+  it('heading-up: the arrow filled, and offers north up with the north button’s words', () => {
     const out = html('headingUp');
     expect(out).toContain('lucide-navigation-2');
     expect(out).toContain('fill="currentColor"');
-    expect(out).toContain('aria-pressed="true"');
-    expect(out).toContain('Back to north up — hold to hide your location');
+    expect(out).not.toContain('aria-pressed'); // the label already changes
+    expect(out).toContain('Turn the map north up — hold to hide your location');
   });
 });

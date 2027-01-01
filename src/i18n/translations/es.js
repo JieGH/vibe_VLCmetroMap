@@ -53,8 +53,7 @@ export default {
     up: 'Poner el norte arriba',
   },
   locate: {
-    turnWithMe: 'Girar el mapa hacia donde miro',
-    northUp: 'Volver al norte arriba',
+    turnWithMe: 'Gira el mapa hacia donde miro',
     compassRefused: 'No se ha permitido usar la brújula, así que el mapa sigue con el norte arriba.',
     idle: 'Céntrame y muéstrame mi estación más cercana',
     locating: 'Buscando tu ubicación…',
