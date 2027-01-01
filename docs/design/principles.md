@@ -51,7 +51,7 @@ One signal shape for each state, so shape tells them apart, not colour alone.
 | Green signal | Live | Every live time |
 | Dotted yellow signal | Old live time | Buses, Renfe boards (trains without tracking) and route planning, never a Metro list |
 | Red signal with a cross, with "Official feed is down" or "You're offline" | The Metro feed cannot be read (ADR-0038) | One line at the right, above the times of a Station board or of one metro card |
-| Grey calendar | Timetable time | Each time under that line |
+| Grey calendar (15 px on the board, 13 px in the narrow cards at a pin, so the name keeps its room) | Timetable time | Each time under that line |
 
 The signs are in `FeedDown.jsx` and `journeyParts.jsx`.
 
