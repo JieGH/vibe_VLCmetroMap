@@ -8,7 +8,6 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { X, Maximize2, Minimize2, Plane } from 'lucide-react';
 import arrivalStore, { ARRIVAL_CHECK_MS } from '../services/arrivalStore';
-import { getStationFocus } from '../services/stationFocus';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { lineColor } from '../utils/lineColor';
 import { sidePanelStyle, BOTTOM_SHEET_STYLE } from '../utils/layout';
@@ -36,8 +35,7 @@ import { pickWalkSet, WALK_RADIUS_METRO_METRES, WALK_RADIUS_BUS_METRES } from '.
 import gtfsData from '../data/gtfs_expanded.json';
 import GetMeHereButton from './journey/GetMeHereButton';
 import { FeedDownLine, FeedSign } from './FeedDown';
-import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
-import { isRowLive } from '../utils/liveRow';
+import { useMetroFeed } from './useMetroFeed';
 import WaveDots from './WaveDots';
 import JourneyUI from './journey/JourneyUI';
 import { reportUsage } from '../utils/telemetry';
@@ -46,7 +44,7 @@ import { useGetMeHere } from './journey/useGetMeHere';
 import { MetroMark, MetrobusMark, RenfeMark, WalkMark } from './ModeMarks';
 import { renfeStationsNear } from '../utils/renfeStationsNear';
 import { visibleInterval } from '../utils/visibleInterval';
-import StationTimetable, { TimetableFill, useScheduledRows, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
+import StationTimetable, { TimetableFill, useServiceEnded, useLiveNotices, ROW_HEIGHT_PX, BADGE_PX } from './StationTimetable';
 import BoardStatusButton from './BoardStatusButton';
 import { SwitchRow } from './NoticeLine';
 import LineMark, { marked } from './LineMark';
@@ -186,7 +184,7 @@ const StationPanel = ({
 
   // The arrival store drops an empty or failed result from its cache view, so the series says "failed" or "no trains".
   // A pin is no Station: its cards each follow their own.
-  const series = useFeedSeries(isPinPlace ? null : station?.properties);
+  const { series, focus, isFresh, feedDown, scheduled, rows: listRows } = useMetroFeed(station?.properties, now, { watch: !isPinPlace });
   const journeySheet = useJourneySheet({ landscape, isExpanded, setIsExpanded, onOverlayChange: onJourneyOverlayChange, onClose });
   const guardRef = useRef(journeySheet.guard); // Escape reads the latest guard (the trip may have started since)
   guardRef.current = journeySheet.guard;
@@ -317,7 +315,6 @@ const StationPanel = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [station, triggerDismiss]);
 
-  const focus = getStationFocus(station?.properties, now);
   const arrivalsShown = focus.arrivals.length > 0;
   const warmLng = stationCoords?.[0]; const warmLat = stationCoords?.[1];
   // #363: the planner data and the walk tiles around the Station, once the arrivals show and the screen was left alone for WARM_QUIET_MS.
@@ -332,12 +329,8 @@ const StationPanel = ({
     wait();
     return stop;
   }, [arrivalsShown, warmLng, warmLat]);
-  // A row may carry the green signal if it was fresh when the series of tries started, or was heard since.
-  const isFresh = (a) => isRowLive(a, series.startedAt);
-  const feedDown = feedIsDown(series, focus.arrivals.filter(isFresh).length);
   // Nothing loads while live trains show: no lines are handed in.
   const timetableEnded = useServiceEnded({ stationProps: station?.properties, lineIds: focus.arrivals.length && !feedDown ? [] : (focus.servedLines || []), now });
-  const scheduled = useScheduledRows({ stationProps: station?.properties, lineIds: focus.servedLines || [], now, wanted: feedDown });
   const boardLines = station ? withRowLines(focus.servedLines || [], focus.arrivals) : [];
   const liveNotices = useLiveNotices(station?.properties, 'metrovalencia', boardLines, now);
   const ownNotices = useStopNotices('metrovalencia', station?.properties?.name, now);
@@ -365,8 +358,6 @@ const StationPanel = ({
   const serviceOver = settled && timetableEnded; // a slow live answer is not declared ended early
   // Fetch OK but nothing is due.
   const liveFailure = !serviceOver && !feedDown && settled && focus.arrivals.length === 0 ? 'empty' : null;
-  // Live times and timetable times are never mixed (ADR-0038).
-  const listRows = feedDown ? (scheduled?.rows || []) : focus.arrivals;
 
   const _totalBusLines = feeders.reduce((acc, f) => acc + (f.lines?.length || 0), 0);
   const isMultimodal = Boolean(isPinPlace);

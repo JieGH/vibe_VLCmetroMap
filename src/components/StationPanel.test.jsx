@@ -258,11 +258,11 @@ describe('StationPanel component', () => {
 
   it('marks nearby stations each by their own heard time', () => {
     const now = Date.now();
-    const row = (fetchedAt) => [{ line: '3', destination: 'Rafelbunyol', seconds: 300, isLive: true, fetchedAt }];
-    const nearbyMetro = [
-      { name: 'Fresh', lines: ['3'], walkMin: 2, arrivals: row(now - 5_000) },
-      { name: 'Stale', lines: ['3'], walkMin: 3, arrivals: row(now - 200_000) },
-    ];
+    const heard = (name, apiId, fetchedAt, walkMin) => {
+      arrivalStore.memory.set(String(apiId), { fetchedAt, arrivals: [{ line: '3', destination: 'Rafelbunyol', targetTimestamp: now + 300_000, isLive: true }] });
+      return { feature: { properties: { name, apiId, lines: ['3'] } }, walkMin };
+    };
+    const nearbyMetro = [heard('Fresh', 901, now - 5_000, 2), heard('Stale', 902, now - 200_000, 3)];
     const html = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} />);
     const [fresh, stale] = html.split('>Stale<');
     expect(fresh).toContain('data-testid="live"');
@@ -297,7 +297,8 @@ describe('StationPanel component', () => {
 
     it('the nearby Metro cards count to 60 then show the clock; the narrow view prints no tick after it', () => {
       const now = at(20, 57);
-      const nearbyMetro = [{ name: 'Colón', lines: ['3'], walkMin: 2, arrivals: [metroRow(at(21, 56), 3540), metroRow(at(21, 57), 3600), metroRow(at(21, 58), 3660)] }];
+      arrivalStore.memory.set('903', { fetchedAt: now, arrivals: [metroRow(at(21, 56), 3540), metroRow(at(21, 57), 3600), metroRow(at(21, 58), 3660)] });
+      const nearbyMetro = [{ feature: { properties: { name: 'Colón', apiId: 903, lines: ['3'] } }, walkMin: 2 }];
       const html = renderToStaticMarkup(<CompactMetroSection isPinMode nearbyMetro={nearbyMetro} now={now} compact />);
       expect(html).toContain('>59<');
       expect(html).toContain('>60<');

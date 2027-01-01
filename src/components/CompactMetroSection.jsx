@@ -3,11 +3,9 @@
 import React from 'react';
 import { WalkMark } from './ModeMarks';
 import RowLive from './RowLive';
-import { ServiceEndedText, useScheduledRows } from './StationTimetable';
+import { ServiceEndedText } from './StationTimetable';
+import { useMetroFeed } from './useMetroFeed';
 import { FeedDownLine, FeedSign } from './FeedDown';
-import { getStationFocus } from '../services/stationFocus';
-import { feedIsDown, useFeedSeries } from '../utils/useFeedSeries';
-import { isRowLive } from '../utils/liveRow';
 import { lineColor } from '../utils/lineColor';
 import { busBadgeBox } from '../utils/busBadgeStyle';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
@@ -28,16 +26,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
     compact && countdownUnit(seconds) === 'min' ? '′' : t(`common.${countdownUnit(seconds)}`);
   const stName = m.feature?.properties?.name || m.name || t('common.metro');
   const stationProps = m.feature?.properties || { name: stName };
-  const series = useFeedSeries(stationProps);
-  // Read here, not handed down: an answer redraws this card before the sheet's clock ticks.
-  // m.arrivals: rows handed in (tests); the sheet hands none.
-  const focus = m.arrivals ? null : getStationFocus(stationProps, now);
-  const liveRows = m.arrivals || focus.arrivals;
-  const stLines = (m.lines || stationProps.lines || focus?.servedLines || []).map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l));
-  const isFresh = (a) => isRowLive(a, series.startedAt);
-  const feedDown = feedIsDown(series, liveRows.filter(isFresh).length);
-  const scheduled = useScheduledRows({ stationProps, lineIds: stLines, now, wanted: feedDown });
-  const stArrivals = feedDown ? (scheduled?.rows || []) : liveRows;
+  const { series, lineIds: stLines, isFresh, feedDown, scheduled, rows: stArrivals } = useMetroFeed(stationProps, now, { ownLines: m.lines || stationProps.lines });
   const marks = useLineMarks('metrovalencia', withRowLines([], stArrivals), now);
   const walkMin = m.walkMin || (m.distance ? Math.max(1, Math.round(m.distance / 80)) : 3);
   // Without rows: waiting for the first answer or the timetable, else what there is to say.
@@ -218,7 +207,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 6 }}>
-                    <FeedSign down={feedDown} live={isFresh(arr)} />
+                    <FeedSign down={feedDown} live={isFresh(arr)} compact={compact} />
                     {isArriving && !compact ? (
                       <span
                         style={{

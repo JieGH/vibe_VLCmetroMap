@@ -102,9 +102,9 @@ it('the Connecting Buses cards mark their rows by network', async () => {
 
 it('the trains of a placed pin mark their rows, not the header badges of a card', async () => {
   networks = { metrovalencia: [works('3')] };
-  vi.spyOn(arrivalStore, 'getStationArrivals').mockResolvedValue([]); // a feed that answers: the card keeps the rows handed in
-  const arrivals = [{ line: '3', destination: 'X', seconds: 300 }];
-  await show(<CompactMetroSection isPinMode nearbyMetro={[{ name: 'Colón', lines: ['3'], arrivals, walkMin: 2 }]} />);
+  vi.spyOn(arrivalStore, 'getStationArrivals').mockResolvedValue([]); // a feed that answers: the card keeps the stored rows
+  arrivalStore.memory.set('903', { fetchedAt: Date.now(), arrivals: [{ line: '3', destination: 'X', targetTimestamp: Date.now() + 300_000 }] });
+  await show(<CompactMetroSection isPinMode nearbyMetro={[{ feature: { properties: { name: 'Colón', apiId: 903, lines: ['3'] } }, walkMin: 2 }]} />);
   expect(badges('.line-mark').length).toBe(1);
   expect(document.querySelector('[data-testid="metro-card"] > div:first-child .line-mark')).toBeNull();
 });

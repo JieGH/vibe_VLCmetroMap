@@ -21,7 +21,7 @@ When FGV's live feed failed, the board showed an orange box with two messages th
 7. **One line, no box.** "Official feed is down", or "You're offline" when the device reports no connection, stands above "Due" with a red crossed signal. Without a connection nothing is sent and nothing is retried: the line and the timetable show at once, also over live rows. Once the connection is back, "You're offline" stays until the first try has answered. In the narrow column of a pin the line is smaller and stays on one line on a 360 px phone at the normal Font size.
 8. **A new series** starts when the page comes back from being hidden and when the connection returns. A change of connection on a hidden page sends nothing. A list that already shows the timetable keeps it until a good answer.
 
-The dotted yellow signal stays for buses and route planning. "End of service" and "No live trains right now" are unchanged while the feed answers.
+The dotted yellow signal stays for buses, Renfe boards (trains without tracking) and route planning. "End of service" and "No live trains right now" are unchanged while the feed answers.
 
 ## Alternatives
 

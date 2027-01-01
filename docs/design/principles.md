@@ -49,7 +49,7 @@ One signal shape for each state, so shape tells them apart, not colour alone.
 | Sign | Meaning | Where |
 |---|---|---|
 | Green signal | Live | Every live time |
-| Dotted yellow signal | Old live time | Buses and route planning only, never a Metro list |
+| Dotted yellow signal | Old live time | Buses, Renfe boards (trains without tracking) and route planning, never a Metro list |
 | Red signal with a cross, with "Official feed is down" or "You're offline" | The Metro feed cannot be read (ADR-0038) | One line at the right, above the times of a Station board or of one metro card |
 | Grey calendar | Timetable time | Each time under that line |
 

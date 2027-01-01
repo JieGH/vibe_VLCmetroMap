@@ -28,13 +28,14 @@ export const FeedDownLine = ({ down, offline, theme, compact }) => {
   );
 };
 
-const TimetableSign = ({ gap = 0 }) => {
+const TimetableSign = ({ gap = 0, size }) => {
   const { t } = useTranslation();
-  return <Calendar data-testid="timetable-sign" role="img" aria-label={t('stationPanel.tabTimetable')} size={15} strokeWidth={2.2} style={{ color: 'var(--text-secondary)', flexShrink: 0, verticalAlign: 'middle', marginRight: gap }} />;
+  return <Calendar data-testid="timetable-sign" role="img" aria-label={t('stationPanel.tabTimetable')} size={size} strokeWidth={2.2} style={{ color: 'var(--text-secondary)', flexShrink: 0, verticalAlign: 'middle', marginRight: gap }} />;
 };
 
 /** The sign before a metro time. Never the old-time signal (ADR-0038): an old row has no sign until an answer. */
-export const FeedSign = ({ down, live, gap = 0 }) => {
-  if (down) return <TimetableSign gap={gap} />;
+export const FeedSign = ({ down, live, gap = 0, compact }) => {
+  // A narrow card takes the signal's 13 px, or the destination is cut.
+  if (down) return <TimetableSign gap={gap} size={compact ? 13 : 15} />;
   return live ? <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', flexShrink: 0, marginRight: gap }}><Live on /></span> : null;
 };
