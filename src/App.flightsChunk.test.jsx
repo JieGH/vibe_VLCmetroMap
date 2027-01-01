@@ -35,7 +35,7 @@ vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: 
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: () => ({ start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }) }));
 vi.mock('./services/liveTracking', () => ({
   createLiveTracker: () => ({ start() {}, stop() {}, setForeground() {} }),
-  createLiveFixChannel: () => ({ publish() {}, subscribe: () => () => {} }),
+  createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }),
 }));
 vi.mock('./services/userLocation', () => ({ locate: () => new Promise(() => {}), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 450 }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false } }));

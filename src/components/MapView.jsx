@@ -35,7 +35,7 @@ import { NETWORK_BBOX, boundsOf, regionMinZoom } from '../utils/mapRegion';
 import { zoomCurve, dotScale, trainScale } from '../utils/zoomCurve';
 import { lineRanks, allowedRank } from '../utils/lineReveal';
 import { MOBILE_BREAKPOINT_PX } from '../utils/layout';
-import { measurePadding as panelAwarePadding } from '../utils/measurePadding';
+import { measurePadding } from '../utils/measurePadding';
 import { probeOfflineBasemap } from '../utils/basemapProbe';
 import { startTrainTracker } from '../services/trainTracker';
 import { useTranslation, translate } from '../i18n';
@@ -1400,7 +1400,7 @@ const MapView = ({
       if (onLine.length > 1) {
         const bounds = new LngLatBounds(onLine[0].geometry.coordinates, onLine[0].geometry.coordinates);
         onLine.forEach((st) => bounds.extend(st.geometry.coordinates));
-        const pad = panelAwarePadding(map, { hasPanel: Boolean(selectedStationRef.current) });
+        const pad = measurePadding(map, { hasPanel: Boolean(selectedStationRef.current) });
         interactRef.current?.(); // a fit by the app ends following and Heading-up (#546)
         map.fitBounds(bounds, fitBoundsOptions({
           top: pad.top + 56, // the line-chip row under the search pill
@@ -1533,9 +1533,10 @@ const MapView = ({
       : coordinates;
 
     focusCoordsRef.current = focusCoords;
-    focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
+    focusPaddingRef.current = measurePadding(map, { hasPanel: true });
     // On a trip the Journey frames the map (useJourneyMapOverlay): a trip restored at start-up has this station selected before the map is ready.
-    if (!isHubRefresh && !readyOnly && !byRefinement && !journeyOverlayRef.current?.onTrip) {
+    // A pick ends Heading-up before it arrives here, so a selection under it is the app's own (a late locate): no ease (#546).
+    if (!isHubRefresh && !readyOnly && !byRefinement && !journeyOverlayRef.current?.onTrip && !map.getContainer().dataset.headingUp) {
       focusTarget(map, focusCoords, focusPaddingRef.current);
     }
 
@@ -1593,7 +1594,7 @@ const MapView = ({
     // Centre the drawn marker (#106 display offset), not the real stop coordinate,
     // so the marker the rider sees is what ends up in the middle.
     focusCoordsRef.current = highlightCoords;
-    focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
+    focusPaddingRef.current = measurePadding(map, { hasPanel: true });
     focusTarget(map, focusCoordsRef.current, focusPaddingRef.current);
 
     return () => {
@@ -1612,7 +1613,7 @@ const MapView = ({
     if (window.innerWidth <= MOBILE_BREAKPOINT_PX || !selectedRenfeStation.coordinates) return undefined;
     const centre = () => {
       focusCoordsRef.current = selectedRenfeStation.coordinates;
-      focusPaddingRef.current = panelAwarePadding(map, { hasPanel: true });
+      focusPaddingRef.current = measurePadding(map, { hasPanel: true });
       focusTarget(map, focusCoordsRef.current, focusPaddingRef.current);
     };
     // The board is a lazy part: wait until it is on the page, so the map moves once, to the measured middle.
@@ -1642,7 +1643,7 @@ const MapView = ({
       if (journeyOverlayRef.current || map.getContainer().dataset.headingUp) return; // Heading-up carries the padding itself; a Journey frames the map itself (useJourneyMapOverlay), and a turned phone must not pull it to the destination
       const coords = focusCoordsRef.current;
       if (!coords) return;
-      const padding = panelAwarePadding(map, { hasPanel: true });
+      const padding = measurePadding(map, { hasPanel: true });
       if (samePadding(padding, focusPaddingRef.current)) return;
       focusPaddingRef.current = padding;
       recentreOnResize(map, coords, padding);
@@ -1733,7 +1734,7 @@ const MapView = ({
       wrapper.innerHTML = pinMarkup();
       wrapper.onclick = (e) => {
         e.stopPropagation();
-        focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
+        focusTarget(map, userLocation.coordinates, measurePadding(map, { hasPanel: true }), {
           minZoom: 15.2,
           essential: false,
         });
@@ -1914,7 +1915,7 @@ const MapView = ({
       centreGesture.setTouched(false); // a new press or launch fix, or a map tap, starts untouched
     }
 
-    focusTarget(map, userLocation.coordinates, panelAwarePadding(map, { hasPanel: true }), {
+    focusTarget(map, userLocation.coordinates, measurePadding(map, { hasPanel: true }), {
       minZoom: STATION_FOCUS_ZOOM,
       bearing: userLocation.northUp ? 0 : undefined,
     });

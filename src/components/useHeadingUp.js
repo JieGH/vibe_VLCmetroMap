@@ -23,7 +23,7 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
   const [ruledOut, setRuledOut] = useState(false); // not asked again until the app is reopened
   const latest = useRef(null);
   latest.current = { getDot, onStart, onEnd, onFail, map };
-  const s = useRef({ phase: 'off', heading: 0, holding: false, detach: null, compass: null, ruledOut: false }).current;
+  const s = useRef({ phase: 'off', heading: 0, holding: false, detach: null, compass: null }).current;
 
   const dot = useCallback(() => liveFixChannel.get()?.coordinates ?? latest.current.getDot(), [liveFixChannel]);
 
@@ -100,7 +100,7 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
       return true;
     }
     if (s.phase === 'starting') return true;
-    if (!centred || !m || s.ruledOut || !headingUpOn() || !fingerPointer()) return false;
+    if (!centred || !m || ruledOut || !headingUpOn() || !fingerPointer()) return false;
     s.compass ??= createDeviceHeading({
       onHeading: (heading) => { s.heading = heading; if (s.phase === 'on') { s.cone(); turn(); } },
     });
@@ -113,12 +113,11 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
       if (result === 'ready') { begin(); return; }
       s.phase = 'off';
       if (result === 'stopped') return;
-      s.ruledOut = true;
       setRuledOut(true);
       latest.current.onFail?.(result);
     });
     return true;
-  }, [s, end, begin, turn, dot, northUp, answered]);
+  }, [s, ruledOut, end, begin, turn, dot, northUp, answered]);
 
   // A new map, or none (the Dashboard), ends it.
   useEffect(() => () => end(), [map, end]);

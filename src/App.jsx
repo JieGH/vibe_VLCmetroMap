@@ -884,10 +884,10 @@ function App() {
   useEffect(() => {
     if (!liveEligible && !userLocation?.centrePin) setFollowing(false);
   }, [liveEligible, userLocation]);
-  // Heading-up ends with following (a hand, a pick, hide, rest) and under a Journey screen.
+  // Heading-up ends with following (a hand, a pick, hide, rest). A Journey screen ends it in handleJourneyOpen.
   useEffect(() => {
-    if (!following || journeyOpen) heading.end();
-  }, [following, journeyOpen, heading.end]);
+    if (!following) heading.end();
+  }, [following, heading.end]);
   useEffect(() => {
     if (mode === 'dashboard') setFollowing(false);
   }, [mode]);

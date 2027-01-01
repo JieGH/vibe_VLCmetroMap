@@ -42,7 +42,7 @@ vi.mock('./components/journey/useJourneyTracking', () => ({ useJourneyTracking: 
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: vi.fn() }; } }));
 vi.mock('./services/liveTracking', () => ({
   createLiveTracker: () => ({ start() {}, stop() {}, setForeground() {} }),
-  createLiveFixChannel: () => ({ publish() {}, subscribe: () => () => {} }),
+  createLiveFixChannel: () => ({ publish() {}, get: () => null, subscribe: () => () => {} }),
 }));
 vi.mock('./services/userLocation', () => ({
   locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }),

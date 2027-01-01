@@ -18,7 +18,7 @@ vi.mock('maplibre-gl', () => {
     once(n, f) { const g = (e) => { this.off(n, g); f(e); }; g.f = f; return this.on(n, g); }
     off(n, f) { this.l[n] = (this.l[n] || []).filter((x) => x !== f && x.f !== f); return this; }
     emit(n, e = {}) { [...(this.l[n] || [])].forEach((f) => f(e)); }
-    getContainer() { return this.o.container; } getZoom() { return this.z; } getBearing() { return 0; } getCenter() { return { lng: this.c[0], lat: this.c[1] }; } getPadding() { return this.pad; }
+    getContainer() { return this.o.container; } getZoom() { return this.z; } getBearing() { return this.b || 0; } getCenter() { return { lng: this.c[0], lat: this.c[1] }; } getPadding() { return this.pad; }
     s() { return 256 * 2 ** this.z / 360; }
     project(p) { const [x, y] = Array.isArray(p) ? p : [p.lng, p.lat]; const u = this.u(); return { x: u.x + (x - this.c[0]) * this.s(), y: u.y - (y - this.c[1]) * this.s() }; }
     u() { return { x: (this.pad.left + 400 - this.pad.right) / 2, y: (this.pad.top + 800 - this.pad.bottom) / 2 }; }
@@ -26,7 +26,7 @@ vi.mock('maplibre-gl', () => {
     // An ease runs over time and, like MapLibre's _stop, ends with a moveend when something interrupts it.
     tick() { const a = this.a; if (!a) return; const k = Math.min(1, (Date.now() - a.t0) / a.d); const mix = (x, y) => x + (y - x) * k; this.c = [mix(a.c0[0], a.c1[0]), mix(a.c0[1], a.c1[1])]; this.z = mix(a.z0, a.z1); this.pad = Object.fromEntries(Object.keys(a.p1).map((q) => [q, mix(a.p0[q] || 0, a.p1[q] || 0)])); this.emit('move'); if (k === 1) this.end(); }
     end() { if (!this.a) return; clearInterval(this.a.iv); this.a = null; this.t = null; this.emit('moveend', {}); }
-    easeTo({ center, zoom, padding, duration }) { this.end(); h.eases.push({ center, zoom }); this.t = 1; this.a = { t0: Date.now(), d: duration || 1, c0: this.c.slice(), c1: center || this.c.slice(), z0: this.z, z1: zoom ?? this.z, p0: this.pad, p1: padding || this.pad }; this.emit('movestart', {}); this.a.iv = setInterval(() => this.tick(), 16); }
+    easeTo({ center, zoom, padding, duration, bearing, easeId }) { this.end(); h.eases.push({ center, zoom, bearing, easeId }); this.b = bearing ?? this.b; this.t = 1; this.a = { t0: Date.now(), d: duration || 1, c0: this.c.slice(), c1: center || this.c.slice(), z0: this.z, z1: zoom ?? this.z, p0: this.pad, p1: padding || this.pad }; this.emit('movestart', {}); this.a.iv = setInterval(() => this.tick(), 16); }
     // A hand gesture: its events carry originalEvent. `hold` keeps the finger down.
     hand(dLng, zoom, hold) { this.end(); const e = { originalEvent: {} }; this.t = 1; this.emit('movestart', e); if (dLng) this.emit('dragstart', e); if (zoom) { this.emit('zoomstart', e); this.z = zoom; } this.c = [this.c[0] + dLng, this.c[1]]; this.emit('move', e); if (!hold) this.lift(); }
     lift() { this.t = null; this.emit('moveend', { originalEvent: {} }); }
@@ -52,7 +52,7 @@ vi.mock('./components/BusStopBoard', () => ({ default: () => <div data-testid="s
 vi.mock('./components/RenfeStationBoard', () => ({ default: () => null }));
 vi.mock('./components/Sidebar', () => ({ default: (p) => <div><button onClick={p.onToggleSidebar}>toggle-sidebar</button><button onClick={p.onOpenDashboard}>open-dashboard</button></div> }));
 vi.mock('./components/DashboardBoard', () => ({ default: (p) => <button onClick={p.onExit}>exit-dashboard</button> }));
-vi.mock('./components/SearchBar', () => ({ default: (p) => <button onClick={() => p.onSelectStation(STATION_PICK)}>pick</button> }));
+vi.mock('./components/SearchBar', () => ({ default: (p) => <div><button onClick={() => p.onSelectStation(STATION_PICK)}>pick</button><button onClick={() => p.onSelectBusLine({ id: '1', line: '1', name: 'Line 1', directions: [], stops: [] })}>pick-line</button></div> }));
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
@@ -357,5 +357,94 @@ describe('the walk and the ends of Heading-up (#546)', () => {
     await walk(-0.3840);
     expect(screen.getByTestId('stop-sheet')).toBeTruthy();
     expect(screen.queryByTestId('station-sheet')).toBeNull();
+  }, 15000);
+
+  const press = () => act0(() => fireEvent.click(locateButton()));
+  const farFix = () => ({ coordinates: [FINE.coordinates[0] - 0.01, 39.4699], accuracy: 8, updatedAt: Date.now() });
+
+  it('turning on starts the tracker, which the centre pin had stopped', async () => {
+    const now = { fetchedAt: Date.now() };
+    await start();
+    await press();
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, ...now }));
+    await fine({ ...FINE, ...now }); await wait(1500);
+    h.tracker.length = 0;
+    await press(); await compass();
+    expect(h.tracker.map((t) => t[0])).toContain('start');
+  }, 15000);
+
+  it('a picked bus line ends it and ends following', async () => {
+    await turnedOn();
+    await act0(() => fireEvent.click(document.querySelector('.ss-search')));
+    await act0(() => fireEvent.click(screen.getByText('pick-line'))); await wait(200);
+    expect(headingUp()).toBe(false);
+    expect(locateButton().dataset.mode).toBeUndefined();
+  }, 15000);
+
+  it('an old dot is not "centred": the press locates instead of turning', async () => {
+    await start();
+    await press();
+    await act0(() => h.locate.o.onProgressiveFix(COARSE)); await fine(); await wait(1500); // fixes from 1970
+    expect(locateButton().dataset.mode).toBeUndefined();
+    h.locate = null;
+    await press();
+    expect(h.locate).toBeTruthy();
+  }, 15000);
+
+  it('a locate after a drag turns the map north up again', async () => {
+    await turnedOn();
+    await act0(() => m().hand(0.01)); await wait(300);
+    h.eases.length = 0;
+    await press();
+    await act0(() => h.locate.resolve({ ...FINE, fetchedAt: Date.now() })); await wait(1500);
+    expect(h.eases.some((e) => e.bearing === 0)).toBe(true);
+    expect(m().getBearing()).toBe(0);
+  }, 15000);
+
+  it('a Journey screen ends it and turns the map north up', async () => {
+    await turnedOn();
+    await act0(() => h.sheet.onJourneyOpenChange(true)); await wait(600);
+    expect(headingUp()).toBe(false);
+    expect(m().getBearing()).toBe(0);
+  }, 15000);
+
+  it('without a compass the press locates again', async () => {
+    await start();
+    await press();
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, fetchedAt: Date.now() }));
+    await fine({ ...FINE, fetchedAt: Date.now() }); await wait(1500);
+    h.locate = null;
+    await press(); await wait(1200);
+    expect(h.locate).toBeTruthy();
+  }, 15000);
+
+  it('turned off after a long walk, the dot is still "centred": it keeps the time of the last fix', async () => {
+    await turnedOn();
+    const real = Date.now.bind(Date);
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => real() + 11 * 60 * 1000);
+    try {
+      await walk(FINE.coordinates[0] - 0.002);
+      await press(); await wait(600);
+      expect(headingUp()).toBe(false);
+      h.locate = null;
+      await press(); await compass(); // "centred": it turns again instead of locating
+      expect(h.locate).toBeNull();
+      expect(headingUp()).toBe(true);
+    } finally { clock.mockRestore(); }
+  }, 15000);
+
+  it('a fix from the app itself does not move or turn the map under it', async () => {
+    await turnedOn();
+    h.eases.length = 0;
+    await act0(() => h.auto.onFix({ ...FINE, coordinates: [-0.3850, 39.4699], fetchedAt: Date.now() }, 2));
+    await act0(() => h.trk.onFix(farFix())); await wait(800);
+    expect(headingUp()).toBe(true);
+    expect(h.eases.filter((e) => e.easeId !== 'heading-up'), JSON.stringify(h.eases)).toEqual([]);
+  }, 15000);
+
+  it('a mouse wheel ends it', async () => {
+    await turnedOn();
+    await act0(() => m().emit('wheel', {})); await wait(100);
+    expect(headingUp()).toBe(false);
   }, 15000);
 });
