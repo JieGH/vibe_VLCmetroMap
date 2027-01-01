@@ -9,7 +9,7 @@ vi.mock('../services/stationTimetableData', () => ({
   loadStopTimetable: () => new Promise(() => {}),
 }));
 const notices = vi.hoisted(() => ({ metrobus: [] }));
-vi.mock('../services/useServiceStatus', () => ({ useNotices: (network) => notices[network] ?? [], useCurrentNotices: () => [] }));
+vi.mock('../services/useServiceStatus', () => ({ useNotices: (network) => notices[network] ?? [], useCurrentNotices: () => [], useServiceStatus: () => ({ networks: null, now: 0 }) }));
 import StationTimetable from './StationTimetable';
 
 afterEach(cleanup);

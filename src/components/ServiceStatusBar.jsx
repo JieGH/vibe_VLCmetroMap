@@ -7,6 +7,8 @@ import { Notice, dateOf, formatsFor } from './NoticeCard';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
 import { useServiceStatus } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
+import { noticeParts, statusAria } from './noticeParts';
+import { closeBoardStatus, showBoardStatusTab, useBoardStatus } from '../services/boardStatus';
 import { reportUsage } from '../utils/telemetry';
 import { NETWORKS, networkStatus, usableEntry, officialLink } from '../utils/operatorNotices';
 import './ServiceStatusBar.css';
@@ -30,13 +32,8 @@ const LevelBadge = ({ level, size }) => {
   );
 };
 
-const countText = (t, n) => (n === 1 ? t('serviceStatus.count1') : t('serviceStatus.countN', { n }));
-const ariaFor = (t, network, st) => {
-  const args = { network: t(`serviceStatus.net.${network}`), level: t(`serviceStatus.level.${st.level}`) };
-  return st.count ? t('serviceStatus.ariaLevelCount', { ...args, count: countText(t, st.count) }) : t('serviceStatus.ariaLevel', args);
-};
-
-const Panel = ({ network, networks, setNetwork, statuses, entries, now, language, t, onClose }) => {
+// `board`: the station or stop that asked for the sheet (ADR-0037). Its own notices stand first, under the tab of their network.
+const Panel = ({ network, networks, setNetwork, statuses, entries, now, language, t, onClose, board }) => {
   const [folded, setFolded] = useState(false);
   useEffect(() => { document.getElementById(`ss-tab-${network}`)?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on open: keyboard and screen reader users land in the sheet
   const onTabKey = (e) => {
@@ -50,6 +47,11 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
   const st = statuses[network];
   const checkedAt = entries[network]?.checkedAt;
   const name = t(`serviceStatus.net.${network}`);
+  const own = board?.notices.filter((n) => (n.network ?? board.network) === network) ?? [];
+  const ownIds = new Set(own.map((n) => n.id));
+  const others = (list) => list.filter((n) => !ownIds.has(n.id));
+  const listed = others(st.notices);
+  const folds = others(st.folded);
   return createPortal(
     <BoardSheet className="status-sheet" label={t('serviceStatus.title')} title={t('serviceStatus.title')} closeLabel={t('serviceStatus.close')} onClose={onClose}>
       <div className="ss-panel">
@@ -57,12 +59,18 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
           <div className="ss-tabs" role="tablist" aria-label={t('serviceStatus.networks')} onKeyDown={onTabKey}>
             {networks.map((n) => (
               <button key={n} id={`ss-tab-${n}`} type="button" role="tab" aria-selected={network === n} aria-controls="ss-tabpanel" tabIndex={network === n ? 0 : -1}
-                className="ss-tab" aria-label={ariaFor(t, n, statuses[n])} onClick={() => setNetwork(n)}>
+                className="ss-tab" aria-label={statusAria(t, n, statuses[n])} onClick={() => setNetwork(n)}>
                 <NetMark network={n} size={20} /><LevelBadge level={statuses[n].level} size={14} />
               </button>
             ))}
           </div>
           <div id="ss-tabpanel" role="tabpanel" aria-labelledby={`ss-tab-${network}`}>
+            {own.length > 0 && (
+              <section className="ss-board" aria-label={board.name}>
+                <h3 className="ss-board-name">{board.name}</h3>
+                {noticeParts({ network, notices: own, boardLines: board.lines[network], now, open: true, block: true, t, language }).cards}
+              </section>
+            )}
             <h2 className="ss-h"><NetMark network={network} size={22} />{name}
               <span className="ss-h-level"><LevelBadge level={st.level} size={16} />{t(`serviceStatus.level.${st.level}`)}</span>
             </h2>
@@ -71,17 +79,17 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
               <p className="ss-nodata"><LevelBadge level="nodata" size={18} />{t('serviceStatus.noData')}</p>
             ) : (
               <div className="ss-list">
-                {entries[network]?.partial && st.notices.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
-                {!st.notices.length && <p className="ss-empty"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
-                {st.notices.map((n) => <Notice key={n.id} network={network} n={n} language={language} now={now} t={t} />)}
-                {st.folded.length > 0 && (
+                {entries[network]?.partial && listed.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
+                {!st.notices.length && !own.length && <p className="ss-empty"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
+                {listed.map((n) => <Notice key={n.id} network={network} n={n} language={language} now={now} t={t} />)}
+                {folds.length > 0 && (
                   <>
                     <button type="button" className="ss-fold-btn" aria-expanded={folded} onClick={() => setFolded((o) => !o)}>
                       <Info size={16} aria-hidden="true" />
-                      <span>{st.folded.length === 1 ? t('serviceStatus.info1') : t('serviceStatus.infoN', { n: st.folded.length })}</span>
+                      <span>{folds.length === 1 ? t('serviceStatus.info1') : t('serviceStatus.infoN', { n: folds.length })}</span>
                       <ChevronDown size={18} aria-hidden="true" className="ss-chev" />
                     </button>
-                    {folded && st.folded.map((n) => <Notice key={n.id} network={network} n={{ ...n, group: 'older' }} language={language} now={now} t={t} />)}
+                    {folded && folds.map((n) => <Notice key={n.id} network={network} n={{ ...n, group: 'older' }} language={language} now={now} t={t} />)}
                   </>
                 )}
               </div>
@@ -106,6 +114,7 @@ export default function ServiceStatusBar({ open, setOpen }) {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const opener = useRef(null);
+  const asked = useBoardStatus();
   // The server leaves out `airport` when its owner switched Aena's data off: that tab is then hidden. Before the first answer all tabs show, as No data.
   const networks = answer && !answer.airport ? NETWORKS.filter((n) => n !== 'airport') : NETWORKS;
   const entries = Object.fromEntries(networks.map((n) => [n, usableEntry(answer?.[n], now)]));
@@ -115,14 +124,17 @@ export default function ServiceStatusBar({ open, setOpen }) {
     opener.current?.focus();
   }, [setOpen]);
   const worst = networks.reduce((w, n) => (WORST_FIRST.indexOf(statuses[n].level) < WORST_FIRST.indexOf(statuses[w].level) ? n : w));
+  const shared = { networks, statuses, entries, now, language, t };
   return (
     <>
       <button type="button" className="quick-btn pressable" title={t('serviceStatus.title')} aria-expanded={Boolean(open)}
-        aria-label={`${t('serviceStatus.title')}: ${networks.map((n) => ariaFor(t, n, statuses[n])).join('; ')}`}
+        aria-label={`${t('serviceStatus.title')}: ${networks.map((n) => statusAria(t, n, statuses[n])).join('; ')}`}
         onClick={(e) => { opener.current = e.currentTarget; if (!open) reportUsage('feature_open', { feature: 'network_status' }); setOpen(open ? null : worst); }}>
         <LevelBadge level={statuses[worst].level} size={20} /><span>{t('quickAccess.status')}</span>
       </button>
-      {open && <Panel network={networks.includes(open) ? open : networks[0]} networks={networks} setNetwork={setOpen} statuses={statuses} entries={entries} now={now} language={language} t={t} onClose={close} />}
+      {open
+        ? <Panel {...shared} network={networks.includes(open) ? open : networks[0]} setNetwork={setOpen} onClose={close} />
+        : asked && <Panel {...shared} network={asked.network} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />}
     </>
   );
 }

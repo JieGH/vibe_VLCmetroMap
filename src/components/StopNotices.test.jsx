@@ -7,6 +7,7 @@ import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 import BusStopBoard from './BusStopBoard';
 import RenfeStationBoard from './RenfeStationBoard';
 import StationPanel from './StationPanel';
+import ServiceStatusBar from './ServiceStatusBar';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 vi.mock('../services/emtArrivalService', async (orig) => ({
@@ -41,6 +42,7 @@ const show = async (node) => {
 };
 const lines = () => [...document.querySelectorAll('.notice-line-btn')];
 const words = () => lines()[0]?.querySelector('.notice-line-text').textContent;
+const withSheet = (node) => <><ServiceStatusBar open={null} setOpen={() => {}} />{node}</>; // the bar draws the sheet a button asks for
 const timetable = async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
   await loaded();
@@ -51,10 +53,10 @@ const station = (name) => <StationPanel station={{ properties: { name, lines: ['
 describe('a closed bus stop', () => {
   it('says so on the live tab and in the Timetable of that stop, with no mark and no badges', async () => {
     networks = { emt: [closed] };
-    await show(stop('1683'));
+    await show(withSheet(stop('1683')));
     expect(lines()).toHaveLength(1);
     expect(words()).toBe('Change');
-    expect(document.querySelector('.notice-line .ss-chips')).toBeNull();
+    expect(lines()[0].querySelector('.ss-chips')).toBeNull();
     expect(document.querySelector('.line-mark')).toBeNull();
     fireEvent.click(lines()[0]);
     expect(screen.getByRole('article').textContent).toContain('1683');
@@ -66,7 +68,7 @@ describe('a closed bus stop', () => {
   it('is not said at another stop', async () => {
     networks = { emt: [closed] };
     await show(stop('20'));
-    expect(lines()).toEqual([]);
+    expect(words()).toBe('Status');
   });
 
   it('stands with a line’s notice in the one Notice Line', async () => {
@@ -81,7 +83,7 @@ describe('a closed bus stop', () => {
 describe('broken lifts', () => {
   it('show at their Station, counted, on both tabs, with no mark', async () => {
     networks = { metrovalencia: [lift(35), lift(16)] };
-    await show(station('Beniferri'));
+    await show(withSheet(station('Beniferri')));
     expect(words()).toBe('Access');
     expect(lines()[0].textContent).toContain('+1');
     expect(document.querySelector('.line-mark')).toBeNull();
@@ -94,7 +96,7 @@ describe('broken lifts', () => {
   it('show at no other Station', async () => {
     networks = { metrovalencia: [lift(35)] };
     await show(station('Campanar'));
-    expect(lines()).toEqual([]);
+    expect(words()).toBe('Status');
   });
 });
 

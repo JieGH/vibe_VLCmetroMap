@@ -20,7 +20,7 @@ const wordsOf = (n, t, network, mixed) => {
 /** The button and the opened cards, apart, for a board that stands them in two places. `notices`: what noticesAt says counts on this
  *  board, at least one, most serious first.
  *  `words`: what to say in place of the kind. A board of two networks: `also` is the second one and its lines, and its notices carry `network`. */
-export const noticeParts = ({ network, notices, boardLines, also, now, open, onToggle, words, block, t, language }) => {
+export const noticeParts = ({ network, notices, boardLines, also, now, open, onToggle, words, block, label, t, language }) => {
   const [top] = notices;
   const Icon = KIND_ICON[top.kind];
   // Two nights of one kind name their lines together; the badges show only when some of the board's lines are left out.
@@ -40,10 +40,10 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
   // What no card says itself: that the night, or the special day, is not in the timetable.
   const unsaid = block ? [...new Set(notices
     .filter((n) => n.kind === 'allNight' || (n.kind === 'special' && LACKS_SPECIAL.has(netOf(n))))
-    .map((n) => `${also && netOf(n) === 'metrobus' ? 'MetroBus: ' : ''}${wordsOf(n, t, netOf(n))}`))] : []; // EMT's times beside them are right
+    .map((n) => wordsOf(n, t, netOf(n))))] : [];
   return {
     button: (
-      <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open); }}>
+      <button type="button" className={`notice-line-btn pressable${block ? ' notice-block hit-area' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(!open, e.currentTarget); }}>
         <Icon size={block ? 15 : 16} aria-hidden="true" />
         <span className="notice-line-text">{block ? short : long}</span>
         {block ? <span className="visually-hidden">{long !== short && `: ${long}`} {chips}</span> : chips}
@@ -53,6 +53,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
             <span className="visually-hidden"> {t(more === 1 ? 'serviceStatus.moreNotice' : 'serviceStatus.moreNotices', { n: more })}</span>
           </>
         )}
+        {label && <span className="visually-hidden">, {label}</span>}
         <ChevronRight size={block ? 14 : 18} aria-hidden="true" className="notice-line-chev" />
       </button>
     ),
@@ -64,6 +65,14 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
       </div>
     ),
   };
+};
+
+/** "Metrovalencia: Disrupted, 3 notices": a network and its status, as a screen reader hears them. */
+export const statusAria = (t, network, st) => {
+  const args = { network: t(`serviceStatus.net.${network}`), level: t(`serviceStatus.level.${st.level}`) };
+  if (!st.count) return t('serviceStatus.ariaLevel', args);
+  const count = st.count === 1 ? t('serviceStatus.count1') : t('serviceStatus.countN', { n: st.count });
+  return t('serviceStatus.ariaLevelCount', { ...args, count });
 };
 
 const toTop = (ref) => { if (ref.current) ref.current.scrollTop = 0; };

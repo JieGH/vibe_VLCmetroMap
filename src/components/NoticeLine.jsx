@@ -10,7 +10,7 @@ const NoticeLine = (props) => {
   return <div className="notice-line">{button}{cards}</div>;
 };
 
-// The switch, and beside it the notice block (#523). `left`: it keeps its place at the left with no block.
-export const SwitchRow = ({ pill, block, left }) => (block || left ? <div className="notice-row">{pill}{block}</div> : pill);
+// The switch, at the left, and beside it the Board Status Button (ADR-0037) or the notice block of a train board (#553).
+export const SwitchRow = ({ pill, block }) => <div className="notice-row">{pill}{block}</div>;
 
 export default NoticeLine;

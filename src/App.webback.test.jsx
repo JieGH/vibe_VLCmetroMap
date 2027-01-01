@@ -16,7 +16,7 @@ vi.mock('./components/MapView', () => ({ default: (p) => { h.map = p; return <di
 vi.mock('./components/Sidebar', () => ({ default: (p) => <><button onClick={p.onOpenAppDownload}>open-invite</button><button onClick={() => p.onOpenAbout()}>open-about</button><button onClick={p.onToggleSidebar}>toggle-sidebar</button></> }));
 // The three sheets a trip can run in share one stub.
 function SheetStub(p) {
-  return <div data-testid="station-sheet"><button onClick={() => p.onJourneyOverlayChange({ onTrip: true })}>start-trip</button><button onClick={p.onClose}>close-sheet</button></div>;
+  return <div data-testid="station-sheet"><button onClick={() => p.onJourneyOverlayChange({ onTrip: true })}>start-trip</button><button onClick={p.onClose}>close-sheet</button><button onClick={(e) => openBoardStatus({ id: 'b', opener: e.currentTarget, network: 'emt', board: {} })}>ask-status</button></div>;
 }
 vi.mock('./components/StationPanel', async (orig) => ({
   ...(await orig()), // the Flight Board's sheet takes its heights from here
@@ -58,6 +58,7 @@ vi.mock('./utils/telemetry', () => ({ setupIncidentReporting() {}, reportNormalU
 vi.mock('./utils/chunkReload', () => ({ isChunkLoadError: () => false, reloadOnceForNewBuild: () => false, setupChunkErrorRecovery() {} }));
 
 import App from './App';
+import { openBoardStatus, useBoardStatusOpen } from './services/boardStatus';
 import { App as CapApp } from '@capacitor/app';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36';
@@ -124,6 +125,34 @@ describe('the watcher', () => {
     expect(screen.queryByTestId('station-sheet')).toBeNull();
     expect(await back()).toBe(false);
     expect(CapApp.minimizeApp).not.toHaveBeenCalled();
+  });
+});
+
+// The sheet of a Board Status Button (ADR-0037): ServiceStatusBar is a stub here, so the store is read.
+describe('Back with a board’s status sheet open', () => {
+  let asked;
+  const Probe = () => { asked = useBoardStatusOpen(); return null; };
+  it('closes only the sheet, gives the focus back, and then the board', async () => {
+    render(<Probe />);
+    await renderApp();
+    await openSheet();
+    await click('ask-status');
+    expect(asked).toBe(true);
+    await back();
+    expect(asked).toBe(false);
+    expect(screen.queryByTestId('station-sheet')).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByText('ask-status'));
+    await back();
+    expect(screen.queryByTestId('station-sheet')).toBeNull();
+  });
+
+  it('goes with a pick', async () => {
+    render(<Probe />);
+    await renderApp();
+    await openSheet();
+    await click('ask-status');
+    await selectStation();
+    expect(asked).toBe(false);
   });
 });
 

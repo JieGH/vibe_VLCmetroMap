@@ -14,6 +14,7 @@ import './StationTimetable.css';
 import { useNotices, useCurrentNotices } from '../services/useServiceStatus';
 import NoticeLine, { SwitchRow } from './NoticeLine';
 import { useNoticeBlock } from './noticeParts';
+import BoardStatusButton from './BoardStatusButton';
 import { noticesAt, noticesBySeriousness, noticeWord, withStopNotices } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
 import LineMark, { marked } from './LineMark';
@@ -225,7 +226,7 @@ const pad = (n) => String(n).padStart(2, '0');
 //     allRows(dayKey): where rows() is searched, the whole day with the same row objects, for Last (#473) }
 //   For flights (#468): chips: the chips shown, over a ±1h stepper in place of the one row (#524); nowMin: now in minutes of a calendar day, so the days run from 00:00 and not from
 //     the Service Day's 04:00; back: the event of Escape and Android Back, which then close the day sheet first.
-const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, left, extra, plan }) => {
+const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lineIds = [], now: nowMs, pill, name, extra, plan }) => {
   const bus = kind === 'bus';
   const { t, language } = useTranslation();
   const badge = (line, network) => {
@@ -311,14 +312,12 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     const both = noticesBySeriousness([...tag(own, network), ...tag(noticesAt(mbList, mbLines, nowMs, { day: noticeDay }), METROBUS)]);
     return [line, withStopNotices(both, tag(here, network))];
   }, [notices, mbList, noticeDay, nowMinute, lineKeys, place]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The notice block of the shown day. Its cards are open for one picked time and line filter.
+  // The notice block of the shown day on a train board (#553 replaces it). Its cards are open for one picked time and line filter.
   const reader = useMemo(() => ({}), [pick, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const block = useNoticeBlock(reader, { current: host }, {
-    ...(boardLines.length || !mbLines.length
-      ? { network, boardLines, also: mbLines.length ? { network: METROBUS, lines: mbLines } : undefined }
-      : { network: METROBUS, boardLines: mbLines }),
-    notices: blockNotices, now: nowMs,
-  });
+  const networksShown = boardLines.length || !mbLines.length
+    ? { network, boardLines, also: mbLines.length ? { network: METROBUS, lines: mbLines } : undefined }
+    : { network: METROBUS, boardLines: mbLines };
+  const block = useNoticeBlock(reader, { current: host }, { ...networksShown, notices: plan ? blockNotices : [], now: nowMs });
   // The day sheet's dots: not read again on each one-second tick.
   const dayKeys = days.map((d) => d.key).join();
   const sheetNotices = useMemo(() => (sheetOpen ? days.map((d) => noticesOn(d.key)) : []), [sheetOpen, notices, dayKeys, boardLines.join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -529,7 +528,7 @@ const StationTimetable = ({ stationProps, stopId: busStopId, kind = 'metro', lin
     <>
       {/* display contents: the tabs and the row of buttons (or the stepper) then stick on their own, and the rest scrolls away. */}
       <div ref={topRef} style={stays !== 'all' ? { display: 'contents' } : { position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)', paddingBottom: GAP_PX, ...(plan && { display: 'flow-root', margin: '0 -10px', padding: '0 10px' }) }}>
-        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill?.(block.button) : <SwitchRow pill={pill} block={block.button} left={left} />}</div>
+        <div style={{ display: 'flow-root', ...(stays !== 'all' && stuck(0, 3)) }}>{plan ? pill?.(block.button) : <SwitchRow pill={pill} block={<BoardStatusButton key={place} name={name} {...networksShown} notices={blockNotices} />} />}</div>
         {block.cards}
         {!message && (
           <>

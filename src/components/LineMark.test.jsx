@@ -12,6 +12,7 @@ import RenfeConnectingTrains from './RenfeConnectingTrains';
 import RenfeStationBoard from './RenfeStationBoard';
 import StationPanel from './StationPanel';
 import { Notice } from './NoticeCard';
+import ServiceStatusBar from './ServiceStatusBar';
 import arrivalStore from '../services/arrivalStore';
 import { fetchMetrobusTimetable } from '../services/metrobusArrivalService';
 
@@ -69,13 +70,13 @@ describe('a bus stop board', () => {
 
   it('marks each line within its own network and says why above the departures', async () => {
     networks = { emt: [works('19'), works('130B')], metrobus: [strike('130B')], renfe: [strike('C1')] };
-    await show(board());
+    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{board()}</>); // the bar draws the sheet
     expect(badges('.station-arrival-row .station-line-badge')).toEqual(['19:change', 'C1', '130B:disruption']);
     expect(line().querySelector('.notice-line-text').textContent).toBe('Disruption');
     expect(line().querySelector('.ss-chips').textContent).toBe('130B');
     expect(line().textContent).toContain('+1');
     fireEvent.click(line());
-    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(document.querySelectorAll('.ss-board article')).toHaveLength(1); // MetroBus's under its tab; EMT's under its own
     expect(document.querySelector('.station-header-meta .line-mark')).toBeNull();
   });
 
@@ -88,7 +89,7 @@ describe('a bus stop board', () => {
     resetServiceStatusSwitch();
     networks = { emt: [notice('sp', 'Desvío por obras', ['99'])], metrobus: [] };
     await show(board());
-    expect(line()).toBeNull();
+    expect(line().querySelector('.notice-line-text').textContent).toBe('Status');
     expect(document.querySelector('.line-mark')).toBeNull();
   });
 });

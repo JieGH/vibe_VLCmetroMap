@@ -8,6 +8,7 @@ import StationTimetable, { ServiceEndedText, useLiveNotices } from './StationTim
 import CompactMetroSection from './CompactMetroSection';
 import { loadStationTimetable } from '../services/stationTimetableData';
 import StationPanel from './StationPanel';
+import ServiceStatusBar from './ServiceStatusBar';
 import { allNight } from '../utils/__fixtures__/metroNotices.json';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
@@ -60,7 +61,7 @@ const noon = '2026-12-30T11:00:00Z';
 
 describe('Timetable tab', () => {
   it('dots 31 December only, with words, and says it under the controls on that day; a tap opens the card', async () => {
-    await show(noon, timetable);
+    await show(noon, (now) => <><ServiceStatusBar open={null} setOpen={() => {}} />{timetable(now)}</>); // the bar draws the sheet
     expect(lineButton()).toBeNull();
     expect(dotted(openDays()).map((b) => b.textContent)).toEqual([expect.stringContaining('31')]);
     fireEvent.keyDown(window, { key: 'Escape' });

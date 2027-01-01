@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Accessibility, X, Maximize2, Minimize2 } from 'lucide-react';
 import BusBadge from './BusBadge';
 import SheetHandle, { keepTap } from './SheetHandle';
-import { useNoticeBlock } from './noticeParts';
+import BoardStatusButton from './BoardStatusButton';
 import { SwitchRow } from './NoticeLine';
 import { useCurrentNotices, useStopNotices, useTodayNotices } from '../services/useServiceStatus';
 import { lineMarks, noticesBySeriousness, withRowLines, withStopNotices } from '../utils/operatorNotices';
@@ -290,10 +290,6 @@ export const BusStopBoard = ({
   // Nothing loads while live rows show: no lines are handed in.
   const timetableEnded = useServiceEnded({ kind: 'bus', stopId: cleanCode, lineIds: arrivals.length ? [] : emtLineIds, now });
   const view = viewState.id === cleanCode ? viewState.view : 'now';
-  const noticeBlock = useNoticeBlock(`${cleanCode}|${view}`, bodyRef, {
-    ...(hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines }),
-    notices, now,
-  });
   if (!stop) return null;
 
   const displayName = stop.name || stop.stopName || t('bus.stopFallback');
@@ -309,7 +305,9 @@ export const BusStopBoard = ({
     setViewState({ id: cleanCode, view: v });
   };
   const pill = <ViewPill view={view} onChange={changeView} t={t} />;
-  const viewPill = <SwitchRow pill={pill} block={noticeBlock.button} />; // the Timetable has its own block, for its day
+  const statusNetworks = hasEmt ? { network: 'emt', boardLines: emtBoardLines, also: hasMetrobus ? { network: METROBUS, lines: mbBoardLines } : undefined } : { network: METROBUS, boardLines: mbBoardLines };
+  // The Timetable has its own button, for its day.
+  const viewPill = <SwitchRow pill={pill} block={<BoardStatusButton key={cleanCode} name={displayName} {...statusNetworks} notices={notices} />} />;
   // Nothing while the first fetch for this stop is still loading.
   const emtFailed = emtSettled && liveResult.failed;
   const mbFailed = hasMetrobus && mbDone && mb.estFailed && mb.timesFailed && !hasBundle; // either call alone is covered by the other
@@ -501,13 +499,12 @@ export const BusStopBoard = ({
         }}
       >
         {view === 'timetable' ? (
-          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={pill} left={Boolean(noticeBlock.button)} extra={extra} />
+          <StationTimetable key={cleanCode} kind="bus" stopId={cleanCode} lineIds={emtLineIds} now={now} pill={pill} name={displayName} extra={extra} />
         ) : (
           <>
         <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
           {viewPill}
         </div>
-        {noticeBlock.cards}
         {liveFailure && (
           <LiveFailureBanner
             kind={liveFailure}

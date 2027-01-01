@@ -66,6 +66,7 @@ import BusStopBoard from './components/BusStopBoard';
 import ServiceStatusBar from './components/ServiceStatusBar';
 import QuickAccess from './components/QuickAccess';
 import { serviceStatusOn } from './utils/serviceStatusSwitch';
+import { closeBoardStatus, dropBoardStatus, useBoardStatusOpen } from './services/boardStatus';
 import { flightBoardOn } from './utils/flightBoardSwitch';
 import { FLIGHT_BACK } from './utils/flightBoard';
 import { MOBILE_BREAKPOINT_PX, fitsDashboard, menuCoversPanel, currentWindow } from './utils/layout';
@@ -134,7 +135,8 @@ function App() {
   const [flightsOpen, setFlightsOpen] = useState(readFlights);
   const flightsOff = useFlightBoardOff();
   const [activeBusLine, setActiveBusLine] = useState(null);
-  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open
+  const [statusNetwork, setStatusNetwork] = useState(null); // the network whose service status sheet is open, asked from the top bar
+  const boardStatusOpen = useBoardStatusOpen(); // or one opened above a board (ADR-0037)
   // A bus stop and a line card can be open together; Back closes the one opened last (#486).
   const [lineOnTop, setLineOnTop] = useState(false);
   const activeBusLineRef = useRef(null);
@@ -284,6 +286,7 @@ function App() {
   const registerPick = () => {
     if (backStateRef.current.flightBoardOpen) closeFlights(); // the map and the top bar stay usable under the board, so a pick makes way for it
     setStatusNetwork(null); // and under the status sheet
+    dropBoardStatus();
     autoLocatorRef.current?.interrupt();
     heading.end(); // before the camera goes to the pick, so that the next heading cannot pull it back
     setFollowing(false);
@@ -976,7 +979,7 @@ function App() {
     welcomeVisible: showWelcome,
     flightBoardOpen: flightsOpen,
     dashboardMode: mode === 'dashboard',
-    statusPanelOpen: Boolean(statusNetwork),
+    statusPanelOpen: Boolean(statusNetwork) || boardStatusOpen,
     sidebarOpen: isSidebarOpen,
     busStopOpen: Boolean(selectedBusStop),
     renfeOpen: Boolean(selectedRenfeStation),
@@ -1110,7 +1113,7 @@ function App() {
       case 'close-flight-board': if (window.dispatchEvent(new Event(FLIGHT_BACK, { cancelable: true }))) closeFlights(); break;
       case 'exit-dashboard': selectModeRef.current('map'); break;
       case 'close-search': setIsSearchOpen(false); break;
-      case 'close-status-panel': setStatusNetwork(null); break;
+      case 'close-status-panel': closeBoardStatus(); setStatusNetwork(null); break;
       case 'close-sidebar': setIsSidebarOpen(false); break;
       case 'close-bus-stop': case 'close-station': case 'close-renfe':
         if (!window.dispatchEvent(new Event(JOURNEY_BACK, { cancelable: true }))) break; // the planner goes one step first
@@ -1285,7 +1288,7 @@ function App() {
         <button
           type="button"
           ref={searchBtnRef}
-          onClick={() => { setStatusNetwork(null); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
+          onClick={() => { setStatusNetwork(null); dropBoardStatus(); if (!isSearchOpen) closeMenuOverPanel(); setIsSearchOpen((prev) => !prev); }}
           className={`pressable search-field glass-panel ss-search ${isSearchOpen ? 'active' : ''}`}
           title={t('searchBar.ariaLabel')}
           aria-label={t('searchBar.placeholder')}

@@ -7,6 +7,7 @@ import StationTimetable, { ServiceEndedText } from './StationTimetable';
 import StationPanel from './StationPanel';
 import RenfeStationBoard from './RenfeStationBoard';
 import FlightBoard from './FlightBoard';
+import ServiceStatusBar from './ServiceStatusBar';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 import { noticesAt } from '../utils/operatorNotices';
 
@@ -50,13 +51,14 @@ const show = async (node) => {
 const scrolled = (node) => <div style={{ overflowY: 'auto' }}>{node}</div>;
 const metro = () => scrolled(<StationTimetable stationProps={station.properties} lineIds={['3', '5', '9']} now={Date.now()} pill={null} />);
 const line = () => document.querySelector('.notice-line-btn');
+const word = () => line().querySelector('.notice-line-text').textContent;
 const days = () => { fireEvent.click(screen.getByRole('button', { name: /Choose day and time$/ })); return screen.getByRole('dialog'); };
 const red = () => { fireEvent.click(screen.getByRole('button', { name: /Last (trains|bus)/ })); return [...document.querySelectorAll('.station-timetable-row span')].filter((el) => el.style.color.includes('last-departure')); };
 
 describe('the notice block of a day', () => {
   it('shows the most serious one with its badges and "+2", and all of them when opened', async () => {
     networks = { metrovalencia: [works, special, strike] };
-    await show(metro());
+    await show(<><ServiceStatusBar open={null} setOpen={() => {}} />{metro()}</>); // the bar draws the sheet
     expect(line().querySelector('.notice-line-text').textContent).toBe('Disruption');
     expect(line().querySelector('.ss-chips').textContent).toBe('5');
     expect(line().textContent).toContain('+2');
@@ -164,7 +166,7 @@ it('an EMT line takes no notice of the MetroBus line of the same number, and the
   for (const networksOf of [{ emt: [], metrobus: [notice('mb', 'Desvío por obras', ['19'])] }, { emt: [notice('e', 'Desvío por obras', ['170'])], metrobus: [] }]) {
     networks = networksOf;
     await show(bus());
-    expect(line()).toBeNull();
+    expect(word()).toBe('Status');
     cleanup();
     resetServiceStatusSwitch();
   }
@@ -230,45 +232,51 @@ describe('a Renfe board', () => {
   });
 });
 
-it('opened in the Timetable, the cards scroll with the board; a picked time closes them', async () => {
-  networks = { metrovalencia: [works] };
-  await show(metro());
-  const bar = () => line().closest('[style*="sticky"], [style*="contents"]');
-  expect(bar().style.position).toBe('sticky');
-  fireEvent.click(line());
-  expect(line().getAttribute('aria-expanded')).toBe('true');
-  expect(document.querySelector('.notice-line').parentElement.style.display).toBe('contents');
-  fireEvent.click(screen.getByRole('button', { name: 'First trains' }));
-  expect(line().getAttribute('aria-expanded')).toBe('false');
-});
-
-it('when the notices go while the cards are open, the bar sticks again and a later notice starts closed', async () => {
-  networks = { metrovalencia: [works] };
-  const board = () => <I18nProvider>{metro()}</I18nProvider>; // `now` moves with the clock, as on the app's boards
-  const { rerender } = render(board());
-  await loaded();
-  const poll = async (list) => {
-    networks = { metrovalencia: list };
-    await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
-    rerender(board());
+describe('the cards in the Timetable of a train board', () => {
+  const works = notice('works', 'Desvío por obras', ['C1']);
+  const timetable = async () => {
+    await show(<RenfeStationBoard station={{ id: 'renfe:65000', name: 'Valencia Nord', lines: ['C1', 'C2'] }} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Timetable' }));
+    await loaded();
   };
-  fireEvent.click(line());
-  const bar = document.querySelector('.notice-line').parentElement;
-  expect(bar.style.display).toBe('contents');
-  await poll([]);
-  expect(line()).toBeNull();
-  expect(bar.style.position).toBe('sticky');
-  await poll([works]);
-  expect(line().getAttribute('aria-expanded')).toBe('false');
-});
 
-it('a line filter tapped while the cards are open goes to the rows', async () => {
-  networks = { metrovalencia: [works] };
-  await show(metro());
-  fireEvent.click(line());
-  fireEvent.click(within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button')[0]);
-  expect(line().getAttribute('aria-expanded')).toBe('false');
-  expect(line().closest('[style*="sticky"]')).not.toBeNull();
+  it('opened in the Timetable, the cards scroll with the board; a picked time closes them', async () => {
+    networks = { renfe: [works] };
+    await timetable();
+    const bar = () => line().closest('[style*="sticky"], [style*="contents"]');
+    expect(bar().style.position).toBe('sticky');
+    fireEvent.click(line());
+    expect(line().getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.notice-line').parentElement.style.display).toBe('contents');
+    fireEvent.click(screen.getByRole('button', { name: 'First trains' }));
+    expect(line().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('when the notices go while the cards are open, the bar sticks again and a later notice starts closed', async () => {
+    networks = { renfe: [works] };
+    await timetable();
+    const poll = async (list) => {
+      networks = { renfe: list };
+      await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
+    };
+    fireEvent.click(line());
+    const bar = document.querySelector('.notice-line').parentElement;
+    expect(bar.style.display).toBe('contents');
+    await poll([]);
+    expect(line()).toBeNull();
+    expect(bar.style.position).toBe('sticky');
+    await poll([works]);
+    expect(line().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('a line filter tapped while the cards are open goes to the rows', async () => {
+    networks = { renfe: [works] };
+    await timetable();
+    fireEvent.click(line());
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by line' })).getAllByRole('button')[0]);
+    expect(line().getAttribute('aria-expanded')).toBe('false');
+    expect(line().closest('[style*="sticky"]')).not.toBeNull();
+  });
 });
 
 it('the day sheet does not read the notices of its days again on each tick', async () => {

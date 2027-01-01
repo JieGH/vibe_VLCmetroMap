@@ -58,3 +58,6 @@
 
 .ss-tab:focus-visible, .ss-fold-btn:focus-visible,
 .ss-text-btn:focus-visible, .ss-link:focus-visible, .search-field.ss-search:focus-visible, .quick-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* The board's own notices, first in the sheet it opened (ADR-0037). */
+.ss-board { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+.ss-board-name { margin: 8px 4px 4px; font-size: .95rem; font-weight: 700; }
