@@ -12,7 +12,7 @@ const deviceOffline = () => globalThis.navigator?.onLine === false;
 /** What a board knows before its first answer. A Station still in an outage opens in it. */
 const startState = (key) => {
   const failed = arrivalStore.outages.has(key);
-  return { settled: failed, failed, offline: deviceOffline(), startedAt: Date.now() };
+  return { settled: failed, failed, empty: arrivalStore.outages.get(key) === true, offline: deviceOffline(), startedAt: Date.now() };
 };
 
 /** The one answer to "is the feed down?", read by the line and the rows alike: no live times, from the first try. */
@@ -37,7 +37,7 @@ export const watchFeed = (station, onChange, isOver = async () => false) => {
   };
   const bad = (noRetry, empty = false) => {
     failures = noRetry ? FEED_RETRIES + 1 : failures + 1;
-    arrivalStore.outages.add(key);
+    arrivalStore.outages.set(key, empty);
     publish({ settled: true, failed: true, empty, offline: deviceOffline() });
     later(failures > FEED_RETRIES ? FEED_OUTAGE_MS : FEED_RETRY_MS);
   };
@@ -72,7 +72,10 @@ export const watchFeed = (station, onChange, isOver = async () => false) => {
   const onOffline = () => { publish({ offline: true }); attempt(); };
   // The sweep may hear the Station between two of our tries.
   const unsubscribe = arrivalStore.subscribe(() => {
-    if (state.failed && !arrivalStore.outages.has(key)) { run += 1; good(); }
+    if (!state.failed) return;
+    const empty = arrivalStore.outages.get(key);
+    if (empty === undefined) { run += 1; good(); }
+    else if (empty !== state.empty) publish({ empty });
   });
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', onOnline);

@@ -141,7 +141,7 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
 
       {/* Departures for this station. One block, so the empty live region of a good feed takes no gap. */}
       <div style={{ marginTop: 2 }}>
-        <FeedDownLine down={feedDown} offline={series.offline} theme={theme} compact={compact} />
+        <FeedDownLine down={feedDown} offline={series.offline} empty={series.empty} theme={theme} compact={compact} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {stArrivals.length > 0 ? (
             stArrivals.slice(0, 3).map((arr, aIdx) => {

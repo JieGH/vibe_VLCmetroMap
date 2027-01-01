@@ -4,7 +4,7 @@ export default {
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
   itemFeedDownTitle: "When Metro's live times fail",
-  itemFeedDownDesc: "As soon as there are no live times, metro boards and cards count down the timetable, with a grey calendar beside each time and “Official feed is down” above them. Timetable times do not show delays. The app keeps asking, and the live times come back by themselves. Without a connection it says “You're offline”.",
+  itemFeedDownDesc: "As soon as there are no live times, metro boards and cards count down the timetable, with a grey calendar beside each time and “Official feed is down” above them. Timetable times do not show delays. The app keeps asking, and the live times come back by themselves. If FGV answers without trains, the line says “No live trains”. Without a connection it says “You're offline”.",
   itemStatusButtonTitle: "A Status button on every board",
   itemStatusButtonDesc: "Metro stations, bus stops, train stations and the airport now always have a Status button at the right of their tabs, and Now | Timetable stays at the left. A notice colours it: red for a disruption, orange for a change or diversion, blue for a special timetable or accessibility. A tap opens the status page of that transport above the board, with this board's notices first, and closing it brings you back. It replaces the Status button in the top bar.",
   itemHeadingUpTitle: "The map turns with you",

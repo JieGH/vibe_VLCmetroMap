@@ -267,6 +267,7 @@ export default {
     liveFailFetch: 'Els temps en directe no carreguen. Consulta els horaris.',
     feedDown: 'Sense dades oficials',
     feedOffline: 'Sense connexió',
+    feedEmpty: 'Sense trens en directe',
     ttFirstBus: 'Primers autobusos',
     ttLastBus: 'Últims autobusos',
     ttNoMoreBus: 'No hi ha més autobusos este dia',

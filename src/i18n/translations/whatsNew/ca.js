@@ -4,7 +4,7 @@ export default {
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
   itemFeedDownTitle: "Si fallen els temps en directe del metro",
-  itemFeedDownDesc: "Quan no hi ha temps en directe, els panells i les targetes del metro fan immediatament el compte enrere amb l’horari, amb un calendari gris al costat de cada hora i «Sense dades oficials» damunt. Les hores de l’horari no mostren retards. L’app continua preguntant i els temps en directe tornen sols. Sense connexió diu «Sense connexió».",
+  itemFeedDownDesc: "Quan no hi ha temps en directe, els panells i les targetes del metro fan immediatament el compte enrere amb l’horari, amb un calendari gris al costat de cada hora i «Sense dades oficials» damunt. Les hores de l’horari no mostren retards. L’app continua preguntant i els temps en directe tornen sols. Si FGV respon sense trens, diu «Sense trens en directe». Sense connexió diu «Sense connexió».",
   itemStatusButtonTitle: "Un botó d’estat en cada panell",
   itemStatusButtonDesc: "Les estacions de metro, les parades d’autobús, les estacions de tren i l’aeroport tenen ara sempre un botó d’estat a la dreta de les pestanyes, i Ara | Horaris queda a l’esquerra. Un avís li dona color: roig si hi ha una interrupció, taronja si hi ha un canvi o un desviament, blau si és un horari especial o d’accessibilitat. En tocar-lo s’obri la pàgina d’estat d’eixe transport damunt del panell, amb els avisos d’eixe panell primer, i en tancar-la tornes on eres. Substituïx el botó d’estat de la barra superior.",
   itemHeadingUpTitle: "El mapa gira amb tu",

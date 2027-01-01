@@ -267,6 +267,7 @@ export default {
     liveFailFetch: 'Los tiempos en directo no cargan. Consulta los horarios.',
     feedDown: 'Sin datos oficiales',
     feedOffline: 'Sin conexión',
+    feedEmpty: 'Sin trenes en directo',
     ttFirstBus: 'Primeros autobuses',
     ttLastBus: 'Últimos autobuses',
     ttNoMoreBus: 'No hay más autobuses este día',

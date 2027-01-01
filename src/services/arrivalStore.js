@@ -179,7 +179,7 @@ class ArrivalStore {
     this.memory = new Map();
     this.inFlightRequests = new Map();
     this.listeners = new Set();
-    this.outages = new Set(); // Station keys without live times, held until an answer with trains (ADR-0038)
+    this.outages = new Map(); // Station key without live times -> whether FGV's latest answer was empty, held until one with trains (ADR-0038)
     this.activeRequests = 0;
     this.requestQueue = [];
     this.lastRequestTimestamp = 0;
@@ -617,7 +617,8 @@ class ArrivalStore {
           recordApiSuccess('train');
           this.memory.set(key, updatedEntry);
           const projected = this.projectArrivals(updatedEntry, Date.now());
-          if (projected.length > 0) this.outages.delete(key); // an answer without trains ends no outage
+          if (projected.length > 0) this.outages.delete(key);
+          else if (this.outages.has(key)) this.outages.set(key, true); // an answer without trains ends no outage
           this.persistToSessionStorage();
           this.notify();
 
@@ -638,6 +639,7 @@ class ArrivalStore {
         const verdict = err?.verdict ?? classifyFetchFailure({ error: err });
         recordApiFailure('train', verdict);
         this.refusal.recordFailure(verdict.kind, key);
+        if (this.outages.has(key)) { this.outages.set(key, false); this.notify(); }
         const noRetry = verdict.kind === 'blocked' || verdict.kind === 'rate-limited';
 
         // Resilient Fallback: If network/rate limit failed, check if we have prior memory!

@@ -271,6 +271,7 @@ export default {
     liveFailFetch: 'Live times aren\'t loading. Check the timetable.',
     feedDown: 'Official feed is down',
     feedOffline: 'You\'re offline',
+    feedEmpty: 'No live trains',
     ttFirstBus: 'First buses',
     ttLastBus: 'Last buses',
     ttNoMoreBus: 'No more buses this day',

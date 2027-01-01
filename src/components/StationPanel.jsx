@@ -817,7 +817,7 @@ const StationPanel = ({
               <div ref={pillRef} style={{ display: 'flow-root', position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg-panel-solid)' }}>
                 {viewPill}
               </div>
-              <FeedDownLine down={feedDown} offline={series.offline} theme={theme} />
+              <FeedDownLine down={feedDown} offline={series.offline} empty={series.empty} theme={theme} />
               {listRows.length === 0 ? (
                 serviceOver || (feedDown && scheduled) ? (
                   <p style={{ padding: 16, textAlign: 'center', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
