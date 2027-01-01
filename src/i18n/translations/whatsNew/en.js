@@ -8,7 +8,7 @@ export default {
   itemHeadingUpTitle: "The map turns with you",
   itemHeadingUpDesc: "Press the locate button once more while the map is on you: the map turns to where you look, and a blue cone shows the direction. Press again and north is up. Turn the map with two fingers, and a small compass button brings north back. This needs a phone with a compass; near metal, such as in a tram, the direction can be wrong.",
   itemLayersTitle: "Buttons and boards stand out from the map",
-  itemLayersDesc: "In the light theme the map is now a soft grey, so the white top bar, buttons and boards are easier to find. In the dark theme the bar and the boards are lighter than the map. The GPS button and the OpenStreetMap label now move together with the board.",
+  itemLayersDesc: "In the light theme the map is now a soft grey, so the white top bar, buttons and boards are easier to find. In the dark theme the bar and the boards are lighter than the map. The GPS button and the OpenStreetMap label now move together with the board and stay visible above it.",
   itemSmallTabsTitle: "More trains and flights on screen",
   itemSmallTabsDesc: "At train stations and the airport, Departures, Arrivals and Timetable are now as small as the buttons of the Metro and the bus. A notice stands in the same line: on a phone you see its sign. The airport board now shows disruptions too.",
   itemLowBarTitle: "A lower top bar",
