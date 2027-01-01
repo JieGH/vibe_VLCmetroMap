@@ -241,7 +241,6 @@ function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   // Where the sheet sits, so the bottom-right stack can ride above (portrait)
   // or beside (landscape) it instead of overlapping.
-  const [sheetSide, setSheetSide] = useState('none'); // 'portrait' (bottom sheet), 'landscape' (side panel) or 'none'
   const bottomStackRef = useRef(null);
   const mapCreditRef = useRef(null); // lifted over the sheet by the same --sheet-lift as the bottom stack
   const autoLocatorRef = useRef(null);
@@ -945,7 +944,7 @@ function App() {
 
   // With a side panel (from 820 px, or a sideways phone from 769) the locate button stands 12px left of whichever one is on top.
   // Over a bottom sheet (any sheet, however late its board mounts) the locate button and the map credit lift above the one on top.
-  useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef], onSide: setSheetSide }), []);
+  useEffect(() => watchSidePanelEdge(bottomStackRef, document, { lift: [bottomStackRef, mapCreditRef] }), []);
 
   // Android Back, in the app and on the website in Android browsers: peel one layer per press, leave last.
   const [backCloseAsk, setBackCloseAsk] = useState(null); // 'close-bus-stop' | 'close-station' waiting on End your trip?
@@ -1396,7 +1395,6 @@ function App() {
       <div
         ref={bottomStackRef}
         className="bottom-stack"
-        data-sheet={sheetSide}
       >
         <NorthButton map={map} onPress={heading.end} />
         <ZoomButtons map={map} onPress={heading.end} />

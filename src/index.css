@@ -1064,7 +1064,8 @@ button:active {
   right: var(--side-panel-right, calc(12px + env(safe-area-inset-right, 0px))); /* measured from the open side panel (sidePanelEdge.js) */
   /* 40px rather than 16px: lifted clear of the screen edge and the home indicator. */
   bottom: calc(40px + env(safe-area-inset-bottom, 0px));
-  transform: translateY(calc(-1 * var(--sheet-lift, 0px)));
+  /* A bottom sheet pushes it up from its resting place and keeps it 10px over its top edge (40 - 30). sidePanelEdge.js sets the lift on every frame, so no transition here. */
+  transform: translateY(calc(-1 * max(0px, var(--sheet-lift, 0px) - 30px)));
   will-change: transform;
   z-index: 25;
   display: flex;
@@ -1072,29 +1073,8 @@ button:active {
   align-items: flex-end;
   gap: 10px; /* two 38px buttons with 48px to hit each just touch */
   pointer-events: none;
-  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.bottom-stack[data-sheet='portrait'],
-.bottom-stack[data-dragging='true'],
-body:has(.station-panel[data-dragging='true']) .bottom-stack,
-body:has(.station-panel[data-dragging='true']) .map-credit {
-  transition: none !important;
-}
-.bottom-stack[data-dismissing='true'],
-body:has(.station-panel[data-dismissing='true']) .bottom-stack {
-  --sheet-lift: 0px !important;
-  bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important;
-  transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0), bottom 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
-}
-body:has(.station-panel[data-dismissing='true']) .map-credit {
-  --sheet-lift: 0px !important; /* over the inline value of watchSidePanelEdge */
-  transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
 }
 .bottom-stack > * { pointer-events: auto; }
-/* Portrait with a Station open: the locate button sits on the walking box's row, 10px above the sheet, inside its right edge. */
-.bottom-stack[data-sheet='portrait'] {
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-}
 /* OpenStreetMap credit (#411): bottom left, lifted over a bottom sheet by the same --sheet-lift as .bottom-stack. It waits while the menu covers that corner. */
 .map-credit {
   position: fixed;
@@ -1109,7 +1089,6 @@ body:has(.station-panel[data-dismissing='true']) .map-credit {
   text-decoration: none;
   transform: translateY(calc(-1 * var(--sheet-lift, 0px)));
   will-change: transform;
-  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .map-credit::after { content: ''; position: absolute; inset: -12px -6px; } /* 48px touch target; not .hit-area, whose position: relative would undo the fixed corner */
 body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }

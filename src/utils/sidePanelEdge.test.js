@@ -96,14 +96,13 @@ describe('watchSidePanelEdge', () => {
 
 describe('watchSidePanelEdge as a sheet lift (#411)', () => {
   const frame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
-  it('lifts the nodes over the sheet on top, reports where it stands, and drops when it goes', async () => {
+  it('lifts the nodes over the sheet on top, and drops when it goes', async () => {
     document.body.innerHTML = '<div class="app-container"></div>';
     const host = document.querySelector('.app-container');
     const stack = document.createElement('div');
     const credit = document.createElement('a');
     host.append(stack, credit);
-    const onSide = vi.fn();
-    const stop = watchSidePanelEdge({ current: stack }, document, { lift: [{ current: stack }, { current: credit }], onSide });
+    const stop = watchSidePanelEdge({ current: stack }, document, { lift: [{ current: stack }, { current: credit }] });
     const el = panel('bus-stop-board', { left: 0, landscape: 'false', host });
     el.getBoundingClientRect = () => ({ width: 366, height: 300 });
     el.style.bottom = '0px'; // a bottom sheet: its height reaches the screen edge (#476)
@@ -113,10 +112,32 @@ describe('watchSidePanelEdge as a sheet lift (#411)', () => {
     el.dataset.landscape = 'true'; // a side panel: the credit stays at its bottom left place
     await frame();
     expect(credit.style.getPropertyValue('--sheet-lift')).toBe('');
-    expect(onSide).toHaveBeenLastCalledWith('landscape');
+    el.dataset.landscape = 'false';
+    await frame();
+    expect(credit.style.getPropertyValue('--sheet-lift')).toBe('300.0px');
     el.remove();
     await frame();
-    expect(onSide).toHaveBeenLastCalledWith('none');
+    expect(credit.style.getPropertyValue('--sheet-lift')).toBe('');
+    stop();
+  });
+
+  it('follows a sheet that only moves by its transform, as in a slide, a drag and a dismissal', async () => {
+    document.body.innerHTML = '<div class="app-container"></div>';
+    const host = document.querySelector('.app-container');
+    const credit = document.createElement('a');
+    host.append(credit);
+    const el = panel('bus-stop-board', { left: 0, landscape: 'false', host });
+    el.getBoundingClientRect = () => ({ width: 366, height: 300 });
+    el.style.bottom = '0px';
+    const stop = watchSidePanelEdge({ current: null }, document, { lift: [{ current: credit }] });
+    const lift = () => credit.style.getPropertyValue('--sheet-lift');
+    await new Promise((done) => { setTimeout(done, 300); }); // at rest: the watch has stopped reading
+    el.dataset.dragging = 'true';
+    for (const [y, expected] of [[40, '260.0px'], [90, '210.0px'], [0, '300.0px'], [348, '0.0px']]) {
+      el.style.transform = `matrix(1, 0, 0, 1, 0, ${y})`;
+      await frame();
+      expect(lift()).toBe(expected);
+    }
     stop();
   });
 
@@ -133,7 +154,7 @@ describe('watchSidePanelEdge as a sheet lift (#411)', () => {
     delete el.dataset.landscape;
     el.style.bottom = `${bottom}px`;
     el.getBoundingClientRect = () => ({ width: 366, height });
-    const stop = watchSidePanelEdge({ current: null }, document, { lift: [{ current: credit }], onSide: vi.fn() });
+    const stop = watchSidePanelEdge({ current: null }, document, { lift: [{ current: credit }] });
     await frame();
     expect(credit.style.getPropertyValue('--sheet-lift')).toBe(`${lift}.0px`);
     stop();
