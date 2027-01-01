@@ -309,20 +309,8 @@ describe('the pop-ups', () => {
     await back();
     expect(invite()).toBeNull();
     expect(screen.queryByTestId('station-sheet')).not.toBeNull();
-    expect(localStorage.getItem('metro_valencia_beta_invite_answered')).toBe('1');
     expect(live()).toHaveLength(1);
   });
-
-  it('the tester pop-up that opens by itself has a watcher, which Not now destroys', async () => {
-    await renderApp();
-    await act0(() => h.map.onReady?.());
-    // The watcher, not the dialog: the pop-up is in the page before App has heard of it.
-    await vi.waitFor(() => expect(live()).toHaveLength(1), { timeout: 8000 });
-    expect(invite()).not.toBeNull();
-    await back();
-    expect(invite()).toBeNull();
-    expect(live()).toHaveLength(0);
-  }, 15000);
 
   it('Back closes the notice that the site has moved, and watches again when it returns', async () => {
     h.movedTo = 'https://xarxa.net/';

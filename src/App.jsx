@@ -1326,7 +1326,7 @@ function App() {
       {!showWelcome && <MovedNotice onBackChange={setMovedBack} />}
 
       {/* Website only: invites visitors to test the Android app */}
-      <BetaInvite ready={mapReady} idle={idle && !searchFocused && !selectedRenfeTrain} requested={isAppDownloadOpen} onClose={() => setIsAppDownloadOpen(false)} onBackChange={setInviteBack} />
+      {isAppDownloadOpen && <BetaInvite onClose={() => setIsAppDownloadOpen(false)} onBackChange={setInviteBack} />}
 
       {/* One dismissible chip per active Line filter */}
       {!isSearchOpen && !searchFocused && activeLineFilter.length > 0 && (
