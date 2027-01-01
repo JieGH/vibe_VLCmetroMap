@@ -116,7 +116,7 @@ describe('chosen stop outline is anchored on the stop, no offset', () => {
 });
 
 describe('EMT marker effect (#190 M2)', () => {
-  const effect = mapView.slice(mapView.indexOf('const syncBus = () => {'), mapView.indexOf('const hasPin = Boolean('));
+  const effect = mapView.slice(mapView.indexOf('const syncBus = ('), mapView.indexOf('const hasPin = Boolean('));
   const deps = effect.match(/\n {2}\}, \[([^\]]*)\]\);/)?.[1] ?? '';
 
   it('does not rebuild when the onSelectBusStop callback changes identity', () => {

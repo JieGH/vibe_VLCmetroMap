@@ -58,6 +58,7 @@ import {
   setBusRoutesData,
   setFeederWalkLinks,
   createFeederStopMarker,
+  syncOnTurn,
 } from '../utils/busMapLayers';
 import { startRenfeTrains } from '../utils/renfeTrainLayer';
 import { ensureRenfeLayers, setRenfeSelected, RENFE_STATIONS_LAYER, RENFE_OPERATORS_LAYER, RENFE_STATIONS_HS_LAYER, renfeTapStation, renfeMapStations } from '../utils/renfeMapLayers';
@@ -1935,16 +1936,20 @@ const MapView = ({
     const map = mapRef.current;
     if (!map) return undefined;
 
-    const syncBus = () => {
+    let turned = null; // watches for a turn under Heading-up
+    // `turning` is a sync in the middle of a turn: only the stop markers, no map data and no retry.
+    const syncBus = (turning) => {
+      turned?.mark();
       // #115: markers are DOM and never wait for the style; only the layer work does (see markerSyncPlan).
       const plan = markerSyncPlan(map.isStyleLoaded());
       const styled = (fn, ...args) => (plan.layers ? fn(...args) : undefined);
-      if (plan.retryOnIdle) map.once('idle', syncBus);
-      styled(ensureBusLayers, map, theme);
+      const layers = turning !== true;
+      if (layers && plan.retryOnIdle) map.once('idle', syncBus);
+      if (layers) styled(ensureBusLayers, map, theme);
       if (busMarkersRef.current.map !== map) { clearStopMarkers(busMarkersRef.current.kept); busMarkersRef.current.map = map; }
 
       // Multimodal Hub Feeder with Persistent EMT Bus Stops
-      styled(setBusRoutesData, map, busLineRoutes || []);
+      if (layers) styled(setBusRoutesData, map, busLineRoutes || []);
 
       // 1. Persistent EMT bus stops across the map (rectangular EMT badges)
       // Shared Stops stay one EMT marker that also lists the MetroBus lines; MetroBus-only stops are added (#196).
@@ -1993,12 +1998,12 @@ const MapView = ({
       });
 
       // 2. When a station/ping is focused, draw the walk radius circle + dashed feeder walk links
-      if (selectedStation) {
+      if (layers && selectedStation) {
         const coords = snappedCoordinates(selectedStation);
         const centerCoords = (userLocation?.isMapClick && userLocation?.coordinates) || coords;
         const feeders = getStationBusFeeders(selectedStation.properties.name, centerCoords);
         styled(setFeederWalkLinks, map, centerCoords, feeders);
-      } else {
+      } else if (layers) {
         styled(setFeederWalkLinks, map, null, []);
       }
 
@@ -2006,12 +2011,14 @@ const MapView = ({
     };
 
     syncBus();
+    turned = syncOnTurn(map, () => syncBus(true));
 
     map.on('moveend', syncBus);
     map.on('style.load', syncBus); // a theme swap drops the bus layers and the walk circle
     map.on('webglcontextrestored', syncBus);
 
     return () => {
+      turned.off();
       map.off('moveend', syncBus);
       map.off('style.load', syncBus);
       map.off('webglcontextrestored', syncBus);

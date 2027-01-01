@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createFeederStopMarker, createBusStopNodeMarker, createLiveBusMarker, ensureBusLayers } from './busMapLayers';
+import { createFeederStopMarker, createBusStopNodeMarker, createLiveBusMarker, ensureBusLayers, syncOnTurn } from './busMapLayers';
 
 vi.mock('maplibre-gl', () => ({
   Marker: vi.fn(function ({ element }) {
@@ -177,5 +177,37 @@ describe('ensureBusLayers during a Journey (#190 M3)', () => {
     const map = fakeMap(false);
     ensureBusLayers(map, 'dark');
     for (const l of map.layers) expect(l.layout?.visibility).not.toBe('none');
+  });
+});
+
+// #547: Heading-up replaces one ease with the next, so no moveend arrives while the viewer keeps turning.
+describe('syncOnTurn', () => {
+  const setup = (headingUp = true) => {
+    const on = {};
+    const map = { bearing: 350, getBearing: () => map.bearing, getContainer: () => ({ dataset: headingUp ? { headingUp: 'true' } : {} }),
+      on: (n, f) => { on[n] = f; }, off: (n) => { delete on[n]; } };
+    const run = vi.fn();
+    const turn = (b) => { map.bearing = b; on.move?.(); };
+    return { run, turn, watch: syncOnTurn(map, run), on };
+  };
+
+  it('runs once the map has turned 10 degrees since the last sync, the short way round north', () => {
+    const { run, turn, watch } = setup();
+    turn(359);
+    expect(run).not.toHaveBeenCalled();
+    turn(1);
+    expect(run).toHaveBeenCalledTimes(1);
+    watch.mark(); // the sync ran
+    turn(8);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a turn without Heading-up to moveend, and stops listening', () => {
+    const { run, turn } = setup(false);
+    turn(90);
+    expect(run).not.toHaveBeenCalled();
+    const { watch, on } = setup();
+    watch.off();
+    expect(on.move).toBeUndefined();
   });
 });

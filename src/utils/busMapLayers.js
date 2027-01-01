@@ -343,3 +343,17 @@ export const createFeederStopMarker = (map, stop, onSelect, isSelected = false, 
 export const createBusStopNodeMarker = (map, stop, onSelect, isSelected = false, lang = FALLBACK_LANGUAGE) => {
   return createFeederStopMarker(map, stop, onSelect, isSelected, lang);
 };
+
+// Bus stops are loaded for the north-up box of the view plus 30 %, which a turn of about 15 degrees leaves; 10 keeps a margin
+// for the padded rotation centre. Only Heading-up needs it (#547): any other turn ends in a moveend.
+const STOPS_TURN_DEG = 10;
+
+/** Calls `run` as Heading-up turns the map away from the bearing of the last `mark()`. */
+export const syncOnTurn = (map, run) => {
+  let at = map.getBearing();
+  const onMove = () => {
+    if (map.getContainer().dataset.headingUp && Math.abs(((map.getBearing() - at + 540) % 360) - 180) >= STOPS_TURN_DEG) run();
+  };
+  map.on('move', onMove);
+  return { mark: () => { at = map.getBearing(); }, off: () => map.off('move', onMove) };
+};
