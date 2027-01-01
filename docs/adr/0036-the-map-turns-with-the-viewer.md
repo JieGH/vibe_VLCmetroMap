@@ -8,7 +8,7 @@ Built (#544, #545, #546); the check of the turned map and the phone test (#543) 
 
 Two things differ from the text below or add to it (#546):
 
-- **"Centred" does not ask for running tracking.** The centre pin that a locate drops stops the tracker (ADR-0013), so decision 4 would never hold. "Centred" is: the camera still follows the dot, no Journey screen, and the dot is younger than the 10 minutes after which tracking rests. The pin publishing itself keeps following on. The tracker runs while Heading-up is on, and the sheet and the pin stay where it began.
+- **"Centred" does not ask for running tracking.** The centre pin that a locate drops stops the tracker (ADR-0013), so decision 4 would never hold. "Centred" is: the camera still follows the dot, no Journey screen, and the dot is younger than the 10 minutes after which tracking rests. The pin publishing itself keeps following on. The tracker runs while Heading-up is on. Once the dot is 45 m from the pin, the pin's sheet is published again at the dot, as in normal tracking, without a pick or a camera move; bus arrivals follow the rules of ADR-0013. The pin itself is hidden while the map turns, because its ball would cover the cone.
 - **Reduced motion** makes the turn to the Device Heading and the turn back north instant. The small steps while turning stay eased, because 3 degree jumps flicker more than a glide and the viewer asked for a turning map.
 
 Accepted as a design. The owner asked for a toggle like the one in Google Maps, without the 3D effect, and for the recommended answers of the grilling to be taken as given. Builds on [ADR-0012](0012-battery-aware-live-location-tracking.md) (following) and [ADR-0013](0013-centre-pin-buffered-updates.md) (centre pin).

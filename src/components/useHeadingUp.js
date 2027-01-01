@@ -7,6 +7,7 @@ import { measurePadding } from '../utils/measurePadding';
 import { CAMERA_EASE_MS } from '../utils/mapCamera';
 import { reducedMotion } from '../utils/reducedMotion';
 
+export const SPINNER_AFTER_MS = 200; // a compass that answers at once shows no spinner
 const EASE_ID = 'heading-up'; // one ease replaces the last without a moveend between them
 const linear = (t) => t;
 const fingerPointer = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
@@ -18,6 +19,7 @@ const fingerPointer = () => Boolean(window.matchMedia?.('(pointer: coarse)').mat
  */
 export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFail }) {
   const [on, setOn] = useState(false);
+  const [waiting, setWaiting] = useState(false); // a press is waiting for the compass
   const [ruledOut, setRuledOut] = useState(false); // not asked again until the app is reopened
   const latest = useRef(null);
   latest.current = { getDot, onStart, onEnd, onFail, map };
@@ -34,8 +36,14 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
     m.easeTo({ center, bearing: s.heading, padding: measurePadding(m), duration, easing: linear, essential: true, easeId: EASE_ID });
   }, [s, dot]);
 
+  const answered = useCallback(() => {
+    clearTimeout(s.spinner);
+    setWaiting(false);
+  }, [s]);
+
   const end = useCallback(() => {
     if (s.phase === 'off') return;
+    answered();
     const was = s.phase;
     s.phase = 'off';
     s.compass.stop();
@@ -43,7 +51,7 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
     s.detach();
     setOn(false);
     latest.current.onEnd?.(liveFixChannel.get());
-  }, [s, liveFixChannel]);
+  }, [s, liveFixChannel, answered]);
 
   const begin = useCallback(() => {
     const m = latest.current.map;
@@ -97,9 +105,11 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
       onHeading: (heading) => { s.heading = heading; if (s.phase === 'on') { s.cone(); turn(); } },
     });
     s.phase = 'starting';
+    s.spinner = setTimeout(() => setWaiting(true), SPINNER_AFTER_MS);
     // start() runs inside the press: iPhone browsers only ask for the compass there.
     s.compass.start().then((result) => {
       if (s.phase !== 'starting') return;
+      answered();
       if (result === 'ready') { begin(); return; }
       s.phase = 'off';
       if (result === 'stopped') return;
@@ -108,10 +118,10 @@ export function useHeadingUp({ map, liveFixChannel, getDot, onStart, onEnd, onFa
       latest.current.onFail?.(result);
     });
     return true;
-  }, [s, end, begin, turn, dot, northUp]);
+  }, [s, end, begin, turn, dot, northUp, answered]);
 
   // A new map, or none (the Dashboard), ends it.
   useEffect(() => () => end(), [map, end]);
 
-  return { on, press, end, northUp, available: !ruledOut && headingUpOn() && fingerPointer() };
+  return { on, waiting, press, end, northUp, available: !ruledOut && headingUpOn() && fingerPointer() };
 }

@@ -1286,6 +1286,7 @@ body:has(.sidebar:not(.collapsed)) .map-credit { visibility: hidden; }
   mask-image: radial-gradient(closest-side, #000 25%, transparent);
 }
 .map-container[data-heading-up] .user-location-cone { display: block; }
+.map-container[data-heading-up] .centre-pin-overlay { visibility: hidden; } /* its ball would cover the cone */
 
 .user-location-accuracy {
   position: absolute;

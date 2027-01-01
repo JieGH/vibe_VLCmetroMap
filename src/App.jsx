@@ -258,7 +258,6 @@ function App() {
   const dotFix = () => (centreModeRef.current && centre?.fix) || userLocationRef.current;
   const handleLocateRef = useRef(null);
   // Heading-up (#546, ADR-0036). Tracking runs while it is on: the pin a locate drops stops it otherwise (ADR-0013).
-  // shortcut: the sheet and the pin stay where Heading-up began while the dot walks on; republish them if the phone test asks for it.
   const heading = useHeadingUp({
     map,
     liveFixChannel: liveFixChannelRef.current,
@@ -486,10 +485,11 @@ function App() {
     // The centre pin republishing itself is not a pick.
     // The press-time pin (options.placed) is the app placing the hub it already shows: not a pick, and it keeps
     // the locate's claim, so the exact fix that follows still refines it. Over anything else it counts as a drag.
-    const placedOnOwnHub = options.placed && ownHubRef.current && selectedStationRef.current === ownHubRef.current;
+    // options.walked: the pin following the dot in Heading-up (#546), not a pick either.
+    const placedOnOwnHub = (options.placed || options.walked) && ownHubRef.current && selectedStationRef.current === ownHubRef.current;
     if (!options.centrePin) registerPick();
     else if (placedOnOwnHub) ownHubRef.current = station;
-    else pickSeqRef.current += 1; // A drag is the viewer's hand: a locate in flight must not replace the pin
+    else if (!options.walked) pickSeqRef.current += 1; // A drag is the viewer's hand: a locate in flight must not replace the pin
     setReturnCtx(ctx);
     setSelectedStation(station);
     if (!station) {
@@ -1408,7 +1408,7 @@ function App() {
         <NorthButton map={map} onPress={heading.end} />
         <ZoomButtons map={map} onPress={heading.end} />
         <LocateButton
-          state={locateState}
+          state={heading.waiting ? 'locating' : locateState}
           showingLocation={Boolean(userLocation)}
           mode={heading.on ? 'headingUp' : heading.available && isCentred() ? 'centred' : undefined}
           onLocate={handleLocate}

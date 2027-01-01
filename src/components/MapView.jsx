@@ -26,6 +26,7 @@ import {
 } from '../utils/mapCamera';
 import { buildCentrePing, createCentrePinSync, createUserGestureGate, isCentrePinRefresh, movedEnough } from '../utils/centrePin';
 import { centreGesture, createThrottle, GESTURE_START_EVENTS } from '../utils/centrePinBuffer';
+import { ANCHOR_RECOMPUTE_M } from '../services/liveTracking';
 import { pinMarkup, pinWrapperStyle } from '../utils/pinIcon';
 
 // Safety net if `moveend` never arrives before the pin's drop (ease is CAMERA_EASE_MS).
@@ -2081,12 +2082,12 @@ const MapView = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!centrePinActive || !map) return undefined;
-    const publishCentre = (centre) => {
+    const publishCentre = (centre, { walked = false } = {}) => {
       const placed = pressPlacedRef.current; // the press-time pin, not a hand: App keeps the locate's claim on the hub
       pressPlacedRef.current = false;
       const nearest = drawnStationsRef.current?.length ? nearestFeature(drawnStationsRef.current, centre) : null;
       const { station, userLocation: pingLocation } = buildCentrePing(centre, Date.now(), nearest?.feature || null);
-      selectStRef.current(station, { userLocation: { ...pingLocation, centrePin: true }, centrePin: true, placed });
+      selectStRef.current(station, { userLocation: { ...pingLocation, centrePin: true }, centrePin: true, placed, walked });
     };
     const getLast = () => userLocationRef.current?.coordinates;
     centreGesture.setActive(true);
@@ -2104,6 +2105,10 @@ const MapView = ({
       if (movedEnough(getLast(), centre)) publishCentre(centre);
     });
     centreSyncRef.current = sync;
+    // Heading-up (#546): the dot walks on under a turned map, so the pin and its sheet follow it as in normal tracking.
+    const unsubscribeWalk = liveFixChannel?.subscribe((fix) => {
+      if (fix && map.getContainer().dataset.headingUp && movedEnough(getLast(), fix.coordinates, ANCHOR_RECOMPUTE_M)) publishCentre(fix.coordinates, { walked: true });
+    });
     // Only hand gestures move the pin; the app's own camera eases (locate, selection focus) do not.
     // A hand gesture that interrupts an ease can show up as any of these starts, so all of them count.
     const gate = createUserGestureGate(sync.schedule, {
@@ -2118,6 +2123,7 @@ const MapView = ({
       map.off('move', gate.onMove);
       map.off('moveend', gate.onMoveEnd);
       midDrag.cancel();
+      unsubscribeWalk?.();
       centreGesture.setActive(false);
       sync.cancel();
       centreSyncRef.current = null;

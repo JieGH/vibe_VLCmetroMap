@@ -56,10 +56,10 @@ vi.mock('./components/SearchBar', () => ({ default: (p) => <button onClick={() =
 vi.mock('./components/WelcomeScreen', () => ({ default: () => null }));
 vi.mock('./components/MovedNotice', () => ({ default: () => null }));
 vi.mock('./components/ServiceStatusBar', () => ({ default: () => null }));
-vi.mock('./components/LocateButton', () => ({ default: (p) => <button data-mode={p.mode} onClick={p.onLocate}>locate</button> }));
+vi.mock('./components/LocateButton', () => ({ default: (p) => <button data-mode={p.mode} data-state={p.state} onClick={p.onLocate}>locate</button> }));
 vi.mock('./services/autoLocate', () => ({ createAutoLocator: (o) => { h.auto = o; return { start() {}, stop() {}, setReady() {}, interrupt: h.interrupt }; } }));
 vi.mock('./services/userLocation', () => ({ locate: (o) => new Promise((resolve) => { h.locate = { o, resolve }; }), findNearestStation: () => null, NEAREST_STATION_RANGE_M: 2000 }));
-vi.mock('./services/liveTracking', () => ({ IDLE_STOP_AFTER_MS: 600000, createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { h.pub.push(f); v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
+vi.mock('./services/liveTracking', () => ({ IDLE_STOP_AFTER_MS: 600000, ANCHOR_RECOMPUTE_M: 45, createLiveTracker: (o) => (h.trk = o, h.onAnchor = o.onAnchor, { state: 'stopped', start(s) { h.tracker.push(['start', s?.coordinates]); }, stop() { h.tracker.push(['stop']); }, setForeground() {}, setNavigating() {} }), createLiveFixChannel: () => { let v = null; const l = new Set(); return { publish(f) { h.pub.push(f); v = f; l.forEach((x) => x(f)); }, get: () => v, subscribe: (f) => { l.add(f); return () => l.delete(f); } }; } }));
 vi.mock('./services/arrivalStore', () => ({ default: { subscribe: () => () => {}, isApiRefused: () => false, getStationArrivals() {} }, STATION_ID_MAP: {}, NETWORK_SYNC_INTERVAL_MS: 60000 }));
 vi.mock('./services/trainPositionEngine', () => ({ default: { getLiveVehiclesFromMemory: () => [], renderState: new Map() } }));
 vi.mock('./services/regionCheck', () => ({ startRegionCheck() {} }));
@@ -288,4 +288,74 @@ describe('"centred" for Heading-up (#546)', () => {
     await wait(100);
     expect(screen.getByText('locate').dataset.mode).toBeUndefined();
   });
+});
+
+describe('the walk and the ends of Heading-up (#546)', () => {
+  beforeEach(() => {
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    window.DeviceOrientationEvent ??= class extends Event {};
+  });
+  afterEach(() => { delete window.matchMedia; });
+
+  const compass = () => act(async () => {
+    const e = new Event('deviceorientationabsolute');
+    Object.assign(e, { absolute: true, alpha: 270, beta: 0, gamma: 0 });
+    window.dispatchEvent(e);
+    await new Promise((r) => setTimeout(r, 200));
+  });
+  const locateButton = () => screen.getByText('locate');
+  const headingUp = () => Boolean(document.querySelector('[data-heading-up]'));
+  const walk = async (lng) => { await act0(() => h.trk.onFix({ coordinates: [lng, 39.4699], accuracy: 8, updatedAt: Date.now() })); await wait(100); };
+  const turnedOn = async () => {
+    const now = { fetchedAt: Date.now() }; // an old dot is located again instead
+    await start();
+    fireEvent.click(locateButton());
+    await act0(() => h.locate.o.onProgressiveFix({ ...COARSE, ...now }));
+    await fine({ ...FINE, ...now }); await wait(1500);
+    fireEvent.click(locateButton());
+    await compass();
+    expect(locateButton().dataset.mode).toBe('headingUp');
+  };
+
+  it('a walk past 45 m moves the sheet to the dot and keeps Heading-up; a shorter one does not', async () => {
+    await turnedOn();
+    const at = hubAt();
+    await walk(FINE.coordinates[0] - 0.0003); // 26 m
+    expect(hubAt()).toEqual(at);
+    await walk(FINE.coordinates[0] - 0.002); // 170 m
+    expect(metres(hubAt(), [-0.3840, 39.4699])).toBeLessThan(1);
+    expect(metres(h.sheet.userLocation.coordinates, [-0.3840, 39.4699])).toBeLessThan(1);
+    expect(headingUp()).toBe(true);
+  }, 15000);
+
+  it('the 10-minute rest ends it, keeps the angle, and the next press locates', async () => {
+    await turnedOn();
+    h.eases.length = 0; h.locate = null;
+    await act0(() => h.trk.onStateChange('resting')); await wait(100);
+    expect(headingUp()).toBe(false);
+    expect(h.eases).toEqual([]); // no ease: the angle stays
+    fireEvent.click(locateButton());
+    expect(h.locate).toBeTruthy();
+  }, 15000);
+
+  it('opening the Dashboard ends it and stops the tracker', async () => {
+    await turnedOn();
+    h.tracker.length = 0;
+    await act0(() => fireEvent.click(screen.getByText('open-dashboard'))); await wait(100);
+    expect(headingUp()).toBe(false);
+    fireEvent.click(screen.getByText('exit-dashboard')); await wait(300);
+    expect(locateButton().dataset.mode).not.toBe('headingUp');
+    expect(h.tracker.at(-1)).toEqual(['stop']);
+  }, 15000);
+
+  it('a bus stop chosen during it ends it, and a later walk leaves the stop alone', async () => {
+    await turnedOn();
+    await act0(() => h.sheet.onSelectFeederStop({ properties: { name: 'Stop', stopCode: '1' }, geometry: { type: 'Point', coordinates: [-0.3800, 39.4700] } }));
+    await wait(200);
+    expect(headingUp()).toBe(false);
+    expect(screen.getByTestId('stop-sheet')).toBeTruthy();
+    await walk(-0.3840);
+    expect(screen.getByTestId('stop-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('station-sheet')).toBeNull();
+  }, 15000);
 });

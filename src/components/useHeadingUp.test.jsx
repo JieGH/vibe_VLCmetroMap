@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useHeadingUp } from './useHeadingUp';
@@ -145,6 +146,37 @@ describe('useHeadingUp', () => {
     press(hook);
     expect(press(hook)).toBe(true);
     expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('shows it is waiting only when the compass takes a moment', async () => {
+    const hook = setup();
+    press(hook);
+    expect(hook.result.current.waiting).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(hook.result.current.waiting).toBe(true);
+    await point(90);
+    expect(hook.result.current.waiting).toBe(false);
+  });
+
+  it('never shows waiting when the compass answers at once, nor after end() or no compass', async () => {
+    const hook = setup();
+    press(hook);
+    await point(90);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(hook.result.current.waiting).toBe(false);
+    act(() => hook.result.current.end());
+    press(hook);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    act(() => hook.result.current.end());
+    expect(hook.result.current.waiting).toBe(false);
+    press(hook);
+    await act(() => vi.advanceTimersByTimeAsync(1100));
+    expect(hook.result.current.waiting).toBe(false);
+  });
+
+  it('hides the centre pin while it is on, whose ball would cover the cone', () => {
+    const css = readFileSync('src/index.css', 'utf8');
+    expect(css).toMatch(/\.map-container\[data-heading-up\] \.centre-pin-overlay \{ visibility: hidden; \}/);
   });
 
   it('without a compass says so after a second and stays out of the way', async () => {
