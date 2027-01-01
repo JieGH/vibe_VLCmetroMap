@@ -9,6 +9,7 @@ Accepted and built: #552 (Metro and bus stop boards), #553 (Renfe Station and ai
 Differences from the decisions below, accepted in the reviews:
 
 - The airport has no button when the server leaves its network out, so decision 2 does not hold there.
+- The airport's button speaks of today in all three tabs, also when its Timetable shows another day (decision 6).
 - Browser Back on a computer closes the Flight Board together with the sheet, as it closed the board before. Decision 4 holds for the close button, swipe, Escape and Android Back.
 - The menu beside a wide window leaves the sheet open.
 - A pressed button fills with the accent, so its sign is a solid shape while pressed.

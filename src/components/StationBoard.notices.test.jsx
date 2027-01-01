@@ -265,6 +265,17 @@ describe('the airport board', () => {
     expect(own[0].textContent).not.toContain('Consejos');
   });
 
+  it('leaves a notice of a later day to the sheet, and counts one that starts later today', async () => {
+    const inDays = (d) => new Date(Date.now() + d * 864e5).toISOString();
+    networks = { airport: [{ ...disruption, start: inDays(5), end: inDays(6) }] };
+    await show(<FlightBoard theme="dark" />);
+    expect(word()).toBe('Status');
+    cleanup();
+    networks = { airport: [{ ...disruption, start: new Date(Date.now() + 60_000).toISOString(), end: inDays(1) }] };
+    await show(<FlightBoard theme="dark" />);
+    expect(word()).toBe('Disruption');
+  });
+
   it('says "Status" for folded information only, and has no button when switched off', async () => {
     networks = { airport: [advice] };
     await show(<FlightBoard theme="dark" />);

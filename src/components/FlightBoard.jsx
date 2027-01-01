@@ -6,7 +6,7 @@ import { useTranslation } from '../i18n';
 import { useFlightTimetable, useFlights } from '../services/useFlights';
 import { useFlightBoardOff } from '../services/flightBoardOff';
 import { useNotices, useServiceStatus } from '../services/useServiceStatus';
-import { networkStatus, noticesBySeriousness } from '../utils/operatorNotices';
+import { madridDay, networkStatus, noticesBySeriousness } from '../utils/operatorNotices';
 import BoardStatusButton from './BoardStatusButton';
 import { clock, flightKey, onBoard, FLIGHT_BACK } from '../utils/flightBoard';
 import { flightMatches, searchActive } from '../utils/flightSearch';
@@ -34,11 +34,12 @@ export default function FlightBoard({ theme }) {
   const [open, setOpen] = useState(null); // the key of the one flight that is open
   const root = useRef(null);
   const toggle = useCallback((key) => setOpen((o) => (o === key ? null : key)), []);
-  // The Board Status Button (ADR-0037): what the Status sheet lists for the airport, without the folded information. The same in all three tabs.
+  // The Board Status Button (ADR-0037): what the Status sheet lists for the airport, without the folded information and what starts on a later day. The same in all three tabs.
   const listed = useNotices('airport', [], now, !off);
   const { networks } = useServiceStatus();
   const minute = Math.floor(now / 60_000);
-  const notices = useMemo(() => noticesBySeriousness(networkStatus(listed, now).notices), [listed, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const notices = useMemo(() => noticesBySeriousness(networkStatus(listed, now).notices
+    .filter((n) => !n.start || madridDay(Date.parse(n.start)) <= madridDay(now))), [listed, minute]); // eslint-disable-line react-hooks/exhaustive-deps
   // A server that leaves the airport out hides its tab of the sheet too: no button, or it would open another network.
   const statusButton = !(networks && !networks.airport) && <BoardStatusButton name={t('flights.title')} network="airport" boardLines={[]} notices={notices} />;
   // Escape and Android Back come here from the sheet: the open flight, then the search text, then the board. A press used here is cancelled.
