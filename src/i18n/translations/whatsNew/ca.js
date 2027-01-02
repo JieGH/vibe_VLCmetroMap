@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemAllRoomTitle: 'Més lloc per a les destinacions',
+  itemAllRoomDesc: 'En la vista Tot ja no està el xicotet senyal davant de cada hora, així que hi cap més de la destinació. Toca Metro, EMT o MetroBus per a vore si una hora és en directe o de l’horari.',
   itemServerDownTitle: 'Si no s’arriba al nostre servidor',
   itemServerDownDesc: 'L’app d’Android continua mostrant l’horari de l’aeroport i els avisos del servei: llig ella mateixa els avisos de MetroBus, Renfe i l’aeroport, i guarda fins a una hora els últims de les altres xarxes. Les portes i els retards dels vols continuen necessitant el nostre servidor.',
   itemNoticeGroupsTitle: 'Avisos en ordre',

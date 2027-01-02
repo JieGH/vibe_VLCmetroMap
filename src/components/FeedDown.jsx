@@ -72,7 +72,7 @@ export const BusFeedLines = ({ feeds, theme, compact, diversion = false }) => {
 export const FeedSign = ({ down, live, gap = 0, compact, diverted, theme }) => {
   const { t } = useTranslation();
   if (diverted) return <DiversionSign theme={theme} gap={gap} size={compact ? 13 : 16} label={t('serviceStatus.kind.diversion')} />;
-  // A narrow card takes the signal's 13 px, or the destination is cut.
+  // 13 px on the Connecting Trains cards; the other cards have no calendar in the two-column view (#578).
   if (down) return <TimetableSign gap={gap} size={compact ? 13 : 15} />;
   return live ? <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', flexShrink: 0, marginRight: gap }}><Live on /></span> : null;
 };

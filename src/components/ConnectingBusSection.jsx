@@ -315,7 +315,8 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
-                  {dueSec != null && (busObj.scheduled ? <FeedSign down compact={compact} diverted={busObj.diverted} theme={theme} /> : <RowLive row={busObj} now={now} />)}
+                  {/* The two-column view keeps only the sign of a diverted line: the destination needs the width, and the tabs show the rest (#578). */}
+                  {dueSec != null && (!compact || busObj.diverted) && (busObj.scheduled ? <FeedSign down compact={compact} diverted={busObj.diverted} theme={theme} /> : <RowLive row={busObj} now={now} />)}
                   <span
                     style={{
                       fontSize: '0.90rem',

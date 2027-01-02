@@ -71,7 +71,7 @@ const StationCard = ({ station, compact, theme, onSelectRenfeStation }) => {
               <LineMark kind={marks[r.line]} small />
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
-            {down && !r.cancelled && <FeedSign down compact />}
+            {down && !compact && !r.cancelled && <FeedSign down compact />}
             <Time role={role}>
               {r.cancelled ? t('renfe.cancelled') : countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
               {unit && !r.cancelled && <span style={{ ...timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' }), ...(role === 'hurry' && { color: 'inherit' }) }}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
