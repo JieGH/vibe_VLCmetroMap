@@ -91,7 +91,7 @@ const readDirect = (direction) => {
   read.flights = withinTime(TIMETABLE_TIMEOUT_MS, async (signal) => {
     const res = await askAena(ask, AENA_TYPES[direction], Date.now(), '', { signal, headers: { 'User-Agent': DESKTOP_USER_AGENT } });
     const text = await res.text();
-    whole = isWholeList(text) || !text.trimStart().startsWith('['); // a list cut short is no whole answer
+    whole = isWholeList(text) || /^\s*[^\s[]/.test(text); // nothing, or a list cut short, is no whole answer
     const flights = isWholeList(text) && readTimetable(text, direction, Date.now());
     if (!flights) throw new Error('Aena: not a whole list');
     return flights;

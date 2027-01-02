@@ -120,6 +120,7 @@ describe('the airport Timetable when our server does not answer', () => {
     ['gets no answer', () => Promise.reject(new TypeError('no network')), 0],
     ['breaks off in the middle of the list', () => Promise.resolve({ ok: true, status: 200, text: () => Promise.reject(new TypeError('cut')) }), 0],
     ['sends a cut-off list', () => reply(LIST.slice(0, -20)), 0],
+    ['sends nothing', () => reply(''), 0],
     ['hangs', () => new Promise(() => {}), 20_000],
   ])('asks Aena again after a minute, not before, when Aena %s', async (_, answer, failsAfter) => {
     aena = answer;
