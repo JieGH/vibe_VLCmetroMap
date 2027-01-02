@@ -69,6 +69,13 @@ describe('Connecting Trains countdown (#278)', () => {
   });
 });
 
+it.each([[false, true], [true, false]])('two-column view %s: calendar signs while the feed is down %s, and always the red line (#578)', (compact, shown) => {
+  board.override = { nowSec: 0, down: true, rows: [{ key: 'a', line: 'C1', destination: 'Gandia', min: 5 }] };
+  render(<RenfeConnectingTrains coords={[-0.377375, 39.467186]} compact={compact} />);
+  expect(screen.queryAllByTestId('timetable-sign').length > 0).toBe(shown);
+  expect(screen.getAllByTestId('feed-down').length).toBeGreaterThan(0);
+});
+
 describe('Connecting Trains Cancelled Train (#287)', () => {
   const rows = [
     { key: 'a', line: 'C1', destination: 'Gandia', min: 5, live: false, delayMin: 0 },

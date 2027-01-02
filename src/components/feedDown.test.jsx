@@ -411,6 +411,8 @@ const openPin = async (ms = 100) => {
   await tick(ms);
   return view;
 };
+// "All" has no signs (#578): the Metro tab shows them.
+const metroTab = (c) => act(async () => { c.querySelectorAll('[role="tab"]')[1].click(); });
 
 it('lets one card be down while its neighbour is live, with 3 retries and live rows again after', async () => {
   const status = { 16: 502 };
@@ -418,6 +420,9 @@ it('lets one card be down while its neighbour is live, with 3 retries and live r
   const { container } = await openPin();
   const xat = () => card(container, 'Xàtiva');
   const col = () => card(container, 'Colón');
+  expect(line(xat())).toBe('Feed is down');
+  expect(allSigns(container)).toBe(0);
+  await metroTab(container);
   expect(line(xat())).toBe('Feed is down');
   expect(signs(xat(), 'timetable-sign')).toBe(3);
   expect(signs(xat(), 'live') + signs(xat(), 'not-live')).toBe(0);
@@ -579,6 +584,7 @@ it('keeps an empty card down beside a live one, then brings it back', async () =
   const status = { 16: 'empty' };
   emptyFeed(status);
   const { container } = await openPin();
+  await metroTab(container);
   expect(line(card(container, 'Xàtiva'))).toBe('No live trains');
   expect(signs(card(container, 'Xàtiva'), 'timetable-sign')).toBe(3);
   expect(line(card(container, 'Colón'))).toBeNull();

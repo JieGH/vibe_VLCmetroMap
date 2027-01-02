@@ -145,6 +145,8 @@ describe('ConnectingBusSection component', () => {
   });
 });
 
+const SIGN = /data-testid="(live|not-live|timetable-sign)"/g;
+
 describe('ConnectingBusSection countdown formatting and states (#90)', () => {
   const feeder = (arrivals) => [{ stopCode: '2261', stopName: 'Xàtiva', walkMin: 2, lines: ['6'], arrivals }];
   const arr = (over) => ({ line: '6', network: 'emt', destination: 'Torrefiel', dueSeconds: 300, isLive: true, ...over });
@@ -185,15 +187,20 @@ describe('ConnectingBusSection countdown formatting and states (#90)', () => {
     expect(html).not.toContain('>s<');
   });
 
-  it('marks live rows green, other rows yellow, in compact mode too, and a row with no time none', () => {
+  it('marks live rows green, other rows yellow, and a row with no time none', () => {
     const live = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({})])} theme="dark" />);
     expect(live).toContain('data-testid="live"');
     const sched = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({ isLive: false })])} theme="dark" />);
     expect(sched).toContain('data-testid="not-live"');
-    const compact = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({})])} compact theme="dark" />);
-    expect(compact).toContain('data-testid="live"');
     const none = renderToStaticMarkup(<ConnectingBusSection feeders={feeder([arr({ dueSeconds: null, isLive: false })])} theme="dark" />);
     expect(none).not.toContain('data-testid="not-live"');
+  });
+
+  it('has no live, yellow or calendar sign in the two-column view (#578)', () => {
+    const html = (compact) => renderToStaticMarkup(<ConnectingBusSection compact={compact} theme="dark" feeders={feeder([arr({}), arr({ isLive: false }), arr({ scheduled: true })])} />);
+    expect(html(false).match(SIGN)).toHaveLength(3);
+    expect(html(true).match(SIGN)).toBeNull();
+    expect(html(true).match(/′/g)).toHaveLength(3);
   });
 
   it('shows the no-arrivals state for an empty arrival list', () => {

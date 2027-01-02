@@ -205,7 +205,8 @@ const MetroCard = ({ m, theme, compact, showDistance, onSelectStation, now = Dat
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 6 }}>
-                    <FeedSign down={feedDown} live={isFresh(arr)} compact={compact} />
+                    {/* No sign in the two-column view: the destination needs the width, and the tabs show it (#578). */}
+                    {!compact && <FeedSign down={feedDown} live={isFresh(arr)} />}
                     {isArriving && !compact ? (
                       <span
                         style={{
