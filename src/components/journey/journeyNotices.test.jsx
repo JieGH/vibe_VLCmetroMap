@@ -123,7 +123,7 @@ describe('the night of an All-night Service', () => {
   it('says so once in the list, a tap opens the card', async () => {
     await show('2026-12-31T21:00:00Z');
     fireEvent.click(lineButton(LINE));
-    expect(screen.getByRole('article').textContent).toContain('All-night service');
+    expect(screen.getByRole('article').closest('section').textContent).toContain('All-night service'); // the word heads the card (#570)
     expect(marks()).toEqual([]);
   });
 

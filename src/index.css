@@ -2504,7 +2504,7 @@ a:focus-visible,
 
 /* Touch area of at least 48px, the look unchanged (#434): an invisible ::after grows each side that is shorter. --hit-t/-r/-b/-l set one side
    by hand where a neighbour is close, so the nearer control wins. A box that scrolls or clips cuts off the part outside it. */
-.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .ss-link, .md-button, .quick-btn, .ss-search, .sidebar-toggle-btn, .locate-button, .north-button, .hit-area {
+.about-round-btn, .size-stepper-btn, .theme-icon-btn, .lang-icon-btn, .get-me-here, .station-panel-expand, .station-panel-close, .sidebar-close-btn, .feedback-modal-close, .app-banner-close, .whats-new-close-icon-btn, .whats-new-confirm-btn, .feedback-copy-btn, .feedback-github-btn, .feedback-privacy-link, .app-banner-link, .app-banner-done, .app-banner-download, .search-close-btn, .ss-tab, .md-button, .quick-btn, .ss-search, .sidebar-toggle-btn, .locate-button, .north-button, .hit-area {
   position: relative;
   &::after {
     content: ''; position: absolute; --hit: min(0px, calc((100% - 48px) / 2));

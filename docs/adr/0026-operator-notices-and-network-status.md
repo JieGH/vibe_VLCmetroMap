@@ -8,6 +8,8 @@ Accepted (grilling 2026-12-23; the owner chose variant A of the prototype, put t
 
 Changed on 2027-01-01 at the owner's request: the Status button left the top bar (decisions 1 and 15). The sheet opens from a board's Status button ([ADR-0037](0037-a-status-button-on-every-board.md)).
 
+Changed on 2027-01-02 at the owner's request (#570): the sheet groups notices by their word in one card each, names only the selected tab, says the time of the check under the title (decision 10) and has no fixed foot. The official link (decision 9) is the last row, and a notice's own link is an icon. Decision 8 still holds: the cards stand in the order of their first notice. Of decision 6 the order changed: the word heads the card, then the operator’s text, then lines and dates.
+
 ## Context
 
 The app shows arrivals but not that a line is cut or diverted. Every operator publishes this, each in its own form; the facts are in [service-status-sources.md](../research/service-status-sources.md). Browsers cannot read most of these sources (no CORS), EMT's page weighs 3.2 MB, and most notices are harmless.

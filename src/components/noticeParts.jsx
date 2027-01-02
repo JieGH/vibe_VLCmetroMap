@@ -3,7 +3,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { noticeWord } from '../utils/operatorNotices';
-import { KIND_ICON, LineChips, Notice, hoursOf } from './NoticeCard';
+import { KIND_ICON, LineChips, NoticeList, hoursOf } from './NoticeCard';
 import './NoticeLine.css';
 
 // The timetables that lack the special day (decision 16a): Metro's feed and MetroBus's API (#526).
@@ -61,7 +61,7 @@ export const noticeParts = ({ network, notices, boardLines, also, now, open, onT
       <div className="notice-line-open">
         {block && chips && <div className="notice-line-lines">{chips}</div>}
         {unsaid.map((line) => <p key={line} className="notice-line-said">{line}</p>)}
-        {notices.map((n) => <Notice key={`${netOf(n)}-${n.id}`} network={netOf(n)} n={n} language={language} now={now} t={t} />)}
+        <NoticeList notices={notices} network={network} language={language} now={now} t={t} whole />
       </div>
     ),
   };
