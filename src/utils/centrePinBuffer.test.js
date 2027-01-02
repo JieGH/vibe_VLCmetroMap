@@ -76,6 +76,11 @@ describe('createFetchPolicy', () => {
     const r = p.plan({ pin, codes: ['1', '2', '3'], isCached: (c) => c === '1', isInFlight: (c) => c === '2' });
     expect(r.fetch).toEqual(['2', '3']);
   });
+  it('a joined request counts as requested from the anchor, so its failure is not refetched at once (#566)', () => {
+    const { p } = mk();
+    p.plan({ pin, codes: ['1'], isInFlight: () => true });
+    expect(p.plan({ pin, codes: ['1'] }).fetch).toEqual([]);
+  });
   it('beyond the budget nearest stops win and the rest are skipped, then retried later', () => {
     const { c, p } = mk();
     const codes = Array.from({ length: BUDGET_MAX + 3 }, (_, i) => String(i));

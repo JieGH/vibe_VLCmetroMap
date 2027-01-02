@@ -50,12 +50,23 @@ function extractTagContent(chunk, tagName) {
   return cleanCdata(match[1]);
 }
 
+const NONE = [];
+
 // stopCode -> failure kind of its last fetch; cleared by the next success. Lets the board tell "failed" from "no buses".
 const lastFailure = new Map();
+
+// Stops an open list found without live buses, kept until an answer with buses (ADR-0039): stopCode -> was the answer empty?
+export const emtOutages = new Map();
 
 /** Failure kind of the last fetch for a stop, or null when it succeeded or never ran. */
 export function getEmtLastFailure(stopCode) {
   return lastFailure.get(normalizeStopCode(stopCode)) ?? null;
+}
+
+/** Lines EMT reports as diverted at this stop, in its last good answer; none after a failed try (ADR-0039). */
+export function getEmtDiverted(stopCode) {
+  const code = normalizeStopCode(stopCode);
+  return (!lastFailure.has(code) && emtCache.get(code)?.diverted) || NONE;
 }
 
 /** Files one failed EMT request with the diagnostics and the refusal tracker. */
@@ -146,6 +157,14 @@ export function calculateDueSeconds(minutos, horaLlegada, now = new Date()) {
   return { dueSeconds: null, minutes: null, isDue: false };
 }
 
+const busBlocks = (xml) => xml.match(/<bus[\s>][\s\S]*?<\/bus>/gi) || [];
+
+// "LÍNIA DESVIADA" or "LÍNEA DESVIADA". A line with a live bus in the same answer calls here, so it is not one.
+const divertedLines = (xml, arrivals) => [...new Set(busBlocks(xml)
+  .filter((b) => /desviad/i.test(extractTagContent(b, 'error')))
+  .map((b) => extractTagContent(b, 'linea'))
+  .filter((line) => line && !arrivals.some((a) => a.line === line)))];
+
 /**
  * Resiliently parses EMT SAE XML payload into structured arrival objects.
  * Handles CDATA wrappers, missing fields, error tags, and decoy error payloads.
@@ -158,10 +177,9 @@ export function parseEmtArrivalXml(xmlString, now = new Date()) {
     return [];
   }
 
-  const busBlocks = xmlString.match(/<bus[\s>][\s\S]*?<\/bus>/gi) || [];
   const arrivals = [];
 
-  for (const block of busBlocks) {
+  for (const block of busBlocks(xmlString)) {
     const line = extractTagContent(block, 'linea');
     const errorText = extractTagContent(block, 'error');
 
@@ -205,6 +223,7 @@ export function clearEmtCache() {
   emtCache.clear();
   inFlightRequests.clear();
   lastFailure.clear();
+  emtOutages.clear();
   emtRefusal.recordSuccess();
 }
 
@@ -320,6 +339,7 @@ export async function fetchStopArrivals(stopCode, options = {}) {
       const arrivals = parseEmtArrivalXml(xmlText, options.now ?? new Date());
       emtCache.set(code, {
         arrivals,
+        diverted: divertedLines(xmlText, arrivals),
         timestamp: startedAt,
       });
       return arrivals;

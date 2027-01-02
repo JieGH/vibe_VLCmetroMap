@@ -67,20 +67,14 @@ describe('top navigation bar (#93)', () => {
 });
 
 describe('BusStopBoard live refresh wiring (#88)', () => {
-  it('polls on the cache TTL (20 s) with a forced refresh', () => {
+  it('refreshes a good feed on the cache TTL (20 s) through the shared series of tries (ADR-0039)', () => {
     expect(EMT_CACHE_TTL_MS).toBe(20000);
-    expect(board).toMatch(/visibleInterval\(\(\) => loadArrivals\(true\), EMT_CACHE_TTL_MS/); // skips while hidden (#341)
-    expect(board).toContain('fetchStopArrivals(cleanCode, { forceRefresh: force })');
+    expect(board).toContain('period: EMT_CACHE_TTL_MS');
+    expect(board).toContain('useBusFeed(');
   });
 
-  it('fetches on mount and clears the interval and ignores late results on close', () => {
-    expect(board).toMatch(/loadArrivals\(\);\s*\n\s*\/\/ Auto-refresh/);
-    expect(board).toMatch(/isMounted = false;\s*stopInterval\(\)/);
-    expect(board).toContain('if (isMounted)');
-  });
-
-  it('does not start polling without a stop code', () => {
-    expect(board).toMatch(/if \(!stop \|\| !cleanCode\) return undefined;/);
+  it('does not start a series without a stop code', () => {
+    expect(board).toContain('network: hasEmt && cleanCode ? EMT : null');
   });
 
   it('derives the numeric code from stopCode, code or id, tolerating P- prefixes', () => {

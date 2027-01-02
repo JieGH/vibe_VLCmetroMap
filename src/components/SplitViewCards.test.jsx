@@ -25,8 +25,8 @@ function findAll(node, pred, out = []) {
     node.forEach((n) => findAll(n, pred, out));
   } else if (node && typeof node === 'object' && node.props) {
     if (pred(node)) out.push(node);
-    // A metro card is its own component: walk what it draws.
-    findAll(node.type?.name === 'MetroCard' ? node.type(node.props) : node.props.children, pred, out);
+    // A metro or bus card is its own component: walk what it draws.
+    findAll(['MetroCard', 'FeederCard'].includes(node.type?.name) ? node.type(node.props) : node.props.children, pred, out);
   }
   return out;
 }

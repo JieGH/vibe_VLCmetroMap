@@ -95,7 +95,7 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     expect(cardTexts(r.container).every((x) => x.includes('Torrefiel'))).toBe(true);
   });
 
-  it('EMT is down and the EMT tab says No info: a 30 m move that changes the stop list still says it', async () => {
+  it('EMT is down and the EMT tab says so: a 30 m move that changes the stop list still says it', async () => {
     allShared();
     vi.stubGlobal('fetch', async (url) => { if (String(url).includes('emtvalencia')) throw new Error('offline'); return net(url); });
     const r = render(panel(centre));
@@ -104,13 +104,13 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     fireEvent.click(screen.getByRole('tab', { name: 'EMT bus departures' }));
     await tick(5000);
     const before = cardsByCode(r.container);
-    expect([...before.values()].every((x) => x.includes('No info'))).toBe(true);
+    expect([...before.values()].every((x) => x.includes('Feed is down'))).toBe(true);
     r.rerender(panel([centre[0], centre[1] + 0.00027]));
     await tick(130000);
     const after = cardsByCode(r.container);
     const kept = [...after].filter(([code]) => before.has(code));
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.every(([, x]) => x.includes('No info'))).toBe(true);
+    expect(kept.every(([, x]) => x.includes('Feed is down'))).toBe(true);
   });
 
   it('rows loaded, 30 s wait, a 30 m move: the stops that stay keep their rows, and no card shows another stop', async () => {
@@ -148,7 +148,7 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     expect(emtCalls()).toBeLessThanOrEqual(10);
     expect(calls.filter((u) => u.includes('softour')).length).toBeLessThanOrEqual(10);
   });
-  it('a stop that answered empty, left, and returns an hour later waits with dots, not "Nothing further due"', async () => {
+  it('a stop that answered empty, left, and returns an hour later opens on its remembered outage, with no waiting dots (ADR-0039)', async () => {
     let slow = false;
     vi.stubGlobal('fetch', async () => {
       if (slow) await new Promise((res) => setTimeout(res, 5000));
@@ -159,7 +159,7 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     await tick(300);
     fireEvent.click(screen.getByRole('tab', { name: 'EMT bus departures' }));
     await tick(5000);
-    expect(cardTexts(r.container).every((x) => x.includes('Nothing further'))).toBe(true);
+    expect(cardTexts(r.container).every((x) => x.includes('No live buses'))).toBe(true);
     await settle(r, [-0.3774, 39.4672]);
     await tick(5000);
     slow = true;
@@ -167,8 +167,8 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     await settle(r, centre);
     await tick(100);
     const cards = [...r.container.querySelectorAll('[data-testid="feeder-card"]')].slice(0, 4);
-    expect(cards.some((x) => x.textContent.includes('Nothing further'))).toBe(false);
-    expect(cards.every((x) => x.querySelector('.wave-dots'))).toBe(true);
+    expect(cards.every((x) => x.textContent.includes('No live buses'))).toBe(true);
+    expect(cards.some((x) => x.querySelector('.wave-dots'))).toBe(false);
   });
   it('a stop whose rows are all past due when it returns pulses its dots while it refetches', async () => {
     let slow = false;
@@ -185,7 +185,7 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     const cards = [...r.container.querySelectorAll('[data-testid="feeder-card"]')].slice(0, 4);
     expect(cards.every((x) => x.querySelector('.wave-dots'))).toBe(true);
   });
-  it('the hub stays open while the viewer walks 141 m: a stop that stays in the list keeps its empty answer, no dots without a request', async () => {
+  it('the hub stays open while the viewer walks 141 m: a stop that stays in the list keeps its empty answer: one try a minute, no dots (ADR-0039)', async () => {
     vi.stubGlobal('fetch', async (url) => { calls.push(String(url)); return { ok: true, status: 200, headers: new Headers(), text: async () => '<estimacion></estimacion>' }; });
     const start = [-0.4030, 39.4638];
     const hub = { isPin: true, properties: { name: "Where you're at", isPin: true, lines: [] }, geometry: { type: 'Point', coordinates: start } };
@@ -197,7 +197,7 @@ describe('#338 the section keeps what it knows when the stop list or the pin cha
     await tick(30000);
     const before = calls.length;
     await tick(60000);
-    expect(calls.length).toBe(before); // nothing is loading
+    expect(calls.length - before).toBeLessThanOrEqual(FEEDER_FETCH_BATCH); // one try a minute for each card that loads
     expect([...r.container.querySelectorAll('[data-testid="feeder-card"]')].slice(0, 4).filter((x) => x.querySelector('.wave-dots'))).toHaveLength(0);
   });
 

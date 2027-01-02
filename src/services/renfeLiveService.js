@@ -4,6 +4,7 @@
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
 import { ROW_LIVE_MS } from '../utils/liveRow.js';
+import { classifyFetchFailure } from '../utils/apiRefusal.js';
 import { renfeStopId, renfeRawId, trainNumber } from '../utils/renfeTrainNumber.js';
 
 export { trainNumber } from '../utils/renfeTrainNumber.js';
@@ -23,14 +24,15 @@ const NATIVE_HEADERS = Capacitor.isNativePlatform()
   ? { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' }
   : {};
 
-/** One JSON feed, or null on any failure (network, status, HTML body). */
+/** One JSON feed as `{ data }`, or `{ data: null, failure }` on any failure: the kind of classifyFetchFailure. */
 async function getJson(url) {
   try {
     const res = await fetch(url, { headers: { Accept: 'application/json', ...NATIVE_HEADERS }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    if (!res.ok) return null;
-    return JSON.parse(await res.text());
-  } catch {
-    return null;
+    const body = await res.text().catch(() => '');
+    try { if (res.ok) return { data: JSON.parse(body) }; } catch { /* classified below */ }
+    return { data: null, failure: classifyFetchFailure({ status: res.status, body, headers: res.headers })?.kind ?? 'server-error' };
+  } catch (error) {
+    return { data: null, failure: classifyFetchFailure({ error }).kind };
   }
 }
 
@@ -88,26 +90,35 @@ const cancelledOf = (updates, positions) => {
 };
 
 let cache = null; // { at, trains, cancelled, cancelledAt }
+let failure = null; // of the last request, null when it answered
 let inFlight = null;
 
 export function clearRenfeCache() {
   cache = null;
+  failure = null;
   inFlight = null;
   salidasCache.clear();
   salidasInFlight.clear();
+  salidasFailures.clear();
 }
 
 async function loadTrains() {
   const g = BASE.gtfsrt;
-  const [vp, tu] = await Promise.all(['vehicle_positions', 'trip_updates'].map((f) => getJson(`${g}/${f}.json`)));
+  const [positions, updates] = await Promise.all(['vehicle_positions', 'trip_updates'].map((f) => getJson(`${g}/${f}.json`)));
+  const [vp, tu] = [positions.data, updates.data];
+  failure = vp ? null : positions.failure ?? 'server-error';
   // Nothing answered: not cached, so the next ask tries again. Long-distance (_LD) feeds are not fetched: no long-distance trains on the map.
   if (!vp) return null;
   return { trains: trainsOf(vp, tu), cancelled: tu ? cancelledOf(tu, vp) : null }; // null: trip_updates failed, the caller keeps the last set
 }
 
-/** Valencia-area Renfe trains from the two GTFS-RT feeds. Empty when no feed answers. */
-export function fetchRenfeTrains() {
-  if (cache && Date.now() - cache.at < RENFE_CACHE_TTL_MS) return Promise.resolve(cache.trains);
+// `report` hears whether the answer came from a feed (null) or which failure the last request had; the rows alone cannot say.
+const told = (rows, report, failed) => (report ? rows.then((r) => { report(failed()); return r; }) : rows);
+
+/** Valencia-area Renfe trains from the two GTFS-RT feeds. Empty when no feed answers. `force` skips the cache, not the request in flight. */
+export function fetchRenfeTrains({ force, report } = {}) {
+  const failed = () => failure;
+  if (!force && cache && Date.now() - cache.at < RENFE_CACHE_TTL_MS) return told(Promise.resolve(cache.trains), report, failed);
   if (!inFlight) {
     const startedAt = Date.now();
     inFlight = loadTrains()
@@ -124,7 +135,7 @@ export function fetchRenfeTrains() {
       .catch(() => lastGood(cache))
       .finally(() => { inFlight = null; });
   }
-  return inFlight;
+  return told(inFlight, report, failed);
 }
 
 /** Cancelled Valencia train numbers from the last feed answer, with no request: the boards call it after fetchRenfeTrains. Empty once that answer is older than ROW_LIVE_MS. */
@@ -138,9 +149,10 @@ const salidaMs = (s) => {
 
 const salidasCache = new Map(); // station id -> { at, rows }
 const salidasInFlight = new Map();
+const salidasFailures = new Map(); // station id -> failure of the last request
 
 async function loadSalidas(id) {
-  const data = await getJson(`${BASE.realtime}/renfe-json-cutter/write/salidas/estacion/${id}.json`);
+  const { data, failure: failed } = await getJson(`${BASE.realtime}/renfe-json-cutter/write/salidas/estacion/${id}.json`);
   const rows = (data?.estacion?.salidas ?? []).map((s) => {
     const planned = salidaMs(s.horaSalidaPlanificada ?? s.horaSalida);
     const real = salidaMs(s.horaSalidaReal);
@@ -153,15 +165,18 @@ async function loadSalidas(id) {
       ...(s.via && { platform: String(s.via) }),
     };
   });
+  if (data == null) salidasFailures.set(id, failed ?? 'server-error');
+  else salidasFailures.delete(id);
   return { rows, ok: data != null };
 }
 
 /** Departures of one station (`renfe:65000` or `65000`), on demand, cached 30 s per station with in-flight dedup. Empty when the feed fails (not cached). */
-export function fetchRenfeSalidas(stationId) {
+export function fetchRenfeSalidas(stationId, { force, report } = {}) {
   const id = renfeRawId(stationId);
+  const failed = () => salidasFailures.get(id) ?? null;
   if (!/^\d{5}$/.test(id)) return Promise.resolve([]); // Renfe stop ids are 5 digits
   const hit = salidasCache.get(id);
-  if (hit && Date.now() - hit.at < RENFE_CACHE_TTL_MS) return Promise.resolve(hit.rows);
+  if (!force && hit && Date.now() - hit.at < RENFE_CACHE_TTL_MS) return told(Promise.resolve(hit.rows), report, failed);
   if (!salidasInFlight.has(id)) {
     const startedAt = Date.now();
     salidasInFlight.set(id, loadSalidas(id)
@@ -169,5 +184,5 @@ export function fetchRenfeSalidas(stationId) {
       .catch(() => lastGood(salidasCache.get(id)))
       .finally(() => salidasInFlight.delete(id)));
   }
-  return salidasInFlight.get(id);
+  return told(salidasInFlight.get(id), report, failed);
 }

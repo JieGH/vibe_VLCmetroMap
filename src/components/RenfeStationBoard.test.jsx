@@ -49,7 +49,7 @@ describe('RenfeStationBoard (#232)', () => {
   });
 
   it('Arrivals lists under From, keeps the size of the sheet and starts at the top (#464)', () => {
-    hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? [row(5, { destination: 'Origin Town' })] : rows, nowSec: 0 }));
+    hook.useRenfeBoard.mockImplementation((id, lines, { arrivals }) => ({ rows: arrivals ? [row(5, { destination: 'Origin Town' })] : rows, nowSec: 0 }));
     const { container } = render(<RenfeStationBoard station={station} onClose={() => {}} />);
     const sizeBtn = () => screen.getByRole('button', { name: /expand station panel|collapse station panel/i });
     for (const expanded of [false, true]) {
@@ -69,7 +69,7 @@ describe('RenfeStationBoard (#232)', () => {
   });
 
   it('says there are no arrivals, not End of service, when the arrivals are done (#464)', () => {
-    hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? [] : rows, nowSec: 0 }));
+    hook.useRenfeBoard.mockImplementation((id, lines, { arrivals }) => ({ rows: arrivals ? [] : rows, nowSec: 0 }));
     render(<RenfeStationBoard station={station} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Arrivals' }));
     expect(screen.getByText('No arrivals to show')).toBeTruthy();

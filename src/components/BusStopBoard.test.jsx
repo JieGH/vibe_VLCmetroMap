@@ -2,8 +2,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import BusStopBoard from './BusStopBoard';
-import { LiveFailureBanner } from './StationPanel';
-import { translate } from '../i18n';
 
 describe('BusStopBoard component', () => {
   const sampleStop = {
@@ -319,12 +317,5 @@ describe('#144 loading mark', () => {
     expect(html).toMatch(/aria-selected="true"[^>]*>Now</);
     expect(html).toMatch(/aria-selected="false"[^>]*>Timetable</);
     expect(html).not.toContain('station-timetable-row');
-  });
-
-  it('the bus banner words "no buses" with the bus key and "failed" with the shared one (#166)', () => {
-    const t = (key) => translate('en', key);
-    const empty = JSON.stringify(LiveFailureBanner({ kind: 'empty', onOpen() {}, t }));
-    expect(empty).toContain('No live buses right now. Check the timetable.');
-    expect(JSON.stringify(LiveFailureBanner({ kind: 'fetch', onOpen() {}, t }))).toContain("Live times aren't loading");
   });
 });

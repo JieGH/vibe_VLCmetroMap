@@ -75,11 +75,13 @@ export const createFetchPolicy = ({ budget = createBudget(), now = () => Date.no
       const granted = budget.take(wanted.length);
       const network = wanted.slice(0, granted);
       const skipped = wanted.slice(granted);
-      network.forEach((c) => anchor.requested.add(c));
+      [...join, ...network].forEach((c) => anchor.requested.add(c)); // a joined one too, or its failure is asked again at the next jitter
       // Keep the caller's nearest-first order: a joined (in-flight) stop is free but must not jump the queue.
       const take = new Set([...join, ...network]);
       return { fetch: codes.filter((c) => take.has(c)), skipped, anchorReset: !valid };
     },
+    /** One request outside a plan (a card's retry, ADR-0039), inside the same budget. */
+    take: () => budget.take(1) > 0,
     reset() { anchor = null; },
   };
 };

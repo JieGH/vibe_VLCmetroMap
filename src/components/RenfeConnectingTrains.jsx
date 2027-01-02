@@ -9,6 +9,7 @@ import { countdownLabel, countdownUnit, CANCELLED_NAME_STYLE } from '../utils/co
 import { timeRole } from '../utils/boardRoles';
 import { Label } from './BoardRow';
 import LineMark, { marked } from './LineMark';
+import { FeedDownLine, FeedSign } from './FeedDown';
 import { useLineMarks } from '../services/useServiceStatus';
 import { withRowLines } from '../utils/operatorNotices';
 import { renfeLineStyle } from '../utils/renfeMapLayers';
@@ -24,14 +25,15 @@ const Time = ({ role, children }) => role === 'hurry'
   ? <Label role="hurry" data-testid="renfe-card-time" style={{ ...TIME_STYLE, padding: '0 4px', lineHeight: 'inherit' }}>{children}</Label>
   : <span data-testid="renfe-card-time" style={{ ...TIME_STYLE, color: role ? `var(--status-${role}-text)` : 'var(--text-primary)' }}>{children}</span>;
 
-const StationCard = ({ station, compact, onSelectRenfeStation }) => {
+const StationCard = ({ station, compact, theme, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
-  const { rows: all, nowSec } = useRenfeBoard(stationId, station.lines);
+  const { rows: all, nowSec, down, offline } = useRenfeBoard(stationId, station.lines, { sayDown: true });
   const rows = all ? all.slice(0, MAX_ROWS) : [];
   const marks = useLineMarks('renfe', withRowLines(station.lines ?? [], rows.filter((r) => r.line)), Date.now());
   // The label replaces what is inside for a screen reader, so it says the marks itself.
   const label = () => [t('stationPanel.openStation', { station: station.name }),
+    ...(down ? [t(offline ? 'stationPanel.feedOffline' : 'stationPanel.feedDown')] : []),
     ...[...new Set(rows.map((r) => r.line))].filter((l) => marks[l]).map((l) => `${l}: ${t(`serviceStatus.kind.${marks[l]}`)}`)].join(', ');
   const open = () => onSelectRenfeStation?.({ id: station.id, name: station.name, lines: station.lines, allTrains: !!station.allTrains, coordinates: [station.lon, station.lat] });
 
@@ -44,12 +46,16 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
         onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
       })}
       style={{ cursor: onSelectRenfeStation ? 'pointer' : 'default', background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))', display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-        <span style={{ fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.25, wordBreak: 'break-word', color: 'var(--text-primary)', flex: 1, minWidth: 0 }}>{station.name}</span>
-        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-          <WalkMark size={12} />
-          {station.walkMin} min
-        </span>
+      {/* The line shares this box: an empty live region of its own would add a gap. */}
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <span style={{ fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.25, wordBreak: 'break-word', color: 'var(--text-primary)', flex: 1, minWidth: 0 }}>{station.name}</span>
+          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <WalkMark size={12} />
+            {station.walkMin} min
+          </span>
+        </div>
+        <FeedDownLine down={down} offline={offline} theme={theme} compact />
       </div>
       {rows.map((r) => {
         const dueSec = Math.max(0, r.min * 60 - nowSec);
@@ -65,6 +71,7 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
               <LineMark kind={marks[r.line]} small />
             </span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', ...(r.cancelled && CANCELLED_NAME_STYLE) }}>{r.destination}</span>
+            {down && !r.cancelled && <FeedSign down compact />}
             <Time role={role}>
               {r.cancelled ? t('renfe.cancelled') : countdownLabel(dueSec, t('common.due'), formatClock(r.min))}
               {unit && !r.cancelled && <span style={{ ...timeUnitStyle({ compact, unit, baseFontSize: '0.7rem' }), ...(role === 'hurry' && { color: 'inherit' }) }}>{compact && unit === 'min' ? '′' : t(`common.${unit}`)}</span>}
@@ -76,7 +83,7 @@ const StationCard = ({ station, compact, onSelectRenfeStation }) => {
   );
 };
 
-export const RenfeConnectingTrains = ({ coords, compact = false, onSelectRenfeStation }) => {
+export const RenfeConnectingTrains = ({ coords, compact = false, theme, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stations = useMemo(() => (coords ? renfeStationsNear(coords) : []), [coords]);
   if (stations.length === 0) return null;
@@ -87,7 +94,7 @@ export const RenfeConnectingTrains = ({ coords, compact = false, onSelectRenfeSt
           {t('renfe.connectingTrains')}
         </span>
       </div>
-      {stations.map((s) => <StationCard key={s.id} station={s} compact={compact} onSelectRenfeStation={onSelectRenfeStation} />)}
+      {stations.map((s) => <StationCard key={s.id} station={s} compact={compact} theme={theme} onSelectRenfeStation={onSelectRenfeStation} />)}
     </div>
   );
 };

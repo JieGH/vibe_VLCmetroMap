@@ -7,13 +7,16 @@ import { useLineMarks } from '../services/useServiceStatus';
 import { withRowLines } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import RowLive from './RowLive';
-import { ServiceEndedText } from './StationTimetable';
+import { askBus, busAnswer, busFailure, busHeard, busIsOut, useBusFeed } from './useBusFeed';
+import { BusFeedLines, FeedSign } from './FeedDown';
+import { useDeviceOffline } from '../utils/useFeedSeries';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
 import { FEEDER_FETCH_BATCH, visibleFeederCodes, fetchFeederArrivals, createLatestGuard } from '../services/feederArrivalFetch';
 import {
   EMT_CACHE_TTL_MS,
+  fetchStopArrivals,
   getEmtCachedArrivals,
   getEmtLastFailure,
   isEmtInFlight,
@@ -25,7 +28,6 @@ import { pickWalkSet, WALK_RADIUS_BUS_METRES } from '../utils/walkRadius';
 import { getAllBusStops } from '../data/emtData';
 import { stopKey } from '../data/metrobusData';
 import { fetchMetrobusArrivals, getMetrobusCachedArrivals, getMetrobusLastFailure } from '../services/metrobusArrivalService';
-import { fetchStopArrivals } from '../services/emtArrivalService';
 import { METROBUS_COLOR } from '../utils/metrobusColor';
 import { EMT, METROBUS, busNetworkOf, isMetrobus, withNetwork } from '../services/journeyPlanner/legMode';
 
@@ -56,9 +58,10 @@ const feederFetcher = (feeders) => {
 
 // The networks a stop is asked on: EMT for EMT stops, MetroBus for MetroBus-only ones, both for a Shared Stop.
 const stopNetworks = (stop) => [
-  ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: asEmt }]),
-  ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure, tag: asMetrobus }] : []),
+  ...(isMetrobus(stop.network) ? [] : [{ network: EMT, cached: getEmtCachedArrivals, failure: getEmtLastFailure }]),
+  ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ network: METROBUS, cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure }] : []),
 ];
+const ofNetwork = (row, network) => isMetrobus(row.network) === (network === METROBUS);
 
 /**
  * A stop's cached rows with its networks merged, or null while any network has neither a cache nor a failure.
@@ -68,9 +71,9 @@ const stopNetworks = (stop) => [
 function cachedStopRows(stop) {
   const code = stopCodeOf(stop);
   if (!code) return null;
-  const parts = stopNetworks(stop).map((n) => ({ rows: n.cached(code), failed: Boolean(n.failure(code)), tag: n.tag }));
+  const parts = stopNetworks(stop).map((n) => ({ rows: n.cached(code), failed: Boolean(n.failure(code)), network: n.network }));
   if (parts.some((p) => !p.rows && !p.failed) || parts.every((p) => !p.rows)) return null;
-  return parts.flatMap((p) => (p.rows ? p.tag(p.rows) : [])).sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
+  return parts.flatMap((p) => (p.rows ? withNetwork(p.rows, p.network) : [])).sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
 }
 
 const stopFailed = (stop) => stopNetworks(stop).some((n) => n.failure(stopCodeOf(stop)));
@@ -85,8 +88,270 @@ function buildCachedArrivalsMap(feeders) {
   return map;
 }
 
+const byDue = (a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity);
+const lineNames = (lines) => (Array.isArray(lines) ? lines : []).map((l) => String(typeof l === 'object' && l !== null ? (l.line ?? l.id ?? '') : l)).filter(Boolean);
+
+// A card's retry waits while the map moves and takes its request from the centre pin's budget (ADR-0013).
+const pinAllows = async (alive) => {
+  for (;;) {
+    if (!alive.current) await new Promise(() => {}); // the card stopped loading: send nothing
+    const { active, moving } = centreGesture.getState();
+    if (!active || (!moving && centreFetchPolicy.take())) return;
+    await new Promise((resolve) => { setTimeout(resolve, BUDGET_RETRY_MS); });
+  }
+};
+
+/**
+ * One network of one card (ADR-0039). The section's fetch is the first try; only a card that loads and has no live buses starts a
+ * series of retries, until an answer with buses. A card has no refresh of its own while it is live.
+ */
+const useCardFeed = ({ network, stop, stored, heard, loading, offline, now, onRows }) => {
+  const code = stopCodeOf(stop);
+  const mb = network === METROBUS;
+  const lines = lineNames(mb && !isMetrobus(stop.network) ? stop.metrobusLines : stop.lines);
+  const failed = Boolean(network && busFailure(network, code));
+  const answered = failed || (heard && Boolean(stored)); // a stop that left the list and came back may have lost its entry
+  const held = (answered && stored ? stored : []).filter((a) => ofNetwork(a, network));
+  const rows = projectEmtArrivals(held, now);
+  const ranOut = held.length > 0 && !rows.length; // every live bus has left: only the operator knows what comes next (ADR-0038)
+  const watch = loading && Boolean(network) && (offline || busIsOut(network, code) || (answered && (failed || !rows.length)));
+  const alive = useRef(false);
+  alive.current = watch;
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const ask = async (again) => {
+    if (!again && answered && !ranOut) return busAnswer(network, code, rows);
+    await pinAllows(alive);
+    const answer = await askBus(network, code, lines, true);
+    if (!answer.fetchError) onRows(stopKeyOf(stop), network, answer);
+    return answer;
+  };
+  return useBusFeed({ network, code, lines, now, watch, ask, fallback: stored, hasRows: !failed && rows.length > 0 });
+};
+
 // Split view is an overview: each stop card lists only the soonest arrivals.
 const MAX_CARD_ARRIVALS = 3;
+
+const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now, marks, theme, compact, showDistance, dueLabel, onSelect }) => {
+  const { t } = useTranslation();
+  const cleanCode = stopCodeOf(stop);
+  const emt = useCardFeed({ network: isMetrobus(stop.network) || !cleanCode ? null : EMT, stop, stored, heard, loading, offline, now, onRows });
+  const mb = useCardFeed({ network: cleanCode && (isMetrobus(stop.network) || stop.metrobusLines?.length) ? METROBUS : null, stop, stored, heard, loading, offline, now, onRows });
+  const feeds = [emt, mb].filter((f) => f.network);
+  const down = feeds.filter((f) => f.down);
+  const projected = stored ? projectEmtArrivals(stored, now) : stored;
+  // Every row expired: the stop said nothing new, so show the placeholders, not "no buses".
+  const expired = Array.isArray(stored) && stored.length > 0 && projected.length === 0;
+  const liveArrivals = expired ? null : projected;
+  // A down network shows only its timetable rows, and a working one those of its diverted lines, beside the live rows, in time order.
+  const timetabled = (down.length > 0 || feeds.some((f) => f.rows.length)) && [
+    ...(projected ?? []).filter((a) => !down.some((f) => ofNetwork(a, f.network))),
+    ...feeds.flatMap((f) => f.rows),
+  ].sort(byDue);
+
+  // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
+  // answered with nothing reads as "no data", not as loading.
+  const waiting = loading && (expired ? feeds.some((f) => !f.series.settled) : !liveArrivals && (asked || !stopFailed(stop))); // failed and not asked again: no dots for ever
+  const checking = feeds.some((f) => f.loading); // the timetable of a down network is on its way
+
+  const itemsToRender = timetabled ? timetabled
+    : (liveArrivals !== null && liveArrivals !== undefined)
+    ? liveArrivals
+    : Array.isArray(stop.arrivals)
+      ? stop.arrivals
+      : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
+        ? stop.lines
+        : Array.isArray(stop.lines)
+          ? stop.lines.map((lineId) => ({
+              line: String(lineId),
+              destination: '...',
+              dueSeconds: null,
+              isLive: false,
+              network: busNetworkOf(stop),
+            }))
+          : [];
+
+  return (
+    <div
+      data-testid="feeder-card"
+      onClick={() => onSelect && onSelect(stop)}
+      title={t('bus.openStop')}
+      style={{
+        cursor: onSelect ? 'pointer' : 'default',
+        background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))',
+        borderRadius: 10,
+        padding: '8px 10px',
+        border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+      }}
+    >
+      {/* Feeder stop header */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              fontSize: compact ? '0.58rem' : '0.72rem',
+              fontWeight: 800,
+              background: isMetrobus(stop.network) ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
+              color: isMetrobus(stop.network) ? '#1a1a1a' : 'var(--status-off-text)',
+              padding: compact ? '2px 4px' : '2px 6px',
+              borderRadius: 4,
+              flexShrink: 0,
+              ...(compact ? { flexDirection: 'column', lineHeight: 1.1, textAlign: 'center' } : {}),
+            }}
+          >
+            {cleanCode && compact ? (
+              <>
+                <span>P-</span>
+                <span>{cleanCode}</span>
+              </>
+            ) : cleanCode ? `P-${cleanCode}` : 'EMT'}
+          </span>
+          <span
+            style={{
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              lineHeight: 1.25,
+              wordBreak: 'break-word',
+              whiteSpace: 'normal',
+              color: 'var(--text-primary)',
+              flex: 1,
+              minWidth: 0,
+            }}
+            title={stop.stopName || t('bus.stopFallback')}
+          >
+            {stop.stopName || t('bus.stopFallback')}
+          </span>
+        </div>
+        {showDistance && (
+          <span
+            style={{
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              color: 'var(--text-secondary)',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+            }}
+          >
+            <WalkMark size={12} />
+            {stop.walkMin} min
+          </span>
+        )}
+      </div>
+
+      {/* Feeder lines departure rows. One block, so the empty live region of a good feed takes no gap. */}
+      <div style={{ marginTop: 2 }}>
+        <BusFeedLines feeds={feeds} theme={theme} compact={compact} diversion={itemsToRender.slice(0, MAX_CARD_ARRIVALS).some((a) => a.diverted)} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {itemsToRender.length === 0 ? (
+          <div
+            data-testid="feeder-no-arrivals"
+            style={{
+              padding: '5px 8px',
+              textAlign: 'center',
+              fontSize: '0.74rem',
+              color: 'var(--text-secondary)',
+              background: 'rgba(0, 0, 0, 0.1)',
+              borderRadius: 6,
+              ...(compact ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}),
+            }}
+          >
+            {checking ? <WaveDots size={4} />
+              : t(feeds.length && feeds.every((f) => f.over) ? 'stationPanel.serviceEnded' : down.find((f) => f.emptyKey)?.emptyKey ?? 'stationPanel.noInfoShort')}
+          </div>
+        ) : (
+          itemsToRender.slice(0, MAX_CARD_ARRIVALS).map((busObj, bIdx) => {
+            const dueSec = busObj.dueSeconds ?? busObj.seconds;
+            const heat = busObj.diverted ? 'var(--text-secondary)' : countdownHeat(dueSec ?? 0, theme);
+            return (
+              <div
+                key={bIdx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '3px 4px',
+                  borderRadius: 6,
+                  background: 'var(--bg-inset)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                  <BusBadge line={busObj.line} network={busObj.network} size="sm" mark={(isMetrobus(busObj.network) ? marks.metrobus : marks.emt)[busObj.line]} />
+                  <span
+                    style={{
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      lineHeight: 1.2,
+                      wordBreak: 'break-word',
+                      whiteSpace: 'normal',
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                    title={busObj.destination}
+                  >
+                    {busObj.destination || '...'}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
+                  {dueSec != null && (busObj.scheduled ? <FeedSign down compact={compact} diverted={busObj.diverted} theme={theme} /> : <RowLive row={busObj} now={now} />)}
+                  <span
+                    style={{
+                      fontSize: '0.90rem',
+                      fontWeight: 800,
+                      fontVariantNumeric: 'tabular-nums',
+                      color: heat,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {dueSec === null || dueSec === undefined ? (
+                      waiting
+                        ? <WaveDots size={4} />
+                        : <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>···</span>
+                    ) : dueSec <= 30 ? (
+                      countdownLabel(dueSec, dueLabel)
+                    ) : (
+                      <>
+                        {countdownLabel(dueSec, dueLabel, clockAt(busObj.targetTimestamp ?? now + dueSec * 1000))}
+                        {countdownUnit(dueSec) && (
+                          <span style={timeUnitStyle({ compact, unit: countdownUnit(dueSec), baseFontSize: '0.70rem' })}>
+                            {compact && countdownUnit(dueSec) === 'min' ? '′' : t(`common.${countdownUnit(dueSec)}`)}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </span>
+                </div>
+              </div>
+            );
+          })
+        )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const ConnectingBusSection = ({
   feeders,
@@ -113,11 +378,14 @@ export const ConnectingBusSection = ({
 
   const [activeCodesKey, setActiveCodesKey] = useState(stopCodesKey);
   const [liveArrivalsMap, setLiveArrivalsMap] = useState(() => buildCachedArrivalsMap(feeders));
+  const heard = useRef(null); // the stops whose rows in the map are a whole answer, from the cache or a fetch
+  heard.current ??= new Set(Object.keys(liveArrivalsMap));
+  const offline = useDeviceOffline();
 
   // The lines of the cards, listed and live, per network: a line name counts only within its own (ADR-0033 decision 10).
   const [emtLines, mbLines] = useMemo(() => [false, true].map((mb) => withRowLines([...new Set((feeders || []).flatMap((s) => (
-    isMetrobus(s.network) === mb ? s.lines ?? [] : (mb && s.metrobusLines) || []
-  )).map((l) => String(typeof l === 'object' && l !== null ? (l.line ?? l.id ?? '') : l)))],
+    lineNames(isMetrobus(s.network) === mb ? s.lines : mb && s.metrobusLines)
+  )))],
   Object.values(liveArrivalsMap).flat().filter((a) => isMetrobus(a.network) === mb))), [feeders, liveArrivalsMap]);
   // Counts bus times down between fetches, with no extra request; the interval stops on unmount.
   const [now, setNow] = useState(Date.now);
@@ -133,7 +401,7 @@ export const ConnectingBusSection = ({
   const cachedMap = (list) => {
     const map = buildCachedArrivalsMap(list);
     // A cached answer is at most one TTL old: never stamp it younger than that, nor over a stamp already held.
-    Object.keys(map).forEach((code) => { answeredAt.current[code] ??= Date.now() - EMT_CACHE_TTL_MS; });
+    Object.keys(map).forEach((code) => { answeredAt.current[code] ??= Date.now() - EMT_CACHE_TTL_MS; heard.current.add(code); });
     return map;
   };
 
@@ -207,7 +475,7 @@ export const ConnectingBusSection = ({
 
   // Non-blocking strictly on-demand arrival fetch adhering to "Train-First, Then Bus"
   useEffect(() => {
-    if (!fetchCodesKey || moving) return undefined;
+    if (!fetchCodesKey || moving || offline) return undefined; // nothing is sent without a connection
     // Latest wins for the queue only: a round for a pin position the centre pin has left stops sending (#136).
     const guard = createLatestGuard();
     const ticket = guard.next();
@@ -246,6 +514,12 @@ export const ConnectingBusSection = ({
       onArrivals: (code, arrivals) => {
         if (!mounted.current) return;
         answeredAt.current[code] = Date.now();
+        heard.current.add(code);
+        const stop = feedersRef.current.find((s) => stopKeyOf(s) === code);
+        // An answer with buses ends the outage of its network, whoever asked.
+        (stop ? stopNetworks(stop) : []).forEach((n) => {
+          if (!n.failure(stopCodeOf(stop)) && arrivals.some((a) => ofNetwork(a, n.network))) busHeard(n.network, stopCodeOf(stop));
+        });
         setLiveArrivalsMap((prev) => ({ ...prev, [code]: arrivals }));
       },
     });
@@ -256,7 +530,12 @@ export const ConnectingBusSection = ({
     };
     // pinKey/stationCoords belong to the same position as fetchCodesKey; moving and the retry tick re-run it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchCodesKey, moving, buffered, pinKey, retryTick]);
+  }, [fetchCodesKey, moving, buffered, pinKey, retryTick, offline]);
+
+  const onRows = (key, network, rows) => {
+    answeredAt.current[key] = Date.now();
+    setLiveArrivalsMap((prev) => ({ ...prev, [key]: [...(prev[key] ?? []).filter((a) => !ofNetwork(a, network)), ...rows].sort(byDue) }));
+  };
 
   if (!feeders || feeders.length === 0) {
     return (
@@ -328,219 +607,25 @@ export const ConnectingBusSection = ({
       </div>
 
       {feeders.map((stop, sIdx) => {
-        const cleanCode = stopCodeOf(stop);
         const key = stopKeyOf(stop);
-        const stored = key ? liveArrivalsMap[key] : null;
-        const projected = stored ? projectEmtArrivals(stored, now) : stored;
-        // Every row expired: the stop said nothing new, so show the placeholders, not "no buses".
-        const expired = Array.isArray(stored) && stored.length > 0 && projected.length === 0;
-        const liveArrivals = expired ? null : projected;
-
-        // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
-        // answered with nothing reads as "no data", not as loading.
-        const waiting = !liveArrivals && !expired && fetchCodes.includes(key) && (asked.includes(key) || !stopFailed(stop)); // failed and not asked again: no dots for ever
-
-        const itemsToRender = (liveArrivals !== null && liveArrivals !== undefined)
-          ? liveArrivals
-          : Array.isArray(stop.arrivals)
-            ? stop.arrivals
-            : (Array.isArray(stop.lines) && stop.lines.length > 0 && typeof stop.lines[0] === 'object' && stop.lines[0] !== null && 'destination' in stop.lines[0])
-              ? stop.lines
-              : Array.isArray(stop.lines)
-                ? stop.lines.map((lineId) => ({
-                    line: String(lineId),
-                    destination: '...',
-                    dueSeconds: null,
-                    isLive: false,
-                    network: busNetworkOf(stop),
-                  }))
-                : [];
-
         return (
-          <div
+          <FeederCard
             key={key || sIdx}
-            data-testid="feeder-card"
-            onClick={() => onSelectFeederStop && onSelectFeederStop(stop)}
-            title={t('bus.openStop')}
-            style={{
-              cursor: onSelectFeederStop ? 'pointer' : 'default',
-              background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))',
-              borderRadius: 10,
-              padding: '8px 10px',
-              border: '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-            }}
-          >
-            {/* Feeder stop header */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    fontSize: compact ? '0.58rem' : '0.72rem',
-                    fontWeight: 800,
-                    background: isMetrobus(stop.network) ? METROBUS_COLOR : 'rgba(214, 40, 40, 0.18)',
-                    color: isMetrobus(stop.network) ? '#1a1a1a' : 'var(--status-off-text)',
-                    padding: compact ? '2px 4px' : '2px 6px',
-                    borderRadius: 4,
-                    flexShrink: 0,
-                    ...(compact ? { flexDirection: 'column', lineHeight: 1.1, textAlign: 'center' } : {}),
-                  }}
-                >
-                  {cleanCode && compact ? (
-                    <>
-                      <span>P-</span>
-                      <span>{cleanCode}</span>
-                    </>
-                  ) : cleanCode ? `P-${cleanCode}` : 'EMT'}
-                </span>
-                <span
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    lineHeight: 1.25,
-                    wordBreak: 'break-word',
-                    whiteSpace: 'normal',
-                    color: 'var(--text-primary)',
-                    flex: 1,
-                    minWidth: 0,
-                  }}
-                  title={stop.stopName || t('bus.stopFallback')}
-                >
-                  {stop.stopName || t('bus.stopFallback')}
-                </span>
-              </div>
-              {showDistance && (
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    color: 'var(--text-secondary)',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 3,
-                  }}
-                >
-                  <WalkMark size={12} />
-                  {stop.walkMin} min
-                </span>
-              )}
-            </div>
-
-            {/* Feeder lines departure rows */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 2 }}>
-              {itemsToRender.length === 0 ? (
-                <div
-                  data-testid="feeder-no-arrivals"
-                  style={{
-                    padding: '5px 8px',
-                    textAlign: 'center',
-                    fontSize: '0.74rem',
-                    color: 'var(--text-secondary)',
-                    background: 'rgba(0, 0, 0, 0.1)',
-                    borderRadius: 6,
-                    ...(compact ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}),
-                  }}
-                >
-                  <ServiceEndedText
-                    kind="bus"
-                    stopId={cleanCode}
-                    lineIds={(Array.isArray(stop.lines) && !stop.metrobusLines?.length ? stop.lines : []) /* a Shared Stop: EMT's end is not the stop's end */
-                      .map((l) => String(typeof l === 'object' && l !== null ? (l.line || l.id || '') : l)).filter(Boolean)}
-                    now={now}
-                  >
-                    {t(compact || stopFailed(stop) ? 'stationPanel.noInfoShort' : 'stationPanel.nothingFurther')}
-                  </ServiceEndedText>
-                </div>
-              ) : (
-                itemsToRender.slice(0, MAX_CARD_ARRIVALS).map((busObj, bIdx) => {
-                  const dueSec = busObj.dueSeconds ?? busObj.seconds;
-                  const heat = countdownHeat(dueSec ?? 0, theme);
-                  return (
-                    <div
-                      key={bIdx}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '3px 4px',
-                        borderRadius: 6,
-                        background: 'var(--bg-inset)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
-                        <BusBadge line={busObj.line} network={busObj.network} size="sm" mark={(isMetrobus(busObj.network) ? mbMarks : emtMarks)[busObj.line]} />
-                        <span
-                          style={{
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                            color: 'var(--text-primary)',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            lineHeight: 1.2,
-                            wordBreak: 'break-word',
-                            whiteSpace: 'normal',
-                            flex: 1,
-                            minWidth: 0,
-                          }}
-                          title={busObj.destination}
-                        >
-                          {busObj.destination || '...'}
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 8 }}>
-                        {dueSec != null && <RowLive row={busObj} now={now} />}
-                        <span
-                          style={{
-                            fontSize: '0.90rem',
-                            fontWeight: 800,
-                            fontVariantNumeric: 'tabular-nums',
-                            color: heat,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {dueSec === null || dueSec === undefined ? (
-                            waiting
-                              ? <WaveDots size={4} />
-                              : <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>···</span>
-                          ) : dueSec <= 30 ? (
-                            countdownLabel(dueSec, dueLabel)
-                          ) : (
-                            <>
-                              {countdownLabel(dueSec, dueLabel, clockAt(busObj.targetTimestamp ?? now + dueSec * 1000))}
-                              {countdownUnit(dueSec) && (
-                                <span style={timeUnitStyle({ compact, unit: countdownUnit(dueSec), baseFontSize: '0.70rem' })}>
-                                  {compact && countdownUnit(dueSec) === 'min' ? '′' : t(`common.${countdownUnit(dueSec)}`)}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+            stop={stop}
+            stored={key ? liveArrivalsMap[key] : null}
+            heard={heard.current.has(key)}
+            loading={fetchCodes.includes(key)}
+            asked={asked.includes(key)}
+            offline={offline}
+            onRows={onRows}
+            now={now}
+            marks={{ emt: emtMarks, metrobus: mbMarks }}
+            theme={theme}
+            compact={compact}
+            showDistance={showDistance}
+            dueLabel={dueLabel}
+            onSelect={onSelectFeederStop}
+          />
         );
       })}
       {hasMore && <div ref={sentinelRef} data-testid="feeder-more-sentinel" style={{ height: 1 }} />}
