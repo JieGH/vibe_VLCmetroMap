@@ -1,0 +1,34 @@
+# 40. The app reads operators itself when our server does not answer
+
+Date: 2027-01-02
+
+## Status
+
+Accepted (owner, 2027-01-02), not built yet. Changes [ADR-0026](0026-operator-notices-and-network-status.md) decision 11 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 13 for this one case.
+
+## Context
+
+On 2027-01-02 xarxa.net could not be reached from a Spanish network because its shared addresses were blocked there. The Android app kept its metro, Renfe and bus arrivals, which it reads from the operators itself, but lost the flights and all Operator Notices, which come through our server. The website cannot do the same: most operators do not let a browser read their data (no CORS).
+
+## Decisions
+
+1. **Our server stays the normal route.** It reads once for everyone, filters, and can be corrected without an app update. A Direct Read happens only when it does not answer.
+2. **"Does not answer"** is no connection, a certificate error, a timeout, a 5xx or an answer that is not ours. A valid answer that says No data or off is an answer: the app does not go around it, so an operator's refusal is not worked around.
+3. **Our server is asked first at every ordinary check**, and its first good answer replaces everything read directly. There is no faster retry.
+4. **Direct Reads, native apps only:** the airport's Timetable, the MetroBus and Renfe notices, and the notices of Aena's airport page.
+5. **Not read directly:** the Flight Board (30 s reads and the lag guard need shared history), Metrovalencia's notices (three sources to merge) and EMT's (the page weighs about 2 MB; EMT's light data address also lists old notices).
+6. **The last good notices are saved on the device**, for all networks, and shown with their own time under the same 60-minute rule as today, also after the app was closed. This is how metro and EMT notices survive a short failure.
+7. **The off switch of the Flight Board still counts:** the app remembers the last value it heard, also after a restart, and while it is off it reads nothing from Aena. A switch turned while our server cannot be reached is heard only when it answers again.
+8. **No more requests than our server would make:** at most one read per source in the interval the server uses, only while the app is visible and the data is on screen or due. The Timetable is asked once per direction while the board is open.
+9. **The airport without its flight count is a partial answer**, so an empty list never reads as Normal.
+
+## Alternatives
+
+- **Always direct:** fewer requests to us, but every phone asks each operator, an operator's redesign needs an app update, and the off switch is lost.
+- **A second address of our own:** simpler, but it is on shared addresses too. It can still be added later.
+
+## Consequences
+
+- An operator sees the phone's IP address in this case, so the privacy texts must say so.
+- The readers run in two places. They stay one code, used by the server and the app.
+- A reader that breaks is mended on the server at once and in the app with its next update.

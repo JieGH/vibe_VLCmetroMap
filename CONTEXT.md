@@ -301,6 +301,10 @@ _Avoid_: Notice block (its name before ADR-0037), network button, alert button
 The small sign on a line's badge that says a current Operator Notice is about that line. It is about the line, never about the stop where it is seen.
 _Avoid_: Status dot, badge (that is the line's own sign)
 
+**Direct Read**:
+The app reading an operator's notices or the airport's Timetable itself, because our own server does not answer. Only then, and only in the native apps (ADR-0040). The live arrivals the app always asks the operators for are not Direct Reads.
+_Avoid_: Emergency mode, offline mode, bypass
+
 **Line Card**:
 The card of one bus line, opened from its badge on a stop board: name, how often it runs, its buses and stops.
 _Avoid_: Line inspector, ribbon

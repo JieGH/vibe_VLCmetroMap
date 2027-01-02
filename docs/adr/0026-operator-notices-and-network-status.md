@@ -42,7 +42,7 @@ The app shows arrivals but not that a line is cut or diverted. Every operator pu
 10. **Time of the check** is shown per network.
 
 ### Delivery
-11. **One route on our server, `/api/service-status`**, reads the operators, reduces them to one small JSON for all networks and languages, and serves every host (Cloudflare, Netlify, LAN, dev) from one handler. The native apps call it at `xarxa.net`.
+11. **One route on our server, `/api/service-status`**, reads the operators, reduces them to one small JSON for all networks and languages, and serves every host (Cloudflare, Netlify, LAN, dev) from one handler. The native apps call it at `xarxa.net`. When our server does not answer, [ADR-0040](0040-the-app-reads-operators-itself-when-our-server-does-not-answer.md) applies.
 12. **Caching:** each source is read at most every 10 minutes, FGV's feed, Metrovalencia's home page list, Renfe's feed and the airport's flight count every 2. After a failure the last good answer is used for up to 60 minutes, with its own time, and the failed read is not repeated before the interval has passed; then No data. One source failing never affects the others. On Cloudflare the reduced result of each source is kept in the location's cache (`caches.default`), because its servers do not share memory; every source answered it on 2026-12-23, so no way around a refusal is needed (#292).
 13. **The app** asks when it opens, on return to it, and every 5 minutes while visible. Never in the background, and the map never waits for it.
 14. Texts are plain text, never HTML.
