@@ -393,11 +393,11 @@ describe('the states', () => {
     await mount();
     respond = () => { throw new Error('offline'); };
     await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(screen.getByText('No connection. Showing the board from 09:59.')).toBeTruthy();
+    expect(screen.getByText('The flights could not be updated. Showing the board from 09:59.')).toBeTruthy();
     expect(onList('VY1000')).not.toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
     expect(onList('VY1000')).toBeNull();
-    expect(screen.getByText('No connection and no recent flights to show.')).toBeTruthy();
+    expect(screen.getByText('The flights could not load.')).toBeTruthy();
   });
 
   it('shows a short message when the server has switched the board off', async () => {

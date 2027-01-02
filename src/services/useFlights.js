@@ -68,28 +68,35 @@ export function useFlights() {
 
 const TIMETABLE_TIMEOUT_MS = 2 * TIMEOUT_MS; // about 2.2 MB
 const DIRECT_EVERY_MS = 60 * 60_000; // as often as our server reads it
+const DIRECT_RETRY_MS = 60_000; // after a read that got no whole answer
 const AENA_TYPES = { departures: 'S', arrivals: 'L' };
 
+const isOffAnswer = (text) => text.startsWith('{"off":true');
+
 // What /api/flight-timetable can say: the list, "off" or "No data".
-const isTimetableAnswer = (text) => text.startsWith('{"off":true') || text.startsWith('{"checkedAt":null') || isWholeList(text);
+const isTimetableAnswer = (text) => isOffAnswer(text) || text.startsWith('{"checkedAt":null') || isWholeList(text);
 
-const directReads = new Map(); // direction -> { at, flights: promise }
+const directReads = new Map(); // direction -> { until, flights: promise }
 
-/** Aena's own list as the plan; rejects when it cannot be had. An answer from Aena, also a refusal, counts for the hour; none does not. */
+/**
+ * Aena's own list as the plan; rejects when it cannot be had. A whole answer from Aena (also a refusal or a page we cannot use) counts
+ * for the hour; without one, the failure is given for a minute.
+ */
 const readDirect = (direction) => {
   const last = directReads.get(direction);
-  if (last && Date.now() - last.at < DIRECT_EVERY_MS) return last.flights;
-  const read = { at: Date.now() };
-  let answered = false;
-  const ask = async (url, init) => { const res = await fetch(url, init); answered = true; return res; };
+  if (last && Date.now() < last.until) return last.flights;
+  const read = { until: Date.now() + DIRECT_EVERY_MS }; // also while it runs, so it is shared
+  let whole = false;
+  const ask = async (url, init) => { const res = await fetch(url, init); whole = !res.ok; return res; };
   read.flights = withinTime(TIMETABLE_TIMEOUT_MS, async (signal) => {
     const res = await askAena(ask, AENA_TYPES[direction], Date.now(), '', { signal, headers: { 'User-Agent': DESKTOP_USER_AGENT } });
     const text = await res.text();
+    whole = true;
     const flights = isWholeList(text) && readTimetable(text, direction, Date.now());
     if (!flights) throw new Error('Aena: not a whole list');
     return flights;
   });
-  read.flights.catch(() => { if (!answered) directReads.delete(direction); });
+  read.flights.catch(() => { if (!whole) read.until = Date.now() + DIRECT_RETRY_MS; });
   directReads.set(direction, read);
   return read.flights;
 };
@@ -101,7 +108,10 @@ const fetchTimetable = async (direction) => {
   if (answer) {
     if (!answer.ok) throw new Error('flight timetable: refused');
     const flights = readTimetable(answer.text, direction, Date.now());
-    return flights ? { flights } : { error: answer.text.startsWith('{"off":true') ? 'off' : 'nodata' };
+    if (flights) return { flights };
+    if (!isOffAnswer(answer.text)) return { error: 'nodata' };
+    setFlightBoardOff(true);
+    return { error: 'off' };
   }
   if (!direct) throw new Error('flight timetable: no answer');
   return isFlightBoardOff() ? { error: 'off' } : { flights: await readDirect(direction) };

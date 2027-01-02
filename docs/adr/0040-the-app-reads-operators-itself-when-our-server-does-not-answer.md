@@ -19,8 +19,9 @@ On 2027-01-02 xarxa.net could not be reached from a Spanish network because its 
 5. **Not read directly:** the Flight Board (30 s reads and the lag guard need shared history), Metrovalencia's notices (three sources to merge) and EMT's (the page weighs about 2 MB; EMT's light data address also lists old notices).
 6. **The last good notices are saved on the device**, for all networks, and shown with their own time under the same 60-minute rule as today, also after the app was closed. This is how metro and EMT notices survive a short failure.
 7. **The off switch of the Flight Board still counts:** the app remembers the last value it heard, also after a restart, and while it is off it reads nothing from Aena. A switch turned while our server cannot be reached is heard only when it answers again.
-8. **No more requests than our server would make:** at most one read per source in the interval the server uses, only while the app is visible and the data is on screen or due. The Timetable is asked once per direction while the board is open.
+8. **No more requests than our server would make:** at most one read per source in the interval the server uses, only while the app is visible and the data is on screen or due. The interval is counted while the app runs. A read that got no whole answer may be tried again after a minute. The Timetable is asked once per direction while the board is open.
 9. **The airport without its flight count is a partial answer**, so an empty list never reads as Normal.
+10. **Switch:** on by default, `?directRead=0` turns it off on the device.
 
 ## Alternatives
 

@@ -3,8 +3,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 
-const cap = vi.hoisted(() => ({ native: true }));
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => 'android' } }));
+const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => cap.platform } }));
 
 const NOW = Date.parse('2026-12-28T09:00:00Z');
 const LIST = JSON.stringify([{ numVuelo: '1', iataCompania: 'FR', nombreCompania: 'Ryanair', fecha: '28/12/2026', horaProgramada: '11:00:00', fechaEstimada: '28/12/2026', horaEstimada: '11:00:00', iataOtro: 'BCN', ciudadIataOtro: 'BARCELONA', estado: 'SCH', tipoAeronave: '738' }]);
@@ -23,6 +23,7 @@ beforeEach(async () => {
   localStorage.clear();
   window.history.replaceState(null, '', '/');
   cap.native = true;
+  cap.platform = 'android';
   server = () => Promise.reject(new TypeError('certificate'));
   aena = () => reply(LIST);
   vi.stubGlobal('fetch', vi.fn((url) => (url.includes('aena.es') ? aena() : server())));
@@ -114,12 +115,85 @@ describe('the airport Timetable when our server does not answer', () => {
     expect(calls('aena.es')).toHaveLength(1);
   });
 
-  it('asks Aena again at once when the request got no answer', async () => {
-    aena = () => Promise.reject(new TypeError('no network'));
-    (await open()).unmount();
+  it.each([
+    ['gets no answer', () => Promise.reject(new TypeError('no network')), 0],
+    ['breaks off in the middle of the list', () => Promise.resolve({ ok: true, status: 200, text: () => Promise.reject(new TypeError('cut')) }), 0],
+    ['hangs', () => new Promise(() => {}), 20_000],
+  ])('asks Aena again after a minute, not before, when Aena %s', async (_, answer, failsAfter) => {
+    aena = answer;
+    const first = await open();
+    await flush(failsAfter);
+    expect(first.result.current).toEqual({ error: 'offline' });
+    first.unmount();
     aena = () => reply(LIST);
+    await flush(59_000);
+    const early = await open();
+    expect(early.result.current).toEqual({ error: 'offline' });
+    expect(calls('aena.es')).toHaveLength(1);
+    early.unmount();
+    await flush(1_000);
     const { result } = await open();
     expect(result.current.flights).toEqual(planned);
+    expect(calls('aena.es')).toHaveLength(2);
+  });
+
+  it('shares a read that is still running', async () => {
+    aena = () => new Promise(() => {});
+    (await open()).unmount();
+    await open();
+    expect(calls('aena.es')).toHaveLength(1);
+  });
+});
+
+describe('the wait for our server', () => {
+  const hang = () => new Promise(() => {});
+
+  it.each([['android', 12_000], ['ios', 20_000]])('%s gives up on a server that sends nothing after %i ms', async (platform, ms) => {
+    cap.platform = platform;
+    server = hang;
+    await open();
+    await flush(ms - 1);
+    expect(calls('aena.es')).toEqual([]);
+    await flush(1);
+    expect(calls('aena.es')).toHaveLength(1);
+  });
+
+  it('gives a body 20 s in total once the headers are there', async () => {
+    server = () => Promise.resolve({ ok: true, status: 200, text: () => new Promise((done) => setTimeout(() => done(LIST), 19_000)) });
+    const { result } = await open();
+    await flush(19_000);
+    expect(result.current.flights).toEqual(planned);
+    expect(calls('aena.es')).toEqual([]);
+  });
+});
+
+describe('what the device remembers', () => {
+  const restart = async () => { vi.resetModules(); hook = (await import('./useFlights')).useFlightTimetable; };
+
+  it('keeps "off" from the Timetable answer across a restart, until the server says on again', async () => {
+    server = () => reply('{"off":true}');
+    (await open()).unmount();
+    await restart();
+    expect((await import('./flightBoardOff')).isFlightBoardOff()).toBe(true);
+    const board = { checkedAt: new Date(NOW).toISOString(), flights: [] };
+    server = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ departures: board, arrivals: board }) });
+    const { useFlights } = await import('./useFlights');
+    renderHook(() => useFlights());
+    await flush();
+    await restart();
+    expect((await import('./flightBoardOff')).isFlightBoardOff()).toBe(false);
+  });
+
+  it('keeps ?directRead=0 for the next start, and =1 takes it back', async () => {
+    const start = async (path) => {
+      window.history.replaceState(null, '', path);
+      vi.resetModules();
+      return (await import('../utils/directReadSwitch')).directReadOn();
+    };
+    expect(await start('/?directRead=0')).toBe(false);
+    expect(await start('/')).toBe(false);
+    expect(await start('/?directRead=1')).toBe(true);
+    expect(await start('/')).toBe(true);
   });
 });
 
