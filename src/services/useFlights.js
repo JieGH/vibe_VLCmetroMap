@@ -7,7 +7,7 @@ import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
 import { askServer, keptReads, withinTime } from './serverAnswer';
 import { readTimetable } from '../utils/flightTimetable';
 import { directReadOn } from '../utils/directReadSwitch';
-import { DESKTOP_USER_AGENT } from '../utils/platform';
+import { DESKTOP_USER_AGENT } from '../utils/userAgent';
 import { askAena, isWholeList } from '../../server/flights/askAena.js';
 
 export const POLL_MS = 30_000;
@@ -93,7 +93,13 @@ const readDirect = (direction) => readOnce(direction, DIRECT_EVERY_MS, (answered
   });
 });
 
-const fetchTimetable = async (direction) => {
+// Resolves when the app is on screen again.
+const shown = () => new Promise((resolve) => {
+  const look = () => { if (document.visibilityState === 'hidden') return; document.removeEventListener('visibilitychange', look); resolve(); };
+  document.addEventListener('visibilitychange', look);
+});
+
+const fetchTimetable = async (direction, isOpen) => {
   const direct = Capacitor.isNativePlatform() && directReadOn();
   // Where there is no Direct Read, any page counts as an answer, as it always has.
   const answer = await askServer(apiUrl(`flight-timetable?direction=${direction}`), { timeoutMs: TIMETABLE_TIMEOUT_MS, isOurs: direct ? isTimetableAnswer : () => true });
@@ -106,7 +112,12 @@ const fetchTimetable = async (direction) => {
     return { error: 'off' };
   }
   if (!direct) throw new Error('flight timetable: no answer');
-  return isFlightBoardOff() ? { error: 'off' } : { flights: await readDirect(direction) };
+  if (isFlightBoardOff()) return { error: 'off' };
+  // Our server may have taken its time: Aena is asked only for a list somebody still waits for (ADR-0040 decision 8).
+  const hidden = document.visibilityState === 'hidden';
+  if (hidden) await shown();
+  if (!isOpen()) throw new Error('flight timetable: the board was closed');
+  return hidden ? fetchTimetable(direction, isOpen) : { flights: await readDirect(direction) };
 };
 
 /**
@@ -116,12 +127,14 @@ const fetchTimetable = async (direction) => {
 export function useFlightTimetable(direction) {
   const [lists, setLists] = useState({});
   const asked = useRef(new Set());
+  const open = useRef(false);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   useEffect(() => {
     if (!direction || asked.current.has(direction)) return;
     asked.current.add(direction);
     const put = (value) => setLists((l) => ({ ...l, [direction]: value }));
     put(undefined);
-    fetchTimetable(direction).then(put, () => { asked.current.delete(direction); put({ error: 'offline' }); });
+    fetchTimetable(direction, () => open.current).then(put, () => { asked.current.delete(direction); put({ error: 'offline' }); });
   }, [direction]);
   return lists[direction];
 }

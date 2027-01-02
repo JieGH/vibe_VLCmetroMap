@@ -149,7 +149,7 @@ Two things exist purely to make both native build paths work, and are easy to br
 
 ### Content-Security-Policy
 
-One policy for the website and both apps lives in `scripts/csp.mjs`. A build puts it into `index.html` as a meta tag (`vite.config.js`), with a hash for the one inline script; the dev server sets none. `frame-ancestors` only works as a header, so `public/_headers` sets it. A new server the app calls must be added to `scripts/csp.mjs`; `scripts/csp.test.js` fails when src names a host the policy lacks, or the policy names one src does not use. Styles keep `'unsafe-inline'` because the start screen in `index.html` uses style attributes. The Google Play build (`VITE_PLAY=1`) leaves `api.github.com` out.
+One policy for the website and both apps lives in `scripts/csp.mjs`. A build puts it into `index.html` as a meta tag (`vite.config.js`), with a hash for the one inline script; the dev server sets none. `frame-ancestors` only works as a header, so `public/_headers` sets it. A new server the app calls must be added to `scripts/csp.mjs`; `scripts/csp.test.js` fails when src names a host the policy lacks, or the policy names one src does not use. The operator readers under `netlify/status-sources` that the apps also run (ADR-0040) count as src there: add a new one to `READERS` in that test. Styles keep `'unsafe-inline'` because the start screen in `index.html` uses style attributes. The Google Play build (`VITE_PLAY=1`) leaves `api.github.com` out.
 
 ## How a train gets on the map
 

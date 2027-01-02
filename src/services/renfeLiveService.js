@@ -3,7 +3,7 @@
 // dedup (the emtArrivalService pattern) keeps repeated asks to one set of requests. A failing feed gives an empty
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
-import { DESKTOP_USER_AGENT } from '../utils/platform';
+import { DESKTOP_USER_AGENT } from '../utils/userAgent';
 import { ROW_LIVE_MS } from '../utils/liveRow.js';
 import { classifyFetchFailure } from '../utils/apiRefusal.js';
 import { renfeStopId, renfeRawId, trainNumber } from '../utils/renfeTrainNumber.js';

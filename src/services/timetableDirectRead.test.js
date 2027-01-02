@@ -176,6 +176,43 @@ describe('the wait for our server', () => {
   });
 });
 
+describe('a server that hangs while the user goes away', () => {
+  let visibility;
+  const see = (state) => { visibility.mockReturnValue(state); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); };
+  beforeEach(() => { visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible'); server = () => new Promise(() => {}); });
+  afterEach(() => visibility.mockRestore());
+
+  it('asks Aena nothing for a board that was closed', async () => {
+    (await open()).unmount();
+    await flush(30_000);
+    expect(calls('aena.es')).toEqual([]);
+  });
+
+  it('asks Aena nothing while the app is hidden; back on screen it asks our server first again', async () => {
+    const { result } = await open();
+    see('hidden');
+    await flush(30_000);
+    expect(calls('aena.es')).toEqual([]);
+    see('visible');
+    await flush();
+    expect(calls('xarxa.net')).toHaveLength(2);
+    await flush(12_000);
+    expect(calls('aena.es')).toHaveLength(1);
+    expect(result.current.flights).toEqual(planned);
+  });
+
+  it('asks nobody any more when the board was closed while the app was hidden', async () => {
+    const { unmount } = await open();
+    see('hidden');
+    await flush(30_000);
+    unmount();
+    see('visible');
+    await flush(30_000);
+    expect(calls('xarxa.net')).toHaveLength(1);
+    expect(calls('aena.es')).toEqual([]);
+  });
+});
+
 describe('what the device remembers', () => {
   const restart = async () => { vi.resetModules(); hook = (await import('./useFlights')).useFlightTimetable; };
 

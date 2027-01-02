@@ -8,7 +8,7 @@ import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe, parseRenfeAlerts } from '../../netlify/status-sources/renfe.js';
 import { airportNotices } from '../../netlify/status-sources/airport.js';
 import { DEFAULT_TTL_MS, together } from '../utils/networkEntry.js';
-import { DESKTOP_USER_AGENT } from '../utils/platform.js';
+import { DESKTOP_USER_AGENT } from '../utils/userAgent.js';
 
 const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => cap.platform } }));

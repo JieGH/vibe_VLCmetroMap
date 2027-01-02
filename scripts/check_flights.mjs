@@ -4,7 +4,7 @@
 import { AIRPORT_CODES } from '../src/utils/airportNames.js';
 import { askAena, isWholeList } from '../server/flights/askAena.js';
 import { readTimetable } from '../src/utils/flightTimetable.js';
-import { DESKTOP_USER_AGENT } from '../src/utils/platform.js';
+import { DESKTOP_USER_AGENT } from '../src/utils/userAgent.js';
 import { inspectBoard, summarize } from './checkFlightsCore.mjs';
 
 const read = async (name, type) => {

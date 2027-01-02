@@ -1,5 +1,5 @@
 // What the readers share: the browser User-Agent the operators' sites require, turning page HTML into plain text, and reading one URL in every language.
-import { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
+import { DESKTOP_USER_AGENT as BROWSER_UA } from '../../src/utils/userAgent.js';
 export { BROWSER_UA };
 
 // For the readers the app runs too (ADR-0040): older Android WebViews lack AbortSignal.timeout.
