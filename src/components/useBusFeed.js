@@ -1,5 +1,5 @@
 // One network (EMT or MetroBus) of one bus stop (ADR-0039): its series of tries and, while its feed is down, its Scheduled Departures.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { emtOutages, fetchStopArrivals, getEmtDiverted, getEmtLastFailure, projectEmtArrivals } from '../services/emtArrivalService';
 import {
   bundledMetrobusDepartures, fetchMetrobusArrivals, getMetrobusLastFailure, matchMetrobusLine, metrobusOutages, metrobusServiceEnded,
@@ -26,13 +26,6 @@ export const busAnswer = (network, code, rows) => {
 export const askBus = async (network, code, lines, again) => busAnswer(network, code, await (network === METROBUS
   ? fetchMetrobusArrivals(code, { lines, forceRefresh: again })
   : fetchStopArrivals(code, { forceRefresh: again || Boolean(busFailure(network, code)) })));
-
-const subscribeOnline = (onChange) => {
-  window.addEventListener('online', onChange);
-  window.addEventListener('offline', onChange);
-  return () => { window.removeEventListener('online', onChange); window.removeEventListener('offline', onChange); };
-};
-export const useDeviceOffline = () => useSyncExternalStore(subscribeOnline, () => globalThis.navigator?.onLine === false, () => false);
 
 const named = (departures, lines) => departures.map((d) => ({ ...d, line: matchMetrobusLine(d.line, lines) })); // 161A -> 161, as the live rows
 const loadBundle = async (code, lines) => named(bundledMetrobusDepartures(await loadMetrobusTimetable(lines), code, new Date()), lines);

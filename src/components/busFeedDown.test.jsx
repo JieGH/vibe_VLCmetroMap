@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 // #566, ADR-0039: bus boards and bus cards count down the timetable under one line while their feed is down. Fake clock and fetch;
 // the EMT and MetroBus answers have their real shapes.
-import React from 'react';
+import React, { StrictMode } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import BusStopBoard from './BusStopBoard';
 import ConnectingBusSection from './ConnectingBusSection';
-import { clearEmtCache, emtRefusal } from '../services/emtArrivalService';
+import { clearEmtCache, emtOutages, emtRefusal } from '../services/emtArrivalService';
 import { clearMetrobusCache } from '../services/metrobusArrivalService';
 import { centreGesture, centreFetchPolicy } from '../utils/centrePinBuffer';
 
@@ -248,4 +248,98 @@ describe('bus cards', () => {
     expect(lines(container)).toEqual([]);
     expect(signs(container, 'live')).toBe(1);
   });
+});
+
+describe('a card whose last live bus has left (#566)', () => {
+  const section = (feeders = cards(1), props) => <ConnectingBusSection feeders={feeders} {...props} />;
+  const leave = async (minutes = 25) => { vi.setSystemTime(Date.now() + minutes * 60000); await tick(1100); };
+  const dots = (c) => c.querySelectorAll('[data-testid="feeder-card"] .wave-dots').length;
+  const liveCard = async (feeders, props) => { const view = render(section(feeders, props)); await tick(100); expect(signs(view.container, 'live')).toBeGreaterThan(0); return view; };
+
+  it('asks its operator and counts the timetable down when that fails', async () => {
+    const { container } = await liveCard();
+    h.emtMinutes = [NOON + 40, NOON + 50];
+    feed.emt = new Error('down');
+    await leave();
+    expect(emtAsks()).toBe(2);
+    expect(lines(container)).toEqual(['Feed is down']);
+    expect(signs(container)).toBe(2);
+    await tick(9000);
+    expect(emtAsks()).toBe(5);
+  });
+
+  it('shows the dots until the answer, then the live rows, and asks no more', async () => {
+    const { container } = await liveCard();
+    let reply;
+    fetch.mockImplementationOnce(() => new Promise((resolve) => { reply = resolve; }));
+    await leave();
+    expect(dots(container)).toBeGreaterThan(0);
+    await act(async () => { reply(answer(200, emtXml(5))); });
+    await tick(100);
+    expect([dots(container), signs(container, 'live'), lines(container).length]).toEqual([0, 1, 0]);
+    await tick(5 * 60000 - 2000);
+    expect(emtAsks()).toBe(2);
+  });
+
+  it('keeps to the series when the answer has no buses', async () => {
+    const { container } = await liveCard();
+    feed.emt = SENSE;
+    await leave();
+    await tick(9000);
+    expect(emtAsks()).toBe(5);
+    expect(lines(container)).toEqual(['No live buses']);
+    await tick(59000);
+    expect(emtAsks()).toBe(5);
+    await tick(2000);
+    expect(emtAsks()).toBe(6);
+  });
+
+  it('after the last departure says "End of service" and asks once', async () => {
+    const { container } = await liveCard();
+    h.emtMinutes = [NOON - 60];
+    feed.emt = SENSE;
+    await leave();
+    await tick(5 * 60000);
+    expect(container.textContent).toContain('End of service');
+    expect(emtAsks()).toBe(2);
+  });
+
+  it('asks only the network of a Shared Stop that ran out', async () => {
+    feed = { emt: emtXml(5), mb: mbJson(60) };
+    const { container } = await liveCard([{ ...shared, walkMin: 2 }]);
+    feed.emt = new Error('down');
+    await leave(10);
+    expect([emtAsks(), mbAsks()]).toEqual([2, 1]);
+    expect(lines(container)).toEqual(['EMT: feed is down']);
+  });
+
+  it('sends nothing while the page is hidden, the phone offline or the map moving', async () => {
+    act(() => centreGesture.setActive(true));
+    await liveCard(cards(1), { stationCoords: stop.coordinates });
+    act(() => centreGesture.setMoving(true));
+    await leave();
+    await tick(5 * 60000);
+    expect(emtAsks()).toBe(1);
+    expect(document.querySelector('[data-testid="feeder-card"] .wave-dots')).not.toBeNull(); // waiting for the map
+    await setOnline(false);
+    await tick(5 * 60000);
+    await setHidden(true);
+    await setOnline(true);
+    await tick(5 * 60000);
+    expect(emtAsks()).toBe(1);
+    await setHidden(false);
+    await tick(5 * 60000);
+    expect(emtAsks()).toBe(1);
+    act(() => centreGesture.setMoving(false));
+    await tick(2000);
+    expect(emtAsks()).toBeGreaterThan(1); // the section's own fetch of the new position may come too
+  });
+});
+
+it('a card opened in a remembered outage gets its retries under StrictMode (#566)', async () => {
+  emtOutages.set('2261', false);
+  feed.emt = new Error('down');
+  render(<StrictMode><ConnectingBusSection feeders={cards(1)} /></StrictMode>);
+  await tick(10000);
+  expect(emtAsks()).toBeGreaterThanOrEqual(4);
 });

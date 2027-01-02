@@ -28,7 +28,7 @@ const NOTHING = { trains: [], salidas: [] };
 
 // rows is null until the timetable has loaded. `arrivals`: the rows of the Arrivals tab (#464).
 // `withLongDistance`: add the bundled long-distance trains (#465); their file is fetched only then. longDistanceEnded: today is past its last day.
-export const useRenfeBoard = (stationId, lines, arrivals = false, withLongDistance = false, sayDown = false) => {
+export const useRenfeBoard = (stationId, lines, { arrivals = false, withLongDistance = false, sayDown = false } = {}) => {
   const lineKey = (lines ?? []).join(',');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -56,13 +56,17 @@ export const useRenfeBoard = (stationId, lines, arrivals = false, withLongDistan
     load();
     return visibleInterval(load, RENFE_CACHE_TTL_MS);
   }, [stationId, sayDown]); // eslint-disable-line react-hooks/exhaustive-deps
-  const key = `${stationId}|${arrivals ? 'arrivals' : 'departures'}`;
+  const departuresKey = `${stationId}|departures`;
+  const key = arrivals ? `${stationId}|arrivals` : departuresKey;
+  // Departures is down only with GTFS-RT down too, and that is all Arrivals has: it opens down (not the other way round).
+  if (sayDown && arrivals && renfeOutages.has(departuresKey)) renfeOutages.set(key, false);
   const series = useFeedSeries(sayDown ? {
     id: `renfe|${key}`, key, outages: renfeOutages, period: RENFE_CACHE_TTL_MS,
     ask: (again) => {
       const [trains, salidas] = load(again);
       // A departure says nothing about an arrival, so Arrivals has one source.
-      return arrivals ? trains.then((t) => verdict(t)) : Promise.all([trains, salidas]).then((f) => verdict(...f));
+      // GTFS-RT back means Departures has a source again too.
+      return arrivals ? trains.then((t) => { if (!t) renfeOutages.delete(departuresKey); return verdict(t); }) : Promise.all([trains, salidas]).then((f) => verdict(...f));
     },
   } : null, yes);
   const down = sayDown && feedIsDown(series);

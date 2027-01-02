@@ -28,7 +28,7 @@ const Time = ({ role, children }) => role === 'hurry'
 const StationCard = ({ station, compact, theme, onSelectRenfeStation }) => {
   const { t } = useTranslation();
   const stationId = renfeRawId(station.id);
-  const { rows: all, nowSec, down, offline } = useRenfeBoard(stationId, station.lines, false, false, true);
+  const { rows: all, nowSec, down, offline } = useRenfeBoard(stationId, station.lines, { sayDown: true });
   const rows = all ? all.slice(0, MAX_ROWS) : [];
   const marks = useLineMarks('renfe', withRowLines(station.lines ?? [], rows.filter((r) => r.line)), Date.now());
   // The label replaces what is inside for a screen reader, so it says the marks itself.

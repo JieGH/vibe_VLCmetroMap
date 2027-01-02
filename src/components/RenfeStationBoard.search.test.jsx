@@ -51,7 +51,7 @@ beforeEach(() => {
   setAdifSocketFactory(() => new FakeSocket());
   localStorage.setItem('xarxa_all_trains', '1');
   resetAllTrainsSwitch();
-  hook.useRenfeBoard.mockImplementation((id, lines, arrivals) => ({ rows: arrivals ? arriving : departing, other: () => (arrivals ? departing : arriving), nowSec: 0 }));
+  hook.useRenfeBoard.mockImplementation((id, lines, { arrivals }) => ({ rows: arrivals ? arriving : departing, other: () => (arrivals ? departing : arriving), nowSec: 0 }));
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); resetAdifBoardService(); localStorage.clear(); resetAllTrainsSwitch(); vi.useRealTimers(); });
 

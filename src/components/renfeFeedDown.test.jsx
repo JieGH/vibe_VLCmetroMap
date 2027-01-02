@@ -129,6 +129,22 @@ describe('Renfe Station board while its feed is down', () => {
     await arrivalsTab(container);
     await tick(100);
     expect(line(container)).toEqual(['Feed is down']);
+    await act(async () => { [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent === 'Departures').click(); });
+    expect(line(container)).toEqual([]);
+  });
+
+  it('opens Arrivals down with Departures, without the old delay, while the feed hangs (#567)', async () => {
+    const { container } = render(board());
+    await tick(100);
+    fail(new Error('down'));
+    await tick(30000);
+    expect(line(container)).toEqual(['Feed is down']);
+    fetch.mockImplementation(() => new Promise(() => {}));
+    await arrivalsTab(container);
+    await tick(100);
+    expect(line(container)).toEqual(['Feed is down']);
+    expect(signs(container, 'live') + signs(container, 'not-live')).toBe(0);
+    expect(container.textContent).not.toContain('Delayed');
   });
 
   it('shows no line for an answer without trains', async () => {

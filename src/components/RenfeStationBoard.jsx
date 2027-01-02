@@ -9,7 +9,7 @@ import { COLLAPSED_SHEET_HEIGHT, EXPANDED_SHEET_HEIGHT, ViewPill } from './Stati
 import { BoardHead } from './ArrivalsTableParts';
 import TrainRow from './TrainRow';
 import { FeedDownLine } from './FeedDown';
-import { useDeviceOffline } from './useBusFeed';
+import { useDeviceOffline } from '../utils/useFeedSeries';
 import BoardRow from './BoardRow';
 import BoardSearch, { OtherMatches } from './BoardSearch';
 import { searchActive, trainMatches } from '../utils/boardSearch';
@@ -224,7 +224,7 @@ export const RenfeStationBoard = ({ station, theme = 'dark', onClose, userLocati
   const noNetwork = useDeviceOffline();
   const adif = allTrains && noNetwork ? { ...heard, rows: null, other: () => null, failed: true, waiting: false, stalled: true } : heard;
   const silent = !adif.rows && (adif.stalled || adif.failed);
-  const { rows: byNewTime, other: otherRows, nowSec, cancelled, longDistanceEnded, down, offline } = useRenfeBoard(stationId, station.lines, arrivals, silent, true);
+  const { rows: byNewTime, other: otherRows, nowSec, cancelled, longDistanceEnded, down, offline } = useRenfeBoard(stationId, station.lines, { arrivals, withLongDistance: silent, sayDown: true });
   // The board lists trains by the time on the ticket (ADR-0030); the hook's order is by new time, which the connecting trains and the journey planner need.
   const rows = useMemo(() => byNewTime && [...byNewTime].sort((x, y) => x.scheduledMin - y.scheduledMin), [byNewTime]);
   // What the sheet knows as cancelled today, for the Timetable tab: the feed's numbers, and both numbers of an Adif row that the feed cancels under either.

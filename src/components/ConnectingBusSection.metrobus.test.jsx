@@ -78,11 +78,11 @@ describe('rows without an answer keep their network colour (#504)', () => {
   });
 
   it('on a card whose rows have all expired', async () => {
-    h.mb.mockResolvedValue([{ ...row('161', 0), targetTimestamp: Date.now() - 600_000 }]);
+    h.mb.mockResolvedValueOnce([{ ...row('161', 0), targetTimestamp: Date.now() - 600_000 }]).mockImplementation(never);
     const { container } = render(<ConnectingBusSection feeders={[mbOnly]} />);
     await flush();
     expect(container.textContent).toContain('...');
-    expect(container.textContent).toContain('···'); // not the pending dots
+    expect(container.querySelector('.wave-dots')).not.toBeNull(); // the operator is being asked (#566)
     expect(badgesOf(container)).toEqual([`161 ${MB}`]);
   });
 

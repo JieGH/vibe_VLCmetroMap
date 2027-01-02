@@ -4,7 +4,7 @@
 // A source is one feed of one place: `id` (the series' identity), `key` in `outages` (the Map that remembers it is down),
 // `ask(askAgain, refresh)` (a retry; the timer of a good feed) resolving to the answer's rows (with `fetchError`, `noRetry`, `ranOut` on the array), an optional
 // `subscribe` for answers heard by others, and `period`, the refresh of a good feed (none: it is not asked again).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import arrivalStore, { ARRIVAL_CHECK_MS } from '../services/arrivalStore';
 
 export const FEED_RETRIES = 3;
@@ -12,6 +12,12 @@ export const FEED_RETRY_MS = 3000;
 export const FEED_OUTAGE_MS = 60000;
 
 const deviceOffline = () => globalThis.navigator?.onLine === false;
+const subscribeOnline = (onChange) => {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => { window.removeEventListener('online', onChange); window.removeEventListener('offline', onChange); };
+};
+export const useDeviceOffline = () => useSyncExternalStore(subscribeOnline, deviceOffline, () => false);
 
 /** The metro feed of one Station, from Arrival Memory or FGV. */
 export const metroSource = (station) => {

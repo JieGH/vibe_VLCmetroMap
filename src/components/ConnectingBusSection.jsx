@@ -7,8 +7,9 @@ import { useLineMarks } from '../services/useServiceStatus';
 import { withRowLines } from '../utils/operatorNotices';
 import WaveDots from './WaveDots';
 import RowLive from './RowLive';
-import { askBus, busAnswer, busFailure, busHeard, busIsOut, useBusFeed, useDeviceOffline } from './useBusFeed';
+import { askBus, busAnswer, busFailure, busHeard, busIsOut, useBusFeed } from './useBusFeed';
 import { BusFeedLines, FeedSign } from './FeedDown';
+import { useDeviceOffline } from '../utils/useFeedSeries';
 import { clockAt, countdownHeat, countdownLabel, countdownUnit } from '../utils/countdownHeat';
 import { useTranslation } from '../i18n';
 import { SPLIT_HEADER, splitHeaderBoxStyle, timeUnitStyle } from './splitStyles';
@@ -57,9 +58,10 @@ const feederFetcher = (feeders) => {
 
 // The networks a stop is asked on: EMT for EMT stops, MetroBus for MetroBus-only ones, both for a Shared Stop.
 const stopNetworks = (stop) => [
-  ...(isMetrobus(stop.network) ? [] : [{ cached: getEmtCachedArrivals, failure: getEmtLastFailure, tag: asEmt }]),
-  ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure, tag: asMetrobus }] : []),
+  ...(isMetrobus(stop.network) ? [] : [{ network: EMT, cached: getEmtCachedArrivals, failure: getEmtLastFailure }]),
+  ...(isMetrobus(stop.network) || stop.metrobusLines?.length ? [{ network: METROBUS, cached: getMetrobusCachedArrivals, failure: getMetrobusLastFailure }] : []),
 ];
+const ofNetwork = (row, network) => isMetrobus(row.network) === (network === METROBUS);
 
 /**
  * A stop's cached rows with its networks merged, or null while any network has neither a cache nor a failure.
@@ -69,9 +71,9 @@ const stopNetworks = (stop) => [
 function cachedStopRows(stop) {
   const code = stopCodeOf(stop);
   if (!code) return null;
-  const parts = stopNetworks(stop).map((n) => ({ rows: n.cached(code), failed: Boolean(n.failure(code)), tag: n.tag }));
+  const parts = stopNetworks(stop).map((n) => ({ rows: n.cached(code), failed: Boolean(n.failure(code)), network: n.network }));
   if (parts.some((p) => !p.rows && !p.failed) || parts.every((p) => !p.rows)) return null;
-  return parts.flatMap((p) => (p.rows ? p.tag(p.rows) : [])).sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
+  return parts.flatMap((p) => (p.rows ? withNetwork(p.rows, p.network) : [])).sort((a, b) => (a.dueSeconds ?? Infinity) - (b.dueSeconds ?? Infinity));
 }
 
 const stopFailed = (stop) => stopNetworks(stop).some((n) => n.failure(stopCodeOf(stop)));
@@ -109,13 +111,15 @@ const useCardFeed = ({ network, stop, stored, heard, loading, offline, now, onRo
   const lines = lineNames(mb && !isMetrobus(stop.network) ? stop.metrobusLines : stop.lines);
   const failed = Boolean(network && busFailure(network, code));
   const answered = failed || (heard && Boolean(stored)); // a stop that left the list and came back may have lost its entry
-  const rows = (answered && stored ? stored : []).filter((a) => isMetrobus(a.network) === mb);
+  const held = (answered && stored ? stored : []).filter((a) => ofNetwork(a, network));
+  const rows = projectEmtArrivals(held, now);
+  const ranOut = held.length > 0 && !rows.length; // every live bus has left: only the operator knows what comes next (ADR-0038)
   const watch = loading && Boolean(network) && (offline || busIsOut(network, code) || (answered && (failed || !rows.length)));
   const alive = useRef(false);
   alive.current = watch;
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const ask = async (again) => {
-    if (!again && answered) return busAnswer(network, code, rows);
+    if (!again && answered && !ranOut) return busAnswer(network, code, rows);
     await pinAllows(alive);
     const answer = await askBus(network, code, lines, true);
     if (!answer.fetchError) onRows(stopKeyOf(stop), network, answer);
@@ -140,13 +144,13 @@ const FeederCard = ({ stop, stored, heard, loading, asked, offline, onRows, now,
   const liveArrivals = expired ? null : projected;
   // A down network shows only its timetable rows, and a working one those of its diverted lines, beside the live rows, in time order.
   const timetabled = (down.length > 0 || feeds.some((f) => f.rows.length)) && [
-    ...(projected ?? []).filter((a) => !down.some((f) => (f.network === METROBUS) === isMetrobus(a.network))),
+    ...(projected ?? []).filter((a) => !down.some((f) => ofNetwork(a, f.network))),
     ...feeds.flatMap((f) => f.rows),
   ].sort(byDue);
 
   // Still waiting for this stop's answer: shown on the placeholder rows only, so a stop that
   // answered with nothing reads as "no data", not as loading.
-  const waiting = !liveArrivals && !expired && loading && (asked || !stopFailed(stop)); // failed and not asked again: no dots for ever
+  const waiting = loading && (expired ? feeds.some((f) => !f.series.settled) : !liveArrivals && (asked || !stopFailed(stop))); // failed and not asked again: no dots for ever
   const checking = feeds.some((f) => f.loading); // the timetable of a down network is on its way
 
   const itemsToRender = timetabled ? timetabled
@@ -380,8 +384,8 @@ export const ConnectingBusSection = ({
 
   // The lines of the cards, listed and live, per network: a line name counts only within its own (ADR-0033 decision 10).
   const [emtLines, mbLines] = useMemo(() => [false, true].map((mb) => withRowLines([...new Set((feeders || []).flatMap((s) => (
-    isMetrobus(s.network) === mb ? s.lines ?? [] : (mb && s.metrobusLines) || []
-  )).map((l) => String(typeof l === 'object' && l !== null ? (l.line ?? l.id ?? '') : l)))],
+    lineNames(isMetrobus(s.network) === mb ? s.lines : mb && s.metrobusLines)
+  )))],
   Object.values(liveArrivalsMap).flat().filter((a) => isMetrobus(a.network) === mb))), [feeders, liveArrivalsMap]);
   // Counts bus times down between fetches, with no extra request; the interval stops on unmount.
   const [now, setNow] = useState(Date.now);
@@ -514,8 +518,7 @@ export const ConnectingBusSection = ({
         const stop = feedersRef.current.find((s) => stopKeyOf(s) === code);
         // An answer with buses ends the outage of its network, whoever asked.
         (stop ? stopNetworks(stop) : []).forEach((n) => {
-          const mb = n.tag === asMetrobus;
-          if (!n.failure(stopCodeOf(stop)) && arrivals.some((a) => isMetrobus(a.network) === mb)) busHeard(mb ? METROBUS : EMT, stopCodeOf(stop));
+          if (!n.failure(stopCodeOf(stop)) && arrivals.some((a) => ofNetwork(a, n.network))) busHeard(n.network, stopCodeOf(stop));
         });
         setLiveArrivalsMap((prev) => ({ ...prev, [code]: arrivals }));
       },
@@ -531,8 +534,7 @@ export const ConnectingBusSection = ({
 
   const onRows = (key, network, rows) => {
     answeredAt.current[key] = Date.now();
-    const mb = network === METROBUS;
-    setLiveArrivalsMap((prev) => ({ ...prev, [key]: [...(prev[key] ?? []).filter((a) => isMetrobus(a.network) !== mb), ...rows].sort(byDue) }));
+    setLiveArrivalsMap((prev) => ({ ...prev, [key]: [...(prev[key] ?? []).filter((a) => !ofNetwork(a, network)), ...rows].sort(byDue) }));
   };
 
   if (!feeders || feeders.length === 0) {
