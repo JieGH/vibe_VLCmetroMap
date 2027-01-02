@@ -22,9 +22,9 @@
     <td width="33%"><img src="docs/screenshots/3-journey.webp" alt="Xarxa on a phone: a journey to the airport by EMT bus 94 and then metro line 3 or 5, with the transfer on the map and the steps below"></td>
   </tr>
   <tr>
+    <td width="33%"><img src="docs/screenshots/6-warnings.webp" alt="Xarxa on a phone: a bus stop with live times in green, two diverted lines with a red question mark, a MetroBus timetable time with a calendar because its feed is down, and a red Disruption button"></td>
     <td width="33%"><img src="docs/screenshots/4-station-boards.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday, with tabs for departures, arrivals and timetable, a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
     <td width="33%"><img src="docs/screenshots/5-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday, with tabs for departures, arrivals and timetable, last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
-    <td width="33%"><img src="docs/screenshots/6-warnings.webp" alt="Xarxa on a phone: a bus stop with live times in green, two diverted lines with a red question mark, a MetroBus timetable time with a calendar because its feed is down, and a red Disruption button"></td>
   </tr>
 </table>
 

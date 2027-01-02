@@ -4,8 +4,8 @@ Alt texts are at most 140 characters (longest 133).
 
 ## Spanish phone
 
-- `play-es-1` (128): Mapa de Valencia con la estación Colón y sus próximas salidas de metro en un panel inferior. Titular: Toda Valencia, en directo.
-- `play-es-2` (128): Panel con todo lo que sale cerca de ti: trenes de metro y autobuses con sus minutos de espera, y filtros por tipo de transporte.
+- `play-es-1` (117): Móvil con el mapa de Valencia, la estación Colón y sus próximas salidas de metro. Titular: Toda Valencia, en directo.
+- `play-es-2` (115): Ocho formas de moverte: metro, tranvía, autobús urbano y metropolitano, Cercanías, larga distancia, vuelos y a pie.
 - `play-es-3` (116): Ruta de puerta a puerta al aeropuerto: a pie, autobús 94 y metro 3 y 5, con 50 minutos de viaje y la hora de salida.
 - `play-es-4` (127): Mapa con el autobús 93 acercándose a la parada, el aviso «El bus llega en 1 minuto» y los pasos del viaje en el panel inferior.
 - `play-es-5` (122): Panel de València-Estació del Nord con trenes de Renfe, su vía, hora y retraso. Destacada la vía 8C del tren de las 13:32.
@@ -16,8 +16,8 @@ Alt texts are at most 140 characters (longest 133).
 
 ## English phone
 
-- `play-en-1` (116): Map of Valencia with Colón station and its next metro departures in a bottom panel. Headline: All of Valencia, live.
-- `play-en-2` (124): Panel with everything leaving near you: metro trains and buses with their waiting minutes, and filters by type of transport.
+- `play-en-1` (109): Phone with the map of Valencia, Colón station and its next metro departures. Headline: All of Valencia, live.
+- `play-en-2` (120): Eight ways to move: metro, tram, city bus, metropolitan bus, commuter trains, long-distance trains, flights and walking.
 - `play-en-3` (114): Door-to-door route to the airport: walk, bus 94 and metro 3 and 5, with a 50-minute journey and the time to leave.
 - `play-en-4` (113): Map with bus 93 approaching the stop, the notice "Bus coming in 1 minute" and the trip steps in the bottom panel.
 - `play-en-5` (125): València-Estació del Nord panel with Renfe trains, their platform, time and delay. Platform 8C of the 13:32 train stands out.
@@ -28,8 +28,8 @@ Alt texts are at most 140 characters (longest 133).
 
 ## Valencian phone
 
-- `play-ca-1` (133): Mapa de València amb l'estació Colón i les seues pròximes eixides de metro en un panell inferior. Titular: Tota València, en directe.
-- `play-ca-2` (122): Panell amb tot el que ix a prop teu: trens de metro i autobusos amb els minuts d'espera, i filtres per tipus de transport.
+- `play-ca-1` (121): Mòbil amb el mapa de València, l'estació Colón i les seues pròximes eixides de metro. Titular: Tota València, en directe.
+- `play-ca-2` (109): Huit maneres de moure't: metro, tramvia, autobús urbà i metropolità, Rodalia, llarga distància, vols i a peu.
 - `play-ca-3` (111): Ruta de porta a porta a l'aeroport: a peu, autobús 94 i metro 3 i 5, amb 50 minuts de viatge i l'hora d'eixida.
 - `play-ca-4` (127): Mapa amb l'autobús 93 acostant-se a la parada, l'avís «El bus arriba en 1 minut» i els passos del viatge en el panell inferior.
 - `play-ca-5` (126): Panell de València-Estació del Nord amb trens de Renfe, la seua via, hora i retard. Destacada la via 8C del tren de les 13:32.
