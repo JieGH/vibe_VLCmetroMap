@@ -1,5 +1,6 @@
 // Asks our /api/service-status when the app opens, when it comes back to the screen and every 5 minutes while visible; never in the
-// background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, or null before the first answer.
+// background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, kept on the device for the next
+// start (#573, ADR-0040 decision 6), or null without one. How old it may be is usableEntry's rule, on each network's `checkedAt`.
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { setFlightBoardOff } from './flightBoardOff';
@@ -26,8 +27,21 @@ export async function fetchServiceStatus(fetchFn = fetch) {
 }
 
 // One answer for the whole app (ADR-0033, decision 18): the first user starts the poll, the last one ends it.
-const EMPTY = () => ({ networks: null, now: Date.now() });
-let state = EMPTY();
+const KEY = 'xarxa_notices';
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const readable = (entry) => Array.isArray(entry?.notices) && entry.notices.every((n) => Array.isArray(n?.lines) && isObject(n.texts));
+const savedNetworks = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    // A damaged network stays as No data: a missing one would mean "switched off" (the airport's tab).
+    return isObject(saved) ? Object.fromEntries(Object.entries(saved).map(([n, e]) => [n, readable(e) ? e : { checkedAt: null, notices: null }])) : null;
+  } catch { return null; }
+};
+const save = (networks) => { try { localStorage.setItem(KEY, JSON.stringify(networks)); } catch { /* full or blocked: kept for this session */ } };
+
+// Read at the first render that asks, not at import, so `now` is the present one.
+let state = null;
+const snapshot = () => (state ??= { networks: serviceStatusOn() ? savedNetworks() : null, now: Date.now() });
 const listeners = new Set();
 let session = null;
 
@@ -41,12 +55,13 @@ function startPolling() {
     let next = null;
     try {
       next = await fetchServiceStatus();
+      save(next);
     } catch {
       // keep the last answer; the new `now` lets the 60-minute rule look at it again
     }
     busy = false;
     if (session !== own) return;
-    state = { networks: next ?? state.networks, now: Date.now() };
+    state = { networks: next ?? snapshot().networks, now: Date.now() };
     listeners.forEach((l) => l());
   };
   const timer = setInterval(load, POLL_MS);
@@ -67,13 +82,13 @@ const subscribe = (listener) => {
     if (listeners.size) return;
     session.stop();
     session = null;
-    state = EMPTY();
+    state = null;
   };
 };
 const noSubscribe = () => () => {};
 
 /** `wanted` false: this user needs nothing, so it neither starts nor keeps the poll. */
-export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ? subscribe : noSubscribe, () => state, () => state);
+export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ? subscribe : noSubscribe, snapshot, snapshot);
 
 /** One network's listed notices for a board of `lines`; none with No data or switched off. Nothing is asked unless `wanted`: by
  *  default when there are lines. */

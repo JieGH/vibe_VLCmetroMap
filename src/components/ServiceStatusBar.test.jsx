@@ -40,6 +40,7 @@ const allNormal = () => answer([], { metrovalencia: { checkedAt: at(), notices: 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
   vi.setSystemTime(NOW);
+  localStorage.clear(); // the last answer is kept there (#573)
   localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
   respond = () => answer([renfe()]);
   globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => respond() }));

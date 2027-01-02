@@ -49,7 +49,7 @@ Play defines "collect" as "transmitting data from your app off a user's device".
 
 ## Local storage
 
-The app keeps preferences on the phone only: language, light or dark theme, text size, the choice on the reports switch, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data is also kept locally. A trip in progress (its start and destination, planned stops and times) is kept locally until the user ends it or it is long over (2 hours after its planned arrival), so that it survives a restart. These stored items are not uploaded.
+The app keeps preferences on the phone only: language, light or dark theme, text size, the choice on the reports switch, feature switches, update checks, what is new, and whether the install banner or launch location prompt has already been shown. Cached arrival data and the last service notices of the networks are also kept locally. A trip in progress (its start and destination, planned stops and times) is kept locally until the user ends it or it is long over (2 hours after its planned arrival), so that it survives a restart. These stored items are not uploaded.
 
 ## Security practices section
 
