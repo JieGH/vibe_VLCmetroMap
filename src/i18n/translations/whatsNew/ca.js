@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemNoticeGroupsTitle: 'Avisos en ordre',
+  itemNoticeGroupsDesc: 'La pàgina Estat del servei agrupa els avisos per tipus i en mostra més alhora. L’hora de l’última comprovació és davall del títol.',
   itemFeedDownAllTitle: "Autobusos i trens avisen si fallen els temps en directe",
   itemFeedDownAllDesc: "Els autobusos i els trens fan ara el mateix que el metro. Sense temps en directe mostren l’horari amb un calendari, i damunt una línia roja diu «Sense dades», «Sense autobusos en directe» o «Sense connexió». Un interrogant roig indica que EMT avisa d’un desviament.",
   itemFeedDownTitle: "Si fallen els temps en directe del metro",
