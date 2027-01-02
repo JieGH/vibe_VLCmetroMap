@@ -37,6 +37,7 @@ const noServer = () => Promise.reject(new TypeError('certificate'));
 const answer = (networks) => () => ok(JSON.stringify({ networks }));
 const calls = (host) => fetch.mock.calls.filter(([url]) => String(url).includes(host));
 const flush = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const visit = async (ms) => { await flush(ms); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
 const at = (minutes = 0) => new Date(Date.now() - minutes * 60_000).toISOString();
 const old = (id, minutes = 5) => ({ checkedAt: at(minutes), notices: [{ id, kind: null, lines: [], texts: { es: { title: id } } }] });
 const save = (networks) => localStorage.setItem('xarxa_notices', JSON.stringify(networks));
@@ -283,7 +284,6 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
 });
 
 describe("The airport's notices when our server does not answer", () => {
-  const visit = async (ms) => { await flush(ms); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
   const cut = (url) => ok(aena(url).slice(0, aena(url).indexOf('</section>')));
 
   it('are the same as the server gives for the same pages, marked partial as the flight count is missing', async () => {
@@ -378,11 +378,10 @@ describe("The airport's notices when our server does not answer", () => {
 });
 
 describe("Metrovalencia's notices when our server does not answer", () => {
-  const visit = async (ms) => { await flush(ms); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
   const check = () => flush(mod.POLL_MS);
   const metroCalls = () => ['fgv.es', 'ajax-no-wp', 'metrovalencia.es/es/avisos', 'metrovalencia.es/ca/avisos', 'metrovalencia.es/en/service'].map((p) => calls(p).length);
   const failing = (...parts) => (url, init) => (parts.some((p) => url.includes(p)) ? noServer() : good(url, init));
-  const NO_FEED = 'fgv.es';
+  const FGV = 'fgv.es';
   const ids = (entry) => entry.notices.map((n) => n.id);
   const fromFeed = (entry) => ids(entry).filter((id) => id.startsWith('metrovalencia-feed-'));
   const lifts = (entry) => entry.notices.filter((n) => n.kind === 'access');
@@ -419,7 +418,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
     expect(result.current.metrovalencia).not.toHaveProperty('partial');
   });
 
-  it.each([['feed', [NO_FEED]], ['home page list', ['ajax-no-wp']], ['lift page', ['avisos-e-', 'avisos-i-', 'service-updates']]])('are partial when the %s fails and was never read', async (_, urls) => {
+  it.each([['feed', [FGV]], ['home page list', ['ajax-no-wp']], ['lift page', ['avisos-e-', 'avisos-i-', 'service-updates']]])('are partial when the %s fails and was never read', async (_, urls) => {
     save(everySaved());
     operators = failing(...urls);
     const { result } = await show();
@@ -428,7 +427,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
 
   it('are partial also with no notice, so the network never reads as Normal', async () => {
     const empty = (url, init) => (url === AJAX ? ok(JSON.stringify({ htmlAlertasPrioritarias: '', htmlAlertas: '' })) : url.includes('/avisos') || url.includes('service-updates') ? ok(fixture('metrovalencia-empty.html')) : good(url, init));
-    operators = (url, init) => (url.includes(NO_FEED) ? noServer() : empty(url, init));
+    operators = (url, init) => (url.includes(FGV) ? noServer() : empty(url, init));
     const { result } = await show();
     expect(result.current.metrovalencia).toEqual({ checkedAt: at(), notices: [], partial: true });
   });
@@ -436,7 +435,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
   it('keep the last read of a source that fails, with that read\'s own time', async () => {
     const { result } = await show();
     const first = result.current.metrovalencia;
-    operators = failing(NO_FEED);
+    operators = failing(FGV);
     await check();
     await check(); // the lift page is read again
     expect(result.current.metrovalencia).toEqual(first);
@@ -445,7 +444,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
 
   it('do not use the last read of a source once it is 60 minutes old', async () => {
     const { result } = await show();
-    operators = failing(NO_FEED);
+    operators = failing(FGV);
     for (let i = 0; i < 11; i++) await check(); // 55 minutes
     expect(result.current.metrovalencia).not.toHaveProperty('partial');
     await check();
@@ -481,7 +480,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
   it('show a new incident at the next check, although the lift page is still the kept one', async () => {
     const { result } = await show();
     const before = fromFeed(result.current.metrovalencia);
-    operators = (url, init) => (url.includes(NO_FEED) ? ok(fixture('fgv-incidents.json').replaceAll('11913507', '42')) : good(url, init));
+    operators = (url, init) => (url.includes(FGV) ? ok(fixture('fgv-incidents.json').replaceAll('11913507', '42')) : good(url, init));
     await check();
     expect(fromFeed(result.current.metrovalencia)).not.toEqual(before);
     expect(fromFeed(result.current.metrovalencia)).toContain('metrovalencia-feed-42');
@@ -494,7 +493,7 @@ describe("Metrovalencia's notices when our server does not answer", () => {
     server = answer(ours);
     await visit(1000);
     server = noServer;
-    operators = failing(NO_FEED);
+    operators = failing(FGV);
     await check(); // the lift page is still the one from before our answer
     expect(result.current.metrovalencia).toEqual(ours.metrovalencia);
     await check();
