@@ -9,7 +9,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
   return /\.(js|jsx)$/.test(e.name) && !/\.test\.jsx?$/.test(e.name) ? [p] : [];
 });
 // The readers the apps also run (ADR-0040).
-const READERS = ['netlify/status-sources/airport.js', 'netlify/status-sources/metrobus.js', 'netlify/status-sources/renfe.js'];
+const READERS = ['airport', 'metrobus', 'metrovalencia', 'renfe'].map((name) => `netlify/status-sources/${name}.js`);
 // Hosts fetched but written out nowhere: Renfe's alerts say which of their pages to read.
 const FROM_FEEDS = ['www.renfe.com', 'grupo.renfe.com'];
 const source = [...walk('src'), ...READERS].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -18,7 +18,7 @@ const hosts = new Set([...FROM_FEEDS, ...[...source.matchAll(/(?:https?|wss?):\/
 // Hosts that src only shows as a link or a credit (an <a href> the system opens), so a policy does not need them.
 // Never add one that is fetched. Only addresses written out in full are found, not ones put together from parts.
 const LINK_ONLY = new Set([
-  'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es',
+  'github.com', 'www.emtvalencia.es',
   'www.w3.org', // an XML namespace name, never fetched
   'www.openstreetmap.org', 'protomaps.com', 'opendata.vlci.valencia.es', 'data.renfe.com', 'www.adif.es', 'www.scne.es',
 ]);
