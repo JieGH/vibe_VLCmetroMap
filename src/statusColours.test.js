@@ -88,7 +88,7 @@ describe('the Board Status Button', () => {
   const ss = { dark: vars(status, ':root'), light: vars(status, "[data-theme='light']") };
 
   it('takes the colour of the sheet level, none for the all night', () => {
-    expect(levels).toEqual({ disruption: 'disrupted', change: 'new', special: 'active', access: 'active', info: 'active', resolved: 'active', nodata: 'nodata' });
+    expect(levels).toEqual({ disruption: 'disrupted', change: 'new', special: 'active', access: 'active', nodata: 'nodata' });
     expect(line).toContain('.notice-line-btn.tone-nodata { border-style: dashed; }');
     expect(line).toMatch(/:is\([^)]*\) \{ color: var\(--tone\); border-color: var\(--tone\); background:/);
     expect(line).toMatch(/:active \{ border-color: var\(--accent-ui\); \}/);

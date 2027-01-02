@@ -26,8 +26,6 @@
 .tone-change { --tone: var(--ss-new); }
 .tone-special { --tone: var(--ss-active); }
 .tone-access { --tone: var(--ss-active); }
-.tone-info { --tone: var(--ss-active); }
-.tone-resolved { --tone: var(--ss-active); }
 .tone-nodata { --tone: var(--ss-nodata); }
 .notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata) { color: var(--tone); border-color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, var(--ss-tint-base)); }
 .notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata):hover { background: color-mix(in srgb, var(--tone) 11%, var(--ss-tint-base)); }
@@ -36,8 +34,8 @@
 /* Pressed it fills with the accent (.pressable), where a level colour cannot be seen. */
 .notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata):active { border-color: var(--accent-ui); }
 .notice-block > .notice-line-more { position: absolute; bottom: calc(100% - 8px); right: -4px; padding: 0 5px; background: var(--bg-panel-solid); color: var(--text-primary); font-size: .68rem; line-height: 1.35; }
-.notice-line-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 4px 6px; }
-.notice-line-said { margin: 0 4px 6px; font-size: .84rem; font-weight: 700; }
+.notice-line-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 4px; }
+.notice-line-said { margin: 0 4px; font-size: .84rem; font-weight: 700; }
 /* The Line Card floats over the map with no height of its own: opened notices scroll inside it. */
 .bus-line-inspector .notice-line { margin: 0; }
 .bus-line-inspector .notice-line-open { max-height: 40vh; overflow-y: auto; }

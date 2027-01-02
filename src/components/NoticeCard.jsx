@@ -1,5 +1,6 @@
 // The Operator Notices (#293) grouped by kind (#570), in the status sheet and under a Notice Line (#492).
 import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Check, Info, ChevronDown, ExternalLink, Accessibility, Moon, CalendarClock } from 'lucide-react';
 import { languageCode } from '../i18n';
 import { BusBadge } from './BusBadge';
@@ -88,8 +89,8 @@ export const Notice = ({ network, n, language, now, t }) => {
   const body = text && (
     <span lang={text.lang}>{folds && !open ? head : whole} <LangTag shown={text.lang} wanted={language} t={t} /></span>
   );
-  const soon = n.group === 'soon' || Date.parse(n.start) > now;
-  const date = [dates(soon ? { ...n, group: 'soon' } : n, language, now, t), hoursOf(n)].filter(Boolean).join(' · ');
+  const soon = Date.parse(n.start) > now; // group 'soon' is also a started notice outside its hours
+  const date = [dates({ ...n, group: soon ? 'soon' : null }, language, now, t), hoursOf(n)].filter(Boolean).join(' · ');
   const chips = !n.special && n.lines?.length > 0; // `special`: every line of the network (#526)
   return (
     <article className={`ss-notice${chips || date ? '' : ' ss-solo'}`}>
@@ -123,12 +124,25 @@ const Group = ({ word, notices, network, language, now, t, whole }) => {
   const { kind } = notices[0];
   const Icon = KIND_ICON[kind];
   const shown = all || whole || kind === 'disruption' || notices.length <= LONG ? notices : notices.slice(0, LONG - 1);
+  // The button goes away, so the focus moves to the first row it showed, or it would drop to the body.
+  const showAll = (e) => {
+    const section = e.currentTarget.parentElement;
+    flushSync(() => setAll(true));
+    const row = section.querySelectorAll('.ss-notice')[LONG - 1];
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+  };
   return (
     <section className={`ss-kindgroup tone-${kind}`}>
-      <h4 className="ss-kind"><Icon size={16} aria-hidden="true" />{t(word)}{notices.length > 1 && <span className="ss-count">{notices.length}</span>}</h4>
+      <h4 className="ss-kind"><Icon size={16} aria-hidden="true" />{t(word)}{notices.length > 1 && (
+        <>
+          <span className="ss-count" aria-hidden="true">{notices.length}</span>
+          <span className="visually-hidden"> {t('serviceStatus.countN', { n: notices.length })}</span>
+        </>
+      )}</h4>
       {shown.map((n) => <Notice key={`${n.network ?? network}-${n.id}`} network={n.network ?? network} n={n} language={language} now={now} t={t} />)}
       {shown.length < notices.length && (
-        <button type="button" className="ss-row" onClick={() => setAll(true)}>
+        <button type="button" className="ss-row" onClick={showAll}>
           <span>{t('serviceStatus.moreNotices', { n: notices.length - shown.length })}</span><ChevronDown size={18} aria-hidden="true" className="ss-chev" />
         </button>
       )}

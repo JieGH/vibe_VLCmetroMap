@@ -372,7 +372,7 @@ describe('a notice for many lines (#295)', () => {
 
 describe('the ordered sheet (#570)', () => {
   const lift = (i, over) => renfe({ id: `a${i}`, kind: 'access', lines: [], start: '2026-12-01T00:00:00Z', texts: { es: { title: `Ascensor ${i}.`, body: '' } }, ...over });
-  const headings = () => [...sheet().querySelectorAll('.ss-kind')].map((h) => h.textContent);
+  const headings = () => [...sheet().querySelectorAll('.ss-kind')].map((h) => h.textContent); // word, number to see, number to hear
   const rows = () => sheet().querySelectorAll('article');
   const withBoard = (notices) => act(() => openBoardStatus({ id: 'b', opener, network: 'renfe', board: { name: 'Xàtiva', network: 'renfe', notices, lines: { renfe: [] } } }));
 
@@ -380,8 +380,9 @@ describe('the ordered sheet (#570)', () => {
     respond = () => answer([lift(1), renfe(), lift(2)]);
     await mount();
     openOn('Renfe');
-    expect(headings()).toEqual(['Change', 'Accessibility2']); // the order of the first notice of each group
-    expect([...rows()].map((r) => r.closest('section').querySelector('.ss-kind').textContent)).toEqual(['Change', 'Accessibility2', 'Accessibility2']);
+    expect(headings()).toEqual(['Change', 'Accessibility2 2 notices']); // the order of the first notice of each group
+    expect([...rows()].map((r) => r.closest('section').querySelector('.ss-kind').textContent)).toEqual(['Change', 'Accessibility2 2 notices', 'Accessibility2 2 notices']);
+    expect(sheet().querySelector('.ss-count').getAttribute('aria-hidden')).toBe('true'); // a bare number is not said
     expect(rows()[0].textContent).not.toContain('Change');
   });
 
@@ -400,6 +401,8 @@ describe('the ordered sheet (#570)', () => {
     fireEvent.click(screen.getByRole('button', { name: '2 more notices' }));
     expect(rows()).toHaveLength(5);
     expect(screen.queryByRole('button', { name: /more notices/ })).toBeNull();
+    expect(document.activeElement).toBe(rows()[3]); // the first newly shown, not the body
+    expect(rows()[3].tabIndex).toBe(-1);
   });
 
   it('never shortens disruptions or the board’s own notices', async () => {
@@ -441,6 +444,14 @@ describe('the ordered sheet (#570)', () => {
     const dates = [...sheet().querySelectorAll('.ss-date')];
     expect(dates.map((d) => d.classList.contains('ss-soon'))).toEqual([false, true]);
     expect(dates[1].textContent).toMatch(/^From 5 Jan/);
+  });
+
+  it('a started notice outside its hours keeps its dates, quiet', async () => {
+    await mount();
+    withBoard([renfe({ kind: 'change', group: 'soon' })]);
+    const date = sheet().querySelector('.ss-date');
+    expect(date.textContent).toMatch(/^Since 22 Dec/);
+    expect(date.classList.contains('ss-soon')).toBe(false);
   });
 
   it('links a notice by an icon named like before, with "PDF" to see for a PDF', async () => {
