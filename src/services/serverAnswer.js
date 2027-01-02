@@ -29,3 +29,23 @@ export const askServer = (url, { timeoutMs, isOurs }) => withinTime(timeoutMs, a
   const text = await res.text();
   return isOurs(text) ? { ok: res.ok, text } : null;
 }, isAndroid() && HEADERS_MS).catch(() => null);
+
+const DIRECT_RETRY_MS = 60_000;
+
+/**
+ * The kept Direct Reads of one kind (ADR-0040 decision 8): one read per `key` in `ttlMs`, shared while it runs. `run(answered)` gives
+ * the read's promise and calls `answered(true)` once a whole answer came; a read that fails without one may be made again after a minute.
+ */
+export const keptReads = () => {
+  const reads = new Map(); // key -> { until, value: promise }
+  return (key, ttlMs, run) => {
+    const last = reads.get(key);
+    if (last && Date.now() < last.until) return last.value;
+    const read = { until: Date.now() + ttlMs };
+    let whole = false;
+    read.value = run((is) => { whole = is; });
+    read.value.catch(() => { if (!whole) read.until = Date.now() + DIRECT_RETRY_MS; });
+    reads.set(key, read);
+    return read.value;
+  };
+};

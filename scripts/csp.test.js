@@ -18,7 +18,8 @@ const hosts = new Set([...FROM_FEEDS, ...[...source.matchAll(/(?:https?|wss?):\/
 // Hosts that src only shows as a link or a credit (an <a href> the system opens), so a policy does not need them.
 // Never add one that is fetched. Only addresses written out in full are found, not ones put together from parts.
 const LINK_ONLY = new Set([
-  'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es',   'www.w3.org', // an XML namespace name, never fetched
+  'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es',
+  'www.w3.org', // an XML namespace name, never fetched
   'www.openstreetmap.org', 'protomaps.com', 'opendata.vlci.valencia.es', 'data.renfe.com', 'www.adif.es', 'www.scne.es',
 ]);
 
@@ -40,7 +41,9 @@ describe('Content-Security-Policy', () => {
   it.each(['public/privacy.html', 'public/privacy/en.html'])('names only servers that %s tells people about', (file) => {
     const policy = fs.readFileSync(file, 'utf8');
     const connect = csp.match(/connect-src[^;]*/)[0];
-    const named = (h) => policy.includes(h.endsWith('workers.dev') ? 'workers.dev' : h.replace('*.', '')); // our second address is named by its domain only
+    // Our second address and Renfe's notice pages (any host of renfe.com) are named by their domain only.
+    const domain = (h) => (h.endsWith('workers.dev') ? 'workers.dev' : FROM_FEEDS.includes(h) ? 'renfe.com' : h.replace('*.', ''));
+    const named = (h) => policy.includes(domain(h));
     const silent = policyHosts.filter((h) => connect.includes(h) && !named(h));
     expect(silent).toEqual([]);
   });

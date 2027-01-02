@@ -9,15 +9,17 @@ import { askServer } from './serverAnswer';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
 import { directReadOn } from '../utils/directReadSwitch';
 import { NETWORKS, usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
+import { NO_DATA } from '../utils/networkEntry';
 import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 
+const isStatus = (body) => Boolean(body?.networks) && typeof body.networks === 'object';
 const statusBody = (text) => {
   try {
     const body = JSON.parse(text);
-    return body?.networks && typeof body.networks === 'object' ? body : null;
+    return isStatus(body) ? body : null;
   } catch { return null; }
 };
 const heard = (body) => {
@@ -42,7 +44,7 @@ export async function fetchServiceStatus(fetchFn = fetch) {
     const res = await fetchFn(url, { signal: ctl.signal });
     if (!res.ok) throw new Error(`service-status ${res.status}`);
     const body = await res.json();
-    if (!body?.networks || typeof body.networks !== 'object') throw new Error('service-status: not the expected answer');
+    if (!isStatus(body)) throw new Error('service-status: not the expected answer');
     return heard(body);
   } finally { clearTimeout(timer); }
 }
@@ -50,7 +52,6 @@ export async function fetchServiceStatus(fetchFn = fetch) {
 // The last good answer, kept on the device.
 const KEY = 'xarxa_notices';
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
-const NO_DATA = { checkedAt: null, notices: null };
 const readable = (entry) => Array.isArray(entry?.notices) && entry.notices.every((n) => Array.isArray(n?.lines) && isObject(n.texts));
 const savedNetworks = () => {
   try {
@@ -73,6 +74,7 @@ let state = null;
 const snapshot = () => (state ??= { networks: serviceStatusOn() ? savedNetworks() : null, now: Date.now() });
 const listeners = new Set();
 let session = null;
+let oursAt = 0; // our server's last good answer: nothing read directly before it is shown, also not a kept read
 
 // A network read directly takes its own place only, and not that of saved notices that can still be shown and are no older. With nothing
 // saved, the other networks are No data; the airport stays out while the Flight Board is off, as a missing key means "switched off".
@@ -94,7 +96,6 @@ function startPolling() {
   const own = {};
   session = own;
   let busy = false;
-  let answers = 0; // our server's good answers: one of them ends what an older Direct Read may still bring
   const show = (networks) => {
     state = { networks, now: Date.now() };
     listeners.forEach((l) => l());
@@ -102,11 +103,11 @@ function startPolling() {
   const load = async () => {
     if (document.visibilityState === 'hidden' || busy) return;
     busy = true;
-    let next; // null: our server did not answer, and the operators may be read
+    let next; // our server's networks; null: it did not answer, so the operators may be read; undefined: it refused or answered badly
     try {
       next = await fetchServiceStatus();
       if (next) {
-        answers += 1;
+        oursAt = Date.now();
         save(next);
       }
     } catch {
@@ -116,9 +117,8 @@ function startPolling() {
     if (session !== own) return;
     show(next ?? snapshot().networks);
     if (next !== null || document.visibilityState === 'hidden') return;
-    const asked = answers;
     readDirect((network, entry) => { // not awaited: a slow operator holds up no later check
-      if (session !== own || answers !== asked) return;
+      if (session !== own || Date.parse(entry.checkedAt) < oursAt) return;
       const networks = withDirect(snapshot().networks, network, entry);
       if (!networks) return;
       save(networks);

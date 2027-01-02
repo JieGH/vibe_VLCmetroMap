@@ -1,12 +1,11 @@
 // The Direct Read of MetroBus' and Renfe's notices (#574, ADR-0040): the server's own readers, run by a native app when our server
-// does not answer. Loaded only then. Each source is read at most as often as the server reads it; without a whole answer, again after
-// a minute.
+// does not answer. Loaded only then. Each source is read at most as often as the server reads it (keptReads).
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe } from '../../netlify/status-sources/renfe.js';
 import { DEFAULT_TTL_MS, asRead, together } from '../utils/networkEntry.js';
+import { keptReads } from './serverAnswer.js';
 
-const RETRY_MS = 60_000;
-const reads = new Map(); // key -> { until, entry: promise of the network's entry, or null }
+const readOnce = keptReads();
 
 const isCut = (text) => {
   const t = text.trim();
@@ -22,26 +21,27 @@ const fetchWithin = (url, init) => Promise.race([
   new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('timeout')))),
 ]);
 
-const readSource = ({ key, read, ttlMs = DEFAULT_TTL_MS }) => {
-  const last = reads.get(key);
-  if (last && Date.now() < last.until) return last.entry;
+// The network's entry, or null when it cannot be had.
+const readSource = ({ key, read, ttlMs = DEFAULT_TTL_MS }) => readOnce(key, ttlMs, async (answered) => {
   const at = Date.now();
-  const mine = { until: at + ttlMs };
-  let whole; // of the first request, the operator's list; Renfe's detail pages come after it
+  let asked = false; // the first request is the operator's list; Renfe's detail pages come after it
+  let stopped = false;
   const ask = async (url, init) => {
-    const first = whole === undefined;
-    if (first) whole = false;
+    // No request starts while the app is hidden. The reader takes that for a failed page, so the whole read is given up below.
+    if (document.visibilityState === 'hidden') { stopped = true; throw new Error('hidden'); }
+    const list = !asked;
+    asked = true;
     const res = await fetchWithin(url, init);
-    if (first) whole = !res.ok || !isCut(await res.text());
+    if (list) answered(!res.ok || !isCut(await res.text()));
     return res;
   };
-  mine.entry = read(ask).then(
-    (out) => together([{ at, ...asRead(out) }]),
-    () => { if (!whole) mine.until = Date.now() + RETRY_MS; return null; },
-  );
-  reads.set(key, mine);
-  return mine.entry;
-};
+  const out = await read(ask);
+  if (stopped) {
+    answered(false); // not to be kept for the interval
+    throw new Error('hidden');
+  }
+  return together([{ at, ...asRead(out) }]);
+}).catch(() => null);
 
 /** Calls `put(network, entry)` for each source that can be read, as its result arrives. */
 export const readNotices = (put) => {

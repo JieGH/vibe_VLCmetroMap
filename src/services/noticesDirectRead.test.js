@@ -5,7 +5,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { createServiceStatus } from '../../netlify/functions/service-status.js';
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
-import { renfe } from '../../netlify/status-sources/renfe.js';
+import { renfe, parseRenfeAlerts } from '../../netlify/status-sources/renfe.js';
+import { together } from '../utils/networkEntry.js';
 
 const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => cap.platform } }));
@@ -112,14 +113,16 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
     expect(result.current.renfe.checkedAt).toBe(at());
   });
 
-  it('does not wait for a Renfe page that hangs: the notice stays as it is', async () => {
+  it('does not wait for a Renfe page that hangs: the notices are those of the feed alone', async () => {
     operators = (url) => (url.includes('renfe.com/es') ? new Promise(() => {}) : good(url));
     const native = AbortSignal.timeout;
     AbortSignal.timeout = undefined; // the fake clock runs only the readers' own timer
     try {
       const { result } = await show();
       await flush(3000);
-      expect(result.current.renfe.notices).toHaveLength(5);
+      const alone = together([{ at: NOW, notices: parseRenfeAlerts(JSON.parse(FEED)) }]).notices;
+      expect(alone).toHaveLength(5);
+      expect(JSON.parse(JSON.stringify(result.current.renfe.notices))).toEqual(JSON.parse(JSON.stringify(alone)));
     } finally { AbortSignal.timeout = native; }
   });
 
@@ -167,8 +170,13 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
     expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 2]);
     await flush(mod.POLL_MS);
     expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([2, 3]);
-    expect(calls('xarxa.net')).toHaveLength(4);
-    expect(fetch.mock.calls[0][0]).toContain('xarxa.net');
+    const order = fetch.mock.calls.map(([url]) => ['xarxa.net', 'metgovalencia', 'gtfsrt'].find((host) => String(url).includes(host))).filter(Boolean);
+    expect(order).toEqual([
+      'xarxa.net', 'metgovalencia', 'gtfsrt', // at the start
+      'xarxa.net', // the quick return
+      'xarxa.net', 'gtfsrt', // 5 minutes
+      'xarxa.net', 'metgovalencia', 'gtfsrt', // 10 minutes
+    ]);
   });
 
   it.each([
@@ -222,12 +230,43 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
   });
 
   it('are not replaced by an older read than the saved ones', async () => {
-    await show(); // read at NOW
-    cleanup();
-    await restart();
     save({ metrobus: old('later', -1), renfe: old('later', -1) });
-    operators = noServer;
+    const { result } = await show(); // reads at NOW, a minute before the saved ones
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 1]);
+    expect([result.current.metrobus.notices[0].id, result.current.renfe.notices[0].id]).toEqual(['later', 'later']);
+  });
+
+  it('from a read kept from before our server answered, do not come back when it fails again', async () => {
+    const visit = async () => { await flush(1000); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
+    const { result } = await show(); // read at NOW
+    const ours = { metrobus: { checkedAt: null, notices: null }, renfe: old('ours') };
+    server = answer(ours);
+    await visit();
+    server = noServer;
+    await visit(); // both kept reads are still in their interval
+    expect(calls('xarxa.net')).toHaveLength(3);
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 1]);
+    expect(result.current).toEqual(ours);
+    expect(saved()).toEqual(ours);
+  });
+
+  it('start no request once the app is hidden, and a read cut short that way is made again after a minute', async () => {
+    let finish;
+    operators = (url) => (url.includes('gtfsrt') ? new Promise((resolve) => { finish = resolve; }) : good(url));
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     const { result } = await show();
-    expect(result.current.metrobus.notices[0].id).toBe('later');
+    visibility.mockReturnValue('hidden');
+    finish(new Response(FEED));
+    await flush();
+    expect(calls('renfe.com/es')).toHaveLength(0);
+    expect(result.current.renfe).toEqual({ checkedAt: null, notices: null });
+    await flush(61_000);
+    operators = good;
+    visibility.mockReturnValue('visible');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await flush();
+    expect(calls('renfe.com/es').length).toBeGreaterThan(0);
+    expect(result.current.renfe.notices).toHaveLength(5);
+    visibility.mockRestore();
   });
 });
