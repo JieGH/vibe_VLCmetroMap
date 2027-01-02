@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemMetroDirectTitle: 'Metro notices without our server',
+  itemMetroDirectDesc: 'When our server cannot be reached, the Android app now reads Metrovalencia’s incidents, notices and lift faults from FGV and metrovalencia.es itself.',
   itemAllRoomTitle: 'More room for destinations',
   itemAllRoomDesc: 'In the All view, the small sign before each time is gone, so more of the destination fits. Tap Metro, EMT or MetroBus to see whether a time is live or from the timetable.',
   itemServerDownTitle: 'When our server cannot be reached',
