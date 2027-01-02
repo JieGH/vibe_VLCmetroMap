@@ -4,7 +4,7 @@ Date: 2027-01-02
 
 ## Status
 
-Accepted (owner, 2027-01-02). Built for all the reads of decision 4 (#572 to #575), not released yet. Changes [ADR-0026](0026-operator-notices-and-network-status.md) decision 11 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 13 for this one case.
+Accepted (owner, 2027-01-02). Built for all the reads of decision 4 (#572 to #575), released in 1.53.0. Changes [ADR-0026](0026-operator-notices-and-network-status.md) decision 11 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 13 for this one case.
 
 ## Context
 
