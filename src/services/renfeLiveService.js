@@ -3,6 +3,7 @@
 // dedup (the emtArrivalService pattern) keeps repeated asks to one set of requests. A failing feed gives an empty
 // result, never an exception.
 import { Capacitor } from '@capacitor/core';
+import { DESKTOP_USER_AGENT } from '../utils/userAgent';
 import { ROW_LIVE_MS } from '../utils/liveRow.js';
 import { classifyFetchFailure } from '../utils/apiRefusal.js';
 import { renfeStopId, renfeRawId, trainNumber } from '../utils/renfeTrainNumber.js';
@@ -21,7 +22,7 @@ const BASE = {
   realtime: Capacitor.isNativePlatform() ? 'https://tiempo-real.renfe.com' : '/api/renfe',
 };
 const NATIVE_HEADERS = Capacitor.isNativePlatform()
-  ? { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' }
+  ? { 'User-Agent': DESKTOP_USER_AGENT }
   : {};
 
 /** One JSON feed as `{ data }`, or `{ data: null, failure }` on any failure: the kind of classifyFetchFailure. */

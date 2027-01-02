@@ -1,6 +1,8 @@
 // Same-origin route to Renfe's live feeds (#214, ADR-0020). Renfe sends no CORS header, so a browser cannot call it.
 // Only the paths below are forwarded, and only as a read, so this cannot become an open relay (as metro-proxy.js).
 // The Vite dev proxy (vite.config.js), the Cloudflare worker and server/app.js use the same allow-list.
+import { DESKTOP_USER_AGENT } from '../../src/utils/userAgent.js';
+
 const GTFSRT = 'https://gtfsrt.renfe.com';
 const TIEMPO_REAL = 'https://tiempo-real.renfe.com';
 const GTFSRT_PATH = /^\/(?:vehicle_positions|trip_updates)(?:_LD)?\.json$|^\/alerts\.json$/;
@@ -8,7 +10,7 @@ const TIEMPO_REAL_PATH = /^\/renfe-visor\/flota\.json$|^\/renfe-json-cutter\/wri
 export const CACHE_SECONDS = 30;
 const TIMEOUT_MS = 8000;
 // Renfe answers a bare scripted client differently from a browser.
-export const RENFE_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+export const RENFE_USER_AGENT = DESKTOP_USER_AGENT;
 
 /** Upstream URL for an /api/renfe/... pathname, or null when the path is not on the allow-list. */
 export function renfeUpstreamUrl(pathname) {

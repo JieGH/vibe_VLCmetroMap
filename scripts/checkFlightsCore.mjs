@@ -28,6 +28,6 @@ export function summarize(boards, knownAirports) {
     for (const [code, city] of stats.airports) if (!knownAirports.includes(code)) missing.set(code, city);
   }
   lines.push(missing.size ? `airports missing from our table (shown with Aena's name): ${[...missing].map(([c, city]) => `${c} ${city}`).sort().join('; ')}` : 'airports missing from our table: none');
-  lines.push(broken ? `\n${broken} board${broken === 1 ? '' : 's'} broken.` : '\nBoth boards can be read.');
+  lines.push(broken ? `\n${broken} list${broken === 1 ? '' : 's'} broken.` : '\nEvery list can be read.');
   return { lines, code: broken ? 1 : 0 };
 }

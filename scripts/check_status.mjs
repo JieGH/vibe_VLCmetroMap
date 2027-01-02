@@ -1,10 +1,11 @@
 // Status Check (#298, ADR-0026): `npm run check:status` reads every live source of the service status with the route's own readers and says
 // whether it still has the expected structure, how many notices it holds, and per language where the source has several.
 // Exits 1 when a source is broken. One request per source and language.
-import { BROWSER_UA } from '../netlify/status-sources/text.js';
+import { BROWSER_UA, isCut } from '../netlify/status-sources/text.js';
 import { parseEmtPage, PAGES as EMT_PAGES } from '../netlify/status-sources/emt.js';
 import { parsePage, parseAlerts, AJAX, PAGE as MV_PAGE, FEED as MV_FEED, LANGS } from '../netlify/status-sources/metrovalencia.js';
-import { parseAirportPage, airportFlights, PAGE as AIRPORT_PAGE } from '../netlify/status-sources/airport.js';
+import { parseAirportPage, PAGE as AIRPORT_PAGE } from '../netlify/status-sources/airport.js';
+import { airportFlights } from '../netlify/status-sources/airportFlights.js';
 import { parseMetgo } from '../netlify/status-sources/metrobus.js';
 import { parseRenfeAlerts } from '../netlify/status-sources/renfe.js';
 import { summarize } from './checkStatusCore.mjs';
@@ -12,7 +13,10 @@ import { summarize } from './checkStatusCore.mjs';
 const get = async (url, accept) => {
   const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA, Accept: accept }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
+  const text = await res.text();
+  // The app drops a page that does not end (ADR-0040), so a page that never does would be lost to its Direct Read.
+  if (isCut(text)) throw new Error('the page is cut at the end');
+  return text;
 };
 // Each incident must have a translation with a text in the language asked: the route shows the generic title otherwise.
 const feedList = (text, lang) => {

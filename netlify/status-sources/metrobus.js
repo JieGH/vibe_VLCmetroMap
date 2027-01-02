@@ -1,5 +1,5 @@
 // MetroBus notices (#296): the list of buttons on Met Go's "avisos de líneas" page. Each has a title and a link, mostly a PDF, in Spanish.
-import { BROWSER_UA, decode, plain, titled, uniqueIds } from './text.js';
+import { BROWSER_UA, decode, plain, titled, uniqueIds, timeoutSignal } from './text.js';
 import lines from '../../src/data/metrobus/lines.json' with { type: 'json' };
 
 const PAGE = 'https://metgovalencia.com/avisos-de-lineas/';
@@ -66,7 +66,7 @@ export function parseMetgo(html) {
 export const metrobus = {
   key: 'metrobus',
   read: async (fetch) => {
-    const res = await fetch(PAGE, { headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' }, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(PAGE, { headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' }, signal: timeoutSignal(8000) });
     if (!res.ok) throw new Error(`Met Go ${res.status}`);
     return parseMetgo(await res.text());
   },

@@ -210,8 +210,7 @@ describe('the Timetable tab of the airport', () => {
 
   it.each([
     ['{"checkedAt":null,"flights":null}', 'No data for the timetable right now.'],
-    ['{"off":true}', 'The flight board is not available right now.'],
-    [new Error('offline'), 'No connection. The timetable could not load.'],
+    [new Error('offline'), 'The timetable could not load.'],
   ])('says what is wrong for %s and leaves the other tabs working', async (body, message) => {
     timetables.departures = body;
     live.departures = [{ no: 'VY1', also: [], scheduled: NOW + 3600_000, expected: null, delay: null, status: 'scheduled', iata: 'BCN', city: 'Barcelona' }];
@@ -223,6 +222,14 @@ describe('the Timetable tab of the airport', () => {
     expect(timetableCalls()).toHaveLength(1); // no retry storm
     await tab('Departures');
     expect(screen.getByRole('button', { name: /flight VY1 / })).toBeTruthy();
+  });
+
+  it('turns the whole board off when the Timetable answers {"off":true}', async () => {
+    timetables.departures = '{"off":true}';
+    await mount();
+    await openTimetable();
+    expect(screen.getByText('The flight board is not available right now.')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Departures' })).toBeNull();
   });
 
   it('says it is loading', async () => {

@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider, LANGUAGE_STORAGE_KEY } from '../i18n';
 import ServiceStatusBar from './ServiceStatusBar';
 import { dropBoardStatus, openBoardStatus } from '../services/boardStatus';
+import { setFlightBoardOff } from '../services/flightBoardOff';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 
@@ -40,6 +41,7 @@ const allNormal = () => answer([], { metrovalencia: { checkedAt: at(), notices: 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
   vi.setSystemTime(NOW);
+  localStorage.clear(); // the last answer is kept there (#573)
   localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
   respond = () => answer([renfe()]);
   globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => respond() }));
@@ -196,6 +198,26 @@ describe('the airport tab', () => {
     await mount();
     openOn('Airport');
     expect(within(sheet()).getByText(/Cancelled or diverted: 3 of the 31/)).toBeTruthy();
+  });
+
+  it('with a partial answer shows what was read, says a part is missing, and is never Normal', async () => {
+    respond = five(airport([note()], { partial: true }));
+    await mount();
+    openOn('Airport');
+    expect(tab('Airport').getAttribute('aria-label')).toBe('Airport: No data');
+    expect(within(sheet()).getByText('Part of this network’s notices could not be checked.')).toBeTruthy();
+    expect(within(sheet()).queryByText(/does not mean/)).toBeNull();
+    fireEvent.click(within(sheet()).getByRole('button', { name: /1 information notice/ }));
+    expect(within(sheet()).getByText(/Cancelled or diverted: 3 of the 31/)).toBeTruthy();
+  });
+
+  it('is hidden as soon as "off" is heard from the Flight Board', async () => {
+    respond = five(airport([]));
+    await mount();
+    openOn('Airport');
+    act(() => setFlightBoardOff(true));
+    expect(screen.queryByRole('tab', { name: /^Airport/ })).toBeNull();
+    act(() => setFlightBoardOff(false));
   });
 
   it('is hidden when the server answered without it, and a sheet asked for the airport shows the first tab', async () => {

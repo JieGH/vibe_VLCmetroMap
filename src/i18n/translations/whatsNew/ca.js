@@ -3,6 +3,8 @@ export default {
   badge: 'Novetats',
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
+  itemServerDownTitle: 'Si no s’arriba al nostre servidor',
+  itemServerDownDesc: 'L’app d’Android continua mostrant l’horari de l’aeroport i els avisos del servei: llig ella mateixa els avisos de MetroBus, Renfe i l’aeroport, i guarda fins a una hora els últims de les altres xarxes. Les portes i els retards dels vols continuen necessitant el nostre servidor.',
   itemNoticeGroupsTitle: 'Avisos en ordre',
   itemNoticeGroupsDesc: 'La pàgina Estat del servei agrupa els avisos per tipus i en mostra més alhora. L’hora de l’última comprovació és davall del títol.',
   itemFeedDownAllTitle: "Autobusos i trens avisen si fallen els temps en directe",

@@ -13,8 +13,12 @@ const CONNECT = [
   'https://vibe-vlcmetromap.jie-lei-contact.workers.dev', // feedback fallback when xarxa.net does not answer
   'https://www.fgv.es', // Metrovalencia arrivals, called directly by the apps
   'https://gtfsrt.renfe.com',
+  'https://www.renfe.com', // Renfe's notice pages and Met Go's notices, read by the apps when our server does not answer
+  'https://grupo.renfe.com',
+  'https://metgovalencia.com',
   'https://tiempo-real.renfe.com',
   'wss://info.adif.es', // Adif departures (Nord), a WebSocket
+  'https://www.aena.es', // the airport's timetable and notices, read by the apps when our server does not answer
   'https://geoportal.emtvalencia.es', // EMT stop arrivals
   'https://geoportal.valencia.es', // EMT bus positions
   'https://api.softoursistemas.com', // MetroBus arrivals
