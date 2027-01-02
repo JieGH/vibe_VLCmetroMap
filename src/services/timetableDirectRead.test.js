@@ -188,6 +188,19 @@ describe('a server that hangs while the user goes away', () => {
     expect(calls('aena.es')).toEqual([]);
   });
 
+  it('asks Aena nothing after the Timetable tab was left, and asks when it is shown again', async () => {
+    const { rerender, result } = renderHook(({ direction }) => hook(direction), { initialProps: { direction: 'departures' } });
+    await flush();
+    rerender({ direction: null }); // another tab
+    await flush(30_000);
+    expect(calls('aena.es')).toEqual([]);
+    server = () => Promise.reject(new TypeError('certificate'));
+    rerender({ direction: 'departures' });
+    await flush();
+    expect(calls('aena.es')).toHaveLength(1);
+    expect(result.current.flights).toEqual(planned);
+  });
+
   it('asks Aena nothing while the app is hidden; back on screen it asks our server first again', async () => {
     const { result } = await open();
     see('hidden');

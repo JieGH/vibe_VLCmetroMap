@@ -99,7 +99,7 @@ const shown = () => new Promise((resolve) => {
   document.addEventListener('visibilitychange', look);
 });
 
-const fetchTimetable = async (direction, isOpen) => {
+const fetchTimetable = async (direction, isWanted) => {
   const direct = Capacitor.isNativePlatform() && directReadOn();
   // Where there is no Direct Read, any page counts as an answer, as it always has.
   const answer = await askServer(apiUrl(`flight-timetable?direction=${direction}`), { timeoutMs: TIMETABLE_TIMEOUT_MS, isOurs: direct ? isTimetableAnswer : () => true });
@@ -116,8 +116,8 @@ const fetchTimetable = async (direction, isOpen) => {
   // Our server may have taken its time: Aena is asked only for a list somebody still waits for (ADR-0040 decision 8).
   const hidden = document.visibilityState === 'hidden';
   if (hidden) await shown();
-  if (!isOpen()) throw new Error('flight timetable: the board was closed');
-  return hidden ? fetchTimetable(direction, isOpen) : { flights: await readDirect(direction) };
+  if (!isWanted()) throw new Error('flight timetable: no longer on screen');
+  return hidden ? fetchTimetable(direction, isWanted) : { flights: await readDirect(direction) };
 };
 
 /**
@@ -127,14 +127,14 @@ const fetchTimetable = async (direction, isOpen) => {
 export function useFlightTimetable(direction) {
   const [lists, setLists] = useState({});
   const asked = useRef(new Set());
-  const open = useRef(false);
-  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
+  const onScreen = useRef(null);
+  useEffect(() => { onScreen.current = direction; return () => { onScreen.current = null; }; }, [direction]);
   useEffect(() => {
     if (!direction || asked.current.has(direction)) return;
     asked.current.add(direction);
     const put = (value) => setLists((l) => ({ ...l, [direction]: value }));
     put(undefined);
-    fetchTimetable(direction, () => open.current).then(put, () => { asked.current.delete(direction); put({ error: 'offline' }); });
+    fetchTimetable(direction, () => onScreen.current === direction).then(put, () => { asked.current.delete(direction); put({ error: 'offline' }); });
   }, [direction]);
   return lists[direction];
 }
