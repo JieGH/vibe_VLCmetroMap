@@ -4,7 +4,7 @@ Date: 2027-01-02
 
 ## Status
 
-Accepted (owner, 2027-01-02), not built yet. Changes [ADR-0026](0026-operator-notices-and-network-status.md) decision 11 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 13 for this one case.
+Accepted (owner, 2027-01-02). Built for all the reads of decision 4 (#572 to #575), not released yet. Changes [ADR-0026](0026-operator-notices-and-network-status.md) decision 11 and [ADR-0027](0027-flight-board-for-valencia-airport.md) decision 13 for this one case.
 
 ## Context
 
@@ -19,8 +19,8 @@ On 2027-01-02 xarxa.net could not be reached from a Spanish network because its 
 5. **Not read directly:** the Flight Board (30 s reads and the lag guard need shared history), Metrovalencia's notices (three sources to merge) and EMT's (the page weighs about 2 MB; EMT's light data address also lists old notices).
 6. **The last good notices are saved on the device**, for all networks, and shown with their own time under the same 60-minute rule as today, also after the app was closed. This is how metro and EMT notices survive a short failure.
 7. **The off switch of the Flight Board still counts:** the app remembers the last value it heard, also after a restart, and while it is off it reads nothing from Aena. A switch turned while our server cannot be reached is heard only when it answers again.
-8. **No more requests than our server would make:** at most one read per source in the interval the server uses, only while the app is visible and the data is on screen or due. The interval is counted while the app runs. A read that got no whole answer may be tried again after a minute. The Timetable is asked once per direction while the board is open.
-9. **The airport without its flight count is a partial answer**, so an empty list never reads as Normal.
+8. **No more requests than our server would make:** at most one read per source in the interval the server uses, only while the app is visible and the data is on screen or due. The interval is counted while the app runs. A read that got no whole answer may be tried again after a minute; a page cut short is no answer, and for the airport's three pages one whole answer is enough to count the interval. The Timetable is asked once per direction while the board is open.
+9. **The airport without its flight count is a partial answer**, so an empty list never reads as Normal. It replaces an older saved answer of the airport, so a saved count of cancelled flights is then lost.
 10. **Switch:** on by default, `?directRead=0` turns it off on the device.
 
 ## Alternatives
@@ -31,5 +31,5 @@ On 2027-01-02 xarxa.net could not be reached from a Spanish network because its 
 ## Consequences
 
 - An operator sees the phone's IP address in this case, so the privacy texts must say so.
-- The readers run in two places. They stay one code, used by the server and the app.
+- The readers run in two places. They stay one code, used by the server and the app. In the app they send a desktop User-Agent, as on the server, because Aena and Renfe may answer a phone's own differently.
 - A reader that breaks is mended on the server at once and in the app with its next update.

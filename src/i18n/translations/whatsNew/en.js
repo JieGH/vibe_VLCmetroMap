@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemServerDownTitle: 'When our server cannot be reached',
+  itemServerDownDesc: 'The Android app keeps showing the airport timetable and service notices: it reads the MetroBus, Renfe and airport notices from those operators itself, and keeps the last ones of the others for up to an hour. Flight gates and delays still need our server.',
   itemNoticeGroupsTitle: 'Notices in order',
   itemNoticeGroupsDesc: 'The Service status page groups notices by kind and shows more of them at once. The time of the last check is under the title.',
   itemFeedDownAllTitle: "Buses and trains say when live times fail",

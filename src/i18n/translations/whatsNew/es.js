@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemServerDownTitle: 'Si no se llega a nuestro servidor',
+  itemServerDownDesc: 'La app de Android sigue mostrando el horario del aeropuerto y los avisos del servicio: lee ella misma los avisos de MetroBus, Renfe y el aeropuerto, y conserva hasta una hora los últimos de las demás redes. Las puertas y los retrasos de los vuelos siguen necesitando nuestro servidor.',
   itemNoticeGroupsTitle: 'Avisos en orden',
   itemNoticeGroupsDesc: 'La página Estado del servicio agrupa los avisos por tipo y muestra más a la vez. La hora de la última comprobación está bajo el título.',
   itemFeedDownAllTitle: "Autobuses y trenes avisan si fallan los tiempos en directo",
