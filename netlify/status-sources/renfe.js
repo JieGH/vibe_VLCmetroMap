@@ -1,5 +1,5 @@
 // Renfe's notices (#293): the GTFS-RT alerts of all Spain, of which only those about Valencia's lines and Stations are used.
-import { BROWSER_UA, decode, short, plain as flat } from './text.js';
+import { BROWSER_UA, decode, short, plain as flat, timeoutSignal } from './text.js';
 import { LABEL } from '../../src/utils/operatorNotices.js';
 import stations from '../../src/data/renfe/stations.json' with { type: 'json' };
 
@@ -74,7 +74,7 @@ export const renfe = {
   read: async (fetch) => {
     const res = await fetch('https://gtfsrt.renfe.com/alerts.json', {
       headers: { 'User-Agent': BROWSER_UA, 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(8000),
+      signal: timeoutSignal(8000),
     });
     if (!res.ok) throw new Error(`Renfe ${res.status}`);
     const notices = parseRenfeAlerts(JSON.parse(await res.text()));
@@ -82,7 +82,7 @@ export const renfe = {
     const links = [...new Set(notices.filter((n) => n.texts.es && n.link && hasDetails(n.link)).map((n) => n.link))];
     const details = new Map(await Promise.all(links.map(async (link) => {
       try {
-        const page = await fetch(link, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }, signal: AbortSignal.timeout(3000) });
+        const page = await fetch(link, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }, signal: timeoutSignal(3000) });
         return [link, page.ok ? parseRenfePage(await page.text()) : ''];
       } catch { return [link, '']; }
     })));

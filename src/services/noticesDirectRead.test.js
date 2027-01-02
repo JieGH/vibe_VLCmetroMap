@@ -1,0 +1,233 @@
+// @vitest-environment jsdom
+// MetroBus' and Renfe's notices when our server does not answer (#574, ADR-0040). The operators answer with the server tests' saved pages.
+import fs from 'node:fs';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act, cleanup } from '@testing-library/react';
+import { createServiceStatus } from '../../netlify/functions/service-status.js';
+import { metrobus } from '../../netlify/status-sources/metrobus.js';
+import { renfe } from '../../netlify/status-sources/renfe.js';
+
+const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => cap.platform } }));
+
+const NOW = Date.parse('2026-12-23T10:00:00Z');
+const fixture = (name) => fs.readFileSync(`netlify/tests/fixtures/${name}`, 'utf8');
+const METGO = fixture('metrobus-avisos.html');
+const FEED = fixture('renfe-alerts.json');
+const page = (url) => fixture(url.includes('teruel') ? 'renfe-page-c5.html' : 'renfe-page-c3.html');
+
+let server; // what xarxa.net does
+let operators; // url -> Response
+let mod;
+const ok = (body) => Promise.resolve(new Response(body));
+const good = (url) => ok(url.includes('metgovalencia') ? METGO : url.includes('gtfsrt') ? FEED : page(url));
+const noServer = () => Promise.reject(new TypeError('certificate'));
+const answer = (networks) => () => ok(JSON.stringify({ networks }));
+const calls = (host) => fetch.mock.calls.filter(([url]) => String(url).includes(host));
+const flush = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const at = (minutes = 0) => new Date(Date.now() - minutes * 60_000).toISOString();
+const old = (id, minutes = 5) => ({ checkedAt: at(minutes), notices: [{ id, kind: null, lines: [], texts: { es: { title: id } } }] });
+const save = (networks) => localStorage.setItem('xarxa_notices', JSON.stringify(networks));
+const saved = () => JSON.parse(localStorage.getItem('xarxa_notices'));
+const everySaved = () => Object.fromEntries(['metrovalencia', 'emt', 'metrobus', 'renfe', 'airport'].map((n) => [n, old(n)]));
+
+const restart = async () => { vi.resetModules(); mod = await import('./useServiceStatus'); };
+const show = async () => {
+  const r = renderHook(() => mod.useServiceStatus().networks);
+  await flush();
+  await act(() => vi.dynamicImportSettled());
+  await flush();
+  return r;
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  cap.native = true;
+  server = noServer;
+  operators = good;
+  vi.stubGlobal('fetch', vi.fn((url, init) => (String(url).includes('xarxa.net') || String(url).startsWith('/api') ? server() : operators(String(url), init))));
+  await restart();
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('MetroBus and Renfe notices when our server does not answer', () => {
+  it('are read from the operators, and the other networks keep their saved notices', async () => {
+    save(everySaved());
+    const before = saved();
+    const { result } = await show();
+    const now = result.current;
+    expect([now.metrobus.checkedAt, now.renfe.checkedAt]).toEqual([at(), at()]);
+    expect(now.metrobus.notices).toHaveLength(6);
+    expect(now.renfe.notices).toHaveLength(5);
+    expect([now.metrovalencia, now.emt, now.airport]).toEqual([before.metrovalencia, before.emt, before.airport]);
+    expect(saved()).toEqual(now);
+  });
+
+  it('are the same as the server gives for the same source text', async () => {
+    const handler = createServiceStatus({ fetch: (url) => good(String(url)), now: () => NOW, sources: [metrobus, renfe] });
+    const { networks } = await (await handler(new Request('https://xarxa.net/api/service-status'))).json();
+    const { result } = await show();
+    expect(JSON.parse(JSON.stringify({ metrobus: result.current.metrobus, renfe: result.current.renfe }))).toEqual(networks);
+    expect(calls('renfe.com/es').length).toBeGreaterThan(0); // the detail pages were followed
+  });
+
+  it('with nothing saved, leave the others at No data, the airport among them', async () => {
+    const nodata = { checkedAt: null, notices: null };
+    const { result } = await show();
+    expect([result.current.metrovalencia, result.current.emt, result.current.airport]).toEqual([nodata, nodata, nodata]);
+  });
+
+  it('with nothing saved and the Flight Board off, leave the airport out', async () => {
+    localStorage.setItem('xarxa_flight_board_off', '1');
+    await restart();
+    const { result } = await show();
+    expect(result.current.metrobus.notices).toHaveLength(6);
+    expect(result.current).not.toHaveProperty('airport');
+  });
+
+  it('are not there when no operator answers either: nothing is made up', async () => {
+    operators = noServer;
+    const { result } = await show();
+    expect(result.current).toBeNull();
+  });
+
+  it.each([['metgovalencia', 'renfe', 'metrobus'], ['gtfsrt', 'metrobus', 'renfe']])('one failing (%s) does not touch the other, and keeps its saved ones', async (host, fresh, kept) => {
+    save(everySaved());
+    const before = saved();
+    operators = (url) => (url.includes(host) ? ok('<!doctype html><p>Blocked</p></html>') : good(url));
+    const { result } = await show();
+    expect(result.current[kept]).toEqual(before[kept]);
+    expect(result.current[fresh].checkedAt).toBe(at());
+  });
+
+  it('one hanging holds up neither the other nor the next check', async () => {
+    operators = (url) => (url.includes('metgovalencia') ? new Promise(() => {}) : good(url));
+    const { result } = await show();
+    expect(result.current.renfe.checkedAt).toBe(at());
+    await flush(mod.POLL_MS);
+    expect(calls('xarxa.net')).toHaveLength(2);
+    expect(result.current.renfe.checkedAt).toBe(at());
+  });
+
+  it('does not wait for a Renfe page that hangs: the notice stays as it is', async () => {
+    operators = (url) => (url.includes('renfe.com/es') ? new Promise(() => {}) : good(url));
+    const native = AbortSignal.timeout;
+    AbortSignal.timeout = undefined; // the fake clock runs only the readers' own timer
+    try {
+      const { result } = await show();
+      await flush(3000);
+      expect(result.current.renfe.notices).toHaveLength(5);
+    } finally { AbortSignal.timeout = native; }
+  });
+
+  it('works where AbortSignal.timeout is missing (older Android WebViews)', async () => {
+    const native = AbortSignal.timeout;
+    AbortSignal.timeout = undefined;
+    try {
+      const { result } = await show();
+      expect(result.current.metrobus.notices).toHaveLength(6);
+      expect(result.current.renfe.notices).toHaveLength(5);
+    } finally { AbortSignal.timeout = native; }
+  });
+
+  it.each([
+    ['our answer with No data', () => answer({ renfe: { checkedAt: null, notices: null } })],
+  ])('asks no operator after %s', async (_, make) => {
+    server = make();
+    const { result } = await show();
+    expect(result.current.renfe).toEqual({ checkedAt: null, notices: null });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([['a 5xx', () => Promise.resolve(new Response('{}', { status: 503 }))], ['a page that is not ours', () => ok('<p>Blocked')]])('reads them after %s', async (_, make) => {
+    server = make;
+    const { result } = await show();
+    expect(result.current.renfe.notices).toHaveLength(5);
+  });
+
+  it.each([['the website', false, '/'], ['a device with ?directRead=0', true, '/?directRead=0']])('%s never asks an operator', async (_, native, path) => {
+    cap.native = native;
+    window.history.replaceState(null, '', path);
+    server = () => Promise.resolve({ ok: false, status: 503, json: async () => ({}), text: async () => '' });
+    await show();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads MetroBus at most every 10 minutes and Renfe at each check, our server first every time', async () => {
+    await show();
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 1]);
+    await flush(60_000);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); }); // a quick return
+    await flush();
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 1]);
+    await flush(mod.POLL_MS - 60_000);
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([1, 2]);
+    await flush(mod.POLL_MS);
+    expect([calls('metgovalencia').length, calls('gtfsrt').length]).toEqual([2, 3]);
+    expect(calls('xarxa.net')).toHaveLength(4);
+    expect(fetch.mock.calls[0][0]).toContain('xarxa.net');
+  });
+
+  it.each([
+    ['gets no answer', noServer],
+    ['gets a cut page', () => ok(METGO.slice(0, 3000))],
+  ])('tries again after a minute when Met Go %s', async (_, fail) => {
+    operators = (url) => (url.includes('metgovalencia') ? fail() : good(url));
+    await show();
+    const back = async (ms) => { await flush(ms); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
+    await back(59_000);
+    expect(calls('metgovalencia')).toHaveLength(1);
+    operators = good;
+    await back(2000);
+    expect(calls('metgovalencia')).toHaveLength(2);
+  });
+
+  it('counts a refusal of Met Go for the whole 10 minutes', async () => {
+    operators = (url) => (url.includes('metgovalencia') ? Promise.resolve(new Response('no', { status: 403 })) : good(url));
+    await show();
+    await flush(mod.POLL_MS);
+    expect(calls('metgovalencia')).toHaveLength(1);
+  });
+
+  it('are never read in the background, also when our server gave up after the app was left', async () => {
+    let fail;
+    server = () => new Promise((_, reject) => { fail = reject; });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    await show();
+    visibility.mockReturnValue('hidden');
+    fail(new TypeError('no'));
+    await flush();
+    await act(() => vi.dynamicImportSettled());
+    await flush(mod.POLL_MS);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    visibility.mockRestore();
+  });
+
+  it('are replaced by the first good answer of our server, which a slower Direct Read does not overwrite', async () => {
+    let finish;
+    operators = (url) => (url.includes('metgovalencia') ? new Promise((resolve) => { finish = resolve; }) : good(url));
+    const { result } = await show();
+    const ours = { metrobus: old('ours', 2), renfe: old('ours too', 2) };
+    server = answer(ours);
+    await flush(mod.POLL_MS - 1000); // the Direct Read of MetroBus has no end yet
+    await flush(1000);
+    expect(result.current).toEqual(ours);
+    finish(new Response(METGO));
+    await flush();
+    expect(result.current).toEqual(ours);
+    expect(saved()).toEqual(ours);
+  });
+
+  it('are not replaced by an older read than the saved ones', async () => {
+    await show(); // read at NOW
+    cleanup();
+    await restart();
+    save({ metrobus: old('later', -1), renfe: old('later', -1) });
+    operators = noServer;
+    const { result } = await show();
+    expect(result.current.metrobus.notices[0].id).toBe('later');
+  });
+});

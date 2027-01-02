@@ -1,18 +1,40 @@
 // Asks our /api/service-status when the app opens, when it comes back to the screen and every 5 minutes while visible; never in the
 // background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, kept on the device for the next
 // start (#573, ADR-0040 decision 6), or null without one. How old it may be is usableEntry's rule, on each network's `checkedAt`.
+// When our server does not answer, a native app reads MetroBus and Renfe itself (#574, ADR-0040).
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
+import { askServer } from './serverAnswer';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
-import { usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
+import { directReadOn } from '../utils/directReadSwitch';
+import { NETWORKS, usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 
+const statusBody = (text) => {
+  try {
+    const body = JSON.parse(text);
+    return body?.networks && typeof body.networks === 'object' ? body : null;
+  } catch { return null; }
+};
+const heard = (body) => {
+  setFlightBoardOff(body.flightBoard === false); // the one other field the answer carries: the server's off switch of the Flight Board (#303)
+  return body.networks;
+};
+
+/** Our server's `networks`. Throws without a good answer; where there is a Direct Read, gives null when the server did not answer. */
 export async function fetchServiceStatus(fetchFn = fetch) {
-  const url = Capacitor.isNativePlatform() ? 'https://xarxa.net/api/service-status' : '/api/service-status';
+  const native = Capacitor.isNativePlatform();
+  const url = native ? 'https://xarxa.net/api/service-status' : '/api/service-status';
+  if (native && directReadOn()) {
+    const answer = await askServer(url, { timeoutMs: TIMEOUT_MS, isOurs: statusBody });
+    if (!answer) return null;
+    if (!answer.ok) throw new Error('service-status: refused');
+    return heard(statusBody(answer.text));
+  }
   // Not AbortSignal.timeout: older WebViews lack it, and a hung request would then stop all later polls.
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
@@ -21,14 +43,14 @@ export async function fetchServiceStatus(fetchFn = fetch) {
     if (!res.ok) throw new Error(`service-status ${res.status}`);
     const body = await res.json();
     if (!body?.networks || typeof body.networks !== 'object') throw new Error('service-status: not the expected answer');
-    setFlightBoardOff(body.flightBoard === false); // the one other field the answer carries: the server's off switch of the Flight Board (#303)
-    return body.networks;
+    return heard(body);
   } finally { clearTimeout(timer); }
 }
 
 // The last good answer, kept on the device.
 const KEY = 'xarxa_notices';
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const NO_DATA = { checkedAt: null, notices: null };
 const readable = (entry) => Array.isArray(entry?.notices) && entry.notices.every((n) => Array.isArray(n?.lines) && isObject(n.texts));
 const savedNetworks = () => {
   try {
@@ -36,7 +58,7 @@ const savedNetworks = () => {
     // A damaged network stays as No data: a missing one would mean "switched off" (the airport's tab).
     if (!isObject(saved)) return null;
     if (isFlightBoardOff()) delete saved.airport; // "off" may have come from /api/flights after this answer was saved
-    return Object.fromEntries(Object.entries(saved).map(([n, e]) => [n, readable(e) ? e : { checkedAt: null, notices: null }]));
+    return Object.fromEntries(Object.entries(saved).map(([n, e]) => [n, readable(e) ? e : NO_DATA]));
   } catch { return null; }
 };
 const save = (networks) => {
@@ -52,24 +74,56 @@ const snapshot = () => (state ??= { networks: serviceStatusOn() ? savedNetworks(
 const listeners = new Set();
 let session = null;
 
+// A network read directly takes its own place only, and not that of saved notices that can still be shown and are no older. With nothing
+// saved, the other networks are No data; the airport stays out while the Flight Board is off, as a missing key means "switched off".
+const withDirect = (networks, network, entry) => {
+  const base = networks ?? Object.fromEntries(NETWORKS.filter((n) => n !== 'airport' || !isFlightBoardOff()).map((n) => [n, NO_DATA]));
+  const had = usableEntry(base[network], Date.now());
+  return had && Date.parse(had.checkedAt) >= Date.parse(entry.checkedAt) ? null : { ...base, [network]: entry };
+};
+
+// The operators' readers are loaded only here, so the start is no heavier.
+const readDirect = async (put) => {
+  try {
+    const { readNotices } = await import('./directNotices');
+    readNotices(put);
+  } catch { /* the saved notices stay */ }
+};
+
 function startPolling() {
   const own = {};
   session = own;
   let busy = false;
+  let answers = 0; // our server's good answers: one of them ends what an older Direct Read may still bring
+  const show = (networks) => {
+    state = { networks, now: Date.now() };
+    listeners.forEach((l) => l());
+  };
   const load = async () => {
     if (document.visibilityState === 'hidden' || busy) return;
     busy = true;
-    let next = null;
+    let next; // null: our server did not answer, and the operators may be read
     try {
       next = await fetchServiceStatus();
-      save(next);
+      if (next) {
+        answers += 1;
+        save(next);
+      }
     } catch {
       // keep the last answer; the new `now` lets the 60-minute rule look at it again
     }
     busy = false;
     if (session !== own) return;
-    state = { networks: next ?? snapshot().networks, now: Date.now() };
-    listeners.forEach((l) => l());
+    show(next ?? snapshot().networks);
+    if (next !== null || document.visibilityState === 'hidden') return;
+    const asked = answers;
+    readDirect((network, entry) => { // not awaited: a slow operator holds up no later check
+      if (session !== own || answers !== asked) return;
+      const networks = withDirect(snapshot().networks, network, entry);
+      if (!networks) return;
+      save(networks);
+      show(networks);
+    });
   };
   const timer = setInterval(load, POLL_MS);
   document.addEventListener('visibilitychange', load); // not also `focus`: coming back fires both, and each alt-tab would ask twice

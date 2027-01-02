@@ -2,6 +2,14 @@
 import { RENFE_USER_AGENT as BROWSER_UA } from '../functions/renfe-proxy.js';
 export { BROWSER_UA };
 
+// For the readers the app runs too (ADR-0040): older Android WebViews lack AbortSignal.timeout.
+export const timeoutSignal = (ms) => {
+  if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+  const ctl = new AbortController();
+  setTimeout(() => ctl.abort(), ms);
+  return ctl.signal;
+};
+
 const TITLE_MAX = 90;
 export const LANGS = ['es', 'ca', 'en'];
 
