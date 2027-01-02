@@ -15,51 +15,80 @@
 .ss-level-disrupted { background: var(--ss-disrupted); }
 .ss-level-nodata { background: transparent; border: 1.5px dashed var(--ss-nodata); color: var(--ss-nodata); }
 
-.ss-tab:hover, .ss-fold-btn:hover { background: var(--bg-hover); }
+.ss-tab:hover, .ss-row:hover { background: var(--bg-hover); }
 
-/* The sheet is a BoardSheet; this is its content: the body scrolls with the foot fixed below it. */
-.ss-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--text-primary); }
-.ss-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; flex: 1; min-height: 0; }
-.ss-panel-foot { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px calc(8px + var(--sheet-end, 0px)); font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); flex-shrink: 0; }
-/* A phone turned sideways has about 300px of height: the content scrolls as one piece, so the notices get all the room. */
-@media (max-height: 500px) {
-  .ss-panel { overflow-y: auto; overscroll-behavior: contain; }
-  .ss-panel-body { overflow: visible; flex: none; }
+/* The sheet is a BoardSheet; this is its content, one list that scrolls to the screen edge and keeps the safe area after its end (#570). */
+.ss-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px calc(8px + var(--sheet-end, 0px)); scroll-padding-bottom: var(--sheet-end, 0px); color: var(--text-primary); }
+#ss-tabpanel, .ss-board, .notice-line-open { display: flex; flex-direction: column; gap: 8px; }
+.notice-line-open > * { flex-shrink: 0; } /* the Line Card scrolls them; squeezed, a card would cut its rows */
+
+/* The tabs: equal, 44px (ADR-0026 decision 28), and the selected one also says its short name where the others keep 44px beside it
+   (docs/design/principles.md, Controls and surfaces). */
+.ss-tabs { container: ss-tabs / inline-size; display: flex; gap: 4px; margin-bottom: 8px; }
+.ss-tab { flex: 1 1 0; min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); font: inherit; font-size: .9rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.ss-tab[aria-selected='true'] { background: var(--bg-hover-active); border-color: var(--accent-ui); }
+.ss-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 22px; }
+.ss-mark .ss-level { position: absolute; right: -9px; top: -4px; box-shadow: 0 0 0 2px var(--bg-panel-solid); }
+.ss-tab-name { display: none; }
+/* 244px for the other four tabs, the gaps, the mark and the padding; the rem is the name, which grows with the text size. */
+@container ss-tabs (min-width: calc(244px + 2.8rem)) {
+  .ss-tab:is([data-net='metrovalencia'], [data-net='emt'], [data-net='renfe'])[aria-selected='true'] { flex: 1 0 auto; padding: 0 12px 0 8px; }
+  .ss-tab:is([data-net='metrovalencia'], [data-net='emt'], [data-net='renfe']) > .ss-tab-name { display: inline; }
+}
+@container ss-tabs (min-width: calc(244px + 4.3rem)) {
+  .ss-tab[data-net='metrobus'][aria-selected='true'] { flex: 1 0 auto; padding: 0 12px 0 8px; }
+  .ss-tab[data-net='metrobus'] > .ss-tab-name { display: inline; }
+}
+@container ss-tabs (min-width: calc(244px + 5.3rem)) {
+  .ss-tab[data-net='airport'][aria-selected='true'] { flex: 1 0 auto; padding: 0 12px 0 8px; }
+  .ss-tab[data-net='airport'] > .ss-tab-name { display: inline; }
 }
 
-.ss-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
-.ss-tab { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer; padding: 0 4px; }
-.ss-tab[aria-selected='true'] { background: var(--bg-hover-active); border-color: var(--accent-ui); }
-.ss-h { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; font-size: 1.05rem; flex-wrap: wrap; }
-.ss-h-level { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .85rem; font-weight: 600; color: var(--text-secondary); }
+/* The board's name over its own notices, then the network's: one look (ADR-0037). */
+.ss-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 4px 0; font-size: .95rem; font-weight: 700; }
+.ss-h-level { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .82rem; font-weight: 600; color: var(--text-secondary); }
 
-.ss-list { display: flex; flex-direction: column; gap: 8px; }
-.ss-notice { border: 1px solid var(--border-color); border-left-width: 4px; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
-.ss-group-disruption { border-left-color: var(--ss-disrupted); }
-.ss-group-new { border-left-color: var(--ss-new); }
-.ss-group-older { border-left-color: var(--ss-active); }
-.ss-group-soon { border-left-style: dashed; }
-.ss-notice-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .78rem; }
-.ss-kind { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-.ss-date { margin-left: auto; color: var(--text-secondary); }
+/* One card per word (#570). Its heading has the level colour on the solid tint of the Board Status Button (NoticeLine.css); all night, information
+   and resolved have none. */
+.ss-kindgroup { border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+.ss-kind { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; font-size: .82rem; font-weight: 700; color: var(--tone, var(--text-primary)); background: color-mix(in srgb, var(--tone, var(--text-secondary)) 8%, var(--ss-tint-base)); }
+.ss-kind > svg { flex-shrink: 0; }
+.ss-count { margin-left: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ss-notice { display: flex; flex-direction: column; gap: 5px; min-height: 49px; box-sizing: border-box; padding: 8px 12px; border-top: 1px solid var(--border-color); font-size: .9rem; } /* 48px for its link, and the border */
+.ss-notice.ss-solo { flex-direction: row; justify-content: space-between; gap: 8px; }
+.ss-solo > * { align-self: center; }
+.ss-notice-foot { display: flex; flex: 1 0 auto; align-items: flex-end; gap: 8px; min-height: 20px; }
+.ss-solo > .ss-notice-foot { flex: none; margin-left: auto; }
+.ss-meta { display: flex; flex: 1; flex-wrap: wrap; align-items: center; align-self: center; gap: 4px 8px; min-width: 0; } /* the link keeps the bottom right */
+.ss-date { color: var(--text-secondary); font-size: .78rem; }
+.ss-date.ss-soon { color: var(--text-primary); font-weight: 700; }
+/* 48px to hit, 20px to see: it reaches up from the row's bottom edge, never into the next row or out of the card. */
+.ss-go { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; height: 48px; box-sizing: border-box; padding-top: 20px; padding-bottom: 8px; margin: -28px 0 -8px auto; color: var(--accent-ui); font-size: .72rem; font-weight: 800; text-decoration: none; }
+.ss-solo .ss-go { padding: 0; margin: -14px 0; } /* alone beside the text: on its middle */
 .ss-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ss-line { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 3px; box-sizing: border-box; border-radius: 5px; font-weight: 900; font-size: .75rem; }
 .ss-more { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--bg-hover-active); font-size: .72rem; font-weight: 800; flex-shrink: 0; }
-.ss-text { margin: 0; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
-.ss-text-btn { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ss-text { margin: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-line; }
+.ss-text-btn { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+/* The link below reaches up into the button: only into this empty edge, never over its text or arrow. */
+.ss-notice:not(.ss-solo) > .ss-text-btn { padding-right: 44px; }
+.ss-text-btn .ss-chev { margin-left: 4px; vertical-align: -3px; color: var(--text-secondary); }
 .ss-langtag { display: inline-block; padding: 0 5px; border: 1px solid var(--text-muted); border-radius: 4px; font-size: .65rem; font-weight: 800; color: var(--text-secondary); vertical-align: middle; }
-.ss-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; box-sizing: border-box; color: var(--accent-ui); font-weight: 700; text-decoration: underline; width: fit-content; }
-.ss-fold-btn { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 1px dashed var(--border-color); border-radius: var(--radius-control); background: transparent; color: var(--text-secondary); font: inherit; font-weight: 700; cursor: pointer; padding: 0 10px; text-align: left; box-sizing: border-box; }
-.ss-fold-btn > span { flex: 1; }
-.ss-chev { flex-shrink: 0; margin-left: auto; }
-.ss-text-btn .ss-chev { margin-top: 2px; }
+
+/* The rows that open something: more of a group, the folded information, the operator's page. */
+.ss-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 4px 13px; border: 0; border-top: 1px solid var(--border-color); background: transparent; color: var(--text-primary); font: inherit; font-size: .88rem; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.ss-row > span { flex: 1; }
+.ss-row > svg { flex-shrink: 0; }
+.ss-official { color: var(--accent-ui); }
+.ss-chev { flex-shrink: 0; }
 [aria-expanded='true'] > .ss-chev { transform: rotate(180deg); }
-.ss-empty, .ss-nodata { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--text-secondary); font-size: .9rem; }
+.ss-empty, .ss-nodata { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; color: var(--text-secondary); font-size: .9rem; }
+.ss-nothing { min-height: 44px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 12px; color: var(--text-primary); }
 .ss-nodata { border: 1px dashed var(--ss-nodata); border-radius: 10px; padding: 8px 10px; }
+.ss-note { display: flex; flex-direction: column; gap: 2px; margin: 0 4px; font-size: .75rem; color: var(--text-muted); }
 @media (prefers-reduced-motion: no-preference) { .ss-chev { transition: transform .15s ease; } }
 
-.ss-tab:focus-visible, .ss-fold-btn:focus-visible,
-.ss-text-btn:focus-visible, .ss-link:focus-visible, .search-field.ss-search:focus-visible, .quick-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* The board's own notices, first in the sheet it opened (ADR-0037). */
-.ss-board { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border-color); }
-.ss-board-name { margin: 8px 4px 4px; font-size: .95rem; font-weight: 700; }
+.ss-tab:focus-visible, .ss-row:focus-visible,
+.ss-text-btn:focus-visible, .ss-go:focus-visible, .search-field.ss-search:focus-visible, .quick-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ss-notice:focus-visible { outline: 2px solid var(--focus-ring); }
+.ss-kindgroup :is(.ss-row, .ss-go, .ss-notice):focus-visible { outline-offset: -2px; } /* the card clips a ring outside */

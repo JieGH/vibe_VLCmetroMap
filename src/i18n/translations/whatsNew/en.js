@@ -3,6 +3,8 @@ export default {
   badge: "What's New",
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
+  itemNoticeGroupsTitle: 'Notices in order',
+  itemNoticeGroupsDesc: 'The Service status page groups notices by kind and shows more of them at once. The time of the last check is under the title.',
   itemFeedDownAllTitle: "Buses and trains say when live times fail",
   itemFeedDownAllDesc: "Buses and trains now do what the metro does. Without live times they show the timetable with a calendar sign, and a red line above says “Feed is down”, “No live buses” or “You're offline”. A red question mark means that EMT reports a diversion.",
   itemFeedDownTitle: "When Metro's live times fail",

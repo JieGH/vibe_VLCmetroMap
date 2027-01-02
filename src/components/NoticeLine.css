@@ -34,8 +34,8 @@
 /* Pressed it fills with the accent (.pressable), where a level colour cannot be seen. */
 .notice-line-btn.notice-block:is(.tone-disruption, .tone-change, .tone-special, .tone-access, .tone-nodata):active { border-color: var(--accent-ui); }
 .notice-block > .notice-line-more { position: absolute; bottom: calc(100% - 8px); right: -4px; padding: 0 5px; background: var(--bg-panel-solid); color: var(--text-primary); font-size: .68rem; line-height: 1.35; }
-.notice-line-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 4px 6px; }
-.notice-line-said { margin: 0 4px 6px; font-size: .84rem; font-weight: 700; }
+.notice-line-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 4px; }
+.notice-line-said { margin: 0 4px; font-size: .84rem; font-weight: 700; }
 /* The Line Card floats over the map with no height of its own: opened notices scroll inside it. */
 .bus-line-inspector .notice-line { margin: 0; }
 .bus-line-inspector .notice-line-open { max-height: 40vh; overflow-y: auto; }

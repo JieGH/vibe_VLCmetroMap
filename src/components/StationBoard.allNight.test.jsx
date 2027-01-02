@@ -68,7 +68,7 @@ describe('Timetable tab', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     pickDay(31);
     fireEvent.click(lineButton());
-    expect(screen.getByRole('article').textContent).toContain('All-night service');
+    expect(screen.getByRole('article').closest('section').textContent).toContain('All-night service'); // the word heads the card (#570)
     expect(screen.getByRole('article').textContent).toContain('Non-stop service');
   });
 
@@ -148,7 +148,7 @@ describe('the board of a map pin', () => {
     await show('2027-01-01T00:30:00Z', pin); // 01:30
     expect(document.body.textContent).not.toContain('End of service');
     fireEvent.click(lineButton());
-    expect(screen.getByRole('article').textContent).toContain('All-night service');
+    expect(screen.getByRole('article').closest('section').textContent).toContain('All-night service'); // the word heads the card (#570)
     fireEvent.click(screen.getByRole('article'));
     expect(onSelect).not.toHaveBeenCalled();
   });

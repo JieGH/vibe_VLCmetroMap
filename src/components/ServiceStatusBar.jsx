@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, ExternalLink } from 'lucide-react';
 import { useTranslation } from '../i18n';
-import { Notice, dateOf, formatsFor } from './NoticeCard';
+import { NoticeList, dateOf, formatsFor } from './NoticeCard';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
 import { useServiceStatus } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
@@ -51,54 +51,56 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
   const others = (list) => list.filter((n) => !ownIds.has(n.id));
   const listed = others(st.notices);
   const folds = others(st.folded);
+  const list = { network, language, now, t };
   return createPortal(
-    <BoardSheet className="status-sheet" label={t('serviceStatus.title')} title={t('serviceStatus.title')} closeLabel={t('serviceStatus.close')} onClose={onClose}>
+    <BoardSheet className="status-sheet" label={t('serviceStatus.title')} title={t('serviceStatus.title')} closeLabel={t('serviceStatus.close')} onClose={onClose}
+      meta={checkedAt && t('serviceStatus.checked', { time: formatsFor(language).time.format(Date.parse(checkedAt)) })}>
       <div className="ss-panel">
-        <div className="ss-panel-body">
-          <div className="ss-tabs" role="tablist" aria-label={t('serviceStatus.networks')} onKeyDown={onTabKey}>
-            {networks.map((n) => (
-              <button key={n} id={`ss-tab-${n}`} type="button" role="tab" aria-selected={network === n} aria-controls="ss-tabpanel" tabIndex={network === n ? 0 : -1}
-                className="ss-tab" aria-label={statusAria(t, n, statuses[n])} onClick={() => setNetwork(n)}>
-                <NetMark network={n} size={20} /><LevelBadge level={statuses[n].level} size={14} />
-              </button>
-            ))}
-          </div>
-          <div id="ss-tabpanel" role="tabpanel" aria-labelledby={`ss-tab-${network}`}>
-            {own.length > 0 && (
-              <section className="ss-board" aria-label={board.name}>
-                <h3 className="ss-board-name">{board.name}</h3>
-                {noticeParts({ network, notices: own, boardLines: board.lines[network], now, open: true, block: true, t, language }).cards}
-              </section>
-            )}
-            <h2 className="ss-h"><NetMark network={network} size={22} />{name}
-              <span className="ss-h-level"><LevelBadge level={st.level} size={16} />{t(`serviceStatus.level.${st.level}`)}</span>
-            </h2>
-            <a className="ss-link" href={officialLink(network, language)} target="_blank" rel="noopener noreferrer">{t('serviceStatus.officialPage', { network: name })}<ExternalLink size={14} aria-hidden="true" /></a>
-            {st.level === 'nodata' ? (
-              <p className="ss-nodata"><LevelBadge level="nodata" size={18} />{t('serviceStatus.noData')}</p>
-            ) : (
-              <div className="ss-list">
-                {entries[network]?.partial && listed.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
-                {!st.notices.length && !own.length && <p className="ss-empty"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
-                {listed.map((n) => <Notice key={n.id} network={network} n={n} language={language} now={now} t={t} />)}
-                {folds.length > 0 && (
-                  <>
-                    <button type="button" className="ss-fold-btn" aria-expanded={folded} onClick={() => setFolded((o) => !o)}>
-                      <Info size={16} aria-hidden="true" />
-                      <span>{folds.length === 1 ? t('serviceStatus.info1') : t('serviceStatus.infoN', { n: folds.length })}</span>
-                      <ChevronDown size={18} aria-hidden="true" className="ss-chev" />
-                    </button>
-                    {folded && folds.map((n) => <Notice key={n.id} network={network} n={{ ...n, group: 'older' }} language={language} now={now} t={t} />)}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+        <div className="ss-tabs" role="tablist" aria-label={t('serviceStatus.networks')} onKeyDown={onTabKey}>
+          {networks.map((n) => (
+            <button key={n} id={`ss-tab-${n}`} type="button" role="tab" data-net={n} aria-selected={network === n} aria-controls="ss-tabpanel" tabIndex={network === n ? 0 : -1}
+              className="ss-tab" aria-label={statusAria(t, n, statuses[n])} onClick={() => setNetwork(n)}>
+              <span className="ss-mark"><NetMark network={n} size={22} /><LevelBadge level={statuses[n].level} size={14} /></span>
+              {network === n && <span className="ss-tab-name">{t(n === 'metrovalencia' ? 'common.metro' : `serviceStatus.net.${n}`)}</span>}
+            </button>
+          ))}
         </div>
-        <div className="ss-panel-foot">
-          {entries[network]?.updatedAt && <span>{t('serviceStatus.updated', { date: dateOf(entries[network].updatedAt, language, now) })}</span>}
-          {checkedAt && <span>{t('serviceStatus.checked', { time: formatsFor(language).time.format(Date.parse(checkedAt)) })}</span>}
-          <span>{t('serviceStatus.operatorTexts')}</span>
+        <div id="ss-tabpanel" key={network} role="tabpanel" aria-labelledby={`ss-tab-${network}`}>
+          {own.length > 0 && (
+            <section className="ss-board" aria-label={board.name}>
+              <h3 className="ss-h">{board.name}</h3>
+              {noticeParts({ network, notices: own, boardLines: board.lines[network], now, open: true, block: true, t, language }).cards}
+            </section>
+          )}
+          <h3 className="ss-h">{name}
+            <span className="ss-h-level"><LevelBadge level={st.level} size={16} />{t(`serviceStatus.level.${st.level}`)}</span>
+          </h3>
+          {st.level === 'nodata' ? (
+            <p className="ss-nodata"><LevelBadge level="nodata" size={18} />{t('serviceStatus.noData')}</p>
+          ) : (
+            <>
+              {entries[network]?.partial && listed.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
+              {!st.notices.length && !own.length && <p className="ss-empty ss-nothing"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
+              <NoticeList notices={listed} {...list} />
+              {folds.length > 0 && (
+                <>
+                  <button type="button" className="ss-row" aria-expanded={folded} onClick={() => setFolded((o) => !o)}>
+                    <Info size={16} aria-hidden="true" />
+                    <span>{folds.length === 1 ? t('serviceStatus.info1') : t('serviceStatus.infoN', { n: folds.length })}</span>
+                    <ChevronDown size={18} aria-hidden="true" className="ss-chev" />
+                  </button>
+                  {folded && <NoticeList notices={folds} {...list} />}
+                </>
+              )}
+            </>
+          )}
+          <a className="ss-row ss-official" href={officialLink(network, language)} target="_blank" rel="noopener noreferrer">
+            <span>{t('serviceStatus.officialPage', { network: name })}</span><ExternalLink size={17} aria-hidden="true" />
+          </a>
+          <p className="ss-note">
+            {entries[network]?.updatedAt && <span>{t('serviceStatus.updated', { date: dateOf(entries[network].updatedAt, language, now) })}</span>}
+            <span>{t('serviceStatus.operatorTexts')}</span>
+          </p>
         </div>
       </div>
     </BoardSheet>,

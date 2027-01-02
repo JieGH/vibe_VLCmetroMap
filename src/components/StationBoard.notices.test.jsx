@@ -65,7 +65,7 @@ describe('the notice block of a day', () => {
     expect(line().textContent).toContain('2 more notices');
     expect(line().textContent).not.toMatch(/stop|station/i);
     fireEvent.click(line());
-    expect(screen.getAllByRole('article').map((a) => a.querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Diversion', 'Special timetable']);
+    expect(screen.getAllByRole('article').map((a) => a.closest('section').querySelector('.ss-kind').textContent)).toEqual(['Disruption', 'Diversion', 'Special timetable']);
   });
 
   it('dots the day with words, and no other day', async () => {

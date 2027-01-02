@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemNoticeGroupsTitle: 'Avisos en orden',
+  itemNoticeGroupsDesc: 'La página Estado del servicio agrupa los avisos por tipo y muestra más a la vez. La hora de la última comprobación está bajo el título.',
   itemFeedDownAllTitle: "Autobuses y trenes avisan si fallan los tiempos en directo",
   itemFeedDownAllDesc: "Los autobuses y los trenes hacen ahora lo mismo que el metro. Sin tiempos en directo muestran el horario con un calendario, y encima una línea roja dice «Sin datos», «Sin autobuses en directo» o «Sin conexión». Un signo de interrogación rojo indica que EMT avisa de un desvío.",
   itemFeedDownTitle: "Si fallan los tiempos en directo del metro",

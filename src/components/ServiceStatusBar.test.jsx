@@ -78,7 +78,7 @@ describe('the panel', () => {
     expect(within(panel).getByText(/Since 22 Dec/)).toBeTruthy();
     expect(within(panel).getByText(/Checked at/)).toBeTruthy();
     const hrefs = within(panel).getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['https://grupo.renfe.com/es/es/sala-de-prensa/avisos', 'https://www.renfe.com/es/es/cercanias/x']);
+    expect(hrefs).toEqual(['https://www.renfe.com/es/es/cercanias/x', 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos']);
     expect(within(panel).getAllByRole('link').every((a) => a.target === '_blank' && /noopener/.test(a.rel))).toBe(true);
   });
 
@@ -246,7 +246,7 @@ describe('the panel as a sheet', () => {
     await mount();
     openOn('Renfe');
     const card = sheet().querySelector('.ss-notice');
-    expect(within(card).getByText('Change')).toBeTruthy();
+    expect(within(card.closest('section')).getByText('Change')).toBeTruthy();
     expect(within(card).getByText('C1')).toBeTruthy();
     expect(within(card).getByText(/Since 22 Dec/)).toBeTruthy();
     expect(within(card).getByRole('link')).toBeTruthy();
@@ -344,7 +344,7 @@ describe('the link of a notice in the language shown (#295)', () => {
     await mount();
     openOn('EMT');
     const hrefs = within(sheet()).getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs.slice(1)).toEqual(['https://www.emtvalencia.es/wp/ca/', 'https://www.emtvalencia.es/wp/es/']);
+    expect(hrefs.slice(0, -1)).toEqual(['https://www.emtvalencia.es/wp/ca/', 'https://www.emtvalencia.es/wp/es/']);
   });
 });
 
@@ -367,5 +367,97 @@ describe('a notice for many lines (#295)', () => {
   it('shows all of six lines and no "+N"', async () => {
     const panel = await open(['4', '6', '7', '9', '12', '13']);
     expect(panel.querySelector('.ss-more')).toBeNull();
+  });
+});
+
+describe('the ordered sheet (#570)', () => {
+  const lift = (i, over) => renfe({ id: `a${i}`, kind: 'access', lines: [], start: '2026-12-01T00:00:00Z', texts: { es: { title: `Ascensor ${i}.`, body: '' } }, ...over });
+  const headings = () => [...sheet().querySelectorAll('.ss-kind')].map((h) => h.textContent); // word, number to see, number to hear
+  const rows = () => sheet().querySelectorAll('article');
+  const withBoard = (notices) => act(() => openBoardStatus({ id: 'b', opener, network: 'renfe', board: { name: 'Xàtiva', network: 'renfe', notices, lines: { renfe: [] } } }));
+
+  it('groups notices by their word, each word said once, with the number when more than one', async () => {
+    respond = () => answer([lift(1), renfe(), lift(2)]);
+    await mount();
+    openOn('Renfe');
+    expect(headings()).toEqual(['Change', 'Accessibility2 2 notices']); // the order of the first notice of each group
+    expect([...rows()].map((r) => r.closest('section').querySelector('.ss-kind').textContent)).toEqual(['Change', 'Accessibility2 2 notices', 'Accessibility2 2 notices']);
+    expect(sheet().querySelector('.ss-count').getAttribute('aria-hidden')).toBe('true'); // a bare number is not said
+    expect(rows()[0].textContent).not.toContain('Change');
+  });
+
+  it('shows four of a group, and of more the first three with a button for the rest', async () => {
+    respond = () => answer([1, 2, 3, 4].map((i) => lift(i)));
+    await mount();
+    openOn('Renfe');
+    expect(rows()).toHaveLength(4);
+    cleanup();
+    act(() => dropBoardStatus());
+    respond = () => answer([1, 2, 3, 4, 5].map((i) => lift(i)));
+    await mount();
+    openOn('Renfe');
+    await act(async () => { vi.advanceTimersByTime(5 * 60_000); });
+    expect(rows()).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: '2 more notices' }));
+    expect(rows()).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /more notices/ })).toBeNull();
+    expect(document.activeElement).toBe(rows()[3]); // the first newly shown, not the body
+    expect(rows()[3].tabIndex).toBe(-1);
+  });
+
+  it('never shortens disruptions or the board’s own notices', async () => {
+    const strikes = [1, 2, 3, 4, 5].map((i) => lift(i, { id: `d${i}`, kind: 'disruption' }));
+    respond = () => answer(strikes);
+    await mount();
+    openOn('Renfe');
+    expect(rows()).toHaveLength(5);
+    cleanup();
+    act(() => dropBoardStatus());
+    respond = () => answer([]);
+    await mount();
+    withBoard([1, 2, 3, 4, 5].map((i) => lift(i, { group: 'older' })));
+    expect(rows()).toHaveLength(5);
+  });
+
+  it('says when it was checked under the title, and the operator notes are the last lines of the list, with no fixed foot', async () => {
+    await mount();
+    openOn('Renfe');
+    expect(within(sheet().querySelector('.station-panel-header')).getByText(/Checked at/)).toBeTruthy();
+    expect(sheet().querySelector('.ss-panel').lastElementChild.textContent).toContain('operator’s own');
+    expect(sheet().querySelector('.ss-panel-foot')).toBeNull();
+    fireEvent.click(tab('EMT'));
+    expect(within(sheet()).queryByText(/Checked at/)).toBeNull();
+  });
+
+  it('names only the selected tab, with its short name', async () => {
+    await mount();
+    openOn('Metrovalencia');
+    expect(screen.getAllByRole('tab').map((x) => x.querySelector('.ss-tab-name')?.textContent ?? '')).toEqual(['Metro', '', '', '']);
+    fireEvent.click(tab('Renfe'));
+    expect(screen.getAllByRole('tab').map((x) => x.querySelector('.ss-tab-name')?.textContent ?? '')).toEqual(['', '', '', 'Renfe']);
+  });
+
+  it('marks the date of a notice that has not started', async () => {
+    respond = () => answer([renfe(), renfe({ id: 'later', start: '2027-01-05T08:00:00Z', texts: { es: { title: 'Obras luego.', body: '' } } })]);
+    await mount();
+    openOn('Renfe');
+    const dates = [...sheet().querySelectorAll('.ss-date')];
+    expect(dates.map((d) => d.classList.contains('ss-soon'))).toEqual([false, true]);
+    expect(dates[1].textContent).toMatch(/^From 5 Jan/);
+  });
+
+  it('a started notice outside its hours keeps its dates, quiet', async () => {
+    await mount();
+    withBoard([renfe({ kind: 'change', group: 'soon' })]);
+    const date = sheet().querySelector('.ss-date');
+    expect(date.textContent).toMatch(/^Since 22 Dec/);
+    expect(date.classList.contains('ss-soon')).toBe(false);
+  });
+
+  it('links a notice by an icon named like before, with "PDF" to see for a PDF', async () => {
+    respond = () => answer([renfe({ link: 'https://www.renfe.com/a.pdf' })]);
+    await mount();
+    openOn('Renfe');
+    expect(within(sheet()).getByRole('link', { name: 'Read it at the operator (PDF)' }).textContent).toBe('PDF');
   });
 });

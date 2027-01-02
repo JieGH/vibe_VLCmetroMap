@@ -114,3 +114,22 @@ describe('the Board Status Button', () => {
     expect(contrastRatio(v['--accent-ui'], panel), 'pressed border').toBeGreaterThanOrEqual(3);
   });
 });
+
+// The heading strip of a group of notices (#570): the word and sign in the level colour, the number quiet, both on the tint of the button.
+describe('the heading strip of a group of notices', () => {
+  const status = fs.readFileSync(new URL('./components/ServiceStatusBar.css', import.meta.url), 'utf8');
+  const ss = { dark: vars(status, ':root'), light: vars(status, "[data-theme='light']") };
+  const mix = /\.ss-kind \{[^}]*color: var\(--tone, var\(--text-primary\)\); background: color-mix\(in srgb, var\(--tone, var\(--text-secondary\)\) (\d+)%, var\(--ss-tint-base\)\)/.exec(status);
+
+  it.each(Object.keys(themes))('can be read in the %s theme', (theme) => {
+    const v = themes[theme];
+    const base = v[ss[theme]['--ss-tint-base'].match(/var\((.*)\)/)[1]];
+    const p = Number(mix[1]) / 100;
+    expect(status).toContain('.ss-count { margin-left: auto; color: var(--text-secondary);');
+    const tones = [...['disrupted', 'new', 'active', 'nodata'].map((l) => [ss[theme][`--ss-${l}`], ss[theme][`--ss-${l}`]]), [v['--text-secondary'], v['--text-primary']]]; // the last: All night, no level
+    tones.forEach(([tone, ink]) => {
+      const fill = over(`rgba(${parts(tone).slice(0, 3)}, ${p})`, base);
+      [ink, v['--text-secondary']].forEach((c) => expect(contrastRatio(c, fill), `${c} on ${fill}`).toBeGreaterThanOrEqual(4.5));
+    });
+  });
+});
