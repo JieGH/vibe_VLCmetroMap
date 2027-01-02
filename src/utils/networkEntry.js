@@ -3,6 +3,8 @@
 import { fullText, seriousness } from './operatorNotices.js';
 
 export const DEFAULT_TTL_MS = 10 * 60 * 1000; // how often a source without its own `ttlMs` is read
+// For EMT's page in the app, which is read at a check: 15 s less than 10 minutes, as the second check after a read can come a little sooner.
+export const EMT_DIRECT_TTL_MS = DEFAULT_TTL_MS - 15_000;
 export const NO_DATA = { checkedAt: null, notices: null };
 
 /** A reader gives the notices alone, or with the operator's date and whether some could not be read. */

@@ -3,6 +3,8 @@ export default {
   badge: 'Novedades',
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
+  itemMetroDirectTitle: 'Avisos de metro y EMT sin nuestro servidor',
+  itemMetroDirectDesc: 'Si no se llega a nuestro servidor, la app de Android lee ahora ella misma las incidencias, los avisos y las averías de ascensores de Metrovalencia en FGV y metrovalencia.es. También lee los avisos de EMT cuando abres la pestaña EMT; eso descarga unos 2 MB.',
   itemAllRoomTitle: 'Más sitio para los destinos',
   itemAllRoomDesc: 'En la vista Todo ya no está la pequeña señal delante de cada hora, así que cabe más del destino. Toca Metro, EMT o MetroBus para ver si una hora es en directo o del horario.',
   itemServerDownTitle: 'Si no se llega a nuestro servidor',

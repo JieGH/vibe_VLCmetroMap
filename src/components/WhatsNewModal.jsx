@@ -39,6 +39,7 @@ const WhatsNewModal = ({ isOpen, onClose, onOpenFeedback }) => {
   if (!isOpen) return null;
 
   const features = [
+    { title: texts.itemMetroDirectTitle, desc: texts.itemMetroDirectDesc },
     { title: texts.itemAllRoomTitle, desc: texts.itemAllRoomDesc },
     { title: texts.itemServerDownTitle, desc: texts.itemServerDownDesc },
     { title: texts.itemNoticeGroupsTitle, desc: texts.itemNoticeGroupsDesc },

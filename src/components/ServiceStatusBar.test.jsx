@@ -7,7 +7,8 @@ import ServiceStatusBar from './ServiceStatusBar';
 import { dropBoardStatus, openBoardStatus } from '../services/boardStatus';
 import { setFlightBoardOff } from '../services/flightBoardOff';
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
+const cap = vi.hoisted(() => ({ native: false }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => 'web' } }));
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
 const renfe = (over) => ({
@@ -481,5 +482,23 @@ describe('the ordered sheet (#570)', () => {
     await mount();
     openOn('Renfe');
     expect(within(sheet()).getByRole('link', { name: 'Read it at the operator (PDF)' }).textContent).toBe('PDF');
+  });
+});
+
+describe('the EMT tab when our server does not answer', () => {
+  afterEach(() => { cap.native = false; });
+  const pages = () => fetch.mock.calls.filter(([url]) => String(url).includes('www.emtvalencia.es'));
+  const settle = async () => { await act(async () => {}); await act(() => vi.dynamicImportSettled()); await act(async () => {}); };
+
+  it('asks EMT only once the tab is on screen', async () => {
+    cap.native = true;
+    globalThis.fetch = vi.fn(async () => { throw new Error('down'); });
+    await mount();
+    open();
+    await settle();
+    expect(pages()).toEqual([]);
+    fireEvent.click(tab('EMT'));
+    await settle();
+    expect(pages()).toHaveLength(1);
   });
 });

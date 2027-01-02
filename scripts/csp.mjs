@@ -11,7 +11,8 @@ const TILES = ['https://*.basemaps.cartocdn.com', 'https://server.arcgisonline.c
 const CONNECT = [
   'https://xarxa.net', // the apps call our own server by its full address (the website uses /api on its own origin)
   'https://vibe-vlcmetromap.jie-lei-contact.workers.dev', // feedback fallback when xarxa.net does not answer
-  'https://www.fgv.es', // Metrovalencia arrivals, called directly by the apps
+  'https://www.fgv.es', // Metrovalencia arrivals, called directly by the apps, and its incidents when our server does not answer
+  'https://www.metrovalencia.es', // Metrovalencia's notices and lifts, read by the apps when our server does not answer
   'https://gtfsrt.renfe.com',
   'https://www.renfe.com', // Renfe's notice pages and Met Go's notices, read by the apps when our server does not answer
   'https://grupo.renfe.com',
@@ -20,6 +21,7 @@ const CONNECT = [
   'wss://info.adif.es', // Adif departures (Nord), a WebSocket
   'https://www.aena.es', // the airport's timetable and notices, read by the apps when our server does not answer
   'https://geoportal.emtvalencia.es', // EMT stop arrivals
+  'https://www.emtvalencia.es', // EMT's notices, read by the apps when our server does not answer and the EMT tab is open
   'https://geoportal.valencia.es', // EMT bus positions
   'https://api.softoursistemas.com', // MetroBus arrivals
   'https://www.cartociudad.es', // address search
