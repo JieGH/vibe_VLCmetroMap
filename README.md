@@ -24,13 +24,13 @@
   <tr>
     <td width="33%"><img src="docs/screenshots/4-station-boards.webp" alt="Xarxa on a phone: the València-Estació del Nord board at midday, with tabs for departures, arrivals and timetable, a delayed Euromed, a cancelled Cercanías train, a bus replacing a train, and platforms on the next trains only"></td>
     <td width="33%"><img src="docs/screenshots/5-airport.webp" alt="Xarxa on a phone: the Valencia Airport departures at midday, with tabs for departures, arrivals and timetable, last call, boarding, a new gate, a cancelled flight, a delay and check-in desks"></td>
-    <td width="33%"><img src="docs/screenshots/6-status.webp" alt="Xarxa on a phone: the service status sheet with a tab for each network and the EMT notices about diversions"></td>
+    <td width="33%"><img src="docs/screenshots/6-warnings.webp" alt="Xarxa on a phone: a bus stop with live times in green, two diverted lines with a red question mark, a MetroBus timetable time with a calendar because its feed is down, and a red Disruption button"></td>
   </tr>
 </table>
 
 <p align="center"><img src="docs/screenshots/10-timeline.webp" width="100%" alt="How Xarxa grew, in 2026: live metro trains (20 Oct), city buses (26 Oct), the journey planner (28 Nov), MetroBus (15 Dec), Renfe trains (16 Dec) and airport flights (23 Dec)"></p>
 
-<p align="center"><sub>The station, airport, nearby and journey screens show example data for a busy midday, not real delays or cancellations.</sub></p>
+<p align="center"><sub>The station, airport, nearby, journey and warnings screens show example data for a busy midday, not real delays, cancellations or disruptions.</sub></p>
 
 <p align="center"><a href="docs/features.md">Everything it can do</a></p>
 
