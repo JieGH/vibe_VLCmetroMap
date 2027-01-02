@@ -18,7 +18,7 @@ const CONNECT = [
   'https://metgovalencia.com',
   'https://tiempo-real.renfe.com',
   'wss://info.adif.es', // Adif departures (Nord), a WebSocket
-  'https://www.aena.es', // the airport's timetable, read by the apps when our server does not answer
+  'https://www.aena.es', // the airport's timetable and notices, read by the apps when our server does not answer
   'https://geoportal.emtvalencia.es', // EMT stop arrivals
   'https://geoportal.valencia.es', // EMT bus positions
   'https://api.softoursistemas.com', // MetroBus arrivals

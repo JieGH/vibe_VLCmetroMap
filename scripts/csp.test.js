@@ -9,7 +9,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
   return /\.(js|jsx)$/.test(e.name) && !/\.test\.jsx?$/.test(e.name) ? [p] : [];
 });
 // The readers the apps also run (ADR-0040).
-const READERS = ['netlify/status-sources/metrobus.js', 'netlify/status-sources/renfe.js'];
+const READERS = ['netlify/status-sources/airport.js', 'netlify/status-sources/metrobus.js', 'netlify/status-sources/renfe.js'];
 // Hosts fetched but written out nowhere: Renfe's alerts say which of their pages to read.
 const FROM_FEEDS = ['www.renfe.com', 'grupo.renfe.com'];
 const source = [...walk('src'), ...READERS].map((f) => fs.readFileSync(f, 'utf8')).join('\n');

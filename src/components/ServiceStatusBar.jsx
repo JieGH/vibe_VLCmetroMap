@@ -7,6 +7,7 @@ import { NoticeList, dateOf, formatsFor } from './NoticeCard';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
 import { useServiceStatus } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
+import { useFlightBoardOff } from '../services/flightBoardOff';
 import { noticeParts, statusAria } from './noticeParts';
 import { closeBoardStatus, showBoardStatusTab, useBoardStatus } from '../services/boardStatus';
 import { NETWORKS, networkStatus, usableEntry, officialLink } from '../utils/operatorNotices';
@@ -75,12 +76,12 @@ const Panel = ({ network, networks, setNetwork, statuses, entries, now, language
           <h3 className="ss-h">{name}
             <span className="ss-h-level"><LevelBadge level={st.level} size={16} />{t(`serviceStatus.level.${st.level}`)}</span>
           </h3>
-          {st.level === 'nodata' ? (
+          {!entries[network] ? (
             <p className="ss-nodata"><LevelBadge level="nodata" size={18} />{t('serviceStatus.noData')}</p>
           ) : (
             <>
-              {entries[network]?.partial && listed.length > 0 && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
-              {!st.notices.length && !own.length && <p className="ss-empty ss-nothing"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
+              {entries[network].partial && (listed.length > 0 || st.level === 'nodata') && <p className="ss-empty">{t('serviceStatus.partial')}</p>}
+              {!st.notices.length && !own.length && st.level !== 'nodata' && <p className="ss-empty ss-nothing"><LevelBadge level="normal" size={18} />{t('serviceStatus.nothing')}</p>}
               <NoticeList notices={listed} {...list} />
               {folds.length > 0 && (
                 <>
@@ -112,8 +113,9 @@ export default function ServiceStatusBar() {
   const { t, language } = useTranslation();
   const { networks: answer, now } = useServiceStatus();
   const asked = useBoardStatus();
+  const flightsOff = useFlightBoardOff(); // "off" may come from the Flight Board's own routes while our status answer is an older one
   // The server leaves out `airport` when its owner switched Aena's data off: that tab is then hidden. Before the first answer all tabs show, as No data.
-  const networks = answer && !answer.airport ? NETWORKS.filter((n) => n !== 'airport') : NETWORKS;
+  const networks = flightsOff || (answer && !answer.airport) ? NETWORKS.filter((n) => n !== 'airport') : NETWORKS;
   const entries = Object.fromEntries(networks.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(networks.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   // The answer may leave out the airport while its tab is open: the first tab then. Opened by the airport's own button, that goes too, which drops the sheet.

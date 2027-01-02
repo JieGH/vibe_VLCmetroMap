@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { airportNotices, airportFlights, parseAirportPage } from '../status-sources/airport.js';
+import { airportNotices, parseAirportPage } from '../status-sources/airport.js';
+import { airportFlights } from '../status-sources/airportFlights.js';
 import { noticeKind } from '../../src/utils/operatorNotices.js';
 
 const fx = (n) => fs.readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');

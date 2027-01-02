@@ -1,7 +1,7 @@
 // Asks our /api/service-status when the app opens, when it comes back to the screen and every 5 minutes while visible; never in the
 // background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, kept on the device for the next
 // start (#573, ADR-0040 decision 6), or null without one. How old it may be is usableEntry's rule, on each network's `checkedAt`.
-// When our server does not answer, a native app reads MetroBus and Renfe itself (#574, ADR-0040).
+// When our server does not answer, a native app reads MetroBus, Renfe and the airport's notices itself (#574, #575, ADR-0040).
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
@@ -79,6 +79,7 @@ let oursAt = 0; // our server's last good answer: nothing read directly before i
 // A network read directly takes its own place only, and not that of saved notices that can still be shown and are no older. With nothing
 // saved, the other networks are No data; the airport stays out while the Flight Board is off, as a missing key means "switched off".
 const withDirect = (networks, network, entry) => {
+  if (network === 'airport' && isFlightBoardOff()) return null; // "off" heard while Aena was read
   const base = networks ?? Object.fromEntries(NETWORKS.filter((n) => n !== 'airport' || !isFlightBoardOff()).map((n) => [n, NO_DATA]));
   const had = usableEntry(base[network], Date.now());
   return had && Date.parse(had.checkedAt) >= Date.parse(entry.checkedAt) ? null : { ...base, [network]: entry };

@@ -10,6 +10,12 @@ export const timeoutSignal = (ms) => {
   return ctl.signal;
 };
 
+// A body that was not sent to its end. The app's Direct Read takes it for no answer, and `npm run check:status` watches the pages it reads.
+export const isCut = (text) => {
+  const t = text.trim();
+  return !t || (t.startsWith('{') && !t.endsWith('}')) || (/^<(!doctype|html)/i.test(t) && !/<\/html>/i.test(t));
+};
+
 const TITLE_MAX = 90;
 export const LANGS = ['es', 'ca', 'en'];
 
@@ -59,7 +65,7 @@ export async function readAll(fetch, url, accept, timeoutMs = 7000, post = null)
     const res = await fetch(url(l), {
       headers: { 'User-Agent': BROWSER_UA, Accept: accept, ...(post && { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }) },
       ...(post && { method: 'POST', body: post(l) }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: timeoutSignal(timeoutMs),
     });
     if (!res.ok) throw new Error(`${new URL(url(l)).hostname} ${l} ${res.status}`);
     return [l, await res.text()];

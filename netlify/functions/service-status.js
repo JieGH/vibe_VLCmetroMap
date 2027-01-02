@@ -6,7 +6,8 @@ import { DEFAULT_TTL_MS, asRead, together } from '../../src/utils/networkEntry.j
 import { renfe } from '../status-sources/renfe.js';
 import { emt } from '../status-sources/emt.js';
 import { metrovalenciaFeed, metrovalenciaAlerts, metrovalenciaPage } from '../status-sources/metrovalencia.js';
-import { airportNotices, airportFlights } from '../status-sources/airport.js';
+import { airportNotices } from '../status-sources/airport.js';
+import { airportFlights } from '../status-sources/airportFlights.js';
 import { metrobus } from '../status-sources/metrobus.js';
 import { createClaimedReader } from '../../server/claimedRead.js';
 

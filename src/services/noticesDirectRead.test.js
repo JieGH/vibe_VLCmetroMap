@@ -6,7 +6,9 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { createServiceStatus } from '../../netlify/functions/service-status.js';
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe, parseRenfeAlerts } from '../../netlify/status-sources/renfe.js';
+import { airportNotices } from '../../netlify/status-sources/airport.js';
 import { together } from '../utils/networkEntry.js';
+import { DESKTOP_USER_AGENT } from '../utils/platform.js';
 
 const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => cap.native, getPlatform: () => cap.platform } }));
@@ -20,8 +22,10 @@ const page = (url) => fixture(url.includes('teruel') ? 'renfe-page-c5.html' : 'r
 let server; // what xarxa.net does
 let operators; // url -> Response
 let mod;
+const AENA = { es: fixture('aena-valencia-es.html'), va: fixture('aena-valencia-es.html'), en: fixture('aena-valencia-en.html') };
+const aena = (url) => AENA[new URL(url).pathname.split('/')[1]];
 const ok = (body) => Promise.resolve(new Response(body));
-const good = (url) => ok(url.includes('metgovalencia') ? METGO : url.includes('gtfsrt') ? FEED : page(url));
+const good = (url) => ok(url.includes('aena.es') ? aena(url) : url.includes('metgovalencia') ? METGO : url.includes('gtfsrt') ? FEED : page(url));
 const noServer = () => Promise.reject(new TypeError('certificate'));
 const answer = (networks) => () => ok(JSON.stringify({ networks }));
 const calls = (host) => fetch.mock.calls.filter(([url]) => String(url).includes(host));
@@ -63,7 +67,7 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
     expect([now.metrobus.checkedAt, now.renfe.checkedAt]).toEqual([at(), at()]);
     expect(now.metrobus.notices).toHaveLength(6);
     expect(now.renfe.notices).toHaveLength(5);
-    expect([now.metrovalencia, now.emt, now.airport]).toEqual([before.metrovalencia, before.emt, before.airport]);
+    expect([now.metrovalencia, now.emt]).toEqual([before.metrovalencia, before.emt]);
     expect(saved()).toEqual(now);
   });
 
@@ -75,10 +79,10 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
     expect(calls('renfe.com/es').length).toBeGreaterThan(0); // the detail pages were followed
   });
 
-  it('with nothing saved, leave the others at No data, the airport among them', async () => {
+  it('with nothing saved, leave the others at No data', async () => {
     const nodata = { checkedAt: null, notices: null };
     const { result } = await show();
-    expect([result.current.metrovalencia, result.current.emt, result.current.airport]).toEqual([nodata, nodata, nodata]);
+    expect([result.current.metrovalencia, result.current.emt]).toEqual([nodata, nodata]);
   });
 
   it('with nothing saved and the Flight Board off, leave the airport out', async () => {
@@ -268,5 +272,97 @@ describe('MetroBus and Renfe notices when our server does not answer', () => {
     expect(calls('renfe.com/es').length).toBeGreaterThan(0);
     expect(result.current.renfe.notices).toHaveLength(5);
     visibility.mockRestore();
+  });
+});
+
+describe("The airport's notices when our server does not answer", () => {
+  const visit = async (ms) => { await flush(ms); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); await flush(); };
+  const cut = (url) => ok(aena(url).slice(0, aena(url).indexOf('</section>')));
+
+  it('are the same as the server gives for the same pages, marked partial as the flight count is missing', async () => {
+    const handler = createServiceStatus({ fetch: (url) => good(String(url)), now: () => NOW, sources: [airportNotices] });
+    const { networks } = await (await handler(new Request('https://xarxa.net/api/service-status'))).json();
+    const { result } = await show();
+    expect(JSON.parse(JSON.stringify(result.current.airport))).toEqual({ ...networks.airport, partial: true });
+    expect(Object.keys(result.current.airport.notices[0].texts)).toEqual(['es', 'ca', 'en']);
+    expect(calls('aena.es').map(([, init]) => init.headers['User-Agent'])).toEqual(Array(3).fill(DESKTOP_USER_AGENT));
+  });
+
+  it('are partial also with no notice, so the network never reads as Normal', async () => {
+    operators = (url) => (url.includes('aena.es') ? ok(fixture('aena-valencia-none.html')) : good(url));
+    const { result } = await show();
+    expect(result.current.airport).toEqual({ checkedAt: at(), notices: [], partial: true });
+  });
+
+  it('replace an older saved answer, but not a younger one', async () => {
+    save({ airport: old('older') });
+    const first = await show();
+    expect(first.result.current.airport.notices[0].id).toBe('airport-0');
+    first.unmount();
+    save({ airport: old('younger', -1) });
+    await restart();
+    const { result } = await show();
+    expect(result.current.airport.notices[0].id).toBe('younger');
+  });
+
+  it('are read at most every 10 minutes', async () => {
+    await show();
+    await visit(mod.POLL_MS);
+    expect(calls('aena.es')).toHaveLength(3);
+    await visit(mod.POLL_MS);
+    expect(calls('aena.es')).toHaveLength(6);
+  });
+
+  it.each([
+    ['gets no answer', noServer],
+    ['gets a cut page', () => ok('<!DOCTYPE html><html><body class="aeropuerto-home">')],
+  ])('keep the other languages when one %s', async (_, fail) => {
+    operators = (url) => (url.includes('aena.es/es/') ? fail() : good(url));
+    const { result } = await show();
+    expect(Object.keys(result.current.airport.notices[0].texts)).toEqual(['ca', 'en']);
+    await visit(61_000); // something was read, so the 10 minutes count
+    expect(calls('aena.es')).toHaveLength(3);
+  });
+
+  it.each([['gets no answer', noServer], ['gets cut pages', cut]])('are asked again after a minute when every page %s', async (_, fail) => {
+    operators = (url) => (url.includes('aena.es') ? fail(url) : good(url));
+    const { result } = await show();
+    expect(result.current.airport.notices).toBeNull();
+    operators = good;
+    await visit(61_000);
+    expect(calls('aena.es')).toHaveLength(6);
+    expect(result.current.airport.notices).toHaveLength(1);
+  });
+
+  it.each([
+    ['refusals', () => Promise.resolve(new Response('no', { status: 403 }))],
+    ['whole pages we cannot use', () => ok('<!DOCTYPE html><p>Blocked</p></html>')],
+  ])('count %s for the whole 10 minutes', async (_, make) => {
+    operators = (url) => (url.includes('aena.es') ? make() : good(url));
+    await show();
+    await visit(61_000);
+    expect(calls('aena.es')).toHaveLength(3);
+  });
+
+  it('ask Aena nothing while the Flight Board was last heard as off', async () => {
+    localStorage.setItem('xarxa_flight_board_off', '1');
+    await restart();
+    const { result } = await show();
+    expect(calls('aena.es')).toHaveLength(0);
+    expect(result.current).not.toHaveProperty('airport');
+  });
+
+  it('are not shown when "off" is heard while they are read', async () => {
+    let finish;
+    const waiting = new Promise((resolve) => { finish = resolve; });
+    operators = (url) => (url.includes('aena.es') ? waiting.then(() => good(url)) : good(url));
+    const { result } = await show();
+    const { setFlightBoardOff } = await import('./flightBoardOff.js'); // as /api/flights does
+    act(() => setFlightBoardOff(true));
+    finish();
+    await flush();
+    expect(result.current.airport.notices).toBeNull();
+    expect(saved().airport.notices).toBeNull();
+    act(() => setFlightBoardOff(false));
   });
 });
