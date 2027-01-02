@@ -8,6 +8,7 @@ import { metrovalenciaFeed, metrovalenciaAlerts, metrovalenciaPage, AJAX } from 
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe, parseRenfeAlerts } from '../../netlify/status-sources/renfe.js';
 import { airportNotices } from '../../netlify/status-sources/airport.js';
+import { emt } from '../../netlify/status-sources/emt.js';
 import { DEFAULT_TTL_MS, together } from '../utils/networkEntry.js';
 import { DESKTOP_USER_AGENT } from '../utils/userAgent.js';
 
@@ -32,7 +33,10 @@ const metro = (url, init) => {
   return url.includes('fgv.es') ? fixture('fgv-incidents.json') : fixture(`metrovalencia-${lang(url)}.html`);
 };
 const isMetro = (url) => /fgv\.es|metrovalencia\.es/.test(url);
-const good = (url, init) => ok(isMetro(url) ? metro(url, init) : url.includes('aena.es') ? aena(url) : url.includes('metgovalencia') ? METGO : url.includes('gtfsrt') ? FEED : page(url));
+const EMT = { es: fixture('emt-es.html'), ca: fixture('emt-ca.html') };
+const isEmt = (url) => url.includes('www.emtvalencia.es');
+const emtPage = (url) => EMT[url.includes('/ca/') ? 'ca' : 'es'];
+const good = (url, init) => ok(isEmt(url) ? emtPage(url) : isMetro(url) ? metro(url, init) : url.includes('aena.es') ? aena(url) : url.includes('metgovalencia') ? METGO : url.includes('gtfsrt') ? FEED : page(url));
 const noServer = () => Promise.reject(new TypeError('certificate'));
 const answer = (networks) => () => ok(JSON.stringify({ networks }));
 const calls = (host) => fetch.mock.calls.filter(([url]) => String(url).includes(host));
@@ -523,5 +527,174 @@ describe("Metrovalencia's notices when our server does not answer", () => {
     await visit(61_000);
     expect(metroCalls()[1]).toBe(6);
     expect(result.current.metrovalencia).not.toHaveProperty('partial');
+  });
+});
+
+describe("EMT's notices when our server does not answer", () => {
+  const emtCalls = () => calls('www.emtvalencia.es').map(([url]) => url);
+  const settle = async () => { await flush(); await act(() => vi.dynamicImportSettled()); await flush(); };
+  // The app with the EMT tab of the Service Status sheet: `language` while it is on screen, else null.
+  const app = async (language = null) => {
+    const r = renderHook((l) => { mod.useWantEmtNotices(l); return mod.useServiceStatus().networks; }, { initialProps: language });
+    await settle();
+    r.tab = async (l) => { r.rerender(l); await settle(); };
+    return r;
+  };
+  const check = async () => { await flush(mod.POLL_MS); await settle(); };
+  const back = async (ms) => { await visit(ms); await settle(); };
+  const serving = (answerEmt) => (url, init) => (isEmt(url) ? answerEmt(url, init) : good(url, init));
+
+  it('are read from one page when the EMT tab is opened, and saved', async () => {
+    save({ ...everySaved(), emt: old('emt', 15) });
+    const before = saved().emt;
+    const r = await app();
+    expect(r.result.current.emt).toEqual(before);
+    await r.tab('es');
+    expect(emtCalls()).toEqual(['https://www.emtvalencia.es/wp/estado-del-servicio/']);
+    expect(r.result.current.emt.checkedAt).toBe(at());
+    expect(r.result.current.emt.notices.length).toBeGreaterThan(1);
+    expect(saved().emt).toEqual(r.result.current.emt);
+  });
+
+  it.each([['ca', 'https://www.emtvalencia.es/wp/ca/estat-del-servei/'], ['en', 'https://www.emtvalencia.es/wp/estado-del-servicio/']])('in an app set to %s come from %s', async (language, url) => {
+    await app(language);
+    expect(emtCalls()).toEqual([url]);
+  });
+
+  it.each(['es', 'ca'])('are the server\'s for the same page (%s), without the other language', async (language) => {
+    const handler = createServiceStatus({ fetch: async (url) => new Response(emtPage(String(url))), now: () => NOW, sources: [emt] });
+    const { networks } = await (await handler(new Request('https://xarxa.net/api/service-status'))).json();
+    const r = await app(language);
+    const mine = JSON.parse(JSON.stringify(r.result.current.emt));
+    expect(mine.notices).toHaveLength(networks.emt.notices.length);
+    for (const n of mine.notices) {
+      const theirs = networks.emt.notices.find((o) => o.texts[language]?.link === n.link);
+      expect(n).toEqual({ ...theirs, id: n.id, texts: { [language]: theirs.texts[language] }, link: n.link });
+    }
+  });
+
+  it('are not asked for while the tab was never opened', async () => {
+    await app();
+    await check();
+    await check();
+    expect(emtCalls()).toEqual([]);
+  });
+
+  it('are not asked for while our server answers, also on opening the tab', async () => {
+    server = answer({ emt: old('ours', 30) });
+    const r = await app();
+    await r.tab('es');
+    await check();
+    expect(emtCalls()).toEqual([]);
+  });
+
+  it.each([['the website', false, '/'], ['a device with ?directRead=0', true, '/?directRead=0']])('are never asked for by %s', async (_, native, path) => {
+    cap.native = native;
+    window.history.replaceState(null, '', path);
+    server = () => Promise.resolve({ ok: false, status: 503, json: async () => ({}), text: async () => '' });
+    await app('es');
+    expect(emtCalls()).toEqual([]);
+  });
+
+  it('wait for the first check of our server to fail when the tab is open before it ended', async () => {
+    let fail;
+    server = () => new Promise((_, reject) => { fail = reject; });
+    const r = await app('es');
+    expect(emtCalls()).toEqual([]);
+    fail(new TypeError('no'));
+    await settle();
+    expect(emtCalls()).toHaveLength(1);
+    expect(r.result.current.emt.checkedAt).toBe(at());
+  });
+
+  it('do not overwrite an answer our server gave while the page was on its way', async () => {
+    let finish;
+    operators = serving(() => new Promise((resolve) => { finish = resolve; }));
+    const r = await app('es');
+    server = answer({ emt: old('ours', 30) });
+    await back(1000);
+    finish(new Response(EMT.es));
+    await settle();
+    expect(r.result.current.emt.notices[0].id).toBe('ours');
+  });
+
+  it('are not asked for while the saved ones are under 10 minutes old, and are at the check after', async () => {
+    save({ emt: old('saved', 4) });
+    await app('es');
+    await check();
+    expect(emtCalls()).toEqual([]);
+    await check();
+    expect(emtCalls()).toHaveLength(1);
+  });
+
+  it('are read again at the ordinary check once 10 minutes have passed, while the tab stays open', async () => {
+    const r = await app('es');
+    await check();
+    expect(emtCalls()).toHaveLength(1);
+    await check();
+    expect(emtCalls()).toHaveLength(2);
+    expect(r.result.current.emt.checkedAt).toBe(at());
+  });
+
+  it('are not asked for after the tab was left', async () => {
+    const r = await app('es');
+    await r.tab(null);
+    await check();
+    await check();
+    expect(emtCalls()).toHaveLength(1);
+  });
+
+  it('are not downloaded again on returning to the tab within 10 minutes', async () => {
+    const r = await app('es');
+    await r.tab(null);
+    await flush(60_000);
+    await r.tab('ca');
+    expect(emtCalls()).toHaveLength(1);
+  });
+
+  it.each([['gets no answer', noServer], ['gets a cut page', () => ok(`<!DOCTYPE html><html><body>${EMT.es}`)]])('keep what was shown when EMT %s, and may be asked again after a minute', async (_, fail) => {
+    save(everySaved());
+    const before = saved().emt;
+    await flush(DEFAULT_TTL_MS);
+    operators = serving(fail);
+    const r = await app('es');
+    expect(r.result.current.emt).toEqual(before);
+    operators = good;
+    await r.tab(null);
+    await flush(59_000);
+    await r.tab('es');
+    expect(emtCalls()).toHaveLength(1);
+    await r.tab(null);
+    await flush(2000);
+    await r.tab('es');
+    expect(emtCalls()).toHaveLength(2);
+    expect(r.result.current.emt.checkedAt).toBe(at());
+  });
+
+  it.each([[19_000, true], [21_000, false]])('that arrive after %i ms are taken: %s', async (ms, taken) => {
+    operators = serving(() => new Promise((resolve) => { setTimeout(() => resolve(new Response(EMT.es)), ms); }));
+    const native = AbortSignal.timeout;
+    AbortSignal.timeout = undefined; // the fake clock runs only the readers' own timer
+    try {
+      const r = await app('es');
+      await flush(22_000);
+      expect(r.result.current.emt.notices !== null).toBe(taken);
+    } finally { AbortSignal.timeout = native; }
+  });
+
+  it('say that a part is missing when a second page follows', async () => {
+    operators = serving(() => ok(EMT.es.replace('class="paginacion-servicios">', 'class="paginacion-servicios"><a class="page-numbers">2</a>')));
+    const r = await app('es');
+    expect(r.result.current.emt.partial).toBe(true);
+  });
+
+  it('are not asked for while the app is hidden', async () => {
+    save({ emt: old('saved', 5) });
+    await app('es');
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await check();
+    await check();
+    expect(emtCalls()).toEqual([]);
+    visibility.mockRestore();
   });
 });

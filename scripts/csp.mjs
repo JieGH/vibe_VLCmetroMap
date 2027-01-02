@@ -21,6 +21,7 @@ const CONNECT = [
   'wss://info.adif.es', // Adif departures (Nord), a WebSocket
   'https://www.aena.es', // the airport's timetable and notices, read by the apps when our server does not answer
   'https://geoportal.emtvalencia.es', // EMT stop arrivals
+  'https://www.emtvalencia.es', // EMT's notices, read by the apps when our server does not answer and the EMT tab is open
   'https://geoportal.valencia.es', // EMT bus positions
   'https://api.softoursistemas.com', // MetroBus arrivals
   'https://www.cartociudad.es', // address search

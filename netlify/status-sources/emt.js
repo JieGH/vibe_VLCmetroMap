@@ -1,7 +1,7 @@
 // EMT's notices (#295): the status page, one `section.estado-servicio` per active notice, read in Spanish and Valencian.
 // The pages are 3.2 MB because every line icon is an inline image, so they are searched, never parsed as HTML:
 // this runs on a Cloudflare request with about 10 ms of CPU.
-import { BROWSER_UA, decode, plain, titled, uniqueIds } from './text.js';
+import { BROWSER_UA, decode, plain, timeoutSignal, titled, uniqueIds } from './text.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
 
 export const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
@@ -123,8 +123,8 @@ export function pairEmtNotices({ es = [], ca = [] }) {
   return uniqueIds([...out, ...ca.filter((n) => !paired.has(n)).map((n) => make(n, { ca: text(n) }))]);
 }
 
-async function page(fetch, url) {
-  const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' }, signal: AbortSignal.timeout(7500) });
+async function page(fetch, url, timeoutMs = 7500) {
+  const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' }, signal: timeoutSignal(timeoutMs) });
   if (!res.ok) throw new Error(`EMT ${res.status}`);
   return parseEmtPage(await res.text());
 }
@@ -139,3 +139,12 @@ export const emt = {
     return { notices: pairEmtNotices({ es: es.value?.notices, ca: ca.value?.notices }), ...(read.every((p) => p.partial) && { partial: true }) };
   },
 };
+
+// A native app's Direct Read (ADR-0040): one page of about 2 MB, in one language, with longer for a slow connection.
+export const emtIn = (lang) => ({
+  key: 'emt',
+  read: async (fetch) => {
+    const { notices, partial } = await page(fetch, PAGES[lang], 20_000);
+    return { notices: pairEmtNotices({ [lang]: notices }), ...(partial && { partial: true }) };
+  },
+});

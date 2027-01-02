@@ -1,5 +1,6 @@
-// The Direct Read of Metrovalencia's, MetroBus', Renfe's and the airport's notices (#574, #575, #580, ADR-0040): the server's own readers, run by a native app when our server
+// The Direct Read of Metrovalencia's, EMT's, MetroBus', Renfe's and the airport's notices (#574, #575, #580, #582, ADR-0040): the server's own readers, run by a native app when our server
 // does not answer. Loaded only then. Each source is read at most as often as the server reads it (keptReads).
+import { emtIn } from '../../netlify/status-sources/emt.js';
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe } from '../../netlify/status-sources/renfe.js';
 import { metrovalenciaFeed, metrovalenciaAlerts, metrovalenciaPage } from '../../netlify/status-sources/metrovalencia.js';
@@ -66,4 +67,10 @@ export const readNotices = (put, since) => {
     if (network === 'airport' && isFlightBoardOff()) continue;
     readNetwork(sources, since).then((read) => { if (read) put(network, read.entry, read.newest); });
   }
+};
+
+/** EMT's, asked for apart: only while its tab is on screen (#582). `language` is the app's; the page exists in Valencian and Spanish. */
+export const readEmtNotices = async (language, put, since) => {
+  const read = await readNetwork([emtIn(language === 'ca' ? 'ca' : 'es')], since);
+  if (read) put('emt', read.entry, read.newest);
 };

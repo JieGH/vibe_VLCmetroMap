@@ -5,7 +5,7 @@ import { Check, Construction, Info, TriangleAlert, CircleHelp, ChevronDown, Exte
 import { useTranslation } from '../i18n';
 import { NoticeList, dateOf, formatsFor } from './NoticeCard';
 import { MetroMark, EmtMark, RenfeMark, MetrobusMark, AirportMark } from './ModeMarks';
-import { useServiceStatus } from '../services/useServiceStatus';
+import { useServiceStatus, useWantEmtNotices } from '../services/useServiceStatus';
 import BoardSheet from './BoardSheet';
 import { useFlightBoardOff } from '../services/flightBoardOff';
 import { noticeParts, statusAria } from './noticeParts';
@@ -119,8 +119,10 @@ export default function ServiceStatusBar() {
   const entries = Object.fromEntries(networks.map((n) => [n, usableEntry(answer?.[n], now)]));
   const statuses = Object.fromEntries(networks.map((n) => [n, networkStatus(entries[n]?.notices, now, entries[n]?.partial)]));
   // The answer may leave out the airport while its tab is open: the first tab then. Opened by the airport's own button, that goes too, which drops the sheet.
+  const shown = asked && (networks.includes(asked.network) ? asked.network : networks[0]);
+  useWantEmtNotices(shown === 'emt' ? language : null);
   return asked && (
     <Panel networks={networks} statuses={statuses} entries={entries} now={now} language={language} t={t}
-      network={networks.includes(asked.network) ? asked.network : networks[0]} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />
+      network={shown} board={asked.board} setNetwork={showBoardStatusTab} onClose={closeBoardStatus} />
   );
 }

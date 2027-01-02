@@ -2,15 +2,15 @@
 // background, and nothing waits for it (#293, ADR-0026). Returns the last good `networks` object, kept on the device for the next
 // start (#573, ADR-0040 decision 6), or null without one. How old it may be is usableEntry's rule, on each network's `checkedAt`.
 // When our server does not answer, a native app reads the notices of Metrovalencia, MetroBus,
-// Renfe and the airport itself (#574, #575, #580, ADR-0040).
-import { useMemo, useSyncExternalStore } from 'react';
+// Renfe and the airport itself, and EMT's while its tab is open (#574, #575, #580, #582, ADR-0040).
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
 import { askServer } from './serverAnswer';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
 import { directReadOn } from '../utils/directReadSwitch';
 import { NETWORKS, usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
-import { NO_DATA } from '../utils/networkEntry';
+import { DEFAULT_TTL_MS, NO_DATA } from '../utils/networkEntry';
 import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
@@ -76,6 +76,7 @@ const snapshot = () => (state ??= { networks: serviceStatusOn() ? savedNetworks(
 const listeners = new Set();
 let session = null;
 let oursAt = 0; // our server's last good answer: nothing read directly before it is shown, also not a kept read
+let emtLanguage = null; // the app's language while the EMT tab is on screen
 
 // A network read directly takes its own place only, and not that of saved notices that can still be shown and are no older than its newest
 // part: the entry's own time is its oldest part's, which may be a lift page kept for 10 minutes while the incidents are new. With nothing
@@ -88,10 +89,9 @@ const withDirect = (networks, network, entry, newest) => {
 };
 
 // The operators' readers are loaded only here, so the start is no heavier.
-const readDirect = async (put, since) => {
+const readDirect = async (read) => {
   try {
-    const { readNotices } = await import('./directNotices');
-    readNotices(put, since);
+    read(await import('./directNotices'));
   } catch { /* the saved notices stay */ }
 };
 
@@ -99,9 +99,24 @@ function startPolling() {
   const own = {};
   session = own;
   let busy = false;
+  let silent = false; // our server did not answer the last check
   const show = (networks) => {
     state = { networks, now: Date.now() };
     listeners.forEach((l) => l());
+  };
+  const put = (network, entry, newest) => {
+    if (session !== own || Date.parse(entry.checkedAt) < oursAt) return;
+    const networks = withDirect(snapshot().networks, network, entry, newest);
+    if (!networks) return;
+    save(networks);
+    show(networks);
+  };
+  // EMT's page is big, so it is read only for its open tab, and not over notices under 10 minutes old (#582).
+  own.readEmt = () => {
+    if (!silent || !emtLanguage || document.visibilityState === 'hidden') return;
+    const had = usableEntry(snapshot().networks?.emt, Date.now());
+    if (had && Date.now() - Date.parse(had.checkedAt) < DEFAULT_TTL_MS) return;
+    readDirect((direct) => { if (emtLanguage) direct.readEmtNotices(emtLanguage, put, oursAt); }); // the tab may have closed while it loaded
   };
   const load = async () => {
     if (document.visibilityState === 'hidden' || busy) return;
@@ -118,15 +133,11 @@ function startPolling() {
     }
     busy = false;
     if (session !== own) return;
+    silent = next === null;
     show(next ?? snapshot().networks);
-    if (next !== null || document.visibilityState === 'hidden') return;
-    readDirect((network, entry, newest) => { // not awaited: a slow operator holds up no later check
-      if (session !== own || Date.parse(entry.checkedAt) < oursAt) return;
-      const networks = withDirect(snapshot().networks, network, entry, newest);
-      if (!networks) return;
-      save(networks);
-      show(networks);
-    }, oursAt);
+    if (!silent || document.visibilityState === 'hidden') return;
+    readDirect((direct) => direct.readNotices(put, oursAt)); // not awaited: a slow operator holds up no later check
+    own.readEmt();
   };
   const timer = setInterval(load, POLL_MS);
   document.addEventListener('visibilitychange', load); // not also `focus`: coming back fires both, and each alt-tab would ask twice
@@ -153,6 +164,16 @@ const noSubscribe = () => () => {};
 
 /** `wanted` false: this user needs nothing, so it neither starts nor keeps the poll. */
 export const useServiceStatus = (wanted = true) => useSyncExternalStore(wanted ? subscribe : noSubscribe, snapshot, snapshot);
+
+/** Says that the EMT tab is on screen, in `language`; null: it is not (#582). Needs the poll of useServiceStatus. */
+export function useWantEmtNotices(language) {
+  useEffect(() => {
+    if (!language) return undefined;
+    emtLanguage = language;
+    session?.readEmt();
+    return () => { emtLanguage = null; };
+  }, [language]);
+}
 
 /** One network's listed notices for a board of `lines`; none with No data or switched off. Nothing is asked unless `wanted`: by
  *  default when there are lines. */
