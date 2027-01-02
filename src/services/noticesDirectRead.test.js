@@ -7,7 +7,7 @@ import { createServiceStatus } from '../../netlify/functions/service-status.js';
 import { metrobus } from '../../netlify/status-sources/metrobus.js';
 import { renfe, parseRenfeAlerts } from '../../netlify/status-sources/renfe.js';
 import { airportNotices } from '../../netlify/status-sources/airport.js';
-import { together } from '../utils/networkEntry.js';
+import { DEFAULT_TTL_MS, together } from '../utils/networkEntry.js';
 import { DESKTOP_USER_AGENT } from '../utils/platform.js';
 
 const cap = vi.hoisted(() => ({ native: true, platform: 'android' }));
@@ -341,7 +341,10 @@ describe("The airport's notices when our server does not answer", () => {
     operators = (url) => (url.includes('aena.es') ? make() : good(url));
     await show();
     await visit(61_000);
+    await visit(DEFAULT_TTL_MS - 62_000);
     expect(calls('aena.es')).toHaveLength(3);
+    await visit(1000);
+    expect(calls('aena.es')).toHaveLength(6);
   });
 
   it('ask Aena nothing while the Flight Board was last heard as off', async () => {

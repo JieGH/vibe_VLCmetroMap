@@ -42,8 +42,8 @@ describe('Content-Security-Policy', () => {
     const policy = fs.readFileSync(file, 'utf8');
     const connect = csp.match(/connect-src[^;]*/)[0];
     // Our second address and Renfe's notice pages (any host of renfe.com) are named by their domain only.
-    const domain = (h) => (h.endsWith('workers.dev') ? 'workers.dev' : FROM_FEEDS.includes(h) ? 'renfe.com' : h.replace('*.', ''));
-    const named = (h) => policy.includes(domain(h));
+    const domain = (h) => (h.endsWith('workers.dev') ? 'workers.dev' : h.replace('*.', ''));
+    const named = (h) => (FROM_FEEDS.includes(h) ? /(?<![\w.-])renfe\.com/.test(policy) : policy.includes(domain(h)));
     const silent = policyHosts.filter((h) => connect.includes(h) && !named(h));
     expect(silent).toEqual([]);
   });
