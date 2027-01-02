@@ -1,5 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
+/** For operators that answer a phone's own User-Agent differently: Renfe, and Aena, which sends an Android one to its mobile site. */
+export const DESKTOP_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+
 /**
  * True only inside the Android app (Capacitor's Android shell). The website,
  * also in a phone's Chrome, and the iOS app answer false.

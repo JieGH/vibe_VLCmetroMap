@@ -477,7 +477,7 @@ export default {
     off: 'The flight board is not available right now.',
     credit: 'Flights: Aena. Times are not official.',
     ttLoading: 'Loading the timetable…',
-    ttOffline: 'No connection. The timetable could not load.',
+    ttOffline: 'The timetable could not load.',
     ttNoData: 'No data for the timetable right now.',
     ttEmptyDay: 'No flights on this day.',
     search: 'Search flights',

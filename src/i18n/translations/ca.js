@@ -473,7 +473,7 @@ export default {
     off: 'El panell de vols no està disponible ara mateix.',
     credit: 'Vols: Aena. Les hores no són oficials.',
     ttLoading: "Carregant l'horari…",
-    ttOffline: "Sense connexió. No s'ha pogut carregar l'horari.",
+    ttOffline: "No s'ha pogut carregar l'horari.",
     ttNoData: "No hi ha dades de l'horari ara mateix.",
     ttEmptyDay: 'No hi ha vols este dia.',
     search: 'Cerca vols',

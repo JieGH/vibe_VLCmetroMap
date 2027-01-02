@@ -211,7 +211,7 @@ describe('the Timetable tab of the airport', () => {
   it.each([
     ['{"checkedAt":null,"flights":null}', 'No data for the timetable right now.'],
     ['{"off":true}', 'The flight board is not available right now.'],
-    [new Error('offline'), 'No connection. The timetable could not load.'],
+    [new Error('offline'), 'The timetable could not load.'],
   ])('says what is wrong for %s and leaves the other tabs working', async (body, message) => {
     timetables.departures = body;
     live.departures = [{ no: 'VY1', also: [], scheduled: NOW + 3600_000, expected: null, delay: null, status: 'scheduled', iata: 'BCN', city: 'Barcelona' }];

@@ -1,9 +1,14 @@
 // Asks /api/flights for the Flight Board (#303, ADR-0027) while the board is open: at once, every 30 s while the screen is visible and on
-// coming back to it; never in the background and never two requests at once. Native apps call xarxa.net.
+// coming back to it; never in the background and never two requests at once. Native apps call xarxa.net. When it does not answer,
+// they read the airport's Timetable from Aena themselves (#572, ADR-0040), never the boards.
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { setFlightBoardOff } from './flightBoardOff';
+import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
+import { askServer, withinTime } from './serverAnswer';
 import { readTimetable } from '../utils/flightTimetable';
+import { directReadOn } from '../utils/directReadSwitch';
+import { DESKTOP_USER_AGENT } from '../utils/platform';
+import { askAena, isWholeList } from '../../server/flights/askAena.js';
 
 export const POLL_MS = 30_000;
 export const KEEP_MS = 10 * 60_000; // the last answer is shown without a connection for this long (decision 17)
@@ -61,16 +66,45 @@ export function useFlights() {
   return { boards: expired ? null : state.boards, offline: state.offline, now };
 }
 
-const fetchTimetable = async (direction) => {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 2 * TIMEOUT_MS); // about 2.2 MB
-  try {
-    const res = await fetch(apiUrl(`flight-timetable?direction=${direction}`), { signal: ctl.signal });
-    if (!res.ok) throw new Error(`flight timetable ${res.status}`);
+const TIMETABLE_TIMEOUT_MS = 2 * TIMEOUT_MS; // about 2.2 MB
+const DIRECT_EVERY_MS = 60 * 60_000; // as often as our server reads it
+const AENA_TYPES = { departures: 'S', arrivals: 'L' };
+
+// What /api/flight-timetable can say: the list, "off" or "No data".
+const isTimetableAnswer = (text) => text.startsWith('{"off":true') || text.startsWith('{"checkedAt":null') || isWholeList(text);
+
+const directReads = new Map(); // direction -> { at, flights: promise }
+
+/** Aena's own list as the plan; rejects when it cannot be had. An answer from Aena, also a refusal, counts for the hour; none does not. */
+const readDirect = (direction) => {
+  const last = directReads.get(direction);
+  if (last && Date.now() - last.at < DIRECT_EVERY_MS) return last.flights;
+  const read = { at: Date.now() };
+  let answered = false;
+  const ask = async (url, init) => { const res = await fetch(url, init); answered = true; return res; };
+  read.flights = withinTime(TIMETABLE_TIMEOUT_MS, async (signal) => {
+    const res = await askAena(ask, AENA_TYPES[direction], Date.now(), '', { signal, headers: { 'User-Agent': DESKTOP_USER_AGENT } });
     const text = await res.text();
-    const flights = readTimetable(text, direction, Date.now());
-    return flights ? { flights } : { error: text.startsWith('{"off":true') ? 'off' : 'nodata' };
-  } finally { clearTimeout(timer); }
+    const flights = isWholeList(text) && readTimetable(text, direction, Date.now());
+    if (!flights) throw new Error('Aena: not a whole list');
+    return flights;
+  });
+  read.flights.catch(() => { if (!answered) directReads.delete(direction); });
+  directReads.set(direction, read);
+  return read.flights;
+};
+
+const fetchTimetable = async (direction) => {
+  const direct = Capacitor.isNativePlatform() && directReadOn();
+  // Where there is no Direct Read, any page counts as an answer, as it always has.
+  const answer = await askServer(apiUrl(`flight-timetable?direction=${direction}`), { timeoutMs: TIMETABLE_TIMEOUT_MS, isOurs: direct ? isTimetableAnswer : () => true });
+  if (answer) {
+    if (!answer.ok) throw new Error('flight timetable: refused');
+    const flights = readTimetable(answer.text, direction, Date.now());
+    return flights ? { flights } : { error: answer.text.startsWith('{"off":true') ? 'off' : 'nodata' };
+  }
+  if (!direct) throw new Error('flight timetable: no answer');
+  return isFlightBoardOff() ? { error: 'off' } : { flights: await readDirect(direction) };
 };
 
 /**

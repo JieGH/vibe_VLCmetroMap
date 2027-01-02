@@ -14,7 +14,7 @@ const hosts = new Set([...source.matchAll(/(?:https?|wss?):\/\/([a-z0-9][a-z0-9.
 // Hosts that src only shows as a link or a credit (an <a href> the system opens), so a policy does not need them.
 // Never add one that is fetched. Only addresses written out in full are found, not ones put together from parts.
 const LINK_ONLY = new Set([
-  'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es', 'metgovalencia.com', 'grupo.renfe.com', 'www.aena.es',
+  'github.com', 'www.metrovalencia.es', 'www.emtvalencia.es', 'metgovalencia.com', 'grupo.renfe.com',
   'www.w3.org', // an XML namespace name, never fetched
   'www.openstreetmap.org', 'protomaps.com', 'opendata.vlci.valencia.es', 'data.renfe.com', 'www.adif.es', 'www.scne.es',
 ]);

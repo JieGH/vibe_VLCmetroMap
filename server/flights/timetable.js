@@ -1,20 +1,13 @@
 // The airport's Timetable (#467, ADR-0032 decision 9): Aena's long list of one direction, passed through unread, for Cloudflare, the LAN
 // server and Vite dev. Reading it here took more processor time than a request has; the page does it (src/utils/flightTimetable.js).
 import { createClaimedReader } from '../claimedRead.js';
-import { askAena } from './flights.js';
+import { askAena, isWholeList } from './askAena.js';
 
 const TTL_MS = 60 * 60_000; // also how long a failed read waits before the next try
 const STALE_MS = 24 * 60 * 60_000;
 const TIMEOUT_MS = 10_000; // the long list is about 2.2 MB
 const TYPES = { departures: 'S', arrivals: 'L' };
 const NO_DATA = '{"checkedAt":null,"flights":null}';
-
-// A list of flights, complete to its end. Only the first 2 KB and the last bytes are decoded.
-const isWholeList = (bytes) => {
-  const ends = (from, to) => new TextDecoder().decode(bytes.subarray(from, to)).replace(/\s/g, '');
-  const head = ends(0, 2048);
-  return head.startsWith('[{') && head.includes('"numVuelo"') && ends(-64).endsWith('}]');
-};
 
 export const createTimetable = ({ fetch, now = Date.now, cache = globalThis.caches?.default } = {}) => {
   const claimed = createClaimedReader({ name: 'flight-timetable', now, cache, staleMs: STALE_MS, timeoutMs: TIMEOUT_MS, single: true });

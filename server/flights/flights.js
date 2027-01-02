@@ -1,6 +1,7 @@
 // One route for the Flight Board (#303, ADR-0027): Aena's departures and arrivals for VLC as one small JSON, for Cloudflare,
 // the LAN server and Vite dev. Netlify does not serve it (owner, 2026-12-23). No user input reaches Aena's address.
 import { createClaimedReader } from '../claimedRead.js';
+import { askAena } from './askAena.js';
 import { readBoard } from './aenaBoard.js';
 import { onBoard } from '../../src/utils/flightBoard.js';
 import { settle } from './lagGuard.js';
@@ -13,13 +14,6 @@ const NO_DATA = { checkedAt: null, flights: null };
 
 // A board is `stale` when its last good read is older than one read interval plus a margin: the read that was due failed.
 const STALE_MARK_MS = BOARD_TTL_MS + 5000;
-
-// The address is unique each time because Aena's cache serves the plain one up to 9 minutes old. No User-Agent: Aena answers without.
-export const askAena = async (fetch, type, t, days = '') => {
-  const res = await fetch(`https://www.aena.es/sites/Satellite?pagename=AENA_ConsultarVuelos&airport=VLC&flightType=${type}${days}&t=${t}`);
-  if (!res.ok) throw new Error(`Aena answered ${res.status}`);
-  return res;
-};
 
 export const createFlights = ({ fetch, now = Date.now, cache = globalThis.caches?.default } = {}) => {
   const claimed = createClaimedReader({ name: 'flights', now, cache, staleMs: STALE_MS, timeoutMs: TIMEOUT_MS });

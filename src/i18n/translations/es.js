@@ -473,7 +473,7 @@ export default {
     off: 'El panel de vuelos no está disponible ahora mismo.',
     credit: 'Vuelos: Aena. Las horas no son oficiales.',
     ttLoading: 'Cargando el horario…',
-    ttOffline: 'Sin conexión. No se ha podido cargar el horario.',
+    ttOffline: 'No se ha podido cargar el horario.',
     ttNoData: 'No hay datos del horario ahora mismo.',
     ttEmptyDay: 'No hay vuelos este día.',
     search: 'Buscar vuelos',
