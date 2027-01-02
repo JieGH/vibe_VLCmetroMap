@@ -4,7 +4,7 @@ export default {
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
   itemFeedDownAllTitle: "Autobusos i trens avisen si fallen els temps en directe",
-  itemFeedDownAllDesc: "Quan no hi ha temps en directe, les parades d’autobús fan el compte enrere amb l’horari, amb un calendari gris. Els panells i targetes de tren mantenen les hores i mostren el mateix calendari en lloc del retard. Damunt diu «Sense dades» o «Sense connexió». Un interrogant roig indica que una línia d’EMT està desviada i potser l’autobús no passa a eixa hora.",
+  itemFeedDownAllDesc: "Els autobusos i els trens fan ara el mateix que el metro. Sense temps en directe mostren l’horari amb un calendari, i damunt una línia roja diu «Sense dades», «Sense autobusos en directe» o «Sense connexió». Un interrogant roig indica que EMT avisa d’un desviament.",
   itemFeedDownTitle: "Si fallen els temps en directe del metro",
   itemFeedDownDesc: "Quan no hi ha temps en directe, els panells i les targetes del metro fan immediatament el compte enrere amb l’horari, amb un calendari gris al costat de cada hora i «Sense dades» damunt. Les hores de l’horari no mostren retards. L’app continua preguntant i els temps en directe tornen sols. Si FGV respon sense trens, diu «Sense trens en directe». Sense connexió diu «Sense connexió».",
   itemStatusButtonTitle: "Un botó d’estat en cada panell",
