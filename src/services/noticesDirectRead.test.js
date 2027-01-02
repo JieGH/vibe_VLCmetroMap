@@ -569,7 +569,8 @@ describe("EMT's notices when our server does not answer", () => {
     expect(mine.notices).toHaveLength(networks.emt.notices.length);
     for (const n of mine.notices) {
       const theirs = networks.emt.notices.find((o) => o.texts[language]?.link === n.link);
-      expect(n).toEqual({ ...theirs, id: n.id, texts: { [language]: theirs.texts[language] }, link: n.link });
+      // The server names a notice by its Spanish link, so a Valencian page alone gives its own.
+      expect(n).toEqual({ ...theirs, id: language === 'es' ? theirs.id : n.link, texts: { [language]: theirs.texts[language] }, link: n.link });
     }
   });
 
@@ -634,6 +635,27 @@ describe("EMT's notices when our server does not answer", () => {
     await check();
     expect(emtCalls()).toHaveLength(2);
     expect(r.result.current.emt.checkedAt).toBe(at());
+  });
+
+  it('are read again after 10 minutes also when our server fails faster than the time before', async () => {
+    const failsAfter = (ms) => () => new Promise((_, reject) => { setTimeout(() => reject(new TypeError('no')), ms); });
+    server = failsAfter(500);
+    await app('es');
+    await flush(500);
+    await settle();
+    expect(emtCalls()).toHaveLength(1);
+    server = failsAfter(100);
+    await flush(2 * mod.POLL_MS - 500 + 100);
+    await settle();
+    expect(emtCalls()).toHaveLength(2);
+  });
+
+  it('are not asked for when the tab is left before the reader has loaded', async () => {
+    const r = await app();
+    r.rerender('es');
+    r.rerender(null);
+    await settle();
+    expect(emtCalls()).toEqual([]);
   });
 
   it('are not asked for after the tab was left', async () => {

@@ -4,7 +4,7 @@ export default {
   title: 'Novetats a Xarxa',
   subtitle: 'Descobreix les últimes millores i funcions de transport',
   itemMetroDirectTitle: 'Avisos de metro i EMT sense el nostre servidor',
-  itemMetroDirectDesc: 'Si no s’arriba al nostre servidor, l’app d’Android llig ara ella mateixa les incidències, els avisos i les avaries d’ascensors de Metrovalencia en FGV i metrovalencia.es. També els de l’EMT, en obrir la pestanya EMT, que descarrega uns 2 MB.',
+  itemMetroDirectDesc: 'Si no s’arriba al nostre servidor, l’app d’Android llig ara ella mateixa les incidències, els avisos i les avaries d’ascensors de Metrovalencia en FGV i metrovalencia.es. També llig els avisos de l’EMT quan obris la pestanya EMT; això descarrega uns 2 MB.',
   itemAllRoomTitle: 'Més lloc per a les destinacions',
   itemAllRoomDesc: 'En la vista Tot ja no està el xicotet senyal davant de cada hora, així que hi cap més de la destinació. Toca Metro, EMT o MetroBus per a vore si una hora és en directe o de l’horari.',
   itemServerDownTitle: 'Si no s’arriba al nostre servidor',

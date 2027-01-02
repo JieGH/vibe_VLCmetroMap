@@ -3,6 +3,7 @@
 // this runs on a Cloudflare request with about 10 ms of CPU.
 import { BROWSER_UA, decode, plain, timeoutSignal, titled, uniqueIds } from './text.js';
 import { madridDay } from '../../src/utils/operatorNotices.js';
+import { EMT_DIRECT_TTL_MS } from '../../src/utils/networkEntry.js';
 
 export const PAGES = { es: 'https://www.emtvalencia.es/wp/estado-del-servicio/', ca: 'https://www.emtvalencia.es/wp/ca/estat-del-servei/' };
 const KINDS = { incidencia: 'incident', normalizacion: 'resolved' };
@@ -143,6 +144,7 @@ export const emt = {
 // A native app's Direct Read (ADR-0040): one page of about 2 MB, in one language, with longer for a slow connection.
 export const emtIn = (lang) => ({
   key: 'emt',
+  ttlMs: EMT_DIRECT_TTL_MS,
   read: async (fetch) => {
     const { notices, partial } = await page(fetch, PAGES[lang], 20_000);
     return { notices: pairEmtNotices({ [lang]: notices }), ...(partial && { partial: true }) };

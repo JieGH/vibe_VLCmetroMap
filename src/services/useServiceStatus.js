@@ -10,7 +10,7 @@ import { askServer } from './serverAnswer';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
 import { directReadOn } from '../utils/directReadSwitch';
 import { NETWORKS, usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
-import { DEFAULT_TTL_MS, NO_DATA } from '../utils/networkEntry';
+import { EMT_DIRECT_TTL_MS, NO_DATA } from '../utils/networkEntry';
 import { stopNoticesAt } from '../utils/stopNotices';
 
 export const POLL_MS = 5 * 60 * 1000;
@@ -113,9 +113,9 @@ function startPolling() {
   };
   // EMT's page is big, so it is read only for its open tab, and not over notices under 10 minutes old (#582).
   own.readEmt = () => {
-    if (!silent || !emtLanguage || document.visibilityState === 'hidden') return;
+    if (!silent || !emtLanguage) return;
     const had = usableEntry(snapshot().networks?.emt, Date.now());
-    if (had && Date.now() - Date.parse(had.checkedAt) < DEFAULT_TTL_MS) return;
+    if (had && Date.now() - Date.parse(had.checkedAt) < EMT_DIRECT_TTL_MS) return;
     readDirect((direct) => { if (emtLanguage) direct.readEmtNotices(emtLanguage, put, oursAt); }); // the tab may have closed while it loaded
   };
   const load = async () => {
