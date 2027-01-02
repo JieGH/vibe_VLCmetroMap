@@ -4,7 +4,7 @@ export default {
   title: "What's New in Xarxa",
   subtitle: 'Discover the latest transit updates and improvements',
   itemAllRoomTitle: 'More room for destinations',
-  itemAllRoomDesc: 'In the All view, the small sign before each time is gone, so more of the destination fits. Tap Metro, EMT, MetroBus or the trains to see whether a time is live or from the timetable.',
+  itemAllRoomDesc: 'In the All view, the small sign before each time is gone, so more of the destination fits. Tap Metro, EMT or MetroBus to see whether a time is live or from the timetable.',
   itemServerDownTitle: 'When our server cannot be reached',
   itemServerDownDesc: 'The Android app keeps showing the airport timetable and service notices: it reads the MetroBus, Renfe and airport notices from those operators itself, and keeps the last ones of the others for up to an hour. Flight gates and delays still need our server.',
   itemNoticeGroupsTitle: 'Notices in order',

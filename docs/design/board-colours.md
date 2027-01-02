@@ -112,7 +112,7 @@ Top: a train 70 minutes late (new clock in orange, Delayed on line 2). Middle: a
 | Cancelled | `off` | | Cancelled | `off` |
 | Gate closed, Departed, Finished | `past` | | | |
 | Scheduled, On time (not shown), In the air, Approaching | none | | | |
-| | | | Feed down (ADR-0039): every row of the list | none: the calendar sign before the time, no delay, "Feed is down" or "You're offline" above |
+| | | | Feed down (ADR-0039): every row of the list | none: the calendar sign before the time (not in the two-column "All" view), no delay, "Feed is down" or "You're offline" above |
 
 ## Small places
 

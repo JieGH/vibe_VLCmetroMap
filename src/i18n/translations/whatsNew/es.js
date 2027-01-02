@@ -4,7 +4,7 @@ export default {
   title: 'Novedades en Xarxa',
   subtitle: 'Descubre las últimas mejoras y funciones de transporte',
   itemAllRoomTitle: 'Más sitio para los destinos',
-  itemAllRoomDesc: 'En la vista Todo ya no está la pequeña señal delante de cada hora, así que cabe más del destino. Toca Metro, EMT, MetroBus o los trenes para ver si una hora es en directo o del horario.',
+  itemAllRoomDesc: 'En la vista Todo ya no está la pequeña señal delante de cada hora, así que cabe más del destino. Toca Metro, EMT o MetroBus para ver si una hora es en directo o del horario.',
   itemServerDownTitle: 'Si no se llega a nuestro servidor',
   itemServerDownDesc: 'La app de Android sigue mostrando el horario del aeropuerto y los avisos del servicio: lee ella misma los avisos de MetroBus, Renfe y el aeropuerto, y conserva hasta una hora los últimos de las demás redes. Las puertas y los retrasos de los vuelos siguen necesitando nuestro servidor.',
   itemNoticeGroupsTitle: 'Avisos en orden',
