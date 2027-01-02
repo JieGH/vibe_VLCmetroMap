@@ -56,22 +56,22 @@
 .ss-count { margin-left: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .ss-notice { display: flex; flex-direction: column; gap: 5px; min-height: 49px; box-sizing: border-box; padding: 8px 12px; border-top: 1px solid var(--border-color); font-size: .9rem; } /* 48px for its link, and the border */
 .ss-notice.ss-solo { flex-direction: row; justify-content: space-between; gap: 8px; }
-.ss-solo > .ss-text { align-self: center; }
+.ss-solo > * { align-self: center; }
 .ss-notice-foot { display: flex; flex: 1 0 auto; align-items: flex-end; gap: 8px; min-height: 20px; }
-.ss-solo > .ss-notice-foot { flex: none; align-self: flex-end; margin-left: auto; }
-/* Under the button of a long text the link must not reach up into it. */
-.ss-text-btn + .ss-notice-foot { min-height: 35px; }
-.ss-text-btn + .ss-notice-foot > .ss-meta { align-self: flex-start; }
+.ss-solo > .ss-notice-foot { flex: none; margin-left: auto; }
 .ss-meta { display: flex; flex: 1; flex-wrap: wrap; align-items: center; align-self: center; gap: 4px 8px; min-width: 0; } /* the link keeps the bottom right */
 .ss-date { color: var(--text-secondary); font-size: .78rem; }
 .ss-date.ss-soon { color: var(--text-primary); font-weight: 700; }
 /* 48px to hit, 20px to see: it reaches up from the row's bottom edge, never into the next row or out of the card. */
 .ss-go { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; height: 48px; box-sizing: border-box; padding-top: 20px; padding-bottom: 8px; margin: -28px 0 -8px auto; color: var(--accent-ui); font-size: .72rem; font-weight: 800; text-decoration: none; }
+.ss-solo .ss-go { padding: 0; margin: -14px 0; } /* alone beside the text: on its middle */
 .ss-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ss-line { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 3px; box-sizing: border-box; border-radius: 5px; font-weight: 900; font-size: .75rem; }
 .ss-more { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--bg-hover-active); font-size: .72rem; font-weight: 800; flex-shrink: 0; }
 .ss-text { margin: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-line; }
 .ss-text-btn { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+/* The link below reaches up into the button: only into this empty edge, never over its text or arrow. */
+.ss-notice:not(.ss-solo) > .ss-text-btn { padding-right: 44px; }
 .ss-text-btn .ss-chev { margin-left: 4px; vertical-align: -3px; color: var(--text-secondary); }
 .ss-langtag { display: inline-block; padding: 0 5px; border: 1px solid var(--text-muted); border-radius: 4px; font-size: .65rem; font-weight: 800; color: var(--text-secondary); vertical-align: middle; }
 
