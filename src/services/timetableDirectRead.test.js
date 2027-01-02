@@ -111,6 +111,7 @@ describe('the airport Timetable when our server does not answer', () => {
     const first = await open();
     expect(first.result.current).toEqual({ error: 'offline' });
     first.unmount();
+    await flush(59 * 60_000);
     await open();
     expect(calls('aena.es')).toHaveLength(1);
   });
@@ -160,11 +161,17 @@ describe('the wait for our server', () => {
   });
 
   it('gives a body 20 s in total once the headers are there', async () => {
-    server = () => Promise.resolve({ ok: true, status: 200, text: () => new Promise((done) => setTimeout(() => done(LIST), 19_000)) });
-    const { result } = await open();
+    const after = (ms) => () => Promise.resolve({ ok: true, status: 200, text: () => new Promise((done) => setTimeout(() => done(LIST), ms)) });
+    server = after(19_000);
+    const { result, unmount } = await open();
     await flush(19_000);
     expect(result.current.flights).toEqual(planned);
     expect(calls('aena.es')).toEqual([]);
+    unmount();
+    server = after(21_000);
+    await open();
+    await flush(20_000);
+    expect(calls('aena.es')).toHaveLength(1);
   });
 });
 
