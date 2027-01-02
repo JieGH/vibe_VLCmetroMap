@@ -2,6 +2,7 @@
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useServiceStatus, useNotices, useCurrentNotices, POLL_MS } from './useServiceStatus';
+import { setFlightBoardOff } from './flightBoardOff';
 import { resetServiceStatusSwitch } from '../utils/serviceStatusSwitch';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
@@ -13,7 +14,7 @@ beforeEach(() => {
   resetServiceStatusSwitch();
   globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ networks }) }));
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); window.history.replaceState(null, '', '/'); resetServiceStatusSwitch(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); setFlightBoardOff(false); vi.useRealTimers(); window.history.replaceState(null, '', '/'); resetServiceStatusSwitch(); });
 const flush = () => act(async () => {});
 
 describe('useServiceStatus', () => {
@@ -117,11 +118,29 @@ describe('the last good answer, kept on the device (#573)', () => {
 
   it('is not needed: full or blocked storage changes nothing', async () => {
     const blocked = () => { throw new DOMException('no', 'QuotaExceededError'); };
-    const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)];
+    for (const method of ['getItem', 'setItem', 'removeItem']) vi.spyOn(Storage.prototype, method).mockImplementation(blocked);
     const { result } = renderHook(() => useServiceStatus());
     await flush();
     expect(result.current.networks).toEqual(networks);
-    spies.forEach((s) => s.mockRestore());
+  });
+
+  it('does not bring back an older answer when the storage is full', async () => {
+    answer({ airport: { checkedAt: at(5), notices: [] } });
+    await open();
+    answer(networks);
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('no', 'QuotaExceededError'); });
+    await open();
+    full.mockRestore();
+    noServer();
+    expect(await open()).toBeNull();
+  });
+
+  it('leaves the airport out when the Flight Board was heard as off since', async () => {
+    answer({ ...networks, airport: { checkedAt: at(5), notices: [] } });
+    await open();
+    setFlightBoardOff(true); // from /api/flights
+    noServer();
+    expect(await open()).toEqual(networks);
   });
 
   it('is not read with ?serviceStatus=0', async () => {

@@ -3,7 +3,7 @@
 // start (#573, ADR-0040 decision 6), or null without one. How old it may be is usableEntry's rule, on each network's `checkedAt`.
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { setFlightBoardOff } from './flightBoardOff';
+import { isFlightBoardOff, setFlightBoardOff } from './flightBoardOff';
 import { serviceStatusOn } from '../utils/serviceStatusSwitch';
 import { usableEntry, noticesAt, noticesBySeriousness, lineMarks, serviceDayKey } from '../utils/operatorNotices';
 import { stopNoticesAt } from '../utils/stopNotices';
@@ -26,7 +26,7 @@ export async function fetchServiceStatus(fetchFn = fetch) {
   } finally { clearTimeout(timer); }
 }
 
-// One answer for the whole app (ADR-0033, decision 18): the first user starts the poll, the last one ends it.
+// The last good answer, kept on the device.
 const KEY = 'xarxa_notices';
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const readable = (entry) => Array.isArray(entry?.notices) && entry.notices.every((n) => Array.isArray(n?.lines) && isObject(n.texts));
@@ -34,11 +34,18 @@ const savedNetworks = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     // A damaged network stays as No data: a missing one would mean "switched off" (the airport's tab).
-    return isObject(saved) ? Object.fromEntries(Object.entries(saved).map(([n, e]) => [n, readable(e) ? e : { checkedAt: null, notices: null }])) : null;
+    if (!isObject(saved)) return null;
+    if (isFlightBoardOff()) delete saved.airport; // "off" may have come from /api/flights after this answer was saved
+    return Object.fromEntries(Object.entries(saved).map(([n, e]) => [n, readable(e) ? e : { checkedAt: null, notices: null }]));
   } catch { return null; }
 };
-const save = (networks) => { try { localStorage.setItem(KEY, JSON.stringify(networks)); } catch { /* full or blocked: kept for this session */ } };
+const save = (networks) => {
+  try { localStorage.setItem(KEY, JSON.stringify(networks)); } catch {
+    try { localStorage.removeItem(KEY); } catch { /* blocked */ } // full: an older answer must not come back in place of this one
+  }
+};
 
+// One answer for the whole app (ADR-0033, decision 18): the first user starts the poll, the last one ends it.
 // Read at the first render that asks, not at import, so `now` is the present one.
 let state = null;
 const snapshot = () => (state ??= { networks: serviceStatusOn() ? savedNetworks() : null, now: Date.now() });
